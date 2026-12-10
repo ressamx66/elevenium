@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>elevenium.com</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-hover: #1c222b;
+      --border: #30363d;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --accent: #58a6ff;
+      --accent-soft: rgba(88, 166, 255, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    /* Üst Menü */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background-color: rgba(13, 17, 23, 0.88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      min-height: 64px;
+      padding: 0.75rem 0;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-size: 1.125rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .brand span {
+      color: var(--accent);
+    }
+
+    nav ul {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+
+    nav a {
+      display: inline-block;
+      padding: 0.45rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.925rem;
+      color: var(--text-muted);
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+
+    nav a:hover,
+    nav a:focus-visible {
+      color: var(--text);
+      background-color: var(--surface);
+      outline: none;
+    }
+
+    /* Ana İçerik */
+    main {
+      flex: 1;
+    }
+
+    /* Giriş Alanı */
+    .hero {
+      padding: 4.5rem 0 3rem;
+      scroll-margin-top: 80px;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--accent);
+      background-color: var(--accent-soft);
+      border: 1px solid rgba(88, 166, 255, 0.25);
+      margin-bottom: 1rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 4vw, 2.75rem);
+      font-weight: 750;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      margin-bottom: 0.9rem;
+    }
+
+    .hero p {
+      max-width: 600px;
+      font-size: 1.05rem;
+      color: var(--text-muted);
+    }
+
+    /* Üç Ana Kart */
+    .cards-section {
+      padding: 1rem 0 3.5rem;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
+    }
+
+    .card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+      scroll-margin-top: 84px;
+      transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .card:hover,
+    .card:target {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      background-color: var(--surface-hover);
+    }
+
+    .card-tag {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 0.45rem;
+    }
+
+    .card h2 {
+      font-size: 1.25rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      margin-bottom: 0.5rem;
+    }
+
+    .card p {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+    }
+
+    .card-status {
+      font-size: 0.825rem;
+      color: var(--text-muted);
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Hakkımda Bölümü */
+    .about-section {
+      padding: 2rem 0 4rem;
+      scroll-margin-top: 80px;
+    }
+
+    .about-box {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.75rem;
+    }
+
+    .about-box h2 {
+      font-size: 1.25rem;
+      font-weight: 650;
+      margin-bottom: 0.6rem;
+    }
+
+    .about-box p {
+      color: var(--text-muted);
+      max-width: 68ch;
+      font-size: 0.975rem;
+    }
+
+    /* Alt Bilgi */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem 0;
+      text-align: center;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    /* Dar Ekran Düzeni */
+    @media (max-width: 768px) {
+      .hero {
+        padding: 3rem 0 2rem;
+      }
+
+      .cards-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav-inner">
+      <a href="#ana-sayfa" class="brand">elevenium<span>.com</span></a>
+      <nav aria-label="Ana menü">
+        <ul>
+          <li><a href="#ana-sayfa">Ana Sayfa</a></li>
+          <li><a href="#oyunlarim">Oyunlarım</a></li>
+          <li><a href="#resim-calismalarim">Resim Çalışmalarım</a></li>
+          <li><a href="#aoe2-arena">AoE II Arena</a></li>
+          <li><a href="#hakkimda">Hakkımda</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="ana-sayfa" class="hero">
+      <span class="hero-badge">Kişisel Atölye &amp; Vitrin</span>
+      <h1>elevenium.com'a hoş geldiniz.</h1>
+      <p>
+        Oyun projelerimi, çizimlerimi ve arkadaşlarla oynadığımız Age of Empires II
+        karşılaşmalarını bir araya getirdiğim sade dijital alan.
+      </p>
+    </section>
+
+    <section class="cards-section" aria-label="Ana bölümler">
+      <div class="cards-grid">
+        <article id="oyunlarim" class="card">
+          <div>
+            <div class="card-tag">Projeler</div>
+            <h2>Oyunlarım</h2>
+            <p>Dijital ve masaüstü oyun projelerimin vitrini.</p>
+          </div>
+          <div class="card-status">Yakında burada listelenecek</div>
+        </article>
+
+        <article id="resim-calismalarim" class="card">
+          <div>
+            <div class="card-tag">Galeri</div>
+            <h2>Resim Çalışmalarım</h2>
+            <p>Çizimler ve görsel çalışmalarım.</p>
+          </div>
+          <div class="card-status">Yakında burada sergilenecek</div>
+        </article>
+
+        <article id="aoe2-arena" class="card">
+          <div>
+            <div class="card-tag">Topluluk</div>
+            <h2>AoE II Arena</h2>
+            <p>Arkadaşlarla lobi ve ELO puan sistemi alanı.</p>
+          </div>
+          <div class="card-status">Yakında lobi ve sıralama eklenecek</div>
+        </article>
+      </div>
+    </section>
+
+    <section id="hakkimda" class="about-section">
+      <div class="about-box">
+        <h2>Hakkımda</h2>
+        <p>
+          Merhaba! Burası elevenium.com için hazırlanan başlangıç sayfası. Zamanla oyun
+          geliştirme notları, yeni çizimler ve AoE II maç istatistikleri ile burayı
+          adım adım büyütmeyi planlıyorum.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      &copy; 2026 elevenium.com
+    </div>
+  </footer>
+</body>
+</html>
