@@ -230,6 +230,7 @@
     state.enemies = [];
     state.spawnTimer = 0;
     pointer.down = false;
+    startBtn.disabled = true;
     updateWaveModal();
     waveModalEl.hidden = false;
   }
@@ -238,6 +239,7 @@
     state.waveBreak = false;
     state.waveCountdown = 0;
     state.modalLockRemaining = 0;
+    startBtn.disabled = false;
     waveModalEl.hidden = true;
   }
 
@@ -442,15 +444,22 @@
   }
 
   function loop(now) {
-    const dt = Math.min(0.05, (now - lastTime) / 1000 || 0);
-    lastTime = now;
-    update(dt, now);
-    render();
     rafId = requestAnimationFrame(loop);
+    const dt = lastTime ? Math.min(0.05, Math.max(0, (now - lastTime) / 1000)) : 0;
+    lastTime = now;
+    try {
+      update(dt, now);
+      render();
+    } catch (err) {
+      console.error("Elewar oyun döngüsü hatası:", err);
+    }
   }
 
   function getCanvasCoords(event) {
     const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) {
+      return { x: pointer.x, y: pointer.y };
+    }
     const scaleX = cfg.arena.width / rect.width;
     const scaleY = cfg.arena.height / rect.height;
     return {
@@ -491,6 +500,8 @@
   });
 
   startBtn.addEventListener("click", function () {
+    startBtn.blur();
+    if (state.waveBreak) return;
     if (state.gameOver) {
       state = createInitialState();
     }
@@ -500,6 +511,7 @@
   });
 
   resetBtn.addEventListener("click", function () {
+    resetBtn.blur();
     closeWaveModal();
     state = createInitialState();
     startBtn.textContent = "Başlat";
