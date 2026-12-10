@@ -8,7 +8,8 @@ window.ELEWAR_DATA = {
   arena: {
     width: 800,
     height: 450,
-    gridSize: 40
+    gridSize: 40,
+    waveBreakSeconds: 10
   },
   player: {
     radius: 14,
@@ -23,6 +24,8 @@ window.ELEWAR_DATA = {
     upgradeBaseCost: 3,
     upgradeCostStep: 2,
     magazineCapacity: 5,
+    magazineTiers: [6, 8, 10, 12, 14, 16, 20, 24, 30, 40, 50],
+    magazineCosts: [4, 6, 8, 10, 12, 14, 18, 22, 28, 36, 45],
     reloadMs: 300,
     cooldownMs: 220,
     color: "#e6edf3"

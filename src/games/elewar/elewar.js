@@ -16,6 +16,14 @@
   const ammoTextEl = document.getElementById("stat-ammo-text");
   const ammoRackEl = document.getElementById("ammo-rack");
   const ammoHintEl = document.getElementById("ammo-hint");
+  const waveModalEl = document.getElementById("wave-modal");
+  const waveModalTitleEl = document.getElementById("wave-modal-title");
+  const waveCountdownEl = document.getElementById("wave-countdown");
+  const modalGoldEl = document.getElementById("modal-gold");
+  const magOfferTitleEl = document.getElementById("mag-offer-title");
+  const magOfferDescEl = document.getElementById("mag-offer-desc");
+  const buyMagBtn = document.getElementById("btn-buy-mag");
+  const waveReadyBtn = document.getElementById("btn-wave-ready");
   const startBtn = document.getElementById("btn-start");
   const resetBtn = document.getElementById("btn-reset");
 
@@ -37,6 +45,10 @@
       projectileSpeed: cfg.projectile.speed,
       maxAmmo: cfg.projectile.magazineCapacity,
       ammo: cfg.projectile.magazineCapacity,
+      magTierIndex: 0,
+      magBoughtThisWave: false,
+      waveBreak: false,
+      waveCountdown: 0,
       reloading: false,
       reloadUntil: 0,
       spawnTimer: 0,
@@ -56,6 +68,9 @@
   }
 
   function renderAmmoRack() {
+    ammoRackEl.classList.toggle("is-compact", state.maxAmmo > 10 && state.maxAmmo <= 24);
+    ammoRackEl.classList.toggle("is-micro", state.maxAmmo > 24);
+
     if (ammoRackEl.childElementCount !== state.maxAmmo) {
       ammoRackEl.innerHTML = "";
       for (let i = 0; i < state.maxAmmo; i++) {
@@ -119,6 +134,56 @@
     state.enemies.push({ x, y });
   }
 
+  function updateWaveModal() {
+    waveModalTitleEl.textContent = "Dalga " + state.wave + " Hazırlığı";
+    waveCountdownEl.textContent = Math.max(0, Math.ceil(state.waveCountdown));
+    modalGoldEl.textContent = state.gold;
+
+    const tiers = cfg.projectile.magazineTiers;
+    const costs = cfg.projectile.magazineCosts;
+
+    if (state.magBoughtThisWave) {
+      magOfferTitleEl.textContent = state.maxAmmo + "'lık Şarjör Aktif";
+      magOfferDescEl.textContent = "Bu dalga için şarjör yükseltmesi satın alındı.";
+      buyMagBtn.textContent = "Satın Alındı";
+      buyMagBtn.disabled = true;
+      return;
+    }
+
+    if (state.magTierIndex >= tiers.length) {
+      magOfferTitleEl.textContent = "Maksimum Kapasite (50)";
+      magOfferDescEl.textContent = "Tüm şarjör yükseltmeleri tamamlandı.";
+      buyMagBtn.textContent = "Maksimum Seviye";
+      buyMagBtn.disabled = true;
+      return;
+    }
+
+    const nextTier = tiers[state.magTierIndex];
+    const cost = costs[state.magTierIndex];
+    magOfferTitleEl.textContent = nextTier + "'lık Şarjör";
+    magOfferDescEl.textContent = "Mermi kapasitesini " + nextTier + " mermiye çıkarır.";
+    buyMagBtn.textContent = "Satın Al (" + cost + " Altın)";
+    buyMagBtn.disabled = state.gold < cost;
+  }
+
+  function openWaveModal() {
+    state.waveBreak = true;
+    state.waveCountdown = cfg.arena.waveBreakSeconds;
+    state.magBoughtThisWave = false;
+    state.projectiles = [];
+    state.enemies = [];
+    state.spawnTimer = 0;
+    pointer.down = false;
+    updateWaveModal();
+    waveModalEl.hidden = false;
+  }
+
+  function closeWaveModal() {
+    state.waveBreak = false;
+    state.waveCountdown = 0;
+    waveModalEl.hidden = true;
+  }
+
   function startReload(now) {
     if (!state.running || state.gameOver || state.reloading || state.ammo >= state.maxAmmo) return;
     state.reloading = true;
@@ -146,6 +211,15 @@
 
   function update(dt, now) {
     if (!state.running || state.gameOver) return;
+
+    if (state.waveBreak) {
+      state.waveCountdown -= dt;
+      waveCountdownEl.textContent = Math.max(0, Math.ceil(state.waveCountdown));
+      if (state.waveCountdown <= 0) {
+        closeWaveModal();
+      }
+      return;
+    }
 
     if (state.reloading && now >= state.reloadUntil) {
       state.reloading = false;
@@ -230,7 +304,13 @@
           state.enemies.splice(i, 1);
           state.score += 10;
           state.gold += cfg.enemy.goldPerKill;
-          state.wave = 1 + Math.floor(state.score / 100);
+          const nextWave = 1 + Math.floor(state.score / 100);
+          if (nextWave > state.wave) {
+            state.wave = nextWave;
+            updateHud();
+            openWaveModal();
+            return;
+          }
           updateHud();
           break;
         }
@@ -358,9 +438,35 @@
   });
 
   resetBtn.addEventListener("click", function () {
+    closeWaveModal();
     state = createInitialState();
     startBtn.textContent = "Başlat";
     updateHud();
+  });
+
+  buyMagBtn.addEventListener("click", function () {
+    if (!state.waveBreak || state.magBoughtThisWave) return;
+    const tiers = cfg.projectile.magazineTiers;
+    const costs = cfg.projectile.magazineCosts;
+    if (state.magTierIndex >= tiers.length) return;
+
+    const cost = costs[state.magTierIndex];
+    if (state.gold < cost) return;
+
+    state.gold -= cost;
+    state.maxAmmo = tiers[state.magTierIndex];
+    state.ammo = state.maxAmmo;
+    state.reloading = false;
+    state.magTierIndex += 1;
+    state.magBoughtThisWave = true;
+    updateHud();
+    updateWaveModal();
+  });
+
+  waveReadyBtn.addEventListener("click", function () {
+    if (state.waveBreak) {
+      closeWaveModal();
+    }
   });
 
   upgradeSpeedBtn.addEventListener("click", function () {
