@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Elewar — elevenium.com</title>
+  <link rel="stylesheet" href="elewar.css">
+</head>
+<body>
+  <header>
+    <div class="container nav-inner">
+      <a href="../../../index.html" class="brand">elevenium<span>.com</span></a>
+      <a href="../../../index.html#oyunlarim-vitrin" class="back-link">&larr; Ana Sayfaya Dön</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="game-header">
+      <div>
+        <h1>Elewar</h1>
+        <p>
+          Dalga dalga gelen düşmanlara karşı arenada hayatta kalmaya çalıştığınız
+          taktiksel aksiyon prototipi.
+        </p>
+      </div>
+      <span class="status-badge">Prototip / Yapım Aşamasında</span>
+    </section>
+
+    <section class="arena-panel" aria-label="Elewar oyun alanı">
+      <div class="hud">
+        <div class="hud-stats">
+          <div class="hud-stat"><span>Can:</span><strong id="hud-hp">100</strong></div>
+          <div class="hud-stat"><span>Skor:</span><strong id="hud-score">0</strong></div>
+          <div class="hud-stat"><span>Dalga:</span><strong id="hud-wave">1</strong></div>
+        </div>
+        <div class="hud-controls">
+          <button type="button" id="btn-start" class="btn btn-primary">Başlat</button>
+          <button type="button" id="btn-reset" class="btn">Sıfırla</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="elewar-canvas" width="800" height="450"></canvas>
+      </div>
+
+      <div class="controls-hint">
+        <span>Hareket: WASD veya Ok Tuşları</span>
+        <span>Ateş: Fare Sol Tık veya Boşluk (Space)</span>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      &copy; 2026 elevenium.com &middot; Elewar Prototipi
+    </div>
+  </footer>
+
+  <script defer src="data.js"></script>
+  <script defer src="elewar.js"></script>
+</body>
+</html>

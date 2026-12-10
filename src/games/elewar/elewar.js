@@ -1,0 +1,297 @@
+// Elewar — İzole prototip oyun döngüsü
+(function () {
+  "use strict";
+
+  const cfg = window.ELEWAR_DATA;
+  const canvas = document.getElementById("elewar-canvas");
+  const ctx = canvas.getContext("2d");
+
+  const hpEl = document.getElementById("hud-hp");
+  const scoreEl = document.getElementById("hud-score");
+  const waveEl = document.getElementById("hud-wave");
+  const startBtn = document.getElementById("btn-start");
+  const resetBtn = document.getElementById("btn-reset");
+
+  const keys = Object.create(null);
+  const pointer = { x: cfg.arena.width / 2, y: cfg.arena.height / 2, down: false };
+
+  let state = null;
+  let lastTime = 0;
+  let rafId = null;
+
+  function createInitialState() {
+    return {
+      running: false,
+      gameOver: false,
+      score: 0,
+      wave: 1,
+      spawnTimer: 0,
+      lastShotAt: 0,
+      player: {
+        x: cfg.arena.width / 2,
+        y: cfg.arena.height / 2,
+        hp: cfg.player.maxHp
+      },
+      projectiles: [],
+      enemies: []
+    };
+  }
+
+  function updateHud() {
+    hpEl.textContent = Math.max(0, Math.ceil(state.player.hp));
+    scoreEl.textContent = state.score;
+    waveEl.textContent = state.wave;
+  }
+
+  function spawnEnemy() {
+    const w = cfg.arena.width;
+    const h = cfg.arena.height;
+    const edge = Math.floor(Math.random() * 4);
+    let x = 0;
+    let y = 0;
+
+    if (edge === 0) {
+      x = Math.random() * w;
+      y = -cfg.enemy.radius;
+    } else if (edge === 1) {
+      x = w + cfg.enemy.radius;
+      y = Math.random() * h;
+    } else if (edge === 2) {
+      x = Math.random() * w;
+      y = h + cfg.enemy.radius;
+    } else {
+      x = -cfg.enemy.radius;
+      y = Math.random() * h;
+    }
+
+    state.enemies.push({ x, y });
+  }
+
+  function shoot(now) {
+    if (now - state.lastShotAt < cfg.projectile.cooldownMs) return;
+    const dx = pointer.x - state.player.x;
+    const dy = pointer.y - state.player.y;
+    const len = Math.hypot(dx, dy) || 1;
+
+    state.projectiles.push({
+      x: state.player.x,
+      y: state.player.y,
+      vx: (dx / len) * cfg.projectile.speed,
+      vy: (dy / len) * cfg.projectile.speed
+    });
+    state.lastShotAt = now;
+  }
+
+  function update(dt, now) {
+    if (!state.running || state.gameOver) return;
+
+    // Oyuncu hareketi
+    let mx = 0;
+    let my = 0;
+    if (keys["KeyW"] || keys["ArrowUp"]) my -= 1;
+    if (keys["KeyS"] || keys["ArrowDown"]) my += 1;
+    if (keys["KeyA"] || keys["ArrowLeft"]) mx -= 1;
+    if (keys["KeyD"] || keys["ArrowRight"]) mx += 1;
+
+    if (mx !== 0 || my !== 0) {
+      const len = Math.hypot(mx, my);
+      state.player.x += (mx / len) * cfg.player.speed * dt;
+      state.player.y += (my / len) * cfg.player.speed * dt;
+    }
+
+    const r = cfg.player.radius;
+    state.player.x = Math.max(r, Math.min(cfg.arena.width - r, state.player.x));
+    state.player.y = Math.max(r, Math.min(cfg.arena.height - r, state.player.y));
+
+    if (pointer.down || keys["Space"]) {
+      shoot(now);
+    }
+
+    // Mermiler
+    for (let i = state.projectiles.length - 1; i >= 0; i--) {
+      const p = state.projectiles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (
+        p.x < -20 ||
+        p.x > cfg.arena.width + 20 ||
+        p.y < -20 ||
+        p.y > cfg.arena.height + 20
+      ) {
+        state.projectiles.splice(i, 1);
+      }
+    }
+
+    // Düşman üretimi
+    state.spawnTimer += dt * 1000;
+    const interval = Math.max(380, cfg.enemy.spawnIntervalMs - (state.wave - 1) * 75);
+    if (state.spawnTimer >= interval) {
+      state.spawnTimer = 0;
+      spawnEnemy();
+    }
+
+    // Düşman hareketi ve çarpışmalar
+    const enemySpeed = cfg.enemy.baseSpeed + (state.wave - 1) * cfg.enemy.speedPerWave;
+    for (let i = state.enemies.length - 1; i >= 0; i--) {
+      const e = state.enemies[i];
+      const dx = state.player.x - e.x;
+      const dy = state.player.y - e.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      e.x += (dx / dist) * enemySpeed * dt;
+      e.y += (dy / dist) * enemySpeed * dt;
+
+      // Oyuncuya temas
+      if (dist < cfg.player.radius + cfg.enemy.radius) {
+        state.player.hp -= 20;
+        state.enemies.splice(i, 1);
+        if (state.player.hp <= 0) {
+          state.player.hp = 0;
+          state.gameOver = true;
+          state.running = false;
+          startBtn.textContent = "Tekrar Oyna";
+        }
+        updateHud();
+        continue;
+      }
+
+      // Mermi isabeti
+      for (let j = state.projectiles.length - 1; j >= 0; j--) {
+        const p = state.projectiles[j];
+        if (Math.hypot(p.x - e.x, p.y - e.y) < cfg.enemy.radius + cfg.projectile.radius) {
+          state.projectiles.splice(j, 1);
+          state.enemies.splice(i, 1);
+          state.score += 10;
+          state.wave = 1 + Math.floor(state.score / 100);
+          updateHud();
+          break;
+        }
+      }
+    }
+  }
+
+  function drawGrid() {
+    const step = cfg.arena.gridSize;
+    ctx.strokeStyle = "rgba(48, 54, 61, 0.45)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = step; x < cfg.arena.width; x += step) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, cfg.arena.height);
+    }
+    for (let y = step; y < cfg.arena.height; y += step) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(cfg.arena.width, y);
+    }
+    ctx.stroke();
+  }
+
+  function drawOverlay(title, subtitle) {
+    ctx.fillStyle = "rgba(13, 17, 23, 0.72)";
+    ctx.fillRect(0, 0, cfg.arena.width, cfg.arena.height);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#e6edf3";
+    ctx.font = "700 28px system-ui, sans-serif";
+    ctx.fillText(title, cfg.arena.width / 2, cfg.arena.height / 2 - 10);
+    ctx.fillStyle = "#8b949e";
+    ctx.font = "400 15px system-ui, sans-serif";
+    ctx.fillText(subtitle, cfg.arena.width / 2, cfg.arena.height / 2 + 22);
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, cfg.arena.width, cfg.arena.height);
+    drawGrid();
+
+    // Mermiler
+    ctx.fillStyle = cfg.projectile.color;
+    for (const p of state.projectiles) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, cfg.projectile.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Düşmanlar
+    ctx.fillStyle = cfg.enemy.color;
+    for (const e of state.enemies) {
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, cfg.enemy.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Oyuncu
+    ctx.fillStyle = cfg.player.color;
+    ctx.beginPath();
+    ctx.arc(state.player.x, state.player.y, cfg.player.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (state.gameOver) {
+      drawOverlay("Oyun Bitti", "Skor: " + state.score + " — Tekrar başlamak için 'Tekrar Oyna'ya basın");
+    } else if (!state.running) {
+      drawOverlay("Elewar Prototip Arenası", "Başlamak için 'Başlat' butonuna tıklayın");
+    }
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000 || 0);
+    lastTime = now;
+    update(dt, now);
+    render();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function getCanvasCoords(event) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = cfg.arena.width / rect.width;
+    const scaleY = cfg.arena.height / rect.height;
+    return {
+      x: (event.clientX - rect.left) * scaleX,
+      y: (event.clientY - rect.top) * scaleY
+    };
+  }
+
+  window.addEventListener("keydown", function (e) {
+    keys[e.code] = true;
+    if (e.code === "Space" && state.running) {
+      e.preventDefault();
+    }
+  });
+
+  window.addEventListener("keyup", function (e) {
+    keys[e.code] = false;
+  });
+
+  canvas.addEventListener("mousemove", function (e) {
+    const pos = getCanvasCoords(e);
+    pointer.x = pos.x;
+    pointer.y = pos.y;
+  });
+
+  canvas.addEventListener("mousedown", function (e) {
+    const pos = getCanvasCoords(e);
+    pointer.x = pos.x;
+    pointer.y = pos.y;
+    pointer.down = true;
+  });
+
+  window.addEventListener("mouseup", function () {
+    pointer.down = false;
+  });
+
+  startBtn.addEventListener("click", function () {
+    if (state.gameOver) {
+      state = createInitialState();
+    }
+    state.running = !state.running;
+    startBtn.textContent = state.running ? "Duraklat" : "Devam Et";
+    updateHud();
+  });
+
+  resetBtn.addEventListener("click", function () {
+    state = createInitialState();
+    startBtn.textContent = "Başlat";
+    updateHud();
+  });
+
+  state = createInitialState();
+  updateHud();
+  rafId = requestAnimationFrame(loop);
+})();
