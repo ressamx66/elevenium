@@ -8,6 +8,7 @@
 
   const hpEl = document.getElementById("hud-hp");
   const scoreEl = document.getElementById("hud-score");
+  const goldEl = document.getElementById("hud-gold");
   const waveEl = document.getElementById("hud-wave");
   const startBtn = document.getElementById("btn-start");
   const resetBtn = document.getElementById("btn-reset");
@@ -24,6 +25,7 @@
       running: false,
       gameOver: false,
       score: 0,
+      gold: 0,
       wave: 1,
       spawnTimer: 0,
       lastShotAt: 0,
@@ -40,6 +42,7 @@
   function updateHud() {
     hpEl.textContent = Math.max(0, Math.ceil(state.player.hp));
     scoreEl.textContent = state.score;
+    goldEl.textContent = state.gold;
     waveEl.textContent = state.wave;
   }
 
@@ -161,6 +164,7 @@
           state.projectiles.splice(j, 1);
           state.enemies.splice(i, 1);
           state.score += 10;
+          state.gold += cfg.enemy.goldPerKill;
           state.wave = 1 + Math.floor(state.score / 100);
           updateHud();
           break;

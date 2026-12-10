@@ -27,6 +27,7 @@ window.ELEWAR_DATA = {
     speedPerWave: 10,
     radius: 13,
     spawnIntervalMs: 1150,
+    goldPerKill: 1,
     color: "#f85149"
   }
 };
