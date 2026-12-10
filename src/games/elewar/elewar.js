@@ -13,6 +13,9 @@
   const bulletSpeedEl = document.getElementById("stat-bullet-speed");
   const upgradeSpeedBtn = document.getElementById("btn-upgrade-speed");
   const upgradeSpeedCostEl = document.getElementById("upgrade-speed-cost");
+  const ammoTextEl = document.getElementById("stat-ammo-text");
+  const ammoRackEl = document.getElementById("ammo-rack");
+  const ammoHintEl = document.getElementById("ammo-hint");
   const startBtn = document.getElementById("btn-start");
   const resetBtn = document.getElementById("btn-reset");
 
@@ -32,6 +35,10 @@
       wave: 1,
       speedLevel: 0,
       projectileSpeed: cfg.projectile.speed,
+      maxAmmo: cfg.projectile.magazineCapacity,
+      ammo: cfg.projectile.magazineCapacity,
+      reloading: false,
+      reloadUntil: 0,
       spawnTimer: 0,
       lastShotAt: 0,
       player: {
@@ -48,6 +55,34 @@
     return cfg.projectile.upgradeBaseCost + state.speedLevel * cfg.projectile.upgradeCostStep;
   }
 
+  function renderAmmoRack() {
+    if (ammoRackEl.childElementCount !== state.maxAmmo) {
+      ammoRackEl.innerHTML = "";
+      for (let i = 0; i < state.maxAmmo; i++) {
+        const bullet = document.createElement("span");
+        bullet.className = "bullet-icon";
+        ammoRackEl.appendChild(bullet);
+      }
+    }
+
+    const icons = ammoRackEl.children;
+    for (let i = 0; i < icons.length; i++) {
+      icons[i].classList.toggle("is-spent", i >= state.ammo);
+    }
+
+    ammoTextEl.textContent = state.ammo + " / " + state.maxAmmo;
+    ammoHintEl.classList.remove("is-empty", "is-reloading");
+    if (state.reloading) {
+      ammoHintEl.textContent = "Dolduruluyor...";
+      ammoHintEl.classList.add("is-reloading");
+    } else if (state.ammo === 0) {
+      ammoHintEl.textContent = "Mermi bitti! R ile doldur";
+      ammoHintEl.classList.add("is-empty");
+    } else {
+      ammoHintEl.textContent = "Doldurmak için R tuşuna bas";
+    }
+  }
+
   function updateHud() {
     const cost = getSpeedUpgradeCost();
     hpEl.textContent = Math.max(0, Math.ceil(state.player.hp));
@@ -57,6 +92,7 @@
     bulletSpeedEl.textContent = (state.projectileSpeed / 10).toFixed(1).replace(".", ",");
     upgradeSpeedCostEl.textContent = cost;
     upgradeSpeedBtn.disabled = state.gameOver || state.gold < cost;
+    renderAmmoRack();
   }
 
   function spawnEnemy() {
@@ -83,7 +119,15 @@
     state.enemies.push({ x, y });
   }
 
+  function startReload(now) {
+    if (!state.running || state.gameOver || state.reloading || state.ammo >= state.maxAmmo) return;
+    state.reloading = true;
+    state.reloadUntil = now + cfg.projectile.reloadMs;
+    renderAmmoRack();
+  }
+
   function shoot(now) {
+    if (state.reloading || state.ammo <= 0) return;
     if (now - state.lastShotAt < cfg.projectile.cooldownMs) return;
     const dx = pointer.x - state.player.x;
     const dy = pointer.y - state.player.y;
@@ -95,11 +139,19 @@
       vx: (dx / len) * state.projectileSpeed,
       vy: (dy / len) * state.projectileSpeed
     });
+    state.ammo -= 1;
     state.lastShotAt = now;
+    renderAmmoRack();
   }
 
   function update(dt, now) {
     if (!state.running || state.gameOver) return;
+
+    if (state.reloading && now >= state.reloadUntil) {
+      state.reloading = false;
+      state.ammo = state.maxAmmo;
+      renderAmmoRack();
+    }
 
     // Oyuncu hareketi
     let mx = 0;
@@ -269,6 +321,9 @@
     keys[e.code] = true;
     if (e.code === "Space" && state.running) {
       e.preventDefault();
+    }
+    if (e.code === "KeyR") {
+      startReload(performance.now());
     }
   });
 

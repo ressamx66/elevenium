@@ -22,6 +22,8 @@ window.ELEWAR_DATA = {
     speedMultiplier: 1.15,
     upgradeBaseCost: 3,
     upgradeCostStep: 2,
+    magazineCapacity: 5,
+    reloadMs: 300,
     cooldownMs: 220,
     color: "#e6edf3"
   },

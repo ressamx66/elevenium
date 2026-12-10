@@ -225,6 +225,58 @@ main {
   color: var(--text-muted);
 }
 
+.upgrade-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ammo-count {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ammo-rack {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.45rem;
+  min-height: 30px;
+  padding: 0.25rem 0;
+}
+
+.bullet-icon {
+  width: 10px;
+  height: 26px;
+  border-radius: 5px 5px 2px 2px;
+  background: linear-gradient(180deg, #e3b341 0%, #c69026 70%, #8b949e 70%, #8b949e 100%);
+  border: 1px solid rgba(227, 179, 65, 0.7);
+  transition: opacity 0.12s ease, transform 0.12s ease, background 0.12s ease;
+}
+
+.bullet-icon.is-spent {
+  background: transparent;
+  border: 1px dashed var(--border);
+  opacity: 0.45;
+  transform: translateY(2px);
+}
+
+.ammo-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.ammo-hint.is-empty {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.ammo-hint.is-reloading {
+  color: var(--warn);
+  font-weight: 600;
+}
+
 .upgrade-value {
   font-size: 1.75rem;
   font-weight: 750;

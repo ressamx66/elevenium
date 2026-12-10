@@ -43,6 +43,15 @@
       <div class="arena-layout">
         <aside class="upgrade-panel" aria-label="Geliştirmeler">
           <div class="upgrade-card">
+            <div class="upgrade-row">
+              <span class="upgrade-label">Reload</span>
+              <span id="stat-ammo-text" class="ammo-count">5 / 5</span>
+            </div>
+            <div id="ammo-rack" class="ammo-rack" aria-label="Mermi kapasitesi"></div>
+            <span id="ammo-hint" class="ammo-hint">Doldurmak için R tuşuna bas</span>
+          </div>
+
+          <div class="upgrade-card">
             <span class="upgrade-label">Mermi Hızı</span>
             <strong id="stat-bullet-speed" class="upgrade-value">16,0</strong>
             <button type="button" id="btn-upgrade-speed" class="btn btn-gold">
@@ -59,6 +68,7 @@
       <div class="controls-hint">
         <span>Hareket: WASD veya Ok Tuşları</span>
         <span>Ateş: Fare Sol Tık veya Boşluk (Space)</span>
+        <span>Doldur: R</span>
       </div>
     </section>
   </main>
