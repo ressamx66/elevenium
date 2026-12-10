@@ -13,8 +13,6 @@
   const enemiesEl = document.getElementById("hud-enemies");
   const bulletSpeedEl = document.getElementById("stat-bullet-speed");
   const moveSpeedEl = document.getElementById("stat-move-speed");
-  const upgradeSpeedBtn = document.getElementById("btn-upgrade-speed");
-  const upgradeSpeedCostEl = document.getElementById("upgrade-speed-cost");
   const ammoTextEl = document.getElementById("stat-ammo-text");
   const ammoRackEl = document.getElementById("ammo-rack");
   const ammoHintEl = document.getElementById("ammo-hint");
@@ -25,6 +23,9 @@
   const magOfferTitleEl = document.getElementById("mag-offer-title");
   const magOfferDescEl = document.getElementById("mag-offer-desc");
   const buyMagBtn = document.getElementById("btn-buy-mag");
+  const bulletOfferTitleEl = document.getElementById("bullet-offer-title");
+  const bulletOfferDescEl = document.getElementById("bullet-offer-desc");
+  const buyBulletSpeedBtn = document.getElementById("btn-buy-bullet-speed");
   const moveOfferTitleEl = document.getElementById("move-offer-title");
   const moveOfferDescEl = document.getElementById("move-offer-desc");
   const buyMoveSpeedBtn = document.getElementById("btn-buy-move-speed");
@@ -54,6 +55,7 @@
       waveSpawned: 0,
       speedLevel: 0,
       projectileSpeed: cfg.projectile.speed,
+      bulletSpeedBoughtThisWave: false,
       moveSpeedLevel: 0,
       playerSpeed: cfg.player.speed,
       moveSpeedBoughtThisWave: false,
@@ -122,7 +124,6 @@
   }
 
   function updateHud() {
-    const cost = getSpeedUpgradeCost();
     const remainingEnemies = (state.waveTotalEnemies - state.waveSpawned) + state.enemies.length;
     hpEl.textContent = Math.max(0, Math.ceil(state.player.hp));
     scoreEl.textContent = state.score;
@@ -131,8 +132,6 @@
     enemiesEl.textContent = Math.max(0, remainingEnemies);
     bulletSpeedEl.textContent = formatSpeed(state.projectileSpeed);
     moveSpeedEl.textContent = formatSpeed(state.playerSpeed);
-    upgradeSpeedCostEl.textContent = cost;
-    upgradeSpeedBtn.disabled = state.gameOver || state.gold < cost;
     renderAmmoRack();
   }
 
@@ -169,6 +168,7 @@
     modalGoldEl.textContent = state.gold;
     waveReadyBtn.disabled = locked;
     waveReadyBtn.textContent = locked ? "Hemen Başlat (" + lockSec + ")" : "Hemen Başlat";
+    updateBulletSpeedModal(locked, lockSec);
     updateMoveSpeedModal(locked, lockSec);
 
     const tiers = cfg.projectile.magazineTiers;
@@ -200,6 +200,26 @@
     buyMagBtn.disabled = locked || state.gold < cost;
   }
 
+  function updateBulletSpeedModal(locked, lockSec) {
+    const bulletCost = getSpeedUpgradeCost();
+    const nextSpeed = state.projectileSpeed * cfg.projectile.speedMultiplier;
+
+    if (state.bulletSpeedBoughtThisWave) {
+      bulletOfferTitleEl.textContent = formatSpeed(state.projectileSpeed) + " Aktif";
+      bulletOfferDescEl.textContent = "Bu dalga için mermi hızı yükseltmesi satın alındı.";
+      buyBulletSpeedBtn.textContent = "Satın Alındı";
+      buyBulletSpeedBtn.disabled = true;
+      return;
+    }
+
+    bulletOfferTitleEl.textContent = formatSpeed(state.projectileSpeed) + " → " + formatSpeed(nextSpeed);
+    bulletOfferDescEl.textContent = "Bu dalga için mermi hızını %15 artırır.";
+    buyBulletSpeedBtn.textContent = locked
+      ? "Satın Al (" + bulletCost + " Altın) (" + lockSec + ")"
+      : "Satın Al (" + bulletCost + " Altın)";
+    buyBulletSpeedBtn.disabled = locked || state.gold < bulletCost;
+  }
+
   function updateMoveSpeedModal(locked, lockSec) {
     const moveCost = getMoveSpeedUpgradeCost();
     const nextSpeed = state.playerSpeed * cfg.player.speedMultiplier;
@@ -225,6 +245,7 @@
     state.waveCountdown = cfg.arena.waveBreakSeconds;
     state.modalLockRemaining = cfg.arena.modalButtonLockSeconds;
     state.magBoughtThisWave = false;
+    state.bulletSpeedBoughtThisWave = false;
     state.moveSpeedBoughtThisWave = false;
     state.projectiles = [];
     state.enemies = [];
@@ -550,19 +571,23 @@
     updateWaveModal();
   });
 
+  buyBulletSpeedBtn.addEventListener("click", function () {
+    if (!state.waveBreak || state.modalLockRemaining > 0 || state.bulletSpeedBoughtThisWave) return;
+    const cost = getSpeedUpgradeCost();
+    if (state.gold < cost) return;
+
+    state.gold -= cost;
+    state.speedLevel += 1;
+    state.projectileSpeed *= cfg.projectile.speedMultiplier;
+    state.bulletSpeedBoughtThisWave = true;
+    updateHud();
+    updateWaveModal();
+  });
+
   waveReadyBtn.addEventListener("click", function () {
     if (state.waveBreak && state.modalLockRemaining <= 0) {
       closeWaveModal();
     }
-  });
-
-  upgradeSpeedBtn.addEventListener("click", function () {
-    const cost = getSpeedUpgradeCost();
-    if (state.gameOver || state.gold < cost) return;
-    state.gold -= cost;
-    state.speedLevel += 1;
-    state.projectileSpeed *= cfg.projectile.speedMultiplier;
-    updateHud();
   });
 
   state = createInitialState();
