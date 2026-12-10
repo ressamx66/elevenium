@@ -9,7 +9,8 @@ window.ELEWAR_DATA = {
     width: 800,
     height: 450,
     gridSize: 40,
-    waveBreakSeconds: 10
+    waveBreakSeconds: 10,
+    modalButtonLockSeconds: 3
   },
   player: {
     radius: 14,
@@ -35,6 +36,8 @@ window.ELEWAR_DATA = {
     speedPerWave: 10,
     radius: 13,
     spawnIntervalMs: 1150,
+    baseWaveCount: 10,
+    countPerWave: 5,
     goldPerKill: 1,
     color: "#f85149"
   }

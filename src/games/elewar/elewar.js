@@ -10,6 +10,7 @@
   const scoreEl = document.getElementById("hud-score");
   const goldEl = document.getElementById("hud-gold");
   const waveEl = document.getElementById("hud-wave");
+  const enemiesEl = document.getElementById("hud-enemies");
   const bulletSpeedEl = document.getElementById("stat-bullet-speed");
   const upgradeSpeedBtn = document.getElementById("btn-upgrade-speed");
   const upgradeSpeedCostEl = document.getElementById("upgrade-speed-cost");
@@ -34,6 +35,10 @@
   let lastTime = 0;
   let rafId = null;
 
+  function getWaveEnemyCount(wave) {
+    return cfg.enemy.baseWaveCount + (wave - 1) * cfg.enemy.countPerWave;
+  }
+
   function createInitialState() {
     return {
       running: false,
@@ -41,6 +46,8 @@
       score: 0,
       gold: 0,
       wave: 1,
+      waveTotalEnemies: getWaveEnemyCount(1),
+      waveSpawned: 0,
       speedLevel: 0,
       projectileSpeed: cfg.projectile.speed,
       maxAmmo: cfg.projectile.magazineCapacity,
@@ -49,6 +56,7 @@
       magBoughtThisWave: false,
       waveBreak: false,
       waveCountdown: 0,
+      modalLockRemaining: 0,
       reloading: false,
       reloadUntil: 0,
       spawnTimer: 0,
@@ -100,10 +108,12 @@
 
   function updateHud() {
     const cost = getSpeedUpgradeCost();
+    const remainingEnemies = (state.waveTotalEnemies - state.waveSpawned) + state.enemies.length;
     hpEl.textContent = Math.max(0, Math.ceil(state.player.hp));
     scoreEl.textContent = state.score;
     goldEl.textContent = state.gold;
     waveEl.textContent = state.wave;
+    enemiesEl.textContent = Math.max(0, remainingEnemies);
     bulletSpeedEl.textContent = (state.projectileSpeed / 10).toFixed(1).replace(".", ",");
     upgradeSpeedCostEl.textContent = cost;
     upgradeSpeedBtn.disabled = state.gameOver || state.gold < cost;
@@ -135,9 +145,14 @@
   }
 
   function updateWaveModal() {
+    const locked = state.modalLockRemaining > 0;
+    const lockSec = Math.ceil(state.modalLockRemaining);
+
     waveModalTitleEl.textContent = "Dalga " + state.wave + " Hazırlığı";
     waveCountdownEl.textContent = Math.max(0, Math.ceil(state.waveCountdown));
     modalGoldEl.textContent = state.gold;
+    waveReadyBtn.disabled = locked;
+    waveReadyBtn.textContent = locked ? "Hemen Başlat (" + lockSec + ")" : "Hemen Başlat";
 
     const tiers = cfg.projectile.magazineTiers;
     const costs = cfg.projectile.magazineCosts;
@@ -162,13 +177,16 @@
     const cost = costs[state.magTierIndex];
     magOfferTitleEl.textContent = nextTier + "'lık Şarjör";
     magOfferDescEl.textContent = "Mermi kapasitesini " + nextTier + " mermiye çıkarır.";
-    buyMagBtn.textContent = "Satın Al (" + cost + " Altın)";
-    buyMagBtn.disabled = state.gold < cost;
+    buyMagBtn.textContent = locked
+      ? "Satın Al (" + cost + " Altın) (" + lockSec + ")"
+      : "Satın Al (" + cost + " Altın)";
+    buyMagBtn.disabled = locked || state.gold < cost;
   }
 
   function openWaveModal() {
     state.waveBreak = true;
     state.waveCountdown = cfg.arena.waveBreakSeconds;
+    state.modalLockRemaining = cfg.arena.modalButtonLockSeconds;
     state.magBoughtThisWave = false;
     state.projectiles = [];
     state.enemies = [];
@@ -181,6 +199,7 @@
   function closeWaveModal() {
     state.waveBreak = false;
     state.waveCountdown = 0;
+    state.modalLockRemaining = 0;
     waveModalEl.hidden = true;
   }
 
@@ -214,7 +233,8 @@
 
     if (state.waveBreak) {
       state.waveCountdown -= dt;
-      waveCountdownEl.textContent = Math.max(0, Math.ceil(state.waveCountdown));
+      state.modalLockRemaining = Math.max(0, state.modalLockRemaining - dt);
+      updateWaveModal();
       if (state.waveCountdown <= 0) {
         closeWaveModal();
       }
@@ -265,11 +285,14 @@
     }
 
     // Düşman üretimi
-    state.spawnTimer += dt * 1000;
-    const interval = Math.max(380, cfg.enemy.spawnIntervalMs - (state.wave - 1) * 75);
-    if (state.spawnTimer >= interval) {
-      state.spawnTimer = 0;
-      spawnEnemy();
+    if (state.waveSpawned < state.waveTotalEnemies) {
+      state.spawnTimer += dt * 1000;
+      const interval = Math.max(380, cfg.enemy.spawnIntervalMs - (state.wave - 1) * 75);
+      if (state.spawnTimer >= interval) {
+        state.spawnTimer = 0;
+        state.waveSpawned += 1;
+        spawnEnemy();
+      }
     }
 
     // Düşman hareketi ve çarpışmalar
@@ -304,17 +327,18 @@
           state.enemies.splice(i, 1);
           state.score += 10;
           state.gold += cfg.enemy.goldPerKill;
-          const nextWave = 1 + Math.floor(state.score / 100);
-          if (nextWave > state.wave) {
-            state.wave = nextWave;
-            updateHud();
-            openWaveModal();
-            return;
-          }
           updateHud();
           break;
         }
       }
+    }
+
+    if (!state.gameOver && state.waveSpawned >= state.waveTotalEnemies && state.enemies.length === 0) {
+      state.wave += 1;
+      state.waveTotalEnemies = getWaveEnemyCount(state.wave);
+      state.waveSpawned = 0;
+      updateHud();
+      openWaveModal();
     }
   }
 
@@ -445,7 +469,7 @@
   });
 
   buyMagBtn.addEventListener("click", function () {
-    if (!state.waveBreak || state.magBoughtThisWave) return;
+    if (!state.waveBreak || state.modalLockRemaining > 0 || state.magBoughtThisWave) return;
     const tiers = cfg.projectile.magazineTiers;
     const costs = cfg.projectile.magazineCosts;
     if (state.magTierIndex >= tiers.length) return;
@@ -464,7 +488,7 @@
   });
 
   waveReadyBtn.addEventListener("click", function () {
-    if (state.waveBreak) {
+    if (state.waveBreak && state.modalLockRemaining <= 0) {
       closeWaveModal();
     }
   });
