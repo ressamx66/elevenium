@@ -10,6 +10,9 @@
   const scoreEl = document.getElementById("hud-score");
   const goldEl = document.getElementById("hud-gold");
   const waveEl = document.getElementById("hud-wave");
+  const bulletSpeedEl = document.getElementById("stat-bullet-speed");
+  const upgradeSpeedBtn = document.getElementById("btn-upgrade-speed");
+  const upgradeSpeedCostEl = document.getElementById("upgrade-speed-cost");
   const startBtn = document.getElementById("btn-start");
   const resetBtn = document.getElementById("btn-reset");
 
@@ -27,6 +30,8 @@
       score: 0,
       gold: 0,
       wave: 1,
+      speedLevel: 0,
+      projectileSpeed: cfg.projectile.speed,
       spawnTimer: 0,
       lastShotAt: 0,
       player: {
@@ -39,11 +44,19 @@
     };
   }
 
+  function getSpeedUpgradeCost() {
+    return cfg.projectile.upgradeBaseCost + state.speedLevel * cfg.projectile.upgradeCostStep;
+  }
+
   function updateHud() {
+    const cost = getSpeedUpgradeCost();
     hpEl.textContent = Math.max(0, Math.ceil(state.player.hp));
     scoreEl.textContent = state.score;
     goldEl.textContent = state.gold;
     waveEl.textContent = state.wave;
+    bulletSpeedEl.textContent = (state.projectileSpeed / 10).toFixed(1).replace(".", ",");
+    upgradeSpeedCostEl.textContent = cost;
+    upgradeSpeedBtn.disabled = state.gameOver || state.gold < cost;
   }
 
   function spawnEnemy() {
@@ -79,8 +92,8 @@
     state.projectiles.push({
       x: state.player.x,
       y: state.player.y,
-      vx: (dx / len) * cfg.projectile.speed,
-      vy: (dy / len) * cfg.projectile.speed
+      vx: (dx / len) * state.projectileSpeed,
+      vy: (dy / len) * state.projectileSpeed
     });
     state.lastShotAt = now;
   }
@@ -292,6 +305,15 @@
   resetBtn.addEventListener("click", function () {
     state = createInitialState();
     startBtn.textContent = "Başlat";
+    updateHud();
+  });
+
+  upgradeSpeedBtn.addEventListener("click", function () {
+    const cost = getSpeedUpgradeCost();
+    if (state.gameOver || state.gold < cost) return;
+    state.gold -= cost;
+    state.speedLevel += 1;
+    state.projectileSpeed *= cfg.projectile.speedMultiplier;
     updateHud();
   });
 

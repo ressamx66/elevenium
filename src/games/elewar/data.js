@@ -18,7 +18,10 @@ window.ELEWAR_DATA = {
   },
   projectile: {
     radius: 5,
-    speed: 480,
+    speed: 160,
+    speedMultiplier: 1.15,
+    upgradeBaseCost: 3,
+    upgradeCostStep: 2,
     cooldownMs: 220,
     color: "#e6edf3"
   },

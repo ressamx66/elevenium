@@ -40,8 +40,20 @@
         </div>
       </div>
 
-      <div class="canvas-wrap">
-        <canvas id="elewar-canvas" width="800" height="450"></canvas>
+      <div class="arena-layout">
+        <aside class="upgrade-panel" aria-label="Geliştirmeler">
+          <div class="upgrade-card">
+            <span class="upgrade-label">Mermi Hızı</span>
+            <strong id="stat-bullet-speed" class="upgrade-value">16,0</strong>
+            <button type="button" id="btn-upgrade-speed" class="btn btn-gold">
+              Hızı Artır (<span id="upgrade-speed-cost">3</span> Altın)
+            </button>
+          </div>
+        </aside>
+
+        <div class="canvas-wrap">
+          <canvas id="elewar-canvas" width="800" height="450"></canvas>
+        </div>
       </div>
 
       <div class="controls-hint">
