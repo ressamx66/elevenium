@@ -305,6 +305,15 @@ main {
   color: var(--accent);
 }
 
+.upgrade-sub {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.upgrade-sub strong {
+  color: var(--text);
+}
+
 .btn-gold {
   width: 100%;
   background-color: rgba(227, 179, 65, 0.14);

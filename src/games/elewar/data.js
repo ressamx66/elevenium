@@ -23,6 +23,7 @@ window.ELEWAR_DATA = {
   },
   projectile: {
     radius: 5,
+    damage: 5,
     speed: 160,
     speedMultiplier: 1.15,
     upgradeBaseCost: 3,
@@ -42,6 +43,39 @@ window.ELEWAR_DATA = {
     baseWaveCount: 10,
     countPerWave: 5,
     goldPerKill: 1,
-    color: "#f85149"
+    color: "#f85149",
+    types: {
+      "enemy-1": {
+        hp: 5,
+        radius: 13,
+        speedFactor: 1,
+        gold: 1,
+        score: 10,
+        color: "#f85149",
+        shape: "circle"
+      },
+      "enemy-2": {
+        minWave: 3,
+        ratio: 0.1,
+        hp: 8,
+        radius: 16,
+        speedFactor: 0.92,
+        gold: 2,
+        score: 20,
+        color: "#f0883e",
+        shape: "diamond"
+      },
+      "enemy-3": {
+        minWave: 5,
+        ratio: 0.1,
+        hp: 15,
+        radius: 19,
+        speedFactor: 0.82,
+        gold: 3,
+        score: 30,
+        color: "#a371f7",
+        shape: "hexagon"
+      }
+    }
   }
 };

@@ -12,6 +12,7 @@
   const waveEl = document.getElementById("hud-wave");
   const enemiesEl = document.getElementById("hud-enemies");
   const bulletSpeedEl = document.getElementById("stat-bullet-speed");
+  const bulletDamageEl = document.getElementById("stat-bullet-damage");
   const moveSpeedEl = document.getElementById("stat-move-speed");
   const ammoTextEl = document.getElementById("stat-ammo-text");
   const ammoRackEl = document.getElementById("ammo-rack");
@@ -44,17 +45,42 @@
     return cfg.enemy.baseWaveCount + (wave - 1) * cfg.enemy.countPerWave;
   }
 
+  function buildWaveQueue(wave) {
+    const total = getWaveEnemyCount(wave);
+    const queue = [];
+    const e2Cfg = cfg.enemy.types["enemy-2"];
+    const e3Cfg = cfg.enemy.types["enemy-3"];
+
+    const e2Count = wave >= e2Cfg.minWave ? Math.max(1, Math.round(total * e2Cfg.ratio)) : 0;
+    const e3Count = wave >= e3Cfg.minWave ? Math.max(1, Math.round(total * e3Cfg.ratio)) : 0;
+
+    for (let i = 0; i < e2Count && queue.length < total; i++) queue.push("enemy-2");
+    for (let i = 0; i < e3Count && queue.length < total; i++) queue.push("enemy-3");
+    while (queue.length < total) queue.push("enemy-1");
+
+    for (let i = queue.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = queue[i];
+      queue[i] = queue[j];
+      queue[j] = tmp;
+    }
+    return queue;
+  }
+
   function createInitialState() {
+    const waveQueue = buildWaveQueue(1);
     return {
       running: false,
       gameOver: false,
       score: 0,
       gold: 0,
       wave: 1,
-      waveTotalEnemies: getWaveEnemyCount(1),
+      waveQueue: waveQueue,
+      waveTotalEnemies: waveQueue.length,
       waveSpawned: 0,
       speedLevel: 0,
       projectileSpeed: cfg.projectile.speed,
+      projectileDamage: cfg.projectile.damage,
       bulletSpeedBoughtThisWave: false,
       moveSpeedLevel: 0,
       playerSpeed: cfg.player.speed,
@@ -131,11 +157,13 @@
     waveEl.textContent = state.wave;
     enemiesEl.textContent = Math.max(0, remainingEnemies);
     bulletSpeedEl.textContent = formatSpeed(state.projectileSpeed);
+    bulletDamageEl.textContent = state.projectileDamage;
     moveSpeedEl.textContent = formatSpeed(state.playerSpeed);
     renderAmmoRack();
   }
 
-  function spawnEnemy() {
+  function spawnEnemy(typeKey) {
+    const typeCfg = cfg.enemy.types[typeKey] || cfg.enemy.types["enemy-1"];
     const w = cfg.arena.width;
     const h = cfg.arena.height;
     const edge = Math.floor(Math.random() * 4);
@@ -144,19 +172,31 @@
 
     if (edge === 0) {
       x = Math.random() * w;
-      y = -cfg.enemy.radius;
+      y = -typeCfg.radius;
     } else if (edge === 1) {
-      x = w + cfg.enemy.radius;
+      x = w + typeCfg.radius;
       y = Math.random() * h;
     } else if (edge === 2) {
       x = Math.random() * w;
-      y = h + cfg.enemy.radius;
+      y = h + typeCfg.radius;
     } else {
-      x = -cfg.enemy.radius;
+      x = -typeCfg.radius;
       y = Math.random() * h;
     }
 
-    state.enemies.push({ x, y });
+    state.enemies.push({
+      type: typeKey,
+      x: x,
+      y: y,
+      hp: typeCfg.hp,
+      maxHp: typeCfg.hp,
+      radius: typeCfg.radius,
+      speedFactor: typeCfg.speedFactor,
+      gold: typeCfg.gold,
+      score: typeCfg.score,
+      color: typeCfg.color,
+      shape: typeCfg.shape
+    });
   }
 
   function updateWaveModal() {
@@ -351,23 +391,25 @@
       const interval = Math.max(380, cfg.enemy.spawnIntervalMs - (state.wave - 1) * 75);
       if (state.spawnTimer >= interval) {
         state.spawnTimer = 0;
+        const typeKey = state.waveQueue[state.waveSpawned] || "enemy-1";
         state.waveSpawned += 1;
-        spawnEnemy();
+        spawnEnemy(typeKey);
       }
     }
 
     // Düşman hareketi ve çarpışmalar
-    const enemySpeed = cfg.enemy.baseSpeed + (state.wave - 1) * cfg.enemy.speedPerWave;
+    const baseEnemySpeed = cfg.enemy.baseSpeed + (state.wave - 1) * cfg.enemy.speedPerWave;
     for (let i = state.enemies.length - 1; i >= 0; i--) {
       const e = state.enemies[i];
       const dx = state.player.x - e.x;
       const dy = state.player.y - e.y;
       const dist = Math.hypot(dx, dy) || 1;
+      const enemySpeed = baseEnemySpeed * (e.speedFactor || 1);
       e.x += (dx / dist) * enemySpeed * dt;
       e.y += (dy / dist) * enemySpeed * dt;
 
       // Oyuncuya temas
-      if (dist < cfg.player.radius + cfg.enemy.radius) {
+      if (dist < cfg.player.radius + e.radius) {
         state.player.hp -= 20;
         state.enemies.splice(i, 1);
         if (state.player.hp <= 0) {
@@ -383,12 +425,15 @@
       // Mermi isabeti
       for (let j = state.projectiles.length - 1; j >= 0; j--) {
         const p = state.projectiles[j];
-        if (Math.hypot(p.x - e.x, p.y - e.y) < cfg.enemy.radius + cfg.projectile.radius) {
+        if (Math.hypot(p.x - e.x, p.y - e.y) < e.radius + cfg.projectile.radius) {
           state.projectiles.splice(j, 1);
-          state.enemies.splice(i, 1);
-          state.score += 10;
-          state.gold += cfg.enemy.goldPerKill;
-          updateHud();
+          e.hp -= state.projectileDamage;
+          if (e.hp <= 0) {
+            state.enemies.splice(i, 1);
+            state.score += e.score;
+            state.gold += e.gold;
+            updateHud();
+          }
           break;
         }
       }
@@ -396,7 +441,8 @@
 
     if (!state.gameOver && state.waveSpawned >= state.waveTotalEnemies && state.enemies.length === 0) {
       state.wave += 1;
-      state.waveTotalEnemies = getWaveEnemyCount(state.wave);
+      state.waveQueue = buildWaveQueue(state.wave);
+      state.waveTotalEnemies = state.waveQueue.length;
       state.waveSpawned = 0;
       updateHud();
       openWaveModal();
@@ -431,6 +477,47 @@
     ctx.fillText(subtitle, cfg.arena.width / 2, cfg.arena.height / 2 + 22);
   }
 
+  function drawEnemy(e) {
+    ctx.fillStyle = e.color;
+    ctx.beginPath();
+    if (e.shape === "diamond") {
+      ctx.moveTo(e.x, e.y - e.radius);
+      ctx.lineTo(e.x + e.radius, e.y);
+      ctx.lineTo(e.x, e.y + e.radius);
+      ctx.lineTo(e.x - e.radius, e.y);
+      ctx.closePath();
+    } else if (e.shape === "hexagon") {
+      for (let k = 0; k < 6; k++) {
+        const angle = (Math.PI / 3) * k - Math.PI / 6;
+        const px = e.x + Math.cos(angle) * e.radius;
+        const py = e.y + Math.sin(angle) * e.radius;
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    } else {
+      ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
+    }
+    ctx.fill();
+
+    if (e.shape !== "circle") {
+      ctx.strokeStyle = "rgba(230, 237, 243, 0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    if (e.hp < e.maxHp) {
+      const barW = e.radius * 2;
+      const barH = 4;
+      const bx = e.x - barW / 2;
+      const by = e.y - e.radius - 8;
+      ctx.fillStyle = "rgba(13, 17, 23, 0.85)";
+      ctx.fillRect(bx, by, barW, barH);
+      ctx.fillStyle = e.color;
+      ctx.fillRect(bx, by, barW * Math.max(0, e.hp / e.maxHp), barH);
+    }
+  }
+
   function render() {
     ctx.clearRect(0, 0, cfg.arena.width, cfg.arena.height);
     drawGrid();
@@ -444,11 +531,8 @@
     }
 
     // Düşmanlar
-    ctx.fillStyle = cfg.enemy.color;
     for (const e of state.enemies) {
-      ctx.beginPath();
-      ctx.arc(e.x, e.y, cfg.enemy.radius, 0, Math.PI * 2);
-      ctx.fill();
+      drawEnemy(e);
     }
 
     // Oyuncu
