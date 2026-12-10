@@ -12,6 +12,7 @@
   const waveEl = document.getElementById("hud-wave");
   const enemiesEl = document.getElementById("hud-enemies");
   const bulletSpeedEl = document.getElementById("stat-bullet-speed");
+  const moveSpeedEl = document.getElementById("stat-move-speed");
   const upgradeSpeedBtn = document.getElementById("btn-upgrade-speed");
   const upgradeSpeedCostEl = document.getElementById("upgrade-speed-cost");
   const ammoTextEl = document.getElementById("stat-ammo-text");
@@ -24,6 +25,9 @@
   const magOfferTitleEl = document.getElementById("mag-offer-title");
   const magOfferDescEl = document.getElementById("mag-offer-desc");
   const buyMagBtn = document.getElementById("btn-buy-mag");
+  const moveOfferTitleEl = document.getElementById("move-offer-title");
+  const moveOfferDescEl = document.getElementById("move-offer-desc");
+  const buyMoveSpeedBtn = document.getElementById("btn-buy-move-speed");
   const waveReadyBtn = document.getElementById("btn-wave-ready");
   const startBtn = document.getElementById("btn-start");
   const resetBtn = document.getElementById("btn-reset");
@@ -50,6 +54,9 @@
       waveSpawned: 0,
       speedLevel: 0,
       projectileSpeed: cfg.projectile.speed,
+      moveSpeedLevel: 0,
+      playerSpeed: cfg.player.speed,
+      moveSpeedBoughtThisWave: false,
       maxAmmo: cfg.projectile.magazineCapacity,
       ammo: cfg.projectile.magazineCapacity,
       magTierIndex: 0,
@@ -73,6 +80,14 @@
 
   function getSpeedUpgradeCost() {
     return cfg.projectile.upgradeBaseCost + state.speedLevel * cfg.projectile.upgradeCostStep;
+  }
+
+  function getMoveSpeedUpgradeCost() {
+    return cfg.player.moveUpgradeBaseCost + state.moveSpeedLevel * cfg.player.moveUpgradeCostStep;
+  }
+
+  function formatSpeed(pxPerSec) {
+    return (pxPerSec / 10).toFixed(1).replace(".", ",");
   }
 
   function renderAmmoRack() {
@@ -114,7 +129,8 @@
     goldEl.textContent = state.gold;
     waveEl.textContent = state.wave;
     enemiesEl.textContent = Math.max(0, remainingEnemies);
-    bulletSpeedEl.textContent = (state.projectileSpeed / 10).toFixed(1).replace(".", ",");
+    bulletSpeedEl.textContent = formatSpeed(state.projectileSpeed);
+    moveSpeedEl.textContent = formatSpeed(state.playerSpeed);
     upgradeSpeedCostEl.textContent = cost;
     upgradeSpeedBtn.disabled = state.gameOver || state.gold < cost;
     renderAmmoRack();
@@ -153,6 +169,7 @@
     modalGoldEl.textContent = state.gold;
     waveReadyBtn.disabled = locked;
     waveReadyBtn.textContent = locked ? "Hemen Başlat (" + lockSec + ")" : "Hemen Başlat";
+    updateMoveSpeedModal(locked, lockSec);
 
     const tiers = cfg.projectile.magazineTiers;
     const costs = cfg.projectile.magazineCosts;
@@ -183,11 +200,32 @@
     buyMagBtn.disabled = locked || state.gold < cost;
   }
 
+  function updateMoveSpeedModal(locked, lockSec) {
+    const moveCost = getMoveSpeedUpgradeCost();
+    const nextSpeed = state.playerSpeed * cfg.player.speedMultiplier;
+
+    if (state.moveSpeedBoughtThisWave) {
+      moveOfferTitleEl.textContent = formatSpeed(state.playerSpeed) + " Aktif";
+      moveOfferDescEl.textContent = "Bu dalga için hareket hızı yükseltmesi satın alındı.";
+      buyMoveSpeedBtn.textContent = "Satın Alındı";
+      buyMoveSpeedBtn.disabled = true;
+      return;
+    }
+
+    moveOfferTitleEl.textContent = formatSpeed(state.playerSpeed) + " → " + formatSpeed(nextSpeed);
+    moveOfferDescEl.textContent = "Bu dalga için hareket hızını %3 artırır.";
+    buyMoveSpeedBtn.textContent = locked
+      ? "Satın Al (" + moveCost + " Altın) (" + lockSec + ")"
+      : "Satın Al (" + moveCost + " Altın)";
+    buyMoveSpeedBtn.disabled = locked || state.gold < moveCost;
+  }
+
   function openWaveModal() {
     state.waveBreak = true;
     state.waveCountdown = cfg.arena.waveBreakSeconds;
     state.modalLockRemaining = cfg.arena.modalButtonLockSeconds;
     state.magBoughtThisWave = false;
+    state.moveSpeedBoughtThisWave = false;
     state.projectiles = [];
     state.enemies = [];
     state.spawnTimer = 0;
@@ -257,8 +295,8 @@
 
     if (mx !== 0 || my !== 0) {
       const len = Math.hypot(mx, my);
-      state.player.x += (mx / len) * cfg.player.speed * dt;
-      state.player.y += (my / len) * cfg.player.speed * dt;
+      state.player.x += (mx / len) * state.playerSpeed * dt;
+      state.player.y += (my / len) * state.playerSpeed * dt;
     }
 
     const r = cfg.player.radius;
@@ -483,6 +521,19 @@
     state.reloading = false;
     state.magTierIndex += 1;
     state.magBoughtThisWave = true;
+    updateHud();
+    updateWaveModal();
+  });
+
+  buyMoveSpeedBtn.addEventListener("click", function () {
+    if (!state.waveBreak || state.modalLockRemaining > 0 || state.moveSpeedBoughtThisWave) return;
+    const cost = getMoveSpeedUpgradeCost();
+    if (state.gold < cost) return;
+
+    state.gold -= cost;
+    state.moveSpeedLevel += 1;
+    state.playerSpeed *= cfg.player.speedMultiplier;
+    state.moveSpeedBoughtThisWave = true;
     updateHud();
     updateWaveModal();
   });

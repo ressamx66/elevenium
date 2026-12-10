@@ -14,7 +14,10 @@ window.ELEWAR_DATA = {
   },
   player: {
     radius: 14,
-    speed: 230,
+    speed: 130,
+    speedMultiplier: 1.03,
+    moveUpgradeBaseCost: 3,
+    moveUpgradeCostStep: 1,
     maxHp: 100,
     color: "#58a6ff"
   },
