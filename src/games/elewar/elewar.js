@@ -630,12 +630,17 @@
               if (drop) spawnArmorPickup(drop);
             }
             updateHud();
-          } else if (e.isBoss && Math.random() < cfg.boss.hitDropChance) {
-            spawnArmorPickup(
-              cfg.boss.hitDropValue,
-              e.x + (Math.random() * 44 - 22),
-              e.y + (Math.random() * 44 - 22)
-            );
+          } else {
+            if (e.isBoss) {
+              updateHud();
+              if (Math.random() < cfg.boss.hitDropChance) {
+                spawnArmorPickup(
+                  cfg.boss.hitDropValue,
+                  e.x + (Math.random() * 44 - 22),
+                  e.y + (Math.random() * 44 - 22)
+                );
+              }
+            }
           }
           break;
         }
