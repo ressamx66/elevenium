@@ -53,7 +53,9 @@ window.ELEWAR_DATA = {
     score: 200,
     color: "#e3b341",
     coreColor: "#4a3200",
-    armorDrop: 5
+    hitDropChance: 0.1,
+    hitDropValue: 5,
+    deathDrops: [10, 10, 20, 20]
   },
   enemy: {
     baseSpeed: 75,

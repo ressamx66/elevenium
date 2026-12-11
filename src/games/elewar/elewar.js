@@ -150,18 +150,34 @@
     updateHud();
   }
 
-  function spawnArmorPickup(value) {
+  function spawnArmorPickup(value, x, y) {
     const pk = cfg.enemy.armorPickup;
     const margin = pk.radius + 16;
+    const rand = function (min, max) { return min + Math.random() * (max - min); };
+    const px = typeof x === "number"
+      ? Math.max(margin, Math.min(cfg.arena.width - margin, x))
+      : rand(margin, cfg.arena.width - margin);
+    const py = typeof y === "number"
+      ? Math.max(margin, Math.min(cfg.arena.height - margin, y))
+      : rand(margin, cfg.arena.height - margin);
+
     state.pickups.push({
-      x: margin + Math.random() * (cfg.arena.width - margin * 2),
-      y: margin + Math.random() * (cfg.arena.height - margin * 2),
+      x: px,
+      y: py,
       value: value,
       ttl: pk.ttlSeconds,
       radius: pk.radius,
       color: pk.color,
       pulse: Math.random() * Math.PI * 2
     });
+  }
+
+  function spawnArmorBurst(values, cx, cy) {
+    for (const value of values) {
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 28 + Math.random() * 70;
+      spawnArmorPickup(value, cx + Math.cos(angle) * dist, cy + Math.sin(angle) * dist);
+    }
   }
 
   // Half-Life tarzı hasar: zırh hasarın %80'ini emer, her 2 emilen hasar zırhtan 1 puan götürür
@@ -589,13 +605,19 @@
             state.enemies.splice(i, 1);
             state.score += e.score;
             state.gold += e.gold;
-            const drop = e.isBoss
-              ? cfg.boss.armorDrop
-              : cfg.enemy.types[e.type]
-                ? cfg.enemy.types[e.type].armorDrop
-                : 0;
-            if (drop) spawnArmorPickup(drop);
+            if (e.isBoss) {
+              spawnArmorBurst(cfg.boss.deathDrops, e.x, e.y);
+            } else {
+              const drop = cfg.enemy.types[e.type] ? cfg.enemy.types[e.type].armorDrop : 0;
+              if (drop) spawnArmorPickup(drop);
+            }
             updateHud();
+          } else if (e.isBoss && Math.random() < cfg.boss.hitDropChance) {
+            spawnArmorPickup(
+              cfg.boss.hitDropValue,
+              e.x + (Math.random() * 44 - 22),
+              e.y + (Math.random() * 44 - 22)
+            );
           }
           break;
         }
