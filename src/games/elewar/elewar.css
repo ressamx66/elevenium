@@ -351,6 +351,8 @@ main {
 .wave-modal-card {
   width: 100%;
   max-width: 400px;
+  max-height: calc(100vh - 2.5rem);
+  overflow-y: auto;
   background-color: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;

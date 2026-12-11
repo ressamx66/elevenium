@@ -18,6 +18,8 @@ window.ELEWAR_DATA = {
     speedMultiplier: 1.03,
     moveUpgradeBaseCost: 3,
     moveUpgradeCostStep: 1,
+    healthUpgradeBaseCost: 1,
+    healthUpgradeCostStep: 1,
     maxHp: 100,
     color: "#58a6ff"
   },

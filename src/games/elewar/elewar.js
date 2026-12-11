@@ -30,6 +30,10 @@
   const moveOfferTitleEl = document.getElementById("move-offer-title");
   const moveOfferDescEl = document.getElementById("move-offer-desc");
   const buyMoveSpeedBtn = document.getElementById("btn-buy-move-speed");
+  const healthOfferTitleEl = document.getElementById("health-offer-title");
+  const healthOfferDescEl = document.getElementById("health-offer-desc");
+  const healthOfferCostEl = document.getElementById("health-offer-cost");
+  const buyHealthBtn = document.getElementById("btn-buy-health");
   const waveReadyBtn = document.getElementById("btn-wave-ready");
   const startBtn = document.getElementById("btn-start");
   const resetBtn = document.getElementById("btn-reset");
@@ -85,6 +89,7 @@
       moveSpeedLevel: 0,
       playerSpeed: cfg.player.speed,
       moveSpeedBoughtThisWave: false,
+      healthLevel: 0,
       maxAmmo: cfg.projectile.magazineCapacity,
       ammo: cfg.projectile.magazineCapacity,
       magTierIndex: 0,
@@ -99,6 +104,7 @@
       player: {
         x: cfg.arena.width / 2,
         y: cfg.arena.height / 2,
+        maxHp: cfg.player.maxHp,
         hp: cfg.player.maxHp
       },
       projectiles: [],
@@ -112,6 +118,10 @@
 
   function getMoveSpeedUpgradeCost() {
     return cfg.player.moveUpgradeBaseCost + state.moveSpeedLevel * cfg.player.moveUpgradeCostStep;
+  }
+
+  function getHealthUpgradeCost() {
+    return cfg.player.healthUpgradeBaseCost + state.healthLevel * cfg.player.healthUpgradeCostStep;
   }
 
   function formatSpeed(pxPerSec) {
@@ -211,6 +221,7 @@
     waveReadyBtn.textContent = locked ? "Hemen Başlat (" + lockSec + ")" : "Hemen Başlat";
     updateBulletSpeedModal(locked, lockSec);
     updateMoveSpeedModal(locked, lockSec);
+    updateHealthModal(locked, lockSec);
 
     const tiers = cfg.projectile.magazineTiers;
     const costs = cfg.projectile.magazineCosts;
@@ -279,6 +290,18 @@
       ? "Satın Al (" + moveCost + " Altın) (" + lockSec + ")"
       : "Satın Al (" + moveCost + " Altın)";
     buyMoveSpeedBtn.disabled = locked || state.gold < moveCost;
+  }
+
+  function updateHealthModal(locked, lockSec) {
+    const cost = getHealthUpgradeCost();
+    healthOfferTitleEl.textContent = Math.ceil(state.player.maxHp) + " → " + (Math.ceil(state.player.maxHp) + 1);
+    healthOfferDescEl.textContent =
+      "Can barını kalıcı olarak 1 artırır (" + state.healthLevel + " satın alındı).";
+    healthOfferCostEl.textContent = cost;
+    buyHealthBtn.textContent = locked
+      ? "Satın Al (" + cost + " Altın) (" + lockSec + ")"
+      : "Satın Al (" + cost + " Altın)";
+    buyHealthBtn.disabled = locked || state.gold < cost;
   }
 
   function openWaveModal() {
@@ -665,6 +688,19 @@
     state.speedLevel += 1;
     state.projectileSpeed *= cfg.projectile.speedMultiplier;
     state.bulletSpeedBoughtThisWave = true;
+    updateHud();
+    updateWaveModal();
+  });
+
+  buyHealthBtn.addEventListener("click", function () {
+    if (!state.waveBreak || state.modalLockRemaining > 0) return;
+    const cost = getHealthUpgradeCost();
+    if (state.gold < cost) return;
+
+    state.gold -= cost;
+    state.healthLevel += 1;
+    state.player.maxHp += 1;
+    state.player.hp = Math.min(state.player.maxHp, state.player.hp + 1);
     updateHud();
     updateWaveModal();
   });
