@@ -254,7 +254,7 @@
     goldEl.textContent = state.gold;
     const wavesPerSection = cfg.boss.everyWaves;
     waveEl.textContent = (((state.wave - 1) % wavesPerSection) + 1) + " / " + wavesPerSection;
-    sectionEl.textContent = Math.floor((state.wave - 1) / wavesPerSection);
+    sectionEl.textContent = Math.floor((state.wave - 1) / wavesPerSection) + 1;
     const boss = state.enemies.find(function (en) { return en.isBoss; });
     if (!state.graceActive) graceBannerEl.hidden = true;
     if (boss) {
