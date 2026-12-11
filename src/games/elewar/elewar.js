@@ -43,6 +43,14 @@
   const armorOfferDescEl = document.getElementById("armor-offer-desc");
   const armorOfferCostEl = document.getElementById("armor-offer-cost");
   const buyArmorBtn = document.getElementById("btn-buy-armor");
+  const healRateOfferTitleEl = document.getElementById("heal-rate-offer-title");
+  const healRateOfferDescEl = document.getElementById("heal-rate-offer-desc");
+  const healRateOfferCostEl = document.getElementById("heal-rate-offer-cost");
+  const buyHealRateBtn = document.getElementById("btn-buy-heal-rate");
+  const healRadiusOfferTitleEl = document.getElementById("heal-radius-offer-title");
+  const healRadiusOfferDescEl = document.getElementById("heal-radius-offer-desc");
+  const healRadiusOfferCostEl = document.getElementById("heal-radius-offer-cost");
+  const buyHealRadiusBtn = document.getElementById("btn-buy-heal-radius");
   const bossBarEl = document.getElementById("boss-bar");
   const bossBarFillEl = document.getElementById("boss-bar-fill");
   const bossBarHpEl = document.getElementById("boss-bar-hp");
@@ -63,14 +71,14 @@
     return cfg.enemy.baseWaveCount + (wave - 1) * cfg.enemy.countPerWave;
   }
 
-  function buildHealCircle(wave) {
+  function buildHealCircle(wave, radius) {
     const hc = cfg.healCircle;
     const section = Math.floor((wave - 1) / cfg.boss.everyWaves) + 1;
     if (section < hc.enabledFromSection) return null;
 
     const w = cfg.arena.width;
     const h = cfg.arena.height;
-    const r = hc.radius;
+    const r = radius;
     const inset = 55 + Math.random() * 95;
     const corner = Math.floor(Math.random() * 4);
     let x = 0;
@@ -91,6 +99,36 @@
     }
 
     return { x: x, y: y, r: r, pulse: Math.random() * Math.PI * 2 };
+  }
+
+  function getHealRateMaxLevel() {
+    return Math.round(
+      (cfg.healCircle.healRateMax - cfg.healCircle.healPerSecond) / cfg.healCircle.healRateStep
+    );
+  }
+
+  function getHealRadiusMaxLevel() {
+    return Math.round(
+      (cfg.healCircle.radiusMax - cfg.healCircle.radius) / cfg.healCircle.radiusStep
+    );
+  }
+
+  function getHealRate() {
+    const level = Math.min(state.healRateLevel, getHealRateMaxLevel());
+    return cfg.healCircle.healPerSecond + level * cfg.healCircle.healRateStep;
+  }
+
+  function getHealRadius() {
+    const level = Math.min(state.healRadiusLevel, getHealRadiusMaxLevel());
+    return cfg.healCircle.radius + level * cfg.healCircle.radiusStep;
+  }
+
+  function getHealUpgradeCost(level) {
+    return cfg.healCircle.upgradeBaseCost + level * cfg.healCircle.upgradeCostStep;
+  }
+
+  function formatRate(value) {
+    return value.toFixed(1).replace(".", ",");
   }
 
   function buildWaveQueue(wave) {
@@ -138,8 +176,10 @@
       bossSpawned: false,
       graceActive: false,
       graceRemaining: 0,
-      healCircle: buildHealCircle(1),
+      healCircle: buildHealCircle(1, cfg.healCircle.radius),
       healAccum: 0,
+      healRateLevel: 0,
+      healRadiusLevel: 0,
       maxAmmo: cfg.projectile.magazineCapacity,
       ammo: cfg.projectile.magazineCapacity,
       magTierIndex: 0,
@@ -391,6 +431,8 @@
     updateMoveSpeedModal();
     updateHealthModal();
     updateArmorModal();
+    updateHealRateModal();
+    updateHealRadiusModal();
 
     const tiers = cfg.projectile.magazineTiers;
     const costs = cfg.projectile.magazineCosts;
@@ -476,6 +518,59 @@
     buyArmorBtn.disabled = state.gold < cost;
   }
 
+  function updateHealRateModal() {
+    const level = state.healRateLevel;
+    const maxLevel = getHealRateMaxLevel();
+    const rate = getHealRate();
+
+    if (level >= maxLevel) {
+      healRateOfferTitleEl.textContent = formatRate(cfg.healCircle.healRateMax) + " /sn (Maks)";
+      healRateOfferDescEl.textContent = "Can istasyonu hızı maksimum seviyede.";
+      buyHealRateBtn.textContent = "Maksimum Seviye";
+      buyHealRateBtn.disabled = true;
+      return;
+    }
+
+    const nextRate = Math.min(
+      cfg.healCircle.healRateMax,
+      rate + cfg.healCircle.healRateStep
+    );
+    const cost = getHealUpgradeCost(level);
+    healRateOfferTitleEl.textContent =
+      formatRate(rate) + " → " + formatRate(nextRate) + " /sn";
+    healRateOfferDescEl.textContent =
+      "Can istasyonunda saniyede doldurmayı artırır (seviye " + level + "/" + maxLevel + ").";
+    healRateOfferCostEl.textContent = cost;
+    buyHealRateBtn.textContent = "Satın Al (" + cost + " Altın)";
+    buyHealRateBtn.disabled = state.gold < cost;
+  }
+
+  function updateHealRadiusModal() {
+    const level = state.healRadiusLevel;
+    const maxLevel = getHealRadiusMaxLevel();
+    const radius = getHealRadius();
+
+    if (level >= maxLevel) {
+      healRadiusOfferTitleEl.textContent = cfg.healCircle.radiusMax + " px (Maks)";
+      healRadiusOfferDescEl.textContent = "Can dairesi yarıçapı maksimum seviyede.";
+      buyHealRadiusBtn.textContent = "Maksimum Seviye";
+      buyHealRadiusBtn.disabled = true;
+      return;
+    }
+
+    const nextRadius = Math.min(
+      cfg.healCircle.radiusMax,
+      radius + cfg.healCircle.radiusStep
+    );
+    const cost = getHealUpgradeCost(level);
+    healRadiusOfferTitleEl.textContent = radius + " → " + nextRadius + " px";
+    healRadiusOfferDescEl.textContent =
+      "Can dairesini büyütür (seviye " + level + "/" + maxLevel + ").";
+    healRadiusOfferCostEl.textContent = cost;
+    buyHealRadiusBtn.textContent = "Satın Al (" + cost + " Altın)";
+    buyHealRadiusBtn.disabled = state.gold < cost;
+  }
+
   function beginWaveGrace() {
     state.graceActive = true;
     state.graceRemaining = cfg.arena.waveGraceSeconds;
@@ -492,7 +587,7 @@
     state.waveQueue = buildWaveQueue(state.wave);
     state.waveTotalEnemies = state.waveQueue.length;
     state.waveSpawned = 0;
-    state.healCircle = buildHealCircle(state.wave);
+    state.healCircle = buildHealCircle(state.wave, getHealRadius());
     state.healAccum = 0;
     updateHud();
     openWaveModal();
@@ -697,7 +792,7 @@
         const hdx = state.player.x - state.healCircle.x;
         const hdy = state.player.y - state.healCircle.y;
         if (Math.hypot(hdx, hdy) <= state.healCircle.r) {
-          state.healAccum += dt * cfg.healCircle.healPerSecond;
+          state.healAccum += dt * getHealRate();
           if (state.healAccum >= 1) {
             const gained = Math.floor(state.healAccum);
             state.healAccum -= gained;
@@ -1071,6 +1166,33 @@
     state.gold -= cost;
     state.armorLevel += 1;
     state.player.maxArmor += 1;
+    updateHud();
+    updateWaveModal();
+  });
+
+  buyHealRateBtn.addEventListener("click", function () {
+    if (!state.waveBreak) return;
+    if (state.healRateLevel >= getHealRateMaxLevel()) return;
+    const cost = getHealUpgradeCost(state.healRateLevel);
+    if (state.gold < cost) return;
+
+    state.gold -= cost;
+    state.healRateLevel += 1;
+    updateHud();
+    updateWaveModal();
+  });
+
+  buyHealRadiusBtn.addEventListener("click", function () {
+    if (!state.waveBreak) return;
+    if (state.healRadiusLevel >= getHealRadiusMaxLevel()) return;
+    const cost = getHealUpgradeCost(state.healRadiusLevel);
+    if (state.gold < cost) return;
+
+    state.gold -= cost;
+    state.healRadiusLevel += 1;
+    if (state.healCircle) {
+      state.healCircle.r = getHealRadius();
+    }
     updateHud();
     updateWaveModal();
   });

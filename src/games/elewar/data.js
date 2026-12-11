@@ -59,7 +59,13 @@ window.ELEWAR_DATA = {
   healCircle: {
     enabledFromSection: 2,
     radius: 42,
-    healPerSecond: 1
+    healPerSecond: 1,
+    healRateStep: 0.1,
+    healRateMax: 3,
+    radiusStep: 6,
+    radiusMax: 90,
+    upgradeBaseCost: 10,
+    upgradeCostStep: 10
   },
   enemy: {
     baseSpeed: 75,
