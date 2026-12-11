@@ -660,7 +660,7 @@
     state.projectiles = [];
     state.enemies = [];
     state.spawnTimer = 0;
-    pointer.down = false;
+    clearInputs();
     startBtn.disabled = true;
     updateWaveModal();
     waveModalEl.hidden = false;
@@ -670,6 +670,10 @@
     state.waveBreak = false;
     startBtn.disabled = false;
     waveModalEl.hidden = true;
+    const active = document.activeElement;
+    if (active && typeof active.blur === "function") {
+      active.blur();
+    }
   }
 
   function takeCheckpoint() {
@@ -705,6 +709,7 @@
 
   function showGameOverModal() {
     const section = getCurrentSection();
+    clearInputs();
     gameoverScoreEl.textContent = state.score;
     gameoverGoldEl.textContent = state.gold;
     gameoverSectionEl.textContent = section;
@@ -768,7 +773,7 @@
     state.healCircle = buildHealCircle(cp.wave, getHealRadius());
     state.healAccum = 0;
     state.checkpointToastShown = false;
-    pointer.down = false;
+    clearInputs();
 
     hideGameOverModal();
     graceBannerEl.hidden = true;
@@ -781,7 +786,7 @@
     state = createInitialState();
     takeCheckpoint();
     state.running = true;
-    pointer.down = false;
+    clearInputs();
 
     hideGameOverModal();
     graceBannerEl.hidden = true;
@@ -1251,21 +1256,26 @@
     };
   }
 
-  function clearKeys() {
+  function clearInputs() {
     const held = Object.keys(keys);
     for (let i = 0; i < held.length; i++) {
       keys[held[i]] = false;
     }
+    pointer.down = false;
   }
 
   window.addEventListener("keydown", function (e) {
     if (e.code.indexOf("Arrow") === 0) {
       e.preventDefault();
     }
-    keys[e.code] = true;
-    if (e.code === "Space" && state.running) {
-      e.preventDefault();
+    if (e.code === "Space") {
+      const active = document.activeElement;
+      const buttonFocused = !!active && active.tagName === "BUTTON";
+      if (!(state.waveBreak && buttonFocused)) {
+        e.preventDefault();
+      }
     }
+    keys[e.code] = true;
     if (e.code === "KeyR") {
       startReload(performance.now());
     }
@@ -1275,26 +1285,54 @@
     keys[e.code] = false;
   });
 
-  // Pencere odağı kaybolursa basılı tuşlar takılı kalmasın
-  window.addEventListener("blur", clearKeys);
+  // Pencere odağı kaybolursa basılı girdiler takılı kalmasın
+  window.addEventListener("blur", clearInputs);
   document.addEventListener("visibilitychange", function () {
-    if (document.hidden) clearKeys();
+    if (document.hidden) clearInputs();
   });
 
-  canvas.addEventListener("mousemove", function (e) {
+  // Sağ tık menüsü açıkken klavye olayları yutulabiliyor
+  canvas.addEventListener("contextmenu", function (e) {
+    e.preventDefault();
+  });
+
+  canvas.addEventListener("pointermove", function (e) {
     const pos = getCanvasCoords(e);
     pointer.x = pos.x;
     pointer.y = pos.y;
+    // Fare tuşu bırakılmış ama pointerup kaybolmuşsa kendini onarır
+    if (pointer.down && e.buttons === 0) {
+      pointer.down = false;
+    }
   });
 
-  canvas.addEventListener("mousedown", function (e) {
+  canvas.addEventListener("pointerdown", function (e) {
+    if (e.button !== 0) {
+      if (e.button === 1) e.preventDefault();
+      return;
+    }
     const pos = getCanvasCoords(e);
     pointer.x = pos.x;
     pointer.y = pos.y;
     pointer.down = true;
+    if (canvas.setPointerCapture) {
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch (err) {
+        // yoksay
+      }
+    }
+  });
+
+  window.addEventListener("pointerup", function () {
+    pointer.down = false;
   });
 
   window.addEventListener("mouseup", function () {
+    pointer.down = false;
+  });
+
+  canvas.addEventListener("pointercancel", function () {
     pointer.down = false;
   });
 
@@ -1306,6 +1344,9 @@
       takeCheckpoint();
     }
     state.running = !state.running;
+    if (!state.running) {
+      clearInputs();
+    }
     startBtn.textContent = state.running ? "Duraklat" : "Devam Et";
     updateHud();
   });
