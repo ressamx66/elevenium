@@ -9,8 +9,7 @@ window.ELEWAR_DATA = {
     width: 800,
     height: 450,
     gridSize: 40,
-    waveGraceSeconds: 10,
-    modalButtonLockSeconds: 3
+    waveGraceSeconds: 10
   },
   player: {
     radius: 14,

@@ -113,7 +113,6 @@
       magTierIndex: 0,
       magBoughtThisWave: false,
       waveBreak: false,
-      modalLockRemaining: 0,
       reloading: false,
       reloadUntil: 0,
       spawnTimer: 0,
@@ -352,19 +351,14 @@
   }
 
   function updateWaveModal() {
-    const locked = state.modalLockRemaining > 0;
-    const lockSec = Math.ceil(state.modalLockRemaining);
-
     waveModalTitleEl.textContent = "Dalga " + state.wave + " Hazırlığı";
     modalGoldEl.textContent = state.gold;
-    waveReadyBtn.disabled = locked;
-    waveReadyBtn.textContent = locked
-      ? "Yeni Dalgayı Başlat (" + lockSec + ")"
-      : "Yeni Dalgayı Başlat";
-    updateBulletSpeedModal(locked, lockSec);
-    updateMoveSpeedModal(locked, lockSec);
-    updateHealthModal(locked, lockSec);
-    updateArmorModal(locked, lockSec);
+    waveReadyBtn.disabled = false;
+    waveReadyBtn.textContent = "Yeni Dalgayı Başlat";
+    updateBulletSpeedModal();
+    updateMoveSpeedModal();
+    updateHealthModal();
+    updateArmorModal();
 
     const tiers = cfg.projectile.magazineTiers;
     const costs = cfg.projectile.magazineCosts;
@@ -389,13 +383,11 @@
     const cost = costs[state.magTierIndex];
     magOfferTitleEl.textContent = nextTier + "'lık Şarjör";
     magOfferDescEl.textContent = "Mermi kapasitesini " + nextTier + " mermiye çıkarır.";
-    buyMagBtn.textContent = locked
-      ? "Satın Al (" + cost + " Altın) (" + lockSec + ")"
-      : "Satın Al (" + cost + " Altın)";
-    buyMagBtn.disabled = locked || state.gold < cost;
+    buyMagBtn.textContent = "Satın Al (" + cost + " Altın)";
+    buyMagBtn.disabled = state.gold < cost;
   }
 
-  function updateBulletSpeedModal(locked, lockSec) {
+  function updateBulletSpeedModal() {
     const bulletCost = getSpeedUpgradeCost();
     const nextSpeed = state.projectileSpeed * cfg.projectile.speedMultiplier;
 
@@ -409,13 +401,11 @@
 
     bulletOfferTitleEl.textContent = formatSpeed(state.projectileSpeed) + " → " + formatSpeed(nextSpeed);
     bulletOfferDescEl.textContent = "Bu dalga için mermi hızını %15 artırır.";
-    buyBulletSpeedBtn.textContent = locked
-      ? "Satın Al (" + bulletCost + " Altın) (" + lockSec + ")"
-      : "Satın Al (" + bulletCost + " Altın)";
-    buyBulletSpeedBtn.disabled = locked || state.gold < bulletCost;
+    buyBulletSpeedBtn.textContent = "Satın Al (" + bulletCost + " Altın)";
+    buyBulletSpeedBtn.disabled = state.gold < bulletCost;
   }
 
-  function updateMoveSpeedModal(locked, lockSec) {
+  function updateMoveSpeedModal() {
     const moveCost = getMoveSpeedUpgradeCost();
     const nextSpeed = state.playerSpeed * cfg.player.speedMultiplier;
 
@@ -429,35 +419,29 @@
 
     moveOfferTitleEl.textContent = formatSpeed(state.playerSpeed) + " → " + formatSpeed(nextSpeed);
     moveOfferDescEl.textContent = "Bu dalga için hareket hızını %3 artırır.";
-    buyMoveSpeedBtn.textContent = locked
-      ? "Satın Al (" + moveCost + " Altın) (" + lockSec + ")"
-      : "Satın Al (" + moveCost + " Altın)";
-    buyMoveSpeedBtn.disabled = locked || state.gold < moveCost;
+    buyMoveSpeedBtn.textContent = "Satın Al (" + moveCost + " Altın)";
+    buyMoveSpeedBtn.disabled = state.gold < moveCost;
   }
 
-  function updateHealthModal(locked, lockSec) {
+  function updateHealthModal() {
     const cost = getHealthUpgradeCost();
     healthOfferTitleEl.textContent = Math.ceil(state.player.maxHp) + " → " + (Math.ceil(state.player.maxHp) + 1);
     healthOfferDescEl.textContent =
       "Can barını kalıcı olarak 1 artırır (" + state.healthLevel + " satın alındı).";
     healthOfferCostEl.textContent = cost;
-    buyHealthBtn.textContent = locked
-      ? "Satın Al (" + cost + " Altın) (" + lockSec + ")"
-      : "Satın Al (" + cost + " Altın)";
-    buyHealthBtn.disabled = locked || state.gold < cost;
+    buyHealthBtn.textContent = "Satın Al (" + cost + " Altın)";
+    buyHealthBtn.disabled = state.gold < cost;
   }
 
-  function updateArmorModal(locked, lockSec) {
+  function updateArmorModal() {
     const cost = getArmorUpgradeCost();
     armorOfferTitleEl.textContent =
       Math.ceil(state.player.maxArmor) + " → " + (Math.ceil(state.player.maxArmor) + 1);
     armorOfferDescEl.textContent =
       "Zırh kapasitesini kalıcı olarak 1 artırır (" + state.armorLevel + " satın alındı).";
     armorOfferCostEl.textContent = cost;
-    buyArmorBtn.textContent = locked
-      ? "Satın Al (" + cost + " Altın) (" + lockSec + ")"
-      : "Satın Al (" + cost + " Altın)";
-    buyArmorBtn.disabled = locked || state.gold < cost;
+    buyArmorBtn.textContent = "Satın Al (" + cost + " Altın)";
+    buyArmorBtn.disabled = state.gold < cost;
   }
 
   function beginWaveGrace() {
@@ -482,7 +466,6 @@
 
   function openWaveModal() {
     state.waveBreak = true;
-    state.modalLockRemaining = cfg.arena.modalButtonLockSeconds;
     state.magBoughtThisWave = false;
     state.bulletSpeedBoughtThisWave = false;
     state.moveSpeedBoughtThisWave = false;
@@ -497,7 +480,6 @@
 
   function closeWaveModal() {
     state.waveBreak = false;
-    state.modalLockRemaining = 0;
     startBtn.disabled = false;
     waveModalEl.hidden = true;
   }
@@ -531,7 +513,6 @@
     if (!state.running || state.gameOver) return;
 
     if (state.waveBreak) {
-      state.modalLockRemaining = Math.max(0, state.modalLockRemaining - dt);
       updateWaveModal();
       return;
     }
@@ -934,7 +915,7 @@
   });
 
   buyMagBtn.addEventListener("click", function () {
-    if (!state.waveBreak || state.modalLockRemaining > 0 || state.magBoughtThisWave) return;
+    if (!state.waveBreak || state.magBoughtThisWave) return;
     const tiers = cfg.projectile.magazineTiers;
     const costs = cfg.projectile.magazineCosts;
     if (state.magTierIndex >= tiers.length) return;
@@ -953,7 +934,7 @@
   });
 
   buyMoveSpeedBtn.addEventListener("click", function () {
-    if (!state.waveBreak || state.modalLockRemaining > 0 || state.moveSpeedBoughtThisWave) return;
+    if (!state.waveBreak || state.moveSpeedBoughtThisWave) return;
     const cost = getMoveSpeedUpgradeCost();
     if (state.gold < cost) return;
 
@@ -966,7 +947,7 @@
   });
 
   buyBulletSpeedBtn.addEventListener("click", function () {
-    if (!state.waveBreak || state.modalLockRemaining > 0 || state.bulletSpeedBoughtThisWave) return;
+    if (!state.waveBreak || state.bulletSpeedBoughtThisWave) return;
     const cost = getSpeedUpgradeCost();
     if (state.gold < cost) return;
 
@@ -979,7 +960,7 @@
   });
 
   buyHealthBtn.addEventListener("click", function () {
-    if (!state.waveBreak || state.modalLockRemaining > 0) return;
+    if (!state.waveBreak) return;
     const cost = getHealthUpgradeCost();
     if (state.gold < cost) return;
 
@@ -992,7 +973,7 @@
   });
 
   buyArmorBtn.addEventListener("click", function () {
-    if (!state.waveBreak || state.modalLockRemaining > 0) return;
+    if (!state.waveBreak) return;
     const cost = getArmorUpgradeCost();
     if (state.gold < cost) return;
 
@@ -1004,7 +985,7 @@
   });
 
   waveReadyBtn.addEventListener("click", function () {
-    if (state.waveBreak && state.modalLockRemaining <= 0) {
+    if (state.waveBreak) {
       closeWaveModal();
     }
   });
