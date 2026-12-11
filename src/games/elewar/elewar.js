@@ -46,6 +46,8 @@
   const bossBarEl = document.getElementById("boss-bar");
   const bossBarFillEl = document.getElementById("boss-bar-fill");
   const bossBarHpEl = document.getElementById("boss-bar-hp");
+  const graceBannerEl = document.getElementById("grace-banner");
+  const graceCountdownEl = document.getElementById("grace-countdown");
   const waveReadyBtn = document.getElementById("btn-wave-ready");
   const startBtn = document.getElementById("btn-start");
   const resetBtn = document.getElementById("btn-reset");
@@ -104,6 +106,8 @@
       healthLevel: 0,
       armorLevel: 0,
       bossSpawned: false,
+      graceActive: false,
+      graceRemaining: 0,
       maxAmmo: cfg.projectile.magazineCapacity,
       ammo: cfg.projectile.magazineCapacity,
       magTierIndex: 0,
@@ -252,6 +256,7 @@
     goldEl.textContent = state.gold;
     waveEl.textContent = state.wave;
     const boss = state.enemies.find(function (en) { return en.isBoss; });
+    if (!state.graceActive) graceBannerEl.hidden = true;
     if (boss) {
       bossBarEl.hidden = false;
       const bossRatio = Math.max(0, Math.min(1, boss.hp / boss.maxHp));
@@ -453,6 +458,26 @@
     buyArmorBtn.disabled = locked || state.gold < cost;
   }
 
+  function beginWaveGrace() {
+    state.graceActive = true;
+    state.graceRemaining = cfg.arena.waveGraceSeconds;
+    graceBannerEl.hidden = false;
+    graceCountdownEl.textContent = Math.ceil(state.graceRemaining);
+  }
+
+  function advanceWave() {
+    state.graceActive = false;
+    state.graceRemaining = 0;
+    graceBannerEl.hidden = true;
+    state.wave += 1;
+    state.bossSpawned = false;
+    state.waveQueue = buildWaveQueue(state.wave);
+    state.waveTotalEnemies = state.waveQueue.length;
+    state.waveSpawned = 0;
+    updateHud();
+    openWaveModal();
+  }
+
   function openWaveModal() {
     state.waveBreak = true;
     state.waveCountdown = cfg.arena.waveBreakSeconds;
@@ -639,20 +664,25 @@
       }
     }
 
-    if (!state.gameOver && state.waveSpawned >= state.waveTotalEnemies && state.enemies.length === 0) {
+    // Dalga sonu / boss sonrası toplama süresi
+    if (state.graceActive) {
+      state.graceRemaining -= dt;
+      graceCountdownEl.textContent = Math.max(0, Math.ceil(state.graceRemaining));
+      if (state.graceRemaining <= 0) {
+        advanceWave();
+      }
+    } else if (
+      !state.gameOver &&
+      state.waveSpawned >= state.waveTotalEnemies &&
+      state.enemies.length === 0
+    ) {
       const isBossWave = state.wave % cfg.boss.everyWaves === 0;
       if (isBossWave && !state.bossSpawned) {
         state.bossSpawned = true;
         spawnBoss();
         updateHud();
       } else {
-        state.wave += 1;
-        state.bossSpawned = false;
-        state.waveQueue = buildWaveQueue(state.wave);
-        state.waveTotalEnemies = state.waveQueue.length;
-        state.waveSpawned = 0;
-        updateHud();
-        openWaveModal();
+        beginWaveGrace();
       }
     }
   }
