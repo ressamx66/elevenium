@@ -58,6 +58,13 @@
   const bossBarHpEl = document.getElementById("boss-bar-hp");
   const graceBannerEl = document.getElementById("grace-banner");
   const graceCountdownEl = document.getElementById("grace-countdown");
+  const gameoverModalEl = document.getElementById("gameover-modal");
+  const gameoverScoreEl = document.getElementById("gameover-score");
+  const gameoverGoldEl = document.getElementById("gameover-gold");
+  const gameoverSectionEl = document.getElementById("gameover-section");
+  const gameoverWaveEl = document.getElementById("gameover-wave");
+  const retrySectionBtn = document.getElementById("btn-retry-section");
+  const restartAllBtn = document.getElementById("btn-restart-all");
   const waveReadyBtn = document.getElementById("btn-wave-ready");
   const startBtn = document.getElementById("btn-start");
   const resetBtn = document.getElementById("btn-reset");
@@ -661,6 +668,71 @@
     waveModalEl.hidden = true;
   }
 
+  function showGameOverModal() {
+    const section = getCurrentSection();
+    gameoverScoreEl.textContent = state.score;
+    gameoverGoldEl.textContent = state.gold;
+    gameoverSectionEl.textContent = section;
+    gameoverWaveEl.textContent = ((state.wave - 1) % cfg.boss.everyWaves) + 1;
+    retrySectionBtn.textContent = "Bölüm " + section + "'den Başla";
+    gameoverModalEl.hidden = false;
+  }
+
+  function hideGameOverModal() {
+    gameoverModalEl.hidden = true;
+  }
+
+  function restartSection() {
+    const section = getCurrentSection();
+    const startWave = (section - 1) * cfg.boss.everyWaves + 1;
+
+    state.wave = startWave;
+    state.waveQueue = buildWaveQueue(startWave);
+    state.waveTotalEnemies = state.waveQueue.length;
+    state.waveSpawned = 0;
+    state.bossSpawned = false;
+    state.graceActive = false;
+    state.graceRemaining = 0;
+    state.waveBreak = false;
+    state.gameOver = false;
+    state.running = true;
+    state.enemies = [];
+    state.projectiles = [];
+    state.pickups = [];
+    state.spawnTimer = 0;
+    state.reloading = false;
+    state.ammo = state.maxAmmo;
+    state.magBoughtThisWave = false;
+    state.bulletSpeedBoughtThisWave = false;
+    state.moveSpeedBoughtThisWave = false;
+    state.player.x = cfg.arena.width / 2;
+    state.player.y = cfg.arena.height / 2;
+    state.player.hp = state.player.maxHp;
+    state.player.armor = state.player.maxArmor;
+    state.player.contactCooldown = 0;
+    state.healCircle = buildHealCircle(startWave, getHealRadius());
+    state.healAccum = 0;
+    pointer.down = false;
+
+    hideGameOverModal();
+    graceBannerEl.hidden = true;
+    startBtn.disabled = false;
+    startBtn.textContent = "Duraklat";
+    updateHud();
+  }
+
+  function restartAll() {
+    state = createInitialState();
+    state.running = true;
+    pointer.down = false;
+
+    hideGameOverModal();
+    graceBannerEl.hidden = true;
+    startBtn.disabled = false;
+    startBtn.textContent = "Duraklat";
+    updateHud();
+  }
+
   function startReload(now) {
     if (!state.running || state.gameOver || state.reloading || state.ammo >= state.maxAmmo) return;
     state.reloading = true;
@@ -778,6 +850,7 @@
             state.gameOver = true;
             state.running = false;
             startBtn.textContent = "Tekrar Oyna";
+            showGameOverModal();
           }
           updateHud();
         }
@@ -1081,7 +1154,7 @@
     ctx.fill();
 
     if (state.gameOver) {
-      drawOverlay("Oyun Bitti", "Skor: " + state.score + " — Tekrar başlamak için 'Tekrar Oyna'ya basın");
+      drawOverlay("Oyun Bitti", "Bir yeniden başlatma seçeneği seçin");
     } else if (!state.running) {
       drawOverlay("Elewar Prototip Arenası", "Başlamak için 'Başlat' butonuna tıklayın");
     }
@@ -1273,6 +1346,16 @@
     }
     updateHud();
     updateWaveModal();
+  });
+
+  retrySectionBtn.addEventListener("click", function () {
+    retrySectionBtn.blur();
+    restartSection();
+  });
+
+  restartAllBtn.addEventListener("click", function () {
+    restartAllBtn.blur();
+    restartAll();
   });
 
   waveReadyBtn.addEventListener("click", function () {

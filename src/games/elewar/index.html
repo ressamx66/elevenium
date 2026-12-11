@@ -190,6 +190,28 @@
     </div>
   </div>
 
+  <div id="gameover-modal" class="wave-modal" role="dialog" aria-modal="true" aria-labelledby="gameover-title" hidden>
+    <div class="wave-modal-card">
+      <div class="wave-modal-head">
+        <div class="wave-modal-head-text">
+          <h2 id="gameover-title">Oyun Bitti</h2>
+          <p class="wave-modal-gold">
+            Skor: <strong id="gameover-score">0</strong>
+            &middot; Altın: <strong id="gameover-gold">0</strong>
+          </p>
+        </div>
+      </div>
+      <p class="gameover-progress">
+        <span id="gameover-section">1</span>. bölüm &middot;
+        <span id="gameover-wave">1</span>. dalga
+      </p>
+      <div class="wave-modal-actions wave-modal-actions--stack">
+        <button type="button" id="btn-retry-section" class="btn btn-primary">Bölüm 1'den Başla</button>
+        <button type="button" id="btn-restart-all" class="btn">Baştan Başla</button>
+      </div>
+    </div>
+  </div>
+
   <script defer src="data.js"></script>
   <script defer src="elewar.js"></script>
 </body>

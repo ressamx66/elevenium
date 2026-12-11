@@ -563,6 +563,17 @@ main {
   width: 100%;
 }
 
+.wave-modal-actions--stack {
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.gameover-progress {
+  font-size: 0.925rem;
+  color: var(--text-muted);
+  margin: 0;
+}
+
 .canvas-wrap {
   position: relative;
   border-radius: 10px;
