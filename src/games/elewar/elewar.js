@@ -24,7 +24,6 @@
   const ammoHintEl = document.getElementById("ammo-hint");
   const waveModalEl = document.getElementById("wave-modal");
   const waveModalTitleEl = document.getElementById("wave-modal-title");
-  const waveCountdownEl = document.getElementById("wave-countdown");
   const modalGoldEl = document.getElementById("modal-gold");
   const magOfferTitleEl = document.getElementById("mag-offer-title");
   const magOfferDescEl = document.getElementById("mag-offer-desc");
@@ -113,7 +112,6 @@
       magTierIndex: 0,
       magBoughtThisWave: false,
       waveBreak: false,
-      waveCountdown: 0,
       modalLockRemaining: 0,
       reloading: false,
       reloadUntil: 0,
@@ -355,10 +353,11 @@
     const lockSec = Math.ceil(state.modalLockRemaining);
 
     waveModalTitleEl.textContent = "Dalga " + state.wave + " Hazırlığı";
-    waveCountdownEl.textContent = Math.max(0, Math.ceil(state.waveCountdown));
     modalGoldEl.textContent = state.gold;
     waveReadyBtn.disabled = locked;
-    waveReadyBtn.textContent = locked ? "Hemen Başlat (" + lockSec + ")" : "Hemen Başlat";
+    waveReadyBtn.textContent = locked
+      ? "Yeni Dalgayı Başlat (" + lockSec + ")"
+      : "Yeni Dalgayı Başlat";
     updateBulletSpeedModal(locked, lockSec);
     updateMoveSpeedModal(locked, lockSec);
     updateHealthModal(locked, lockSec);
@@ -480,7 +479,6 @@
 
   function openWaveModal() {
     state.waveBreak = true;
-    state.waveCountdown = cfg.arena.waveBreakSeconds;
     state.modalLockRemaining = cfg.arena.modalButtonLockSeconds;
     state.magBoughtThisWave = false;
     state.bulletSpeedBoughtThisWave = false;
@@ -496,7 +494,6 @@
 
   function closeWaveModal() {
     state.waveBreak = false;
-    state.waveCountdown = 0;
     state.modalLockRemaining = 0;
     startBtn.disabled = false;
     waveModalEl.hidden = true;
@@ -531,12 +528,8 @@
     if (!state.running || state.gameOver) return;
 
     if (state.waveBreak) {
-      state.waveCountdown -= dt;
       state.modalLockRemaining = Math.max(0, state.modalLockRemaining - dt);
       updateWaveModal();
-      if (state.waveCountdown <= 0) {
-        closeWaveModal();
-      }
       return;
     }
 

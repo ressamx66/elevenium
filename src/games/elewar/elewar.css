@@ -507,16 +507,6 @@ main {
   font-weight: 700;
 }
 
-.wave-countdown-badge {
-  padding: 0.25rem 0.7rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--accent);
-  background-color: var(--accent-soft);
-  border: 1px solid rgba(88, 166, 255, 0.35);
-}
-
 .wave-modal-gold {
   font-size: 0.925rem;
   color: var(--text-muted);
