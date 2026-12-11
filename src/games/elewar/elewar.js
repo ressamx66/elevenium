@@ -43,6 +43,9 @@
   const armorOfferDescEl = document.getElementById("armor-offer-desc");
   const armorOfferCostEl = document.getElementById("armor-offer-cost");
   const buyArmorBtn = document.getElementById("btn-buy-armor");
+  const bossBarEl = document.getElementById("boss-bar");
+  const bossBarFillEl = document.getElementById("boss-bar-fill");
+  const bossBarHpEl = document.getElementById("boss-bar-hp");
   const waveReadyBtn = document.getElementById("btn-wave-ready");
   const startBtn = document.getElementById("btn-start");
   const resetBtn = document.getElementById("btn-reset");
@@ -100,6 +103,7 @@
       moveSpeedBoughtThisWave: false,
       healthLevel: 0,
       armorLevel: 0,
+      bossSpawned: false,
       maxAmmo: cfg.projectile.magazineCapacity,
       ammo: cfg.projectile.magazineCapacity,
       magTierIndex: 0,
@@ -231,7 +235,17 @@
     scoreEl.textContent = state.score;
     goldEl.textContent = state.gold;
     waveEl.textContent = state.wave;
-    enemiesEl.textContent = Math.max(0, remainingEnemies);
+    const boss = state.enemies.find(function (en) { return en.isBoss; });
+    if (boss) {
+      bossBarEl.hidden = false;
+      const bossRatio = Math.max(0, Math.min(1, boss.hp / boss.maxHp));
+      bossBarFillEl.style.width = (bossRatio * 100).toFixed(1) + "%";
+      bossBarHpEl.textContent = Math.max(0, Math.ceil(boss.hp)) + " / " + boss.maxHp;
+      enemiesEl.textContent = "Boss";
+    } else {
+      bossBarEl.hidden = true;
+      enemiesEl.textContent = Math.max(0, remainingEnemies);
+    }
     bulletSpeedEl.textContent = formatSpeed(state.projectileSpeed);
     bulletDamageEl.textContent = state.projectileDamage;
     moveSpeedEl.textContent = formatSpeed(state.playerSpeed);
@@ -273,6 +287,45 @@
       score: typeCfg.score,
       color: typeCfg.color,
       shape: typeCfg.shape
+    });
+  }
+
+  function spawnBoss() {
+    const b = cfg.boss;
+    const w = cfg.arena.width;
+    const h = cfg.arena.height;
+    const edge = Math.floor(Math.random() * 4);
+    let x = 0;
+    let y = 0;
+
+    if (edge === 0) {
+      x = Math.random() * w;
+      y = -b.radius;
+    } else if (edge === 1) {
+      x = w + b.radius;
+      y = Math.random() * h;
+    } else if (edge === 2) {
+      x = Math.random() * w;
+      y = h + b.radius;
+    } else {
+      x = -b.radius;
+      y = Math.random() * h;
+    }
+
+    state.enemies.push({
+      type: "boss",
+      isBoss: true,
+      x: x,
+      y: y,
+      hp: b.hp,
+      maxHp: b.hp,
+      radius: b.radius,
+      speedFactor: b.speedFactor,
+      contactDamage: b.contactDamage,
+      gold: b.gold,
+      score: b.score,
+      color: b.color,
+      shape: "boss"
     });
   }
 
@@ -536,7 +589,11 @@
             state.enemies.splice(i, 1);
             state.score += e.score;
             state.gold += e.gold;
-            const drop = cfg.enemy.types[e.type] ? cfg.enemy.types[e.type].armorDrop : 0;
+            const drop = e.isBoss
+              ? cfg.boss.armorDrop
+              : cfg.enemy.types[e.type]
+                ? cfg.enemy.types[e.type].armorDrop
+                : 0;
             if (drop) spawnArmorPickup(drop);
             updateHud();
           }
@@ -561,12 +618,20 @@
     }
 
     if (!state.gameOver && state.waveSpawned >= state.waveTotalEnemies && state.enemies.length === 0) {
-      state.wave += 1;
-      state.waveQueue = buildWaveQueue(state.wave);
-      state.waveTotalEnemies = state.waveQueue.length;
-      state.waveSpawned = 0;
-      updateHud();
-      openWaveModal();
+      const isBossWave = state.wave % cfg.boss.everyWaves === 0;
+      if (isBossWave && !state.bossSpawned) {
+        state.bossSpawned = true;
+        spawnBoss();
+        updateHud();
+      } else {
+        state.wave += 1;
+        state.bossSpawned = false;
+        state.waveQueue = buildWaveQueue(state.wave);
+        state.waveTotalEnemies = state.waveQueue.length;
+        state.waveSpawned = 0;
+        updateHud();
+        openWaveModal();
+      }
     }
   }
 
@@ -625,7 +690,46 @@
     ctx.restore();
   }
 
+  function drawBoss(e) {
+    ctx.save();
+    ctx.shadowColor = e.color;
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = e.color;
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(230, 237, 243, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = cfg.boss.coreColor;
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, e.radius - 11, 0, Math.PI * 2);
+    ctx.fill();
+
+    const barW = e.radius * 2;
+    const barH = 7;
+    const bx = e.x - barW / 2;
+    const by = e.y - e.radius - 14;
+    ctx.fillStyle = "rgba(13, 17, 23, 0.85)";
+    ctx.fillRect(bx, by, barW, barH);
+    ctx.fillStyle = e.color;
+    ctx.fillRect(bx, by, barW * Math.max(0, e.hp / e.maxHp), barH);
+
+    ctx.fillStyle = "#e6edf3";
+    ctx.font = "700 12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText(Math.max(0, Math.ceil(e.hp)) + " / " + e.maxHp, e.x, by - 6);
+    ctx.restore();
+  }
+
   function drawEnemy(e) {
+    if (e.isBoss) {
+      drawBoss(e);
+      return;
+    }
     ctx.fillStyle = e.color;
     ctx.beginPath();
     if (e.shape === "diamond") {

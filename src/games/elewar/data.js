@@ -43,6 +43,18 @@ window.ELEWAR_DATA = {
     cooldownMs: 220,
     color: "#e6edf3"
   },
+  boss: {
+    everyWaves: 5,
+    hp: 150,
+    radius: 36,
+    speedFactor: 0.6,
+    contactDamage: 25,
+    gold: 20,
+    score: 200,
+    color: "#e3b341",
+    coreColor: "#4a3200",
+    armorDrop: 5
+  },
   enemy: {
     baseSpeed: 75,
     speedPerWave: 10,
