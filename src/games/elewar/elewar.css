@@ -350,7 +350,7 @@ main {
 
 .wave-modal-card {
   width: 100%;
-  max-width: 400px;
+  max-width: 760px;
   max-height: calc(100vh - 2.5rem);
   overflow-y: auto;
   background-color: var(--surface);
@@ -360,6 +360,13 @@ main {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+}
+
+.wave-modal-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
 }
 
 .wave-modal-head {
@@ -387,6 +394,14 @@ main {
 .wave-modal-gold {
   font-size: 0.925rem;
   color: var(--text-muted);
+  margin: 0;
+}
+
+.mag-shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+  align-items: stretch;
 }
 
 .wave-modal-gold strong {
@@ -413,6 +428,10 @@ main {
   font-size: 0.875rem;
   color: var(--text-muted);
   margin-bottom: 0.35rem;
+}
+
+.mag-shop-box .btn {
+  margin-top: auto;
 }
 
 .wave-modal-actions {
