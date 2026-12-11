@@ -163,15 +163,16 @@ main {
   gap: 0.4rem;
 }
 
-.hud-vitals .hud-stat span {
-  display: inline-block;
-  min-width: 2.9rem;
-}
-
-.hud-hp-stat {
+.hud-vitals .hud-stat {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+.hud-vitals .hud-stat span {
+  display: inline-block;
+  min-width: 2.9rem;
+  margin-right: 0;
 }
 
 .hp-bar {
