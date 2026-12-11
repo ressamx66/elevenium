@@ -69,6 +69,7 @@ window.ELEWAR_DATA = {
     baseWaveCount: 10,
     countPerWave: 5,
     goldPerKill: 1,
+    waveEndArmorValue: 2,
     armorPickup: {
       ttlSeconds: 10,
       radius: 14,

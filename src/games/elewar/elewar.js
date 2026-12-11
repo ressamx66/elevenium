@@ -641,11 +641,21 @@
             state.enemies.splice(i, 1);
             state.score += e.score;
             state.gold += e.gold;
+            let dropped = false;
             if (e.isBoss) {
               spawnArmorBurst(cfg.boss.deathDrops, e.x, e.y);
+              dropped = true;
             } else {
               const drop = cfg.enemy.types[e.type] ? cfg.enemy.types[e.type].armorDrop : 0;
-              if (drop) spawnArmorPickup(drop);
+              if (drop) {
+                spawnArmorPickup(drop);
+                dropped = true;
+              }
+            }
+            const waveCleared =
+              state.enemies.length === 0 && state.waveSpawned >= state.waveTotalEnemies;
+            if (waveCleared && !dropped) {
+              spawnArmorPickup(cfg.enemy.waveEndArmorValue);
             }
             updateHud();
           } else {
