@@ -51,6 +51,11 @@ window.ELEWAR_DATA = {
     baseWaveCount: 10,
     countPerWave: 5,
     goldPerKill: 1,
+    armorPickup: {
+      ttlSeconds: 10,
+      radius: 14,
+      color: "#39c5cf"
+    },
     color: "#f85149",
     types: {
       "enemy-1": {
@@ -70,6 +75,7 @@ window.ELEWAR_DATA = {
         radius: 16,
         speedFactor: 0.92,
         contactDamage: 10,
+        armorDrop: 1,
         gold: 2,
         score: 20,
         color: "#f0883e",
@@ -82,6 +88,7 @@ window.ELEWAR_DATA = {
         radius: 19,
         speedFactor: 0.82,
         contactDamage: 15,
+        armorDrop: 2,
         gold: 3,
         score: 30,
         color: "#a371f7",

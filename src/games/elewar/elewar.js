@@ -120,7 +120,8 @@
         armor: cfg.player.armorStart
       },
       projectiles: [],
-      enemies: []
+      enemies: [],
+      pickups: []
     };
   }
 
@@ -143,6 +144,20 @@
   function addArmor(amount) {
     state.player.armor = Math.min(state.player.maxArmor, state.player.armor + amount);
     updateHud();
+  }
+
+  function spawnArmorPickup(value) {
+    const pk = cfg.enemy.armorPickup;
+    const margin = pk.radius + 16;
+    state.pickups.push({
+      x: margin + Math.random() * (cfg.arena.width - margin * 2),
+      y: margin + Math.random() * (cfg.arena.height - margin * 2),
+      value: value,
+      ttl: pk.ttlSeconds,
+      radius: pk.radius,
+      color: pk.color,
+      pulse: Math.random() * Math.PI * 2
+    });
   }
 
   // Half-Life tarzı hasar: zırh hasarın %80'ini emer, her 2 emilen hasar zırhtan 1 puan götürür
@@ -521,10 +536,27 @@
             state.enemies.splice(i, 1);
             state.score += e.score;
             state.gold += e.gold;
+            const drop = cfg.enemy.types[e.type] ? cfg.enemy.types[e.type].armorDrop : 0;
+            if (drop) spawnArmorPickup(drop);
             updateHud();
           }
           break;
         }
+      }
+    }
+
+    // Zırh kutuları: süre dolması ve toplama
+    for (let i = state.pickups.length - 1; i >= 0; i--) {
+      const pk = state.pickups[i];
+      pk.ttl -= dt;
+      pk.pulse += dt * 3;
+      if (pk.ttl <= 0) {
+        state.pickups.splice(i, 1);
+        continue;
+      }
+      if (Math.hypot(state.player.x - pk.x, state.player.y - pk.y) < cfg.player.radius + pk.radius) {
+        addArmor(pk.value);
+        state.pickups.splice(i, 1);
       }
     }
 
@@ -564,6 +596,33 @@
     ctx.fillStyle = "#8b949e";
     ctx.font = "400 15px system-ui, sans-serif";
     ctx.fillText(subtitle, cfg.arena.width / 2, cfg.arena.height / 2 + 22);
+  }
+
+  function drawArmorPickup(pk) {
+    const blink = pk.ttl < 3 ? 0.35 + 0.65 * Math.abs(Math.sin(pk.ttl * 10)) : 1;
+    const glow = 8 + 6 * (0.5 + 0.5 * Math.sin(pk.pulse));
+
+    ctx.save();
+    ctx.globalAlpha = blink;
+    ctx.shadowColor = pk.color;
+    ctx.shadowBlur = glow;
+    ctx.fillStyle = pk.color;
+    ctx.beginPath();
+    ctx.arc(pk.x, pk.y, pk.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(13, 17, 23, 0.55)";
+    ctx.beginPath();
+    ctx.arc(pk.x, pk.y, pk.radius - 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#e6edf3";
+    ctx.font = "700 12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("+" + pk.value, pk.x, pk.y + 0.5);
+    ctx.restore();
   }
 
   function drawEnemy(e) {
@@ -622,6 +681,11 @@
     // Düşmanlar
     for (const e of state.enemies) {
       drawEnemy(e);
+    }
+
+    // Zırh kutuları
+    for (const pk of state.pickups) {
+      drawArmorPickup(pk);
     }
 
     // Oyuncu
