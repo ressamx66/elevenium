@@ -58,6 +58,7 @@
   const bossBarHpEl = document.getElementById("boss-bar-hp");
   const graceBannerEl = document.getElementById("grace-banner");
   const graceCountdownEl = document.getElementById("grace-countdown");
+  const checkpointToastEl = document.getElementById("checkpoint-toast");
   const gameoverModalEl = document.getElementById("gameover-modal");
   const gameoverScoreEl = document.getElementById("gameover-score");
   const gameoverGoldEl = document.getElementById("gameover-gold");
@@ -75,6 +76,7 @@
   let state = null;
   let lastTime = 0;
   let rafId = null;
+  let checkpointToastTimer = null;
 
   function getWaveEnemyCount(wave) {
     return cfg.enemy.baseWaveCount + (wave - 1) * cfg.enemy.countPerWave;
@@ -193,6 +195,8 @@
       healAccum: 0,
       healRateLevel: 0,
       healRadiusLevel: 0,
+      checkpoint: null,
+      checkpointToastShown: false,
       maxAmmo: cfg.projectile.magazineCapacity,
       ammo: cfg.projectile.magazineCapacity,
       magTierIndex: 0,
@@ -668,6 +672,37 @@
     waveModalEl.hidden = true;
   }
 
+  function takeCheckpoint() {
+    state.checkpoint = {
+      wave: state.wave,
+      gold: state.gold,
+      score: state.score,
+      speedLevel: state.speedLevel,
+      projectileSpeed: state.projectileSpeed,
+      moveSpeedLevel: state.moveSpeedLevel,
+      playerSpeed: state.playerSpeed,
+      maxAmmo: state.maxAmmo,
+      ammo: state.ammo,
+      magTierIndex: state.magTierIndex,
+      healthLevel: state.healthLevel,
+      armorLevel: state.armorLevel,
+      healRateLevel: state.healRateLevel,
+      healRadiusLevel: state.healRadiusLevel,
+      maxHp: state.player.maxHp,
+      hp: state.player.hp,
+      maxArmor: state.player.maxArmor,
+      armor: state.player.armor
+    };
+  }
+
+  function showCheckpointToast() {
+    checkpointToastEl.hidden = false;
+    if (checkpointToastTimer) clearTimeout(checkpointToastTimer);
+    checkpointToastTimer = setTimeout(function () {
+      checkpointToastEl.hidden = true;
+    }, 5000);
+  }
+
   function showGameOverModal() {
     const section = getCurrentSection();
     gameoverScoreEl.textContent = state.score;
@@ -683,11 +718,32 @@
   }
 
   function restartSection() {
-    const section = getCurrentSection();
-    const startWave = (section - 1) * cfg.boss.everyWaves + 1;
+    const cp = state.checkpoint;
+    if (!cp) {
+      restartAll();
+      return;
+    }
 
-    state.wave = startWave;
-    state.waveQueue = buildWaveQueue(startWave);
+    state.wave = cp.wave;
+    state.gold = cp.gold;
+    state.score = cp.score;
+    state.speedLevel = cp.speedLevel;
+    state.projectileSpeed = cp.projectileSpeed;
+    state.moveSpeedLevel = cp.moveSpeedLevel;
+    state.playerSpeed = cp.playerSpeed;
+    state.maxAmmo = cp.maxAmmo;
+    state.ammo = cp.ammo;
+    state.magTierIndex = cp.magTierIndex;
+    state.healthLevel = cp.healthLevel;
+    state.armorLevel = cp.armorLevel;
+    state.healRateLevel = cp.healRateLevel;
+    state.healRadiusLevel = cp.healRadiusLevel;
+    state.player.maxHp = cp.maxHp;
+    state.player.hp = cp.hp;
+    state.player.maxArmor = cp.maxArmor;
+    state.player.armor = cp.armor;
+
+    state.waveQueue = buildWaveQueue(cp.wave);
     state.waveTotalEnemies = state.waveQueue.length;
     state.waveSpawned = 0;
     state.bossSpawned = false;
@@ -701,17 +757,17 @@
     state.pickups = [];
     state.spawnTimer = 0;
     state.reloading = false;
-    state.ammo = state.maxAmmo;
+    state.reloadUntil = 0;
+    state.lastShotAt = 0;
     state.magBoughtThisWave = false;
     state.bulletSpeedBoughtThisWave = false;
     state.moveSpeedBoughtThisWave = false;
     state.player.x = cfg.arena.width / 2;
     state.player.y = cfg.arena.height / 2;
-    state.player.hp = state.player.maxHp;
-    state.player.armor = state.player.maxArmor;
     state.player.contactCooldown = 0;
-    state.healCircle = buildHealCircle(startWave, getHealRadius());
+    state.healCircle = buildHealCircle(cp.wave, getHealRadius());
     state.healAccum = 0;
+    state.checkpointToastShown = false;
     pointer.down = false;
 
     hideGameOverModal();
@@ -723,6 +779,7 @@
 
   function restartAll() {
     state = createInitialState();
+    takeCheckpoint();
     state.running = true;
     pointer.down = false;
 
@@ -764,6 +821,15 @@
     if (state.waveBreak) {
       updateWaveModal();
       return;
+    }
+
+    if (
+      !state.checkpointToastShown &&
+      (state.wave - 1) % cfg.boss.everyWaves === 0
+    ) {
+      state.checkpointToastShown = true;
+      takeCheckpoint();
+      showCheckpointToast();
     }
 
     if (state.reloading && now >= state.reloadUntil) {
@@ -1237,6 +1303,7 @@
     if (state.waveBreak) return;
     if (state.gameOver) {
       state = createInitialState();
+      takeCheckpoint();
     }
     state.running = !state.running;
     startBtn.textContent = state.running ? "Duraklat" : "Devam Et";
@@ -1247,6 +1314,7 @@
     resetBtn.blur();
     closeWaveModal();
     state = createInitialState();
+    takeCheckpoint();
     startBtn.textContent = "Başlat";
     updateHud();
   });
@@ -1365,6 +1433,7 @@
   });
 
   state = createInitialState();
+  takeCheckpoint();
   updateHud();
   rafId = requestAnimationFrame(loop);
 })();
