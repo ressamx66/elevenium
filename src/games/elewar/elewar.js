@@ -166,7 +166,7 @@
     const hpValue = Math.max(0, Math.ceil(state.player.hp));
     const maxHp = Math.max(1, state.player.maxHp);
     const hpRatio = Math.max(0, Math.min(1, state.player.hp / maxHp));
-    hpEl.textContent = hpValue;
+    hpEl.textContent = hpValue + " / " + maxHp;
     hpFillEl.style.width = (hpRatio * 100).toFixed(1) + "%";
     hpFillEl.classList.toggle("is-mid", hpRatio <= 0.5 && hpRatio > 0.25);
     hpFillEl.classList.toggle("is-low", hpRatio <= 0.25);
