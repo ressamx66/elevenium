@@ -51,6 +51,8 @@
   const healRadiusOfferDescEl = document.getElementById("heal-radius-offer-desc");
   const healRadiusOfferCostEl = document.getElementById("heal-radius-offer-cost");
   const buyHealRadiusBtn = document.getElementById("btn-buy-heal-radius");
+  const healRateBoxEl = document.getElementById("box-heal-rate");
+  const healRadiusBoxEl = document.getElementById("box-heal-radius");
   const bossBarEl = document.getElementById("boss-bar");
   const bossBarFillEl = document.getElementById("boss-bar-fill");
   const bossBarHpEl = document.getElementById("boss-bar-hp");
@@ -129,6 +131,10 @@
 
   function formatRate(value) {
     return value.toFixed(1).replace(".", ",");
+  }
+
+  function getCurrentSection() {
+    return Math.floor((state.wave - 1) / cfg.boss.everyWaves) + 1;
   }
 
   function buildWaveQueue(wave) {
@@ -326,7 +332,7 @@
     goldEl.textContent = state.gold;
     const wavesPerSection = cfg.boss.everyWaves;
     waveEl.textContent = (((state.wave - 1) % wavesPerSection) + 1) + " / " + wavesPerSection;
-    sectionEl.textContent = Math.floor((state.wave - 1) / wavesPerSection) + 1;
+    sectionEl.textContent = getCurrentSection();
     const boss = state.enemies.find(function (en) { return en.isBoss; });
     if (!state.graceActive) graceBannerEl.hidden = true;
     if (boss) {
@@ -431,8 +437,13 @@
     updateMoveSpeedModal();
     updateHealthModal();
     updateArmorModal();
-    updateHealRateModal();
-    updateHealRadiusModal();
+    const healShopVisible = getCurrentSection() >= 3;
+    healRateBoxEl.hidden = !healShopVisible;
+    healRadiusBoxEl.hidden = !healShopVisible;
+    if (healShopVisible) {
+      updateHealRateModal();
+      updateHealRadiusModal();
+    }
 
     const tiers = cfg.projectile.magazineTiers;
     const costs = cfg.projectile.magazineCosts;

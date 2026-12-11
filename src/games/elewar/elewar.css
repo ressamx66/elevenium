@@ -534,6 +534,10 @@ main {
   gap: 0.5rem;
 }
 
+.mag-shop-box[hidden] {
+  display: none;
+}
+
 .mag-offer-title {
   font-size: 1.15rem;
   font-weight: 700;
