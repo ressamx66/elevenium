@@ -29,7 +29,13 @@
     <section class="arena-panel" aria-label="Elewar oyun alanı">
       <div class="hud">
         <div class="hud-stats">
-          <div class="hud-stat"><span>Can:</span><strong id="hud-hp">100</strong></div>
+          <div class="hud-stat hud-hp-stat">
+            <span>Can:</span>
+            <div id="hud-hp-bar" class="hp-bar" role="progressbar" aria-label="Can barı" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+              <div id="hud-hp-fill" class="hp-bar-fill"></div>
+            </div>
+            <strong id="hud-hp">100</strong>
+          </div>
           <div class="hud-stat"><span>Skor:</span><strong id="hud-score">0</strong></div>
           <div class="hud-stat hud-gold"><span>Altın:</span><strong id="hud-gold">0</strong></div>
           <div class="hud-stat"><span>Dalga:</span><strong id="hud-wave">1</strong></div>

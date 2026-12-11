@@ -7,6 +7,8 @@
   const ctx = canvas.getContext("2d");
 
   const hpEl = document.getElementById("hud-hp");
+  const hpBarEl = document.getElementById("hud-hp-bar");
+  const hpFillEl = document.getElementById("hud-hp-fill");
   const scoreEl = document.getElementById("hud-score");
   const goldEl = document.getElementById("hud-gold");
   const waveEl = document.getElementById("hud-wave");
@@ -161,7 +163,15 @@
 
   function updateHud() {
     const remainingEnemies = (state.waveTotalEnemies - state.waveSpawned) + state.enemies.length;
-    hpEl.textContent = Math.max(0, Math.ceil(state.player.hp));
+    const hpValue = Math.max(0, Math.ceil(state.player.hp));
+    const maxHp = Math.max(1, state.player.maxHp);
+    const hpRatio = Math.max(0, Math.min(1, state.player.hp / maxHp));
+    hpEl.textContent = hpValue;
+    hpFillEl.style.width = (hpRatio * 100).toFixed(1) + "%";
+    hpFillEl.classList.toggle("is-mid", hpRatio <= 0.5 && hpRatio > 0.25);
+    hpFillEl.classList.toggle("is-low", hpRatio <= 0.25);
+    hpBarEl.setAttribute("aria-valuemax", maxHp);
+    hpBarEl.setAttribute("aria-valuenow", hpValue);
     scoreEl.textContent = state.score;
     goldEl.textContent = state.gold;
     waveEl.textContent = state.wave;
