@@ -1050,7 +1050,17 @@
     };
   }
 
+  function clearKeys() {
+    const held = Object.keys(keys);
+    for (let i = 0; i < held.length; i++) {
+      keys[held[i]] = false;
+    }
+  }
+
   window.addEventListener("keydown", function (e) {
+    if (e.code.indexOf("Arrow") === 0) {
+      e.preventDefault();
+    }
     keys[e.code] = true;
     if (e.code === "Space" && state.running) {
       e.preventDefault();
@@ -1062,6 +1072,12 @@
 
   window.addEventListener("keyup", function (e) {
     keys[e.code] = false;
+  });
+
+  // Pencere odağı kaybolursa basılı tuşlar takılı kalmasın
+  window.addEventListener("blur", clearKeys);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) clearKeys();
   });
 
   canvas.addEventListener("mousemove", function (e) {
