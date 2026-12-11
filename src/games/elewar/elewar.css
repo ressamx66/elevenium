@@ -157,6 +157,17 @@ main {
   color: #e3b341;
 }
 
+.hud-vitals {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.hud-vitals .hud-stat span {
+  display: inline-block;
+  min-width: 2.9rem;
+}
+
 .hud-hp-stat {
   display: flex;
   align-items: center;
