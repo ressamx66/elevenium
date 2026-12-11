@@ -11,6 +11,9 @@ window.ELEWAR_DATA = {
     gridSize: 40,
     waveGraceSeconds: 10
   },
+  ruby: {
+    perScore: 1000
+  },
   player: {
     radius: 14,
     speed: 130,

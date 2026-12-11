@@ -69,6 +69,32 @@
   const waveReadyBtn = document.getElementById("btn-wave-ready");
   const startBtn = document.getElementById("btn-start");
   const resetBtn = document.getElementById("btn-reset");
+  const navRubyCountEl = document.getElementById("nav-ruby-count");
+  const rubyToastEl = document.getElementById("ruby-toast");
+
+  const RUBY_STORAGE_KEY = "elewar.rubies";
+
+  function loadRubies() {
+    try {
+      const raw = localStorage.getItem(RUBY_STORAGE_KEY);
+      if (raw === null) return 0;
+      const value = parseInt(raw, 10);
+      return Number.isFinite(value) && value > 0 ? value : 0;
+    } catch (err) {
+      return 0;
+    }
+  }
+
+  function saveRubies(value) {
+    try {
+      localStorage.setItem(RUBY_STORAGE_KEY, String(value));
+    } catch (err) {
+      // yoksay
+    }
+  }
+
+  let rubies = loadRubies();
+  let rubyToastTimer = null;
 
   const keys = Object.create(null);
   const pointer = { x: cfg.arena.width / 2, y: cfg.arena.height / 2, down: false };
@@ -195,6 +221,8 @@
       healAccum: 0,
       healRateLevel: 0,
       healRadiusLevel: 0,
+      maxScore: 0,
+      rubiesGranted: 0,
       checkpoint: null,
       checkpointToastShown: false,
       maxAmmo: cfg.projectile.magazineCapacity,
@@ -358,6 +386,7 @@
   }
 
   function updateHud() {
+    checkRubyMilestones();
     const remainingEnemies = (state.waveTotalEnemies - state.waveSpawned) + state.enemies.length;
     const hpValue = Math.max(0, Math.ceil(state.player.hp));
     const maxHp = Math.max(1, state.player.maxHp);
@@ -705,6 +734,35 @@
     checkpointToastTimer = setTimeout(function () {
       checkpointToastEl.hidden = true;
     }, 5000);
+  }
+
+  function renderRubies() {
+    navRubyCountEl.textContent = rubies;
+  }
+
+  function showRubyToast(count) {
+    rubyToastEl.textContent = count > 1
+      ? "+" + count + " Yakut!"
+      : "+1 Yakut!";
+    rubyToastEl.hidden = false;
+    if (rubyToastTimer) clearTimeout(rubyToastTimer);
+    rubyToastTimer = setTimeout(function () {
+      rubyToastEl.hidden = true;
+    }, 2500);
+  }
+
+  function checkRubyMilestones() {
+    if (state.score > state.maxScore) {
+      state.maxScore = state.score;
+    }
+    const earned = Math.floor(state.maxScore / cfg.ruby.perScore);
+    if (earned <= state.rubiesGranted) return;
+    const gained = earned - state.rubiesGranted;
+    state.rubiesGranted = earned;
+    rubies += gained;
+    saveRubies(rubies);
+    renderRubies();
+    showRubyToast(gained);
   }
 
   function showGameOverModal() {
@@ -1475,6 +1533,7 @@
 
   state = createInitialState();
   takeCheckpoint();
+  renderRubies();
   updateHud();
   rafId = requestAnimationFrame(loop);
 })();
