@@ -14,6 +14,14 @@ window.ELEWAR_DATA = {
   ruby: {
     perScore: 1000
   },
+  weapons: {
+    defaultName: "Standart",
+    twinBarrel: {
+      name: "Ikiz Namlu",
+      cost: 5,
+      barrelOffset: 6
+    }
+  },
   player: {
     radius: 14,
     speed: 130,

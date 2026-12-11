@@ -527,6 +527,18 @@ main {
   border-color: #e3b341;
 }
 
+.btn-ruby {
+  width: 100%;
+  background-color: rgba(224, 82, 99, 0.14);
+  border-color: rgba(224, 82, 99, 0.45);
+  color: #ff8a98;
+}
+
+.btn-ruby:hover:not(:disabled) {
+  background-color: rgba(224, 82, 99, 0.26);
+  border-color: #e05263;
+}
+
 @media (max-width: 768px) {
   .arena-layout {
     grid-template-columns: 1fr;

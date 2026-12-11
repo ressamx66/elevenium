@@ -14,6 +14,11 @@
   const armorFillEl = document.getElementById("hud-armor-fill");
   const scoreEl = document.getElementById("hud-score");
   const goldEl = document.getElementById("hud-gold");
+  const hudWeaponEl = document.getElementById("hud-weapon");
+  const modalRubiesEl = document.getElementById("modal-rubies");
+  const weaponOfferTitleEl = document.getElementById("weapon-offer-title");
+  const weaponOfferDescEl = document.getElementById("weapon-offer-desc");
+  const buyWeaponBtn = document.getElementById("btn-buy-weapon");
   const waveEl = document.getElementById("hud-wave");
   const sectionEl = document.getElementById("hud-section");
   const enemiesEl = document.getElementById("hud-enemies");
@@ -95,6 +100,32 @@
 
   let rubies = loadRubies();
   let rubyToastTimer = null;
+
+  const WEAPON_STORAGE_KEY = "elewar.weapon.twinBarrel";
+
+  function loadTwinBarrel() {
+    try {
+      return localStorage.getItem(WEAPON_STORAGE_KEY) === "1";
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function saveTwinBarrel(owned) {
+    try {
+      localStorage.setItem(WEAPON_STORAGE_KEY, owned ? "1" : "0");
+    } catch (err) {
+      // yoksay
+    }
+  }
+
+  function spendRubies(amount) {
+    if (rubies < amount) return false;
+    rubies -= amount;
+    saveRubies(rubies);
+    renderRubies();
+    return true;
+  }
 
   const keys = Object.create(null);
   const pointer = { x: cfg.arena.width / 2, y: cfg.arena.height / 2, down: false };
@@ -223,6 +254,7 @@
       healRadiusLevel: 0,
       maxScore: 0,
       rubiesGranted: 0,
+      twinBarrelOwned: loadTwinBarrel(),
       checkpoint: null,
       checkpointToastShown: false,
       maxAmmo: cfg.projectile.magazineCapacity,
@@ -407,6 +439,9 @@
     armorBarEl.setAttribute("aria-valuenow", armorValue);
     scoreEl.textContent = state.score;
     goldEl.textContent = state.gold;
+    hudWeaponEl.textContent = state.twinBarrelOwned
+      ? cfg.weapons.twinBarrel.name
+      : cfg.weapons.defaultName;
     const wavesPerSection = cfg.boss.everyWaves;
     waveEl.textContent = (((state.wave - 1) % wavesPerSection) + 1) + " / " + wavesPerSection;
     sectionEl.textContent = getCurrentSection();
@@ -508,8 +543,10 @@
   function updateWaveModal() {
     waveModalTitleEl.textContent = "Dalga " + state.wave + " Hazırlığı";
     modalGoldEl.textContent = state.gold;
+    modalRubiesEl.textContent = rubies;
     waveReadyBtn.disabled = false;
     waveReadyBtn.textContent = "Yeni Dalgayı Başlat";
+    updateWeaponsModal();
     updateBulletSpeedModal();
     updateMoveSpeedModal();
     updateHealthModal();
@@ -547,6 +584,24 @@
     magOfferDescEl.textContent = "Mermi kapasitesini " + nextTier + " mermiye çıkarır.";
     buyMagBtn.textContent = "Satın Al (" + cost + " Altın)";
     buyMagBtn.disabled = state.gold < cost;
+  }
+
+  function updateWeaponsModal() {
+    const twin = cfg.weapons.twinBarrel;
+    if (state.twinBarrelOwned) {
+      weaponOfferTitleEl.textContent = twin.name + " — Etkin";
+      weaponOfferDescEl.textContent =
+        "Her atışta iki mermi fırlatır; şarjör çift çift azalır.";
+      buyWeaponBtn.textContent = "Etkin";
+      buyWeaponBtn.disabled = true;
+      return;
+    }
+    weaponOfferTitleEl.textContent = twin.name;
+    weaponOfferDescEl.textContent =
+      "Her atışta iki mermi fırlatır; şarjör çift çift azalır.";
+    buyWeaponBtn.textContent =
+      "Satın Al (" + twin.cost + " Yakut)";
+    buyWeaponBtn.disabled = rubies < twin.cost;
   }
 
   function updateBulletSpeedModal() {
@@ -740,15 +795,17 @@
     navRubyCountEl.textContent = rubies;
   }
 
-  function showRubyToast(count) {
-    rubyToastEl.textContent = count > 1
-      ? "+" + count + " Yakut!"
-      : "+1 Yakut!";
+  function showGameToast(text) {
+    rubyToastEl.textContent = text;
     rubyToastEl.hidden = false;
     if (rubyToastTimer) clearTimeout(rubyToastTimer);
     rubyToastTimer = setTimeout(function () {
       rubyToastEl.hidden = true;
     }, 2500);
+  }
+
+  function showRubyToast(count) {
+    showGameToast(count > 1 ? "+" + count + " Yakut!" : "+1 Yakut!");
   }
 
   function checkRubyMilestones() {
@@ -866,14 +923,37 @@
     const dx = pointer.x - state.player.x;
     const dy = pointer.y - state.player.y;
     const len = Math.hypot(dx, dy) || 1;
+    const dirX = dx / len;
+    const dirY = dy / len;
+    const speed = state.projectileSpeed;
 
-    state.projectiles.push({
-      x: state.player.x,
-      y: state.player.y,
-      vx: (dx / len) * state.projectileSpeed,
-      vy: (dy / len) * state.projectileSpeed
-    });
-    state.ammo -= 1;
+    const twinActive = state.twinBarrelOwned && state.ammo >= 2;
+    if (twinActive) {
+      const offset = cfg.weapons.twinBarrel.barrelOffset;
+      const perpX = -dirY;
+      const perpY = dirX;
+      state.projectiles.push({
+        x: state.player.x + perpX * offset,
+        y: state.player.y + perpY * offset,
+        vx: dirX * speed,
+        vy: dirY * speed
+      });
+      state.projectiles.push({
+        x: state.player.x - perpX * offset,
+        y: state.player.y - perpY * offset,
+        vx: dirX * speed,
+        vy: dirY * speed
+      });
+      state.ammo -= 2;
+    } else {
+      state.projectiles.push({
+        x: state.player.x,
+        y: state.player.y,
+        vx: dirX * speed,
+        vy: dirY * speed
+      });
+      state.ammo -= 1;
+    }
     state.lastShotAt = now;
     renderAmmoRack();
   }
@@ -1484,6 +1564,18 @@
     state.gold -= cost;
     state.armorLevel += 1;
     state.player.maxArmor += 1;
+    updateHud();
+    updateWaveModal();
+  });
+
+  buyWeaponBtn.addEventListener("click", function () {
+    if (!state.waveBreak || state.twinBarrelOwned) return;
+    const twin = cfg.weapons.twinBarrel;
+    if (!spendRubies(twin.cost)) return;
+
+    state.twinBarrelOwned = true;
+    saveTwinBarrel(true);
+    showGameToast(twin.name + " satın alındı!");
     updateHud();
     updateWaveModal();
   });

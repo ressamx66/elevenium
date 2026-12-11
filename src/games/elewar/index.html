@@ -53,6 +53,7 @@
           </div>
 
           <div class="hud-stat"><span>Skor:</span><strong id="hud-score">0</strong></div>
+          <div class="hud-stat"><span>Silah:</span><strong id="hud-weapon">Standart</strong></div>
           <div class="hud-stat hud-gold"><span>Altın:</span><strong id="hud-gold">0</strong></div>
           <div class="hud-stat"><span>Dalga:</span><strong id="hud-wave">1 / 5</strong></div>
           <div class="hud-stat"><span>Bölüm:</span><strong id="hud-section">1</strong></div>
@@ -125,11 +126,23 @@
         <div class="wave-modal-head">
           <div class="wave-modal-head-text">
             <h2 id="wave-modal-title">Dalga 2 Hazırlığı</h2>
-            <p class="wave-modal-gold">Mevcut Altın: <strong id="modal-gold">0</strong></p>
+            <p class="wave-modal-gold">
+              Mevcut Altın: <strong id="modal-gold">0</strong>
+              &middot; Yakut: <strong id="modal-rubies">0</strong>
+            </p>
           </div>
         </div>
 
       <div class="mag-shop-grid">
+        <div class="mag-shop-box">
+          <span class="upgrade-label">Silahlar</span>
+          <strong id="weapon-offer-title" class="mag-offer-title">Ikiz Namlu</strong>
+          <p id="weapon-offer-desc" class="mag-offer-desc">Her atışta iki mermi fırlatır; şarjör çift çift azalır.</p>
+          <button type="button" id="btn-buy-weapon" class="btn btn-ruby">
+            Satın Al (<span id="weapon-offer-cost">5</span> Yakut)
+          </button>
+        </div>
+
         <div class="mag-shop-box">
           <span class="upgrade-label">Şarjör Yükseltmesi</span>
           <strong id="mag-offer-title" class="mag-offer-title">6'lık Şarjör</strong>
