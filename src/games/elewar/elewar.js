@@ -231,8 +231,14 @@
     updateHud();
   }
 
-  function spawnArmorPickup(value, x, y) {
+  function randomPickupKind() {
+    const kinds = cfg.boss.randomDropKinds;
+    return kinds[Math.floor(Math.random() * kinds.length)];
+  }
+
+  function spawnPickup(kind, value, x, y) {
     const pk = cfg.enemy.armorPickup;
+    const colors = cfg.pickups.colors;
     const margin = pk.radius + 16;
     const rand = function (min, max) { return min + Math.random() * (max - min); };
     const px = typeof x === "number"
@@ -245,19 +251,49 @@
     state.pickups.push({
       x: px,
       y: py,
+      kind: kind,
       value: value,
       ttl: pk.ttlSeconds,
       radius: pk.radius,
-      color: pk.color,
+      color: (colors && colors[kind]) || pk.color,
       pulse: Math.random() * Math.PI * 2
     });
   }
 
-  function spawnArmorBurst(values, cx, cy) {
-    for (const value of values) {
+  function spawnPickupBurst(items, cx, cy) {
+    for (const item of items) {
       const angle = Math.random() * Math.PI * 2;
       const dist = 28 + Math.random() * 70;
-      spawnArmorPickup(value, cx + Math.cos(angle) * dist, cy + Math.sin(angle) * dist);
+      spawnPickup(item.kind, item.value, cx + Math.cos(angle) * dist, cy + Math.sin(angle) * dist);
+    }
+  }
+
+  function buildBossDeathDrops() {
+    const b = cfg.boss;
+    const section = getCurrentSection();
+    const growth = Math.pow(b.deathDropGrowth, section - 1);
+    const total = b.deathDropBaseCount + (section - 1);
+    const drops = [];
+
+    for (let i = 0; i < total; i++) {
+      const kind = i < b.deathDropKinds.length
+        ? b.deathDropKinds[i]
+        : randomPickupKind();
+      const base = b.deathDropValues[kind] || 10;
+      drops.push({ kind: kind, value: Math.max(1, Math.round(base * growth)) });
+    }
+    return drops;
+  }
+
+  function collectPickup(pk) {
+    if (pk.kind === "health") {
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + pk.value);
+      updateHud();
+    } else if (pk.kind === "gold") {
+      state.gold += pk.value;
+      updateHud();
+    } else {
+      addArmor(pk.value);
     }
   }
 
@@ -763,26 +799,27 @@
             state.gold += e.gold;
             let dropped = false;
             if (e.isBoss) {
-              spawnArmorBurst(cfg.boss.deathDrops, e.x, e.y);
+              spawnPickupBurst(buildBossDeathDrops(), e.x, e.y);
               dropped = true;
             } else {
               const drop = cfg.enemy.types[e.type] ? cfg.enemy.types[e.type].armorDrop : 0;
               if (drop) {
-                spawnArmorPickup(drop);
+                spawnPickup("armor", drop);
                 dropped = true;
               }
             }
             const waveCleared =
               state.enemies.length === 0 && state.waveSpawned >= state.waveTotalEnemies;
             if (waveCleared && !dropped) {
-              spawnArmorPickup(cfg.enemy.waveEndArmorValue);
+              spawnPickup("armor", cfg.enemy.waveEndArmorValue);
             }
             updateHud();
           } else {
             if (e.isBoss) {
               updateHud();
               if (Math.random() < cfg.boss.hitDropChance) {
-                spawnArmorPickup(
+                spawnPickup(
+                  randomPickupKind(),
                   cfg.boss.hitDropValue,
                   e.x + (Math.random() * 44 - 22),
                   e.y + (Math.random() * 44 - 22)
@@ -805,7 +842,7 @@
         continue;
       }
       if (Math.hypot(state.player.x - pk.x, state.player.y - pk.y) < cfg.player.radius + pk.radius) {
-        addArmor(pk.value);
+        collectPickup(pk);
         state.pickups.splice(i, 1);
       }
     }

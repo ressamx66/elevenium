@@ -56,7 +56,18 @@ window.ELEWAR_DATA = {
     coreColor: "#4a3200",
     hitDropChance: 0.1,
     hitDropValue: 5,
-    deathDrops: [10, 10, 20, 20]
+    deathDropBaseCount: 3,
+    deathDropKinds: ["armor", "health", "gold"],
+    deathDropValues: { armor: 10, health: 10, gold: 10 },
+    deathDropGrowth: 1.1,
+    randomDropKinds: ["armor", "health", "gold"]
+  },
+  pickups: {
+    colors: {
+      armor: "#39c5cf",
+      health: "#3fb950",
+      gold: "#e3b341"
+    }
   },
   healCircle: {
     enabledFromSection: 2,
