@@ -48,6 +48,8 @@ window.ELEWAR_DATA = {
     radius: 36,
     speedFactor: 0.6,
     contactDamage: 25,
+    contactCooldownSeconds: 1,
+    contactKnockback: 30,
     gold: 20,
     score: 200,
     color: "#e3b341",

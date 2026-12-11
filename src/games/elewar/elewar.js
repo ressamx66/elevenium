@@ -201,7 +201,8 @@
         maxHp: cfg.player.maxHp,
         hp: cfg.player.maxHp,
         maxArmor: cfg.player.maxArmor,
-        armor: cfg.player.armorStart
+        armor: cfg.player.armorStart,
+        contactCooldown: 0
       },
       projectiles: [],
       enemies: [],
@@ -663,6 +664,8 @@
       renderAmmoRack();
     }
 
+    state.player.contactCooldown = Math.max(0, state.player.contactCooldown - dt);
+
     // Oyuncu hareketi
     let mx = 0;
     let my = 0;
@@ -725,16 +728,27 @@
 
       // Oyuncuya temas
       if (dist < cfg.player.radius + e.radius) {
-        applyDamage(e.contactDamage || 5);
-        state.enemies.splice(i, 1);
-        if (state.player.hp <= 0) {
-          state.player.hp = 0;
-          state.gameOver = true;
-          state.running = false;
-          startBtn.textContent = "Tekrar Oyna";
+        if (!e.isBoss || state.player.contactCooldown <= 0) {
+          applyDamage(e.contactDamage || 5);
+          if (e.isBoss) {
+            state.player.contactCooldown = cfg.boss.contactCooldownSeconds;
+            const kx = (e.x - state.player.x) / dist;
+            const ky = (e.y - state.player.y) / dist;
+            e.x += kx * cfg.boss.contactKnockback;
+            e.y += ky * cfg.boss.contactKnockback;
+          }
+          if (state.player.hp <= 0) {
+            state.player.hp = 0;
+            state.gameOver = true;
+            state.running = false;
+            startBtn.textContent = "Tekrar Oyna";
+          }
+          updateHud();
         }
-        updateHud();
-        continue;
+        if (!e.isBoss) {
+          state.enemies.splice(i, 1);
+          continue;
+        }
       }
 
       // Mermi isabeti
