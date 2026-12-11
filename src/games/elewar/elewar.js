@@ -63,6 +63,36 @@
     return cfg.enemy.baseWaveCount + (wave - 1) * cfg.enemy.countPerWave;
   }
 
+  function buildHealCircle(wave) {
+    const hc = cfg.healCircle;
+    const section = Math.floor((wave - 1) / cfg.boss.everyWaves) + 1;
+    if (section < hc.enabledFromSection) return null;
+
+    const w = cfg.arena.width;
+    const h = cfg.arena.height;
+    const r = hc.radius;
+    const inset = 55 + Math.random() * 95;
+    const corner = Math.floor(Math.random() * 4);
+    let x = 0;
+    let y = 0;
+
+    if (corner === 0) {
+      x = r + inset;
+      y = r + inset;
+    } else if (corner === 1) {
+      x = w - r - inset;
+      y = r + inset;
+    } else if (corner === 2) {
+      x = w - r - inset;
+      y = h - r - inset;
+    } else {
+      x = r + inset;
+      y = h - r - inset;
+    }
+
+    return { x: x, y: y, r: r, pulse: Math.random() * Math.PI * 2 };
+  }
+
   function buildWaveQueue(wave) {
     const total = getWaveEnemyCount(wave);
     const queue = [];
@@ -108,6 +138,8 @@
       bossSpawned: false,
       graceActive: false,
       graceRemaining: 0,
+      healCircle: buildHealCircle(1),
+      healAccum: 0,
       maxAmmo: cfg.projectile.magazineCapacity,
       ammo: cfg.projectile.magazineCapacity,
       magTierIndex: 0,
@@ -460,6 +492,8 @@
     state.waveQueue = buildWaveQueue(state.wave);
     state.waveTotalEnemies = state.waveQueue.length;
     state.waveSpawned = 0;
+    state.healCircle = buildHealCircle(state.wave);
+    state.healAccum = 0;
     updateHud();
     openWaveModal();
   }
@@ -646,6 +680,24 @@
       }
     }
 
+    // Can dairesi: içinde durdukça saniyede +1 can
+    if (state.healCircle) {
+      state.healCircle.pulse += dt * 2;
+      if (state.player.hp < state.player.maxHp) {
+        const hdx = state.player.x - state.healCircle.x;
+        const hdy = state.player.y - state.healCircle.y;
+        if (Math.hypot(hdx, hdy) <= state.healCircle.r) {
+          state.healAccum += dt * cfg.healCircle.healPerSecond;
+          if (state.healAccum >= 1) {
+            const gained = Math.floor(state.healAccum);
+            state.healAccum -= gained;
+            state.player.hp = Math.min(state.player.maxHp, state.player.hp + gained);
+            updateHud();
+          }
+        }
+      }
+    }
+
     // Dalga sonu / boss sonrası toplama süresi
     if (state.graceActive) {
       state.graceRemaining -= dt;
@@ -695,6 +747,33 @@
     ctx.fillStyle = "#8b949e";
     ctx.font = "400 15px system-ui, sans-serif";
     ctx.fillText(subtitle, cfg.arena.width / 2, cfg.arena.height / 2 + 22);
+  }
+
+  function drawHealCircle(hc) {
+    const glow = 0.5 + 0.5 * Math.sin(hc.pulse);
+    ctx.save();
+    ctx.fillStyle = "rgba(255, 255, 255, " + (0.1 + 0.06 * glow).toFixed(3) + ")";
+    ctx.beginPath();
+    ctx.arc(hc.x, hc.y, hc.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(255, 255, 255, " + (0.45 + 0.3 * glow).toFixed(3) + ")";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([9, 9]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const s = hc.r * 0.4;
+    ctx.strokeStyle = "rgba(255, 255, 255, " + (0.7 + 0.3 * glow).toFixed(3) + ")";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(hc.x - s, hc.y);
+    ctx.lineTo(hc.x + s, hc.y);
+    ctx.moveTo(hc.x, hc.y - s);
+    ctx.lineTo(hc.x, hc.y + s);
+    ctx.stroke();
+    ctx.restore();
   }
 
   function drawArmorPickup(pk) {
@@ -807,6 +886,8 @@
   function render() {
     ctx.clearRect(0, 0, cfg.arena.width, cfg.arena.height);
     drawGrid();
+
+    if (state.healCircle) drawHealCircle(state.healCircle);
 
     // Mermiler
     ctx.fillStyle = cfg.projectile.color;

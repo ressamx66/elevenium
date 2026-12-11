@@ -56,6 +56,11 @@ window.ELEWAR_DATA = {
     hitDropValue: 5,
     deathDrops: [10, 10, 20, 20]
   },
+  healCircle: {
+    enabledFromSection: 2,
+    radius: 42,
+    healPerSecond: 1
+  },
   enemy: {
     baseSpeed: 75,
     speedPerWave: 10,
