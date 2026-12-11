@@ -192,6 +192,7 @@
       maxHp: typeCfg.hp,
       radius: typeCfg.radius,
       speedFactor: typeCfg.speedFactor,
+      contactDamage: typeCfg.contactDamage || 5,
       gold: typeCfg.gold,
       score: typeCfg.score,
       color: typeCfg.color,
@@ -410,7 +411,7 @@
 
       // Oyuncuya temas
       if (dist < cfg.player.radius + e.radius) {
-        state.player.hp -= 20;
+        state.player.hp -= e.contactDamage || 5;
         state.enemies.splice(i, 1);
         if (state.player.hp <= 0) {
           state.player.hp = 0;
