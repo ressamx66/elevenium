@@ -188,6 +188,14 @@ main {
   background-color: #f85149;
 }
 
+.armor-bar-fill {
+  background-color: #39c5cf;
+}
+
+.hud-armor-stat strong {
+  color: #39c5cf;
+}
+
 .hud-controls {
   display: flex;
   gap: 0.6rem;

@@ -20,7 +20,13 @@ window.ELEWAR_DATA = {
     moveUpgradeCostStep: 1,
     healthUpgradeBaseCost: 1,
     healthUpgradeCostStep: 1,
+    armorUpgradeBaseCost: 1,
+    armorUpgradeCostStep: 1,
     maxHp: 100,
+    maxArmor: 100,
+    armorStart: 0,
+    armorAbsorbRatio: 0.8,
+    armorEfficiency: 2,
     color: "#58a6ff"
   },
   projectile: {

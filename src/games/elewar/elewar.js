@@ -9,6 +9,9 @@
   const hpEl = document.getElementById("hud-hp");
   const hpBarEl = document.getElementById("hud-hp-bar");
   const hpFillEl = document.getElementById("hud-hp-fill");
+  const armorEl = document.getElementById("hud-armor");
+  const armorBarEl = document.getElementById("hud-armor-bar");
+  const armorFillEl = document.getElementById("hud-armor-fill");
   const scoreEl = document.getElementById("hud-score");
   const goldEl = document.getElementById("hud-gold");
   const waveEl = document.getElementById("hud-wave");
@@ -36,6 +39,10 @@
   const healthOfferDescEl = document.getElementById("health-offer-desc");
   const healthOfferCostEl = document.getElementById("health-offer-cost");
   const buyHealthBtn = document.getElementById("btn-buy-health");
+  const armorOfferTitleEl = document.getElementById("armor-offer-title");
+  const armorOfferDescEl = document.getElementById("armor-offer-desc");
+  const armorOfferCostEl = document.getElementById("armor-offer-cost");
+  const buyArmorBtn = document.getElementById("btn-buy-armor");
   const waveReadyBtn = document.getElementById("btn-wave-ready");
   const startBtn = document.getElementById("btn-start");
   const resetBtn = document.getElementById("btn-reset");
@@ -92,6 +99,7 @@
       playerSpeed: cfg.player.speed,
       moveSpeedBoughtThisWave: false,
       healthLevel: 0,
+      armorLevel: 0,
       maxAmmo: cfg.projectile.magazineCapacity,
       ammo: cfg.projectile.magazineCapacity,
       magTierIndex: 0,
@@ -107,7 +115,9 @@
         x: cfg.arena.width / 2,
         y: cfg.arena.height / 2,
         maxHp: cfg.player.maxHp,
-        hp: cfg.player.maxHp
+        hp: cfg.player.maxHp,
+        maxArmor: cfg.player.maxArmor,
+        armor: cfg.player.armorStart
       },
       projectiles: [],
       enemies: []
@@ -124,6 +134,29 @@
 
   function getHealthUpgradeCost() {
     return cfg.player.healthUpgradeBaseCost + state.healthLevel * cfg.player.healthUpgradeCostStep;
+  }
+
+  function getArmorUpgradeCost() {
+    return cfg.player.armorUpgradeBaseCost + state.armorLevel * cfg.player.armorUpgradeCostStep;
+  }
+
+  function addArmor(amount) {
+    state.player.armor = Math.min(state.player.maxArmor, state.player.armor + amount);
+    updateHud();
+  }
+
+  // Half-Life tarzı hasar: zırh hasarın %80'ini emer, her 2 emilen hasar zırhtan 1 puan götürür
+  function applyDamage(amount, ignoreArmor) {
+    let damage = amount;
+    if (!ignoreArmor && state.player.armor > 0) {
+      const absorbed = Math.min(
+        amount * cfg.player.armorAbsorbRatio,
+        state.player.armor * cfg.player.armorEfficiency
+      );
+      state.player.armor = Math.max(0, state.player.armor - absorbed / cfg.player.armorEfficiency);
+      damage = amount - absorbed;
+    }
+    state.player.hp -= damage;
   }
 
   function formatSpeed(pxPerSec) {
@@ -172,6 +205,14 @@
     hpFillEl.classList.toggle("is-low", hpRatio <= 0.25);
     hpBarEl.setAttribute("aria-valuemax", maxHp);
     hpBarEl.setAttribute("aria-valuenow", hpValue);
+
+    const armorValue = Math.max(0, Math.ceil(state.player.armor));
+    const maxArmor = Math.max(1, state.player.maxArmor);
+    const armorRatio = Math.max(0, Math.min(1, state.player.armor / maxArmor));
+    armorEl.textContent = armorValue + " / " + maxArmor;
+    armorFillEl.style.width = (armorRatio * 100).toFixed(1) + "%";
+    armorBarEl.setAttribute("aria-valuemax", maxArmor);
+    armorBarEl.setAttribute("aria-valuenow", armorValue);
     scoreEl.textContent = state.score;
     goldEl.textContent = state.gold;
     waveEl.textContent = state.wave;
@@ -232,6 +273,7 @@
     updateBulletSpeedModal(locked, lockSec);
     updateMoveSpeedModal(locked, lockSec);
     updateHealthModal(locked, lockSec);
+    updateArmorModal(locked, lockSec);
 
     const tiers = cfg.projectile.magazineTiers;
     const costs = cfg.projectile.magazineCosts;
@@ -312,6 +354,19 @@
       ? "Satın Al (" + cost + " Altın) (" + lockSec + ")"
       : "Satın Al (" + cost + " Altın)";
     buyHealthBtn.disabled = locked || state.gold < cost;
+  }
+
+  function updateArmorModal(locked, lockSec) {
+    const cost = getArmorUpgradeCost();
+    armorOfferTitleEl.textContent =
+      Math.ceil(state.player.maxArmor) + " → " + (Math.ceil(state.player.maxArmor) + 1);
+    armorOfferDescEl.textContent =
+      "Zırh kapasitesini kalıcı olarak 1 artırır (" + state.armorLevel + " satın alındı).";
+    armorOfferCostEl.textContent = cost;
+    buyArmorBtn.textContent = locked
+      ? "Satın Al (" + cost + " Altın) (" + lockSec + ")"
+      : "Satın Al (" + cost + " Altın)";
+    buyArmorBtn.disabled = locked || state.gold < cost;
   }
 
   function openWaveModal() {
@@ -444,7 +499,7 @@
 
       // Oyuncuya temas
       if (dist < cfg.player.radius + e.radius) {
-        state.player.hp -= e.contactDamage || 5;
+        applyDamage(e.contactDamage || 5);
         state.enemies.splice(i, 1);
         if (state.player.hp <= 0) {
           state.player.hp = 0;
@@ -711,6 +766,18 @@
     state.healthLevel += 1;
     state.player.maxHp += 1;
     state.player.hp = Math.min(state.player.maxHp, state.player.hp + 1);
+    updateHud();
+    updateWaveModal();
+  });
+
+  buyArmorBtn.addEventListener("click", function () {
+    if (!state.waveBreak || state.modalLockRemaining > 0) return;
+    const cost = getArmorUpgradeCost();
+    if (state.gold < cost) return;
+
+    state.gold -= cost;
+    state.armorLevel += 1;
+    state.player.maxArmor += 1;
     updateHud();
     updateWaveModal();
   });

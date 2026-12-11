@@ -36,6 +36,14 @@
             </div>
             <strong id="hud-hp">100 / 100</strong>
           </div>
+
+          <div class="hud-stat hud-armor-stat">
+            <span>Zırh:</span>
+            <div id="hud-armor-bar" class="hp-bar" role="progressbar" aria-label="Zırh barı" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div id="hud-armor-fill" class="hp-bar-fill armor-bar-fill"></div>
+            </div>
+            <strong id="hud-armor">0 / 100</strong>
+          </div>
           <div class="hud-stat"><span>Skor:</span><strong id="hud-score">0</strong></div>
           <div class="hud-stat hud-gold"><span>Altın:</span><strong id="hud-gold">0</strong></div>
           <div class="hud-stat"><span>Dalga:</span><strong id="hud-wave">1</strong></div>
@@ -135,6 +143,15 @@
           <p id="health-offer-desc" class="mag-offer-desc">Can barını kalıcı olarak 1 artırır.</p>
           <button type="button" id="btn-buy-health" class="btn btn-gold">
             Satın Al (<span id="health-offer-cost">1</span> Altın)
+          </button>
+        </div>
+
+        <div class="mag-shop-box">
+          <span class="upgrade-label">Armor (Kapasite)</span>
+          <strong id="armor-offer-title" class="mag-offer-title">100 &rarr; 101</strong>
+          <p id="armor-offer-desc" class="mag-offer-desc">Zırh kapasitesini kalıcı olarak 1 artırır.</p>
+          <button type="button" id="btn-buy-armor" class="btn btn-gold">
+            Satın Al (<span id="armor-offer-cost">1</span> Altın)
           </button>
         </div>
       </div>
