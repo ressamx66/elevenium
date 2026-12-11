@@ -15,6 +15,7 @@
   const scoreEl = document.getElementById("hud-score");
   const goldEl = document.getElementById("hud-gold");
   const waveEl = document.getElementById("hud-wave");
+  const sectionEl = document.getElementById("hud-section");
   const enemiesEl = document.getElementById("hud-enemies");
   const bulletSpeedEl = document.getElementById("stat-bullet-speed");
   const bulletDamageEl = document.getElementById("stat-bullet-damage");
@@ -252,7 +253,9 @@
     armorBarEl.setAttribute("aria-valuenow", armorValue);
     scoreEl.textContent = state.score;
     goldEl.textContent = state.gold;
-    waveEl.textContent = state.wave;
+    const wavesPerSection = cfg.boss.everyWaves;
+    waveEl.textContent = (((state.wave - 1) % wavesPerSection) + 1) + " / " + wavesPerSection;
+    sectionEl.textContent = Math.floor((state.wave - 1) / wavesPerSection);
     const boss = state.enemies.find(function (en) { return en.isBoss; });
     if (!state.graceActive) graceBannerEl.hidden = true;
     if (boss) {
