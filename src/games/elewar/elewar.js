@@ -81,7 +81,6 @@
   const waveReadyBtn = document.getElementById("btn-wave-ready");
   const startBtn = document.getElementById("btn-start");
   const resetBtn = document.getElementById("btn-reset");
-  const navRubyCountEl = document.getElementById("nav-ruby-count");
   const rubyToastEl = document.getElementById("ruby-toast");
   const devConsoleEl = document.getElementById("dev-console");
   const devConsoleLogEl = document.getElementById("dev-console-log");
@@ -861,7 +860,6 @@
   }
 
   function renderRubies() {
-    navRubyCountEl.textContent = rubies;
     hudRubiesEl.textContent = rubies;
   }
 

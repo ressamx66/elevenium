@@ -103,33 +103,6 @@
       outline: none;
     }
 
-    .nav-rubies {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      padding: 0.4rem 0.8rem;
-      border-radius: 999px;
-      border: 1px solid rgba(224, 82, 99, 0.4);
-      background-color: rgba(224, 82, 99, 0.1);
-      font-size: 0.9rem;
-      line-height: 1;
-    }
-
-    .nav-rubies .ruby-gem {
-      color: #e05263;
-      font-size: 0.95rem;
-    }
-
-    .nav-rubies #nav-ruby-count {
-      color: #ff8a98;
-      font-weight: 700;
-    }
-
-    .nav-rubies .ruby-label {
-      color: var(--text-muted);
-      font-size: 0.8rem;
-    }
-
     /* Ana İçerik */
     main {
       flex: 1;
@@ -314,11 +287,6 @@
   <header>
     <div class="container nav-inner">
       <a href="#ana-sayfa" class="brand">elevenium<span>.com</span></a>
-      <div class="nav-rubies" title="Toplam yakut">
-        <span class="ruby-gem" aria-hidden="true">&#9670;</span>
-        <strong id="nav-ruby-count">0</strong>
-        <span class="ruby-label">Yakut</span>
-      </div>
       <nav aria-label="Ana menü">
         <ul>
           <li><a href="#ana-sayfa">Ana Sayfa</a></li>
@@ -406,26 +374,5 @@
       &copy; 2026 elevenium.com
     </div>
   </footer>
-  <script>
-    (function () {
-      var el = document.getElementById("nav-ruby-count");
-      if (!el) return;
-
-      function render() {
-        try {
-          var raw = localStorage.getItem("elewar.rubies");
-          var value = raw === null ? 0 : parseInt(raw, 10);
-          el.textContent = Number.isFinite(value) && value > 0 ? value : 0;
-        } catch (err) {
-          el.textContent = "0";
-        }
-      }
-
-      render();
-      window.addEventListener("storage", function (e) {
-        if (e.key === "elewar.rubies" || e.key === null) render();
-      });
-    })();
-  </script>
 </body>
 </html>

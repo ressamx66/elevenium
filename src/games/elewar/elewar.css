@@ -89,33 +89,6 @@ header {
   border-color: var(--accent);
 }
 
-.nav-rubies {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.4rem 0.8rem;
-  border-radius: 999px;
-  border: 1px solid rgba(224, 82, 99, 0.4);
-  background-color: rgba(224, 82, 99, 0.1);
-  font-size: 0.9rem;
-  line-height: 1;
-}
-
-.nav-rubies .ruby-gem {
-  color: #e05263;
-  font-size: 0.95rem;
-}
-
-.nav-rubies #nav-ruby-count {
-  color: #ff8a98;
-  font-weight: 700;
-}
-
-.nav-rubies .ruby-label {
-  color: var(--text-muted);
-  font-size: 0.8rem;
-}
-
 main {
   flex: 1;
   padding: 2.5rem 0 3.5rem;
