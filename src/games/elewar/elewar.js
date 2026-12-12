@@ -362,6 +362,7 @@
       rifleOwned: rifleOwned,
       weaponType: weaponType,
       barrelType: barrelType,
+      enemySpeedOverride: null,
       checkpoint: null,
       checkpointToastShown: false,
       maxAmmo: cfg.projectile.magazineCapacity,
@@ -1300,16 +1301,18 @@
     const maxPlayerSpeed =
       cfg.player.speed * Math.pow(cfg.player.speedMultiplier, state.wave - 1);
     const enemySpeedCap = maxPlayerSpeed * cfg.enemy.speedCapRatio;
-    const baseEnemySpeed = cfg.enemy.baseSpeed + (state.wave - 1) * cfg.enemy.speedPerWave;
+    const baseEnemySpeed = state.enemySpeedOverride !== null
+      ? state.enemySpeedOverride
+      : cfg.enemy.baseSpeed + (state.wave - 1) * cfg.enemy.speedPerWave;
     for (let i = state.enemies.length - 1; i >= 0; i--) {
       const e = state.enemies[i];
       const dx = state.player.x - e.x;
       const dy = state.player.y - e.y;
       const dist = Math.hypot(dx, dy) || 1;
-      const enemySpeed = Math.min(
-        baseEnemySpeed * (e.speedFactor || 1),
-        enemySpeedCap
-      );
+      let enemySpeed = baseEnemySpeed * (e.speedFactor || 1);
+      if (state.enemySpeedOverride === null) {
+        enemySpeed = Math.min(enemySpeed, enemySpeedCap);
+      }
       e.x += (dx / dist) * enemySpeed * dt;
       e.y += (dy / dist) * enemySpeed * dt;
 
@@ -1744,6 +1747,44 @@
       return;
     }
 
+    if (cmd === "hiz" || cmd === "hız") {
+      if (!Number.isFinite(amount)) {
+        devLog("Kullanım: hiz <miktar>  (örn. hiz 30, hiz 0 = varsayılan)", "is-err");
+        return;
+      }
+      if (amount <= 0) {
+        state.playerSpeed = cfg.player.speed;
+        updateHud();
+        devLog("Oyuncu hızı varsayılana döndü: " + formatSpeed(state.playerSpeed));
+        return;
+      }
+      state.playerSpeed = Math.min(300, amount) * 10;
+      updateHud();
+      devLog(
+        "Oyuncu hızı: " + formatSpeed(state.playerSpeed) +
+        " (" + state.playerSpeed + " px/sn)"
+      );
+      return;
+    }
+
+    if (cmd === "enemyhiz" || cmd === "enemyhız") {
+      if (!Number.isFinite(amount)) {
+        devLog("Kullanım: enemyhiz <miktar>  (örn. enemyhiz 15, enemyhiz 0 = normal)", "is-err");
+        return;
+      }
+      if (amount <= 0) {
+        state.enemySpeedOverride = null;
+        devLog("Düşman hızı normal formüle döndü (tavan aktif).");
+        return;
+      }
+      state.enemySpeedOverride = Math.min(300, amount) * 10;
+      devLog(
+        "Düşman taban hızı: " + formatSpeed(state.enemySpeedOverride) +
+        " (" + state.enemySpeedOverride + " px/sn); tip çarpanları geçerli, tavan devre dışı"
+      );
+      return;
+    }
+
     if (cmd === "bolum" || cmd === "bölüm") {
       if (!Number.isFinite(amount) || amount < 1) {
         devLog("Kullanım: bolum <sayı>  (örn. bolum 4)", "is-err");
@@ -1763,6 +1804,8 @@
       devLog("  gold <miktar>   — bu oyun için altın ekle/çıkar");
       devLog("  health <miktar> — can ekle/çıkar (can ile de yazılabilir)");
       devLog("  zirh <miktar>   — zırh ekle/çıkar (armor ile de yazılabilir)");
+      devLog("  hiz <miktar>    — oyuncu hızını ayarla (0 = varsayılan)");
+      devLog("  enemyhiz <miktar> — düşman taban hızını ayarla (0 = normal)");
       devLog("  bolum <sayı>    — o bölümün başından başla (can/zırh dolu)");
       return;
     }
