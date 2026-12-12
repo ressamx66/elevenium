@@ -83,6 +83,10 @@
   const resetBtn = document.getElementById("btn-reset");
   const navRubyCountEl = document.getElementById("nav-ruby-count");
   const rubyToastEl = document.getElementById("ruby-toast");
+  const devConsoleEl = document.getElementById("dev-console");
+  const devConsoleLogEl = document.getElementById("dev-console-log");
+  const devConsoleFormEl = document.getElementById("dev-console-form");
+  const devConsoleInputEl = document.getElementById("dev-console-input");
 
   const RUBY_STORAGE_KEY = "elewar.rubies";
   const RUBY_EARNED_STORAGE_KEY = "elewar.rubiesEarned";
@@ -1470,7 +1474,135 @@
     pointer.down = false;
   }
 
+  let devConsoleOpen = false;
+  let devConsolePaused = false;
+  const devConsoleHistory = [];
+  let devHistoryIndex = 0;
+
+  function devLog(text, className) {
+    const line = document.createElement("div");
+    line.className = "dev-console-line" + (className ? " " + className : "");
+    line.textContent = text;
+    devConsoleLogEl.appendChild(line);
+    devConsoleLogEl.scrollTop = devConsoleLogEl.scrollHeight;
+  }
+
+  function runDevCommand(raw) {
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+    devLog("> " + trimmed, "is-cmd");
+    const parts = trimmed.split(/\s+/);
+    const cmd = parts[0].toLowerCase();
+    const amount = parts.length > 1 ? parseInt(parts[1], 10) : NaN;
+
+    if (cmd === "yakut" || cmd === "ruby") {
+      if (!Number.isFinite(amount)) {
+        devLog("Kullanım: yakut <miktar>  (örn. yakut 20, yakut -10)", "is-err");
+        return;
+      }
+      rubies = Math.max(0, rubies + amount);
+      saveRubies(rubies);
+      renderRubies();
+      devLog("Yakut: " + rubies);
+      return;
+    }
+
+    if (cmd === "gold" || cmd === "altin" || cmd === "altın") {
+      if (!Number.isFinite(amount)) {
+        devLog("Kullanım: gold <miktar>  (örn. gold 100, gold -25)", "is-err");
+        return;
+      }
+      state.gold = Math.max(0, state.gold + amount);
+      updateHud();
+      devLog("Altın: " + state.gold);
+      return;
+    }
+
+    if (cmd === "yardim" || cmd === "help") {
+      devLog("Komutlar:");
+      devLog("  yakut <miktar>  — kalıcı yakut ekle/çıkar");
+      devLog("  gold <miktar>   — bu oyun için altın ekle/çıkar");
+      return;
+    }
+
+    devLog("Bilinmeyen komut: " + cmd + "  (yardim yazabilirsin)", "is-err");
+  }
+
+  function showDevConsole() {
+    devConsoleOpen = true;
+    devConsoleEl.hidden = false;
+    clearInputs();
+    if (state.running && !state.waveBreak && !state.gameOver) {
+      devConsolePaused = true;
+      state.running = false;
+      startBtn.textContent = "Devam Et";
+    }
+    devConsoleInputEl.focus();
+  }
+
+  function hideDevConsole() {
+    devConsoleOpen = false;
+    devConsoleEl.hidden = true;
+    devConsoleInputEl.blur();
+    if (devConsolePaused) {
+      devConsolePaused = false;
+      if (!state.gameOver && !state.waveBreak) {
+        state.running = true;
+        startBtn.textContent = "Duraklat";
+      }
+    }
+  }
+
+  function toggleDevConsole() {
+    if (devConsoleOpen) hideDevConsole();
+    else showDevConsole();
+  }
+
+  devConsoleFormEl.addEventListener("submit", function (e) {
+    e.preventDefault();
+    const raw = devConsoleInputEl.value;
+    const trimmed = raw.trim();
+    if (trimmed) {
+      devConsoleHistory.push(trimmed);
+      if (devConsoleHistory.length > 50) devConsoleHistory.shift();
+      devHistoryIndex = devConsoleHistory.length;
+    }
+    runDevCommand(raw);
+    devConsoleInputEl.value = "";
+  });
+
+  devConsoleInputEl.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (devHistoryIndex > 0) {
+        devHistoryIndex -= 1;
+        devConsoleInputEl.value = devConsoleHistory[devHistoryIndex];
+      }
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (devHistoryIndex < devConsoleHistory.length - 1) {
+        devHistoryIndex += 1;
+        devConsoleInputEl.value = devConsoleHistory[devHistoryIndex];
+      } else {
+        devHistoryIndex = devConsoleHistory.length;
+        devConsoleInputEl.value = "";
+      }
+    }
+  });
+
   window.addEventListener("keydown", function (e) {
+    if (e.ctrlKey && e.code === "Backquote") {
+      e.preventDefault();
+      toggleDevConsole();
+      return;
+    }
+    if (devConsoleOpen) {
+      if (e.code === "Escape") {
+        e.preventDefault();
+        hideDevConsole();
+      }
+      return;
+    }
     if (e.code.indexOf("Arrow") === 0) {
       e.preventDefault();
     }

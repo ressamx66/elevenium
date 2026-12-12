@@ -261,6 +261,18 @@
     </div>
   </div>
 
+  <div id="dev-console" class="dev-console" role="dialog" aria-label="Konsol" hidden>
+    <div class="dev-console-head">
+      <span>Konsol</span>
+      <span class="dev-console-hint">Ctrl + é ile aç/kapat &middot; komutlar için "yardim"</span>
+    </div>
+    <div id="dev-console-log" class="dev-console-log" aria-live="polite"></div>
+    <form id="dev-console-form" class="dev-console-input-row">
+      <span class="dev-console-prompt">&gt;</span>
+      <input id="dev-console-input" type="text" autocomplete="off" spellcheck="false" aria-label="Komut" />
+    </form>
+  </div>
+
   <script defer src="data.js"></script>
   <script defer src="elewar.js"></script>
 </body>

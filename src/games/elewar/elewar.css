@@ -570,6 +570,91 @@ main {
   border-color: #e05263;
 }
 
+.dev-console {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  max-height: 45vh;
+  background-color: rgba(5, 8, 12, 0.97);
+  border-top: 1px solid var(--border);
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+  font-size: 0.85rem;
+}
+
+.dev-console[hidden] {
+  display: none;
+}
+
+.dev-console-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.45rem 1rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.dev-console-hint {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.dev-console-log {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 90px;
+  padding: 0.6rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.dev-console-line {
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.dev-console-line.is-cmd {
+  color: var(--accent);
+}
+
+.dev-console-line.is-err {
+  color: #ff8a98;
+}
+
+.dev-console-input-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.dev-console-prompt {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.dev-console-input-row input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-family: inherit;
+  font-size: inherit;
+}
+
 @media (max-width: 768px) {
   .arena-layout {
     grid-template-columns: 1fr;
