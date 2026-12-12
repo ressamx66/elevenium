@@ -15,9 +15,11 @@ window.ELEWAR_DATA = {
     perScore: 1000
   },
   weapons: {
-    defaultName: "Standart",
+    defaultName: "Tabanca",
+    barrelSingleName: "Tekli",
     twinBarrel: {
-      name: "Ikiz Namlu",
+      name: "İkiz Namlu",
+      barrelName: "İkili",
       cost: 5,
       barrelOffset: 6
     }

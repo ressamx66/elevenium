@@ -53,7 +53,7 @@
           </div>
 
           <div class="hud-stat"><span>Skor:</span><strong id="hud-score">0</strong></div>
-          <div class="hud-stat"><span>Silah:</span><strong id="hud-weapon">Standart</strong></div>
+          <div class="hud-stat"><span>Silah:</span><strong id="hud-weapon">Tabanca</strong></div>
           <div class="hud-stat hud-gold"><span>Altın:</span><strong id="hud-gold">0</strong></div>
           <div class="hud-stat hud-ruby"><span>Yakut:</span><strong id="hud-rubies">0</strong></div>
           <div class="hud-stat"><span>Dalga:</span><strong id="hud-wave">1 / 5</strong></div>
@@ -78,14 +78,29 @@
           </div>
 
           <div class="upgrade-card">
-            <span class="upgrade-label">Mermi Hızı</span>
-            <strong id="stat-bullet-speed" class="upgrade-value">16,0</strong>
-            <span class="upgrade-sub">Mermi Gücü: <strong id="stat-bullet-damage">5</strong></span>
+            <div class="upgrade-row">
+              <span class="upgrade-label">Silah Tipi</span>
+              <strong id="stat-weapon-type" class="loadout-value">Tabanca</strong>
+            </div>
+            <div class="upgrade-row">
+              <span class="upgrade-label">Namlu Tipi</span>
+              <strong id="stat-barrel-type" class="loadout-value">Tekli</strong>
+            </div>
           </div>
 
           <div class="upgrade-card">
-            <span class="upgrade-label">Hareket Hızı</span>
-            <strong id="stat-move-speed" class="upgrade-value">13,0</strong>
+            <div class="upgrade-row">
+              <span class="upgrade-label">Mermi Gücü</span>
+              <strong id="stat-bullet-damage" class="loadout-value">5</strong>
+            </div>
+            <div class="upgrade-row">
+              <span class="upgrade-label">Mermi Hızı</span>
+              <strong id="stat-bullet-speed" class="loadout-value">16,0</strong>
+            </div>
+            <div class="upgrade-row">
+              <span class="upgrade-label">Hareket Hızı</span>
+              <strong id="stat-move-speed" class="loadout-value">13,0</strong>
+            </div>
           </div>
         </aside>
 
@@ -138,7 +153,7 @@
       <div class="mag-shop-grid">
         <div class="mag-shop-box">
           <span class="upgrade-label">Silahlar</span>
-          <strong id="weapon-offer-title" class="mag-offer-title">Ikiz Namlu</strong>
+          <strong id="weapon-offer-title" class="mag-offer-title">İkiz Namlu</strong>
           <p id="weapon-offer-desc" class="mag-offer-desc">Her atışta iki mermi fırlatır; şarjör çift çift azalır.</p>
           <button type="button" id="btn-buy-weapon" class="btn btn-ruby">
             Satın Al (<span id="weapon-offer-cost">5</span> Yakut)

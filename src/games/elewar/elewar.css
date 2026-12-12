@@ -492,6 +492,23 @@ main {
   transform: translateY(2px);
 }
 
+/* İkili namlu: her mermi ikonu çift mermi olarak gösterilir */
+.ammo-rack.is-twin .bullet-icon {
+  position: relative;
+}
+
+.ammo-rack.is-twin .bullet-icon::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(100% + 2px);
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: inherit;
+  border: inherit;
+}
+
 .ammo-hint {
   font-size: 0.78rem;
   color: var(--text-muted);
@@ -521,6 +538,12 @@ main {
 
 .upgrade-sub strong {
   color: var(--text);
+}
+
+.loadout-value {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--accent);
 }
 
 .btn-gold {

@@ -27,6 +27,8 @@
   const bulletSpeedEl = document.getElementById("stat-bullet-speed");
   const bulletDamageEl = document.getElementById("stat-bullet-damage");
   const moveSpeedEl = document.getElementById("stat-move-speed");
+  const weaponTypeEl = document.getElementById("stat-weapon-type");
+  const barrelTypeEl = document.getElementById("stat-barrel-type");
   const ammoTextEl = document.getElementById("stat-ammo-text");
   const ammoRackEl = document.getElementById("ammo-rack");
   const ammoHintEl = document.getElementById("ammo-hint");
@@ -404,6 +406,7 @@
   }
 
   function renderAmmoRack() {
+    ammoRackEl.classList.toggle("is-twin", state.twinBarrelOwned);
     ammoRackEl.classList.toggle("is-compact", state.maxAmmo > 10 && state.maxAmmo <= 24);
     ammoRackEl.classList.toggle("is-micro", state.maxAmmo > 24);
 
@@ -477,6 +480,10 @@
     bulletSpeedEl.textContent = formatSpeed(state.projectileSpeed);
     bulletDamageEl.textContent = state.projectileDamage;
     moveSpeedEl.textContent = formatSpeed(state.playerSpeed);
+    weaponTypeEl.textContent = cfg.weapons.defaultName;
+    barrelTypeEl.textContent = state.twinBarrelOwned
+      ? cfg.weapons.twinBarrel.barrelName
+      : cfg.weapons.barrelSingleName;
     renderAmmoRack();
   }
 
