@@ -157,6 +157,51 @@ window.ELEWAR_DATA = {
         score: 30,
         color: "#a371f7",
         shape: "hexagon"
+      },
+      "enemy-4": {
+        minWave: 3,
+        ratio: 0.08,
+        hp: 10,
+        radius: 12,
+        playerSpeedRatio: 1.2,
+        contactDamage: 10,
+        gold: 2,
+        score: 40,
+        color: "#ff6ac1",
+        shape: "triangle"
+      },
+      "enemy-5": {
+        minWave: 4,
+        ratio: 0.07,
+        hp: 40,
+        radius: 22,
+        speedFactor: 0.55,
+        contactDamage: 25,
+        armorDrop: 2,
+        gold: 4,
+        score: 60,
+        color: "#8b949e",
+        shape: "square"
+      },
+      "enemy-6": {
+        minWave: 5,
+        ratio: 0.08,
+        hp: 20,
+        radius: 18,
+        speedFactor: 0.35,
+        contactDamage: 10,
+        gold: 4,
+        score: 50,
+        color: "#ffb86c",
+        shape: "hexagon",
+        projectile: {
+          damage: 8,
+          speed: 150,
+          intervalSeconds: 2.4,
+          radius: 4,
+          stopDistance: 230,
+          color: "#ffb86c"
+        }
       }
     }
   }

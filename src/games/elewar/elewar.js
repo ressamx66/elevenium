@@ -297,14 +297,15 @@
   function buildWaveQueue(wave) {
     const total = getWaveEnemyCount(wave);
     const queue = [];
-    const e2Cfg = cfg.enemy.types["enemy-2"];
-    const e3Cfg = cfg.enemy.types["enemy-3"];
+    const typeKeys = Object.keys(cfg.enemy.types);
 
-    const e2Count = wave >= e2Cfg.minWave ? Math.max(1, Math.round(total * e2Cfg.ratio)) : 0;
-    const e3Count = wave >= e3Cfg.minWave ? Math.max(1, Math.round(total * e3Cfg.ratio)) : 0;
-
-    for (let i = 0; i < e2Count && queue.length < total; i++) queue.push("enemy-2");
-    for (let i = 0; i < e3Count && queue.length < total; i++) queue.push("enemy-3");
+    for (const key of typeKeys) {
+      if (key === "enemy-1") continue;
+      const tc = cfg.enemy.types[key];
+      if (!tc.minWave || wave < tc.minWave) continue;
+      const count = Math.max(1, Math.round(total * tc.ratio));
+      for (let i = 0; i < count && queue.length < total; i++) queue.push(key);
+    }
     while (queue.length < total) queue.push("enemy-1");
 
     for (let i = queue.length - 1; i > 0; i--) {
@@ -384,6 +385,7 @@
         contactCooldown: 0
       },
       projectiles: [],
+      enemyProjectiles: [],
       enemies: [],
       pickups: []
     };
@@ -488,6 +490,16 @@
       damage = amount - absorbed;
     }
     state.player.hp -= damage;
+  }
+
+  function checkPlayerDeath() {
+    if (state.player.hp > 0) return false;
+    state.player.hp = 0;
+    state.gameOver = true;
+    state.running = false;
+    startBtn.textContent = "Tekrar Oyna";
+    showGameOverModal();
+    return true;
   }
 
   function formatSpeed(pxPerSec) {
@@ -609,6 +621,12 @@
       maxHp: typeCfg.hp,
       radius: typeCfg.radius,
       speedFactor: typeCfg.speedFactor,
+      playerSpeedRatio: typeCfg.playerSpeedRatio || 0,
+      stopDistance: typeCfg.projectile ? typeCfg.projectile.stopDistance : 0,
+      projectileCfg: typeCfg.projectile || null,
+      fireCooldown: typeCfg.projectile
+        ? typeCfg.projectile.intervalSeconds * (0.5 + Math.random() * 0.5)
+        : 0,
       contactDamage: typeCfg.contactDamage || 5,
       gold: typeCfg.gold,
       score: typeCfg.score,
@@ -995,6 +1013,7 @@
     state.moveSpeedBoughtThisWave = false;
     state.projectiles = [];
     state.enemies = [];
+    state.enemyProjectiles = [];
     state.spawnTimer = 0;
     clearInputs();
     startBtn.disabled = true;
@@ -1129,6 +1148,7 @@
     state.running = true;
     state.enemies = [];
     state.projectiles = [];
+    state.enemyProjectiles = [];
     state.pickups = [];
     state.spawnTimer = 0;
     state.reloading = false;
@@ -1322,12 +1342,36 @@
       const dx = state.player.x - e.x;
       const dy = state.player.y - e.y;
       const dist = Math.hypot(dx, dy) || 1;
-      let enemySpeed = baseEnemySpeed * (e.speedFactor || 1);
-      if (state.enemySpeedOverride === null) {
-        enemySpeed = Math.min(enemySpeed, enemySpeedCap);
+      let enemySpeed;
+      if (e.playerSpeedRatio) {
+        enemySpeed = maxPlayerSpeed * e.playerSpeedRatio;
+      } else {
+        enemySpeed = baseEnemySpeed * (e.speedFactor || 1);
+        if (state.enemySpeedOverride === null) {
+          enemySpeed = Math.min(enemySpeed, enemySpeedCap);
+        }
       }
-      e.x += (dx / dist) * enemySpeed * dt;
-      e.y += (dy / dist) * enemySpeed * dt;
+      if (!e.stopDistance || dist > e.stopDistance) {
+        e.x += (dx / dist) * enemySpeed * dt;
+        e.y += (dy / dist) * enemySpeed * dt;
+      }
+
+      if (e.projectileCfg) {
+        e.fireCooldown -= dt;
+        if (e.fireCooldown <= 0 && dist < 420) {
+          e.fireCooldown = e.projectileCfg.intervalSeconds;
+          const shotSpeed = e.projectileCfg.speed;
+          state.enemyProjectiles.push({
+            x: e.x,
+            y: e.y,
+            vx: (dx / dist) * shotSpeed,
+            vy: (dy / dist) * shotSpeed,
+            radius: e.projectileCfg.radius,
+            damage: e.projectileCfg.damage,
+            color: e.projectileCfg.color
+          });
+        }
+      }
 
       // Oyuncuya temas
       if (dist < cfg.player.radius + e.radius) {
@@ -1340,13 +1384,7 @@
             e.x += kx * cfg.boss.contactKnockback;
             e.y += ky * cfg.boss.contactKnockback;
           }
-          if (state.player.hp <= 0) {
-            state.player.hp = 0;
-            state.gameOver = true;
-            state.running = false;
-            startBtn.textContent = "Tekrar Oyna";
-            showGameOverModal();
-          }
+          checkPlayerDeath();
           updateHud();
         }
         if (!e.isBoss) {
@@ -1397,6 +1435,31 @@
           }
           break;
         }
+      }
+    }
+
+    // Düşman mermileri
+    for (let i = state.enemyProjectiles.length - 1; i >= 0; i--) {
+      const p = state.enemyProjectiles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (
+        p.x < -20 ||
+        p.x > cfg.arena.width + 20 ||
+        p.y < -20 ||
+        p.y > cfg.arena.height + 20
+      ) {
+        state.enemyProjectiles.splice(i, 1);
+        continue;
+      }
+      if (
+        Math.hypot(state.player.x - p.x, state.player.y - p.y) <
+        cfg.player.radius + p.radius
+      ) {
+        state.enemyProjectiles.splice(i, 1);
+        applyDamage(p.damage);
+        checkPlayerDeath();
+        updateHud();
       }
     }
 
@@ -1586,6 +1649,13 @@
       ctx.lineTo(e.x, e.y + e.radius);
       ctx.lineTo(e.x - e.radius, e.y);
       ctx.closePath();
+    } else if (e.shape === "triangle") {
+      ctx.moveTo(e.x, e.y - e.radius);
+      ctx.lineTo(e.x + e.radius * 0.92, e.y + e.radius * 0.72);
+      ctx.lineTo(e.x - e.radius * 0.92, e.y + e.radius * 0.72);
+      ctx.closePath();
+    } else if (e.shape === "square") {
+      ctx.rect(e.x - e.radius * 0.85, e.y - e.radius * 0.85, e.radius * 1.7, e.radius * 1.7);
     } else if (e.shape === "hexagon") {
       for (let k = 0; k < 6; k++) {
         const angle = (Math.PI / 3) * k - Math.PI / 6;
@@ -1635,6 +1705,14 @@
     // Düşmanlar
     for (const e of state.enemies) {
       drawEnemy(e);
+    }
+
+    // Düşman mermileri
+    for (const p of state.enemyProjectiles) {
+      ctx.fillStyle = p.color || "#ffb86c";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     // Zırh kutuları
@@ -1843,6 +1921,7 @@
     state.spawnTimer = 0;
     state.enemies = [];
     state.projectiles = [];
+    state.enemyProjectiles = [];
     state.pickups = [];
     state.graceActive = false;
     state.graceRemaining = 0;
