@@ -1516,6 +1516,34 @@
       return;
     }
 
+    if (cmd === "health" || cmd === "healt" || cmd === "can") {
+      if (!Number.isFinite(amount)) {
+        devLog("Kullanım: health <miktar>  (örn. health 25, health -40)", "is-err");
+        return;
+      }
+      state.player.hp = Math.max(
+        0,
+        Math.min(state.player.maxHp, state.player.hp + amount)
+      );
+      updateHud();
+      devLog("Can: " + Math.ceil(state.player.hp) + " / " + state.player.maxHp);
+      return;
+    }
+
+    if (cmd === "zirh" || cmd === "zırh" || cmd === "armor") {
+      if (!Number.isFinite(amount)) {
+        devLog("Kullanım: zirh <miktar>  (örn. zirh 25, zirh -40)", "is-err");
+        return;
+      }
+      state.player.armor = Math.max(
+        0,
+        Math.min(state.player.maxArmor, state.player.armor + amount)
+      );
+      updateHud();
+      devLog("Zırh: " + Math.ceil(state.player.armor) + " / " + state.player.maxArmor);
+      return;
+    }
+
     if (cmd === "bolum" || cmd === "bölüm") {
       if (!Number.isFinite(amount) || amount < 1) {
         devLog("Kullanım: bolum <sayı>  (örn. bolum 4)", "is-err");
@@ -1533,6 +1561,8 @@
       devLog("Komutlar:");
       devLog("  yakut <miktar>  — kalıcı yakut ekle/çıkar");
       devLog("  gold <miktar>   — bu oyun için altın ekle/çıkar");
+      devLog("  health <miktar> — can ekle/çıkar (can ile de yazılabilir)");
+      devLog("  zirh <miktar>   — zırh ekle/çıkar (armor ile de yazılabilir)");
       devLog("  bolum <sayı>    — o bölümün başından başla (can/zırh dolu)");
       return;
     }
