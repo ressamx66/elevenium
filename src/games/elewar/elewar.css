@@ -716,6 +716,12 @@ main {
   display: none;
 }
 
+.loadout-hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
 .loadout-group {
   display: flex;
   flex-direction: column;

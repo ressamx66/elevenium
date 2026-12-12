@@ -902,6 +902,31 @@
     return true;
   }
 
+  const QUICK_WEAPONS = {
+    Digit1: "pistol",
+    Digit2: "rifle",
+    Digit3: "minigun",
+    Digit4: "laser"
+  };
+
+  function getWeaponDisplayName(type) {
+    if (type === "rifle") return cfg.weapons.rifle.name;
+    if (type === "minigun") return cfg.weapons.minigun.name;
+    if (type === "laser") return cfg.weapons.laser.name;
+    return cfg.weapons.defaultName;
+  }
+
+  function quickEquipWeapon(type) {
+    const name = getWeaponDisplayName(type);
+    if (!isWeaponOwned(type)) {
+      showGameToast(name + " kilitli — marketten al");
+      return;
+    }
+    if (state.weaponType === type) return;
+    equipWeapon(type);
+    showGameToast(name + " kuşanıldı");
+  }
+
   function updateLoadoutPanel() {
     loadoutWeaponBtns.forEach(function (btn) {
       const type = btn.getAttribute("data-weapon");
@@ -1541,7 +1566,13 @@
     if (state.laserOverheat > 0) {
       state.laserOverheat = Math.max(0, state.laserOverheat - dt);
       state.laserEnergy = Math.min(lg.energyMax, state.laserEnergy + lg.regenPerSecond * dt);
-      updateEnergyHud();
+      if (state.weaponType === "laser") updateEnergyHud();
+      return;
+    }
+
+    if (state.weaponType !== "laser") {
+      state.laserEnergy = Math.min(lg.energyMax, state.laserEnergy + lg.regenPerSecond * dt);
+      state.laserTickTimer = 0;
       return;
     }
 
@@ -1616,9 +1647,7 @@
       shoot(now);
     }
 
-    if (state.weaponType === "laser") {
-      updateLaser(dt);
-    }
+    updateLaser(dt);
 
     // Mermiler
     for (let i = state.projectiles.length - 1; i >= 0; i--) {
@@ -2361,6 +2390,15 @@
         e.preventDefault();
         hideDevConsole();
       }
+      return;
+    }
+    const quickCode = e.code.indexOf("Numpad") === 0
+      ? "Digit" + e.code.slice(6)
+      : e.code;
+    const quickWeapon = QUICK_WEAPONS[quickCode];
+    if (quickWeapon) {
+      e.preventDefault();
+      if (!e.repeat && !state.gameOver) quickEquipWeapon(quickWeapon);
       return;
     }
     if (e.code.indexOf("Arrow") === 0) {
