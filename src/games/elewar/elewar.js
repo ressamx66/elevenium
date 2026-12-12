@@ -36,6 +36,11 @@
   const boxMinigunAmmoEl = document.getElementById("box-minigun-ammo");
   const minigunAmmoCountEl = document.getElementById("minigun-ammo-count");
   const minigunPackBtns = document.querySelectorAll(".minigun-pack-btn");
+  const laserOfferTitleEl = document.getElementById("laser-offer-title");
+  const laserOfferDescEl = document.getElementById("laser-offer-desc");
+  const buyLaserBtn = document.getElementById("btn-buy-laser");
+  const laserEnergyEl = document.getElementById("laser-energy");
+  const laserEnergyFillEl = document.getElementById("laser-energy-fill");
   const loadoutWeaponBtns = loadoutPanelEl.querySelectorAll("[data-weapon]");
   const loadoutBarrelBtns = loadoutPanelEl.querySelectorAll("[data-barrel]");
   const waveEl = document.getElementById("hud-wave");
@@ -217,6 +222,24 @@
     }
   }
 
+  const LASER_STORAGE_KEY = "elewar.weapon.laser";
+
+  function loadLaser() {
+    try {
+      return localStorage.getItem(LASER_STORAGE_KEY) === "1";
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function saveLaser(owned) {
+    try {
+      localStorage.setItem(LASER_STORAGE_KEY, owned ? "1" : "0");
+    } catch (err) {
+      // yoksay
+    }
+  }
+
   function loadEquipChoice(key, allowed, fallback) {
     try {
       const value = localStorage.getItem(key);
@@ -347,13 +370,15 @@
     const twinBarrelOwned = loadTwinBarrel();
     const tripleBarrelOwned = loadTripleBarrel();
     const minigunOwned = loadMinigun();
+    const laserOwned = loadLaser();
     let weaponType = loadEquipChoice(
       EQUIP_WEAPON_STORAGE_KEY,
-      ["pistol", "rifle", "minigun"],
+      ["pistol", "rifle", "minigun", "laser"],
       "pistol"
     );
     if (weaponType === "rifle" && !rifleOwned) weaponType = "pistol";
     if (weaponType === "minigun" && !minigunOwned) weaponType = "pistol";
+    if (weaponType === "laser" && !laserOwned) weaponType = "pistol";
     let barrelType = loadEquipChoice(
       EQUIP_BARREL_STORAGE_KEY,
       ["single", "twin", "triple"],
@@ -393,6 +418,11 @@
       rifleOwned: rifleOwned,
       minigunOwned: minigunOwned,
       minigunAmmo: 0,
+      laserOwned: laserOwned,
+      laserEnergy: cfg.weapons.laser.energyMax,
+      laserOverheat: 0,
+      laserTickTimer: 0,
+      laserBeam: null,
       weaponType: weaponType,
       barrelType: barrelType,
       enemySpeedOverride: null,
@@ -529,9 +559,32 @@
     state.player.hp = 0;
     state.gameOver = true;
     state.running = false;
+    state.laserBeam = null;
     startBtn.textContent = "Tekrar Oyna";
     showGameOverModal();
     return true;
+  }
+
+  function handleEnemyKilled(e) {
+    state.score += e.score;
+    state.gold += e.gold;
+    let dropped = false;
+    if (e.isBoss) {
+      spawnPickupBurst(buildBossDeathDrops(), e.x, e.y);
+      dropped = true;
+    } else {
+      const drop = cfg.enemy.types[e.type] ? cfg.enemy.types[e.type].armorDrop : 0;
+      if (drop) {
+        spawnPickup("armor", drop);
+        dropped = true;
+      }
+    }
+    const waveCleared =
+      state.enemies.length === 0 && state.waveSpawned >= state.waveTotalEnemies;
+    if (waveCleared && !dropped) {
+      spawnPickup("armor", cfg.enemy.waveEndArmorValue);
+    }
+    updateHud();
   }
 
   function pushEnemyProjectile(x, y, dirX, dirY, shotCfg) {
@@ -551,6 +604,13 @@
   }
 
   function renderAmmoRack() {
+    if (state.weaponType === "laser") {
+      ammoRackEl.hidden = true;
+      laserEnergyEl.hidden = false;
+      updateEnergyHud();
+      return;
+    }
+    laserEnergyEl.hidden = true;
     if (state.weaponType === "minigun") {
       ammoRackEl.hidden = true;
       ammoTextEl.textContent = state.minigunAmmo + " mermi";
@@ -595,6 +655,20 @@
     }
   }
 
+  function updateEnergyHud() {
+    const lg = cfg.weapons.laser;
+    const ratio = Math.max(0, Math.min(1, state.laserEnergy / lg.energyMax));
+    laserEnergyFillEl.style.width = (ratio * 100).toFixed(1) + "%";
+    ammoTextEl.textContent = "Enerji: " + Math.ceil(state.laserEnergy) + " / " + lg.energyMax;
+    ammoHintEl.classList.remove("is-empty", "is-reloading");
+    if (state.laserOverheat > 0) {
+      ammoHintEl.textContent = "Aşırı ısınma! Soğuyor...";
+      ammoHintEl.classList.add("is-empty");
+    } else {
+      ammoHintEl.textContent = "Ateş etmek için basılı tut";
+    }
+  }
+
   function updateHud() {
     checkRubyMilestones();
     const remainingEnemies = (state.waveTotalEnemies - state.waveSpawned) + state.enemies.length;
@@ -621,7 +695,9 @@
       ? cfg.weapons.rifle.name
       : state.weaponType === "minigun"
         ? cfg.weapons.minigun.name
-        : cfg.weapons.defaultName;
+        : state.weaponType === "laser"
+          ? cfg.weapons.laser.name
+          : cfg.weapons.defaultName;
     hudWeaponEl.textContent = equippedWeaponName;
     const wavesPerSection = cfg.boss.everyWaves;
     waveEl.textContent = (((state.wave - 1) % wavesPerSection) + 1) + " / " + wavesPerSection;
@@ -641,10 +717,12 @@
     bulletSpeedEl.textContent = formatSpeed(state.projectileSpeed);
     bulletDamageEl.textContent = state.weaponType === "minigun"
       ? cfg.weapons.minigun.damage
-      : state.projectileDamage;
+      : state.weaponType === "laser"
+        ? cfg.weapons.laser.tickDamage
+        : state.projectileDamage;
     moveSpeedEl.textContent = formatSpeed(state.playerSpeed);
     weaponTypeEl.textContent = equippedWeaponName;
-    barrelTypeEl.textContent = state.weaponType === "minigun"
+    barrelTypeEl.textContent = state.weaponType === "minigun" || state.weaponType === "laser"
       ? "Yok"
       : state.barrelType === "twin"
         ? cfg.weapons.twinBarrel.barrelName
@@ -792,6 +870,7 @@
     if (type === "pistol") return true;
     if (type === "rifle") return state.rifleOwned;
     if (type === "minigun") return state.minigunOwned;
+    if (type === "laser") return state.laserOwned;
     return false;
   }
 
@@ -843,14 +922,16 @@
     loadoutBarrelBtns.forEach(function (btn) {
       const type = btn.getAttribute("data-barrel");
       const owned = isBarrelOwned(type);
-      const blocked = state.weaponType === "minigun";
+      const blocked = state.weaponType === "minigun" || state.weaponType === "laser";
       const active = !blocked && state.barrelType === type;
       btn.disabled = !owned || blocked;
       btn.classList.toggle("is-active", active);
       const status = btn.querySelector(".loadout-status");
       if (status) {
         status.textContent = blocked
-          ? "Minigun namlu kullanamaz"
+          ? (state.weaponType === "minigun"
+            ? "Minigun namlu kullanamaz"
+            : "Lazer namlu kullanamaz")
           : !owned
             ? "Kilitli — Marketten al"
             : active
@@ -963,6 +1044,27 @@
         btn.textContent = "+" + pack.rounds + " Mermi (" + pack.cost + " Altın)";
         btn.disabled = state.gold < pack.cost;
       });
+    }
+
+    const lg = cfg.weapons.laser;
+    const laserDesc =
+      "Işın hattındaki tüm düşmanlara saniyede " +
+      Math.round((lg.tickDamage / lg.tickSeconds)) + " hasar; enerji biterse kısa süre soğur.";
+    if (!state.laserOwned) {
+      laserOfferTitleEl.textContent = lg.name;
+      laserOfferDescEl.textContent = laserDesc;
+      buyLaserBtn.textContent = "Satın Al (" + lg.cost + " Yakut)";
+      buyLaserBtn.disabled = rubies < lg.cost;
+    } else if (state.weaponType === "laser") {
+      laserOfferTitleEl.textContent = lg.name + " — Kuşanıldı";
+      laserOfferDescEl.textContent = laserDesc;
+      buyLaserBtn.textContent = "Kuşanıldı";
+      buyLaserBtn.disabled = true;
+    } else {
+      laserOfferTitleEl.textContent = lg.name + " — Sahipsiniz";
+      laserOfferDescEl.textContent = laserDesc;
+      buyLaserBtn.textContent = "Kuşan";
+      buyLaserBtn.disabled = false;
     }
 
     updateLoadoutPanel();
@@ -1122,6 +1224,7 @@
     state.projectiles = [];
     state.enemies = [];
     state.enemyProjectiles = [];
+    state.laserBeam = null;
     state.spawnTimer = 0;
     clearInputs();
     startBtn.disabled = true;
@@ -1296,7 +1399,7 @@
   }
 
   function startReload(now) {
-    if (state.weaponType === "minigun") return;
+    if (state.weaponType === "minigun" || state.weaponType === "laser") return;
     if (!state.running || state.gameOver || state.reloading || state.ammo >= state.maxAmmo) return;
     state.reloading = true;
     state.reloadUntil = now + cfg.projectile.reloadMs;
@@ -1304,6 +1407,7 @@
   }
 
   function shoot(now) {
+    if (state.weaponType === "laser") return;
     if (state.weaponType === "minigun") {
       if (state.minigunAmmo <= 0) return;
       if (now - state.lastShotAt < cfg.weapons.minigun.cooldownMs) return;
@@ -1384,6 +1488,87 @@
     renderAmmoRack();
   }
 
+  function getBeamGeometry() {
+    const px = state.player.x;
+    const py = state.player.y;
+    const dx = pointer.x - px;
+    const dy = pointer.y - py;
+    const len = Math.hypot(dx, dy) || 1;
+    const dirX = dx / len;
+    const dirY = dy / len;
+    let tMax = Infinity;
+    if (dirX > 0) tMax = Math.min(tMax, (cfg.arena.width - px) / dirX);
+    else if (dirX < 0) tMax = Math.min(tMax, -px / dirX);
+    if (dirY > 0) tMax = Math.min(tMax, (cfg.arena.height - py) / dirY);
+    else if (dirY < 0) tMax = Math.min(tMax, -py / dirY);
+    if (!isFinite(tMax) || tMax <= 0) tMax = len;
+    return {
+      x1: px,
+      y1: py,
+      x2: px + dirX * tMax,
+      y2: py + dirY * tMax,
+      dirX: dirX,
+      dirY: dirY,
+      length: tMax
+    };
+  }
+
+  function applyBeamDamage(beam) {
+    const lg = cfg.weapons.laser;
+    let hitAny = false;
+    for (let i = state.enemies.length - 1; i >= 0; i--) {
+      const e = state.enemies[i];
+      const relX = e.x - beam.x1;
+      const relY = e.y - beam.y1;
+      const along = relX * beam.dirX + relY * beam.dirY;
+      if (along < -e.radius || along > beam.length + e.radius) continue;
+      const perp = Math.abs(relX * beam.dirY - relY * beam.dirX);
+      if (perp > e.radius + lg.beamWidth) continue;
+      e.hp -= lg.tickDamage;
+      hitAny = true;
+      if (e.hp <= 0) {
+        state.enemies.splice(i, 1);
+        handleEnemyKilled(e);
+      }
+    }
+    if (hitAny) updateHud();
+  }
+
+  function updateLaser(dt) {
+    const lg = cfg.weapons.laser;
+    state.laserBeam = null;
+
+    if (state.laserOverheat > 0) {
+      state.laserOverheat = Math.max(0, state.laserOverheat - dt);
+      state.laserEnergy = Math.min(lg.energyMax, state.laserEnergy + lg.regenPerSecond * dt);
+      updateEnergyHud();
+      return;
+    }
+
+    const wantsFire = pointer.down || keys["Space"];
+    if (wantsFire && state.laserEnergy > 0) {
+      state.laserEnergy = Math.max(0, state.laserEnergy - lg.drainPerSecond * dt);
+      const beam = getBeamGeometry();
+      state.laserBeam = beam;
+      state.laserTickTimer -= dt;
+      if (state.laserTickTimer <= 0) {
+        state.laserTickTimer = lg.tickSeconds;
+        applyBeamDamage(beam);
+      }
+      if (state.laserEnergy <= 0) {
+        state.laserEnergy = 0;
+        state.laserOverheat = lg.overheatSeconds;
+        state.laserBeam = null;
+      }
+      updateEnergyHud();
+      return;
+    }
+
+    state.laserEnergy = Math.min(lg.energyMax, state.laserEnergy + lg.regenPerSecond * dt);
+    state.laserTickTimer = 0;
+    updateEnergyHud();
+  }
+
   function update(dt, now) {
     if (!state.running || state.gameOver) return;
 
@@ -1429,6 +1614,10 @@
 
     if (pointer.down || keys["Space"]) {
       shoot(now);
+    }
+
+    if (state.weaponType === "laser") {
+      updateLaser(dt);
     }
 
     // Mermiler
@@ -1551,25 +1740,7 @@
           e.hp -= p.damage != null ? p.damage : state.projectileDamage;
           if (e.hp <= 0) {
             state.enemies.splice(i, 1);
-            state.score += e.score;
-            state.gold += e.gold;
-            let dropped = false;
-            if (e.isBoss) {
-              spawnPickupBurst(buildBossDeathDrops(), e.x, e.y);
-              dropped = true;
-            } else {
-              const drop = cfg.enemy.types[e.type] ? cfg.enemy.types[e.type].armorDrop : 0;
-              if (drop) {
-                spawnPickup("armor", drop);
-                dropped = true;
-              }
-            }
-            const waveCleared =
-              state.enemies.length === 0 && state.waveSpawned >= state.waveTotalEnemies;
-            if (waveCleared && !dropped) {
-              spawnPickup("armor", cfg.enemy.waveEndArmorValue);
-            }
-            updateHud();
+            handleEnemyKilled(e);
           } else {
             if (e.isBoss) {
               updateHud();
@@ -1865,6 +2036,29 @@
       ctx.fill();
     }
 
+    // Lazer ışını
+    if (state.laserBeam && state.weaponType === "laser") {
+      const beam = state.laserBeam;
+      const lg = cfg.weapons.laser;
+      ctx.save();
+      ctx.globalAlpha = 0.9;
+      ctx.strokeStyle = lg.color;
+      ctx.lineCap = "round";
+      ctx.shadowColor = lg.color;
+      ctx.shadowBlur = 14;
+      ctx.lineWidth = lg.beamWidth * 2;
+      ctx.beginPath();
+      ctx.moveTo(beam.x1, beam.y1);
+      ctx.lineTo(beam.x2, beam.y2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(beam.x2, beam.y2, lg.beamWidth, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     // Zırh kutuları
     for (const pk of state.pickups) {
       drawArmorPickup(pk);
@@ -2073,6 +2267,7 @@
     state.projectiles = [];
     state.enemyProjectiles = [];
     state.pickups = [];
+    state.laserBeam = null;
     state.graceActive = false;
     state.graceRemaining = 0;
     state.reloading = false;
@@ -2257,6 +2452,7 @@
     state.running = !state.running;
     if (!state.running) {
       clearInputs();
+      state.laserBeam = null;
     }
     startBtn.textContent = state.running ? "Duraklat" : "Devam Et";
     updateHud();
@@ -2404,6 +2600,22 @@
       updateHud();
       updateWaveModal();
     });
+  });
+
+  buyLaserBtn.addEventListener("click", function () {
+    if (!state.waveBreak) return;
+    const lg = cfg.weapons.laser;
+
+    if (state.laserOwned) {
+      equipWeapon("laser");
+      return;
+    }
+
+    if (!spendRubies(lg.cost)) return;
+    state.laserOwned = true;
+    saveLaser(true);
+    showGameToast(lg.name + " satın alındı ve kuşanıldı!");
+    equipWeapon("laser");
   });
 
   buyRifleBtn.addEventListener("click", function () {

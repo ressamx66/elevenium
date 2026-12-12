@@ -795,6 +795,25 @@ main {
   display: none;
 }
 
+.laser-energy {
+  height: 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background-color: #0d1117;
+  overflow: hidden;
+}
+
+.laser-energy[hidden] {
+  display: none;
+}
+
+.laser-energy-fill {
+  height: 100%;
+  width: 100%;
+  background-color: #5ee6ff;
+  transition: width 0.1s linear;
+}
+
 .wave-modal-gold strong {
   color: #e3b341;
 }

@@ -43,6 +43,18 @@ window.ELEWAR_DATA = {
         { rounds: 25, cost: 25 },
         { rounds: 100, cost: 95 }
       ]
+    },
+    laser: {
+      name: "Lazer",
+      cost: 10,
+      tickDamage: 3,
+      tickSeconds: 0.1,
+      beamWidth: 4,
+      energyMax: 100,
+      drainPerSecond: 12,
+      regenPerSecond: 18,
+      overheatSeconds: 1.5,
+      color: "#5ee6ff"
     }
   },
   player: {

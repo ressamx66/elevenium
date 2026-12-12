@@ -69,6 +69,9 @@
               <span id="stat-ammo-text" class="ammo-count">5 / 5</span>
             </div>
             <div id="ammo-rack" class="ammo-rack" aria-label="Mermi kapasitesi"></div>
+            <div id="laser-energy" class="laser-energy" aria-hidden="true" hidden>
+              <div id="laser-energy-fill" class="laser-energy-fill"></div>
+            </div>
             <span id="ammo-hint" class="ammo-hint">Doldurmak için R tuşuna bas</span>
           </div>
 
@@ -167,6 +170,11 @@
               <span class="loadout-option-desc">Sürekli hızlı ateş; şarjör yerine marketten kemer mermisi alır.</span>
               <span class="loadout-status">Kilitli</span>
             </button>
+            <button type="button" class="loadout-option" data-weapon="laser">
+              <strong class="loadout-option-title">Lazer</strong>
+              <span class="loadout-option-desc">Işın hattındaki tüm düşmanlara hasar; mermi yerine enerji kullanır.</span>
+              <span class="loadout-status">Kilitli</span>
+            </button>
           </div>
         </div>
 
@@ -241,6 +249,15 @@
               +100 Mermi (95 Altın)
             </button>
           </div>
+        </div>
+
+        <div class="mag-shop-box">
+          <span class="upgrade-label">Silah Tipi</span>
+          <strong id="laser-offer-title" class="mag-offer-title">Lazer</strong>
+          <p id="laser-offer-desc" class="mag-offer-desc">Işın hattındaki tüm düşmanlara saniyede 30 hasar; enerji biterse kısa süre soğur.</p>
+          <button type="button" id="btn-buy-laser" class="btn btn-ruby">
+            Satın Al (10 Yakut)
+          </button>
         </div>
 
         <div class="mag-shop-box">
