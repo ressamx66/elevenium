@@ -107,6 +107,7 @@ window.ELEWAR_DATA = {
   enemy: {
     baseSpeed: 75,
     speedPerWave: 10,
+    speedCapRatio: 0.85,
     radius: 13,
     spawnIntervalMs: 1150,
     baseWaveCount: 10,

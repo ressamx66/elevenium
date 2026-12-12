@@ -1297,13 +1297,19 @@
     }
 
     // Düşman hareketi ve çarpışmalar
+    const maxPlayerSpeed =
+      cfg.player.speed * Math.pow(cfg.player.speedMultiplier, state.wave - 1);
+    const enemySpeedCap = maxPlayerSpeed * cfg.enemy.speedCapRatio;
     const baseEnemySpeed = cfg.enemy.baseSpeed + (state.wave - 1) * cfg.enemy.speedPerWave;
     for (let i = state.enemies.length - 1; i >= 0; i--) {
       const e = state.enemies[i];
       const dx = state.player.x - e.x;
       const dy = state.player.y - e.y;
       const dist = Math.hypot(dx, dy) || 1;
-      const enemySpeed = baseEnemySpeed * (e.speedFactor || 1);
+      const enemySpeed = Math.min(
+        baseEnemySpeed * (e.speedFactor || 1),
+        enemySpeedCap
+      );
       e.x += (dx / dist) * enemySpeed * dt;
       e.y += (dy / dist) * enemySpeed * dt;
 
