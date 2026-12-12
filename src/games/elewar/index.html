@@ -143,9 +143,46 @@
               &middot; Rekor: <strong id="modal-best">0</strong>
             </p>
           </div>
+          <button type="button" id="btn-loadout" class="btn btn-primary btn-loadout" aria-expanded="false" aria-controls="loadout-panel">
+            Silahlarım
+          </button>
         </div>
 
-      <div class="mag-shop-grid">
+      <div id="loadout-panel" class="loadout-panel" hidden>
+        <div class="loadout-group">
+          <span class="upgrade-label">Silah Tipi</span>
+          <div class="loadout-options">
+            <button type="button" class="loadout-option" data-weapon="pistol">
+              <strong class="loadout-option-title">Tabanca</strong>
+              <span class="loadout-option-desc">Tek mermi fırlatır; mermi gücü 5.</span>
+              <span class="loadout-status">Kuşanıldı</span>
+            </button>
+            <button type="button" class="loadout-option" data-weapon="rifle">
+              <strong class="loadout-option-title">Tüfek</strong>
+              <span class="loadout-option-desc">Mermi gücünü 10'a çıkarır.</span>
+              <span class="loadout-status">Kilitli</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="loadout-group">
+          <span class="upgrade-label">Namlu Tipi</span>
+          <div class="loadout-options">
+            <button type="button" class="loadout-option" data-barrel="single">
+              <strong class="loadout-option-title">Tekli</strong>
+              <span class="loadout-option-desc">Tek mermi fırlatır; şarjör 1 azalır.</span>
+              <span class="loadout-status">Kuşanıldı</span>
+            </button>
+            <button type="button" class="loadout-option" data-barrel="twin">
+              <strong class="loadout-option-title">İkili</strong>
+              <span class="loadout-option-desc">Çift mermi fırlatır; şarjör 2 azalır.</span>
+              <span class="loadout-status">Kilitli</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="mag-shop-grid" class="mag-shop-grid">
         <div class="mag-shop-box">
           <span class="upgrade-label">Silah Tipi</span>
           <strong id="rifle-offer-title" class="mag-offer-title">Tüfek</strong>

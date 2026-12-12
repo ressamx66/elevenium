@@ -676,6 +676,7 @@ main {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
 .wave-modal-head h2 {
@@ -694,6 +695,88 @@ main {
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 1rem;
   align-items: stretch;
+}
+
+.mag-shop-grid[hidden] {
+  display: none;
+}
+
+.btn-loadout {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.loadout-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.loadout-panel[hidden] {
+  display: none;
+}
+
+.loadout-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.loadout-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem;
+}
+
+.loadout-option {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+  background-color: #0d1117;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.loadout-option:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.loadout-option.is-active {
+  border-color: rgba(88, 166, 255, 0.65);
+  background-color: var(--accent-soft);
+}
+
+.loadout-option:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.loadout-option-title {
+  font-size: 1rem;
+}
+
+.loadout-option-desc {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.loadout-status {
+  margin-top: 0.25rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.loadout-option.is-active .loadout-status {
+  color: var(--accent);
 }
 
 .wave-modal-gold strong {
