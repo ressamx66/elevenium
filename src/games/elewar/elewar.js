@@ -649,6 +649,9 @@
 
   function spawnBoss() {
     const b = cfg.boss;
+    const bossHp = Math.round(
+      b.hp * Math.pow(b.hpGrowthPerBoss, getCurrentSection() - 1)
+    );
     const w = cfg.arena.width;
     const h = cfg.arena.height;
     const edge = Math.floor(Math.random() * 4);
@@ -674,8 +677,8 @@
       isBoss: true,
       x: x,
       y: y,
-      hp: b.hp,
-      maxHp: b.hp,
+      hp: bossHp,
+      maxHp: bossHp,
       radius: b.radius,
       speedFactor: b.speedFactor,
       fireCooldown: b.projectile.intervalSeconds * 0.75,

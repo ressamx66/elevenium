@@ -70,6 +70,7 @@ window.ELEWAR_DATA = {
   boss: {
     everyWaves: 5,
     hp: 750,
+    hpGrowthPerBoss: 1.3,
     radius: 36,
     speedFactor: 0.6,
     contactDamage: 25,
