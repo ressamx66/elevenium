@@ -862,12 +862,23 @@
 
   function updateMoveSpeedModal() {
     const moveCost = getMoveSpeedUpgradeCost();
-    const nextSpeed = state.playerSpeed * cfg.player.speedMultiplier;
+    const nextSpeed = Math.min(
+      cfg.player.maxSpeed,
+      state.playerSpeed * cfg.player.speedMultiplier
+    );
 
     if (state.moveSpeedBoughtThisWave) {
       moveOfferTitleEl.textContent = formatSpeed(state.playerSpeed) + " Aktif";
       moveOfferDescEl.textContent = "Bu dalga için hareket hızı yükseltmesi satın alındı.";
       buyMoveSpeedBtn.textContent = "Satın Alındı";
+      buyMoveSpeedBtn.disabled = true;
+      return;
+    }
+
+    if (state.playerSpeed >= cfg.player.maxSpeed) {
+      moveOfferTitleEl.textContent = formatSpeed(state.playerSpeed) + " — Maksimum";
+      moveOfferDescEl.textContent = "Hareket hızı üst sınıra ulaştı.";
+      buyMoveSpeedBtn.textContent = "Maksimum Hız";
       buyMoveSpeedBtn.disabled = true;
       return;
     }
@@ -1298,8 +1309,10 @@
     }
 
     // Düşman hareketi ve çarpışmalar
-    const maxPlayerSpeed =
-      cfg.player.speed * Math.pow(cfg.player.speedMultiplier, state.wave - 1);
+    const maxPlayerSpeed = Math.min(
+      cfg.player.speed * Math.pow(cfg.player.speedMultiplier, state.wave - 1),
+      cfg.player.maxSpeed
+    );
     const enemySpeedCap = maxPlayerSpeed * cfg.enemy.speedCapRatio;
     const baseEnemySpeed = state.enemySpeedOverride !== null
       ? state.enemySpeedOverride
@@ -1758,7 +1771,7 @@
         devLog("Oyuncu hızı varsayılana döndü: " + formatSpeed(state.playerSpeed));
         return;
       }
-      state.playerSpeed = Math.min(300, amount) * 10;
+      state.playerSpeed = Math.min(40, amount) * 10;
       updateHud();
       devLog(
         "Oyuncu hızı: " + formatSpeed(state.playerSpeed) +
@@ -2050,12 +2063,16 @@
 
   buyMoveSpeedBtn.addEventListener("click", function () {
     if (!state.waveBreak || state.moveSpeedBoughtThisWave) return;
+    if (state.playerSpeed >= cfg.player.maxSpeed) return;
     const cost = getMoveSpeedUpgradeCost();
     if (state.gold < cost) return;
 
     state.gold -= cost;
     state.moveSpeedLevel += 1;
-    state.playerSpeed *= cfg.player.speedMultiplier;
+    state.playerSpeed = Math.min(
+      cfg.player.maxSpeed,
+      state.playerSpeed * cfg.player.speedMultiplier
+    );
     state.moveSpeedBoughtThisWave = true;
     updateHud();
     updateWaveModal();
