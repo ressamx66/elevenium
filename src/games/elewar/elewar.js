@@ -750,6 +750,9 @@
     state.waveSpawned = 0;
     state.healCircle = buildHealCircle(state.wave, getHealRadius());
     state.healAccum = 0;
+    if ((state.wave - 1) % cfg.boss.everyWaves === 0) {
+      state.checkpointToastShown = false;
+    }
     updateHud();
     openWaveModal();
   }
