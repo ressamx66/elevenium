@@ -17,10 +17,15 @@ window.ELEWAR_DATA = {
   weapons: {
     defaultName: "Tabanca",
     barrelSingleName: "Tekli",
+    rifle: {
+      name: "Tüfek",
+      cost: 5,
+      damage: 10
+    },
     twinBarrel: {
       name: "İkiz Namlu",
       barrelName: "İkili",
-      cost: 5,
+      cost: 2,
       barrelOffset: 6
     }
   },

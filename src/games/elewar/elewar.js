@@ -18,9 +18,12 @@
   const hudRubiesEl = document.getElementById("hud-rubies");
   const modalRubiesEl = document.getElementById("modal-rubies");
   const modalBestEl = document.getElementById("modal-best");
-  const weaponOfferTitleEl = document.getElementById("weapon-offer-title");
-  const weaponOfferDescEl = document.getElementById("weapon-offer-desc");
-  const buyWeaponBtn = document.getElementById("btn-buy-weapon");
+  const rifleOfferTitleEl = document.getElementById("rifle-offer-title");
+  const rifleOfferDescEl = document.getElementById("rifle-offer-desc");
+  const buyRifleBtn = document.getElementById("btn-buy-rifle");
+  const barrelOfferTitleEl = document.getElementById("barrel-offer-title");
+  const barrelOfferDescEl = document.getElementById("barrel-offer-desc");
+  const buyBarrelBtn = document.getElementById("btn-buy-barrel");
   const waveEl = document.getElementById("hud-wave");
   const sectionEl = document.getElementById("hud-section");
   const enemiesEl = document.getElementById("hud-enemies");
@@ -135,6 +138,24 @@
   function saveTwinBarrel(owned) {
     try {
       localStorage.setItem(WEAPON_STORAGE_KEY, owned ? "1" : "0");
+    } catch (err) {
+      // yoksay
+    }
+  }
+
+  const RIFLE_STORAGE_KEY = "elewar.weapon.rifle";
+
+  function loadRifle() {
+    try {
+      return localStorage.getItem(RIFLE_STORAGE_KEY) === "1";
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function saveRifle(owned) {
+    try {
+      localStorage.setItem(RIFLE_STORAGE_KEY, owned ? "1" : "0");
     } catch (err) {
       // yoksay
     }
@@ -259,7 +280,7 @@
       waveSpawned: 0,
       speedLevel: 0,
       projectileSpeed: cfg.projectile.speed,
-      projectileDamage: cfg.projectile.damage,
+      projectileDamage: loadRifle() ? cfg.weapons.rifle.damage : cfg.projectile.damage,
       bulletSpeedBoughtThisWave: false,
       moveSpeedLevel: 0,
       playerSpeed: cfg.player.speed,
@@ -274,6 +295,7 @@
       healRateLevel: 0,
       healRadiusLevel: 0,
       twinBarrelOwned: loadTwinBarrel(),
+      rifleOwned: loadRifle(),
       checkpoint: null,
       checkpointToastShown: false,
       maxAmmo: cfg.projectile.magazineCapacity,
@@ -459,8 +481,8 @@
     armorBarEl.setAttribute("aria-valuenow", armorValue);
     scoreEl.textContent = state.score;
     goldEl.textContent = state.gold;
-    hudWeaponEl.textContent = state.twinBarrelOwned
-      ? cfg.weapons.twinBarrel.name
+    hudWeaponEl.textContent = state.rifleOwned
+      ? cfg.weapons.rifle.name
       : cfg.weapons.defaultName;
     const wavesPerSection = cfg.boss.everyWaves;
     waveEl.textContent = (((state.wave - 1) % wavesPerSection) + 1) + " / " + wavesPerSection;
@@ -480,7 +502,9 @@
     bulletSpeedEl.textContent = formatSpeed(state.projectileSpeed);
     bulletDamageEl.textContent = state.projectileDamage;
     moveSpeedEl.textContent = formatSpeed(state.playerSpeed);
-    weaponTypeEl.textContent = cfg.weapons.defaultName;
+    weaponTypeEl.textContent = state.rifleOwned
+      ? cfg.weapons.rifle.name
+      : cfg.weapons.defaultName;
     barrelTypeEl.textContent = state.twinBarrelOwned
       ? cfg.weapons.twinBarrel.barrelName
       : cfg.weapons.barrelSingleName;
@@ -612,21 +636,34 @@
   }
 
   function updateWeaponsModal() {
+    const rifle = cfg.weapons.rifle;
     const twin = cfg.weapons.twinBarrel;
-    if (state.twinBarrelOwned) {
-      weaponOfferTitleEl.textContent = twin.name + " — Etkin";
-      weaponOfferDescEl.textContent =
-        "Her atışta iki mermi fırlatır; şarjör çift çift azalır.";
-      buyWeaponBtn.textContent = "Etkin";
-      buyWeaponBtn.disabled = true;
-      return;
+
+    if (state.rifleOwned) {
+      rifleOfferTitleEl.textContent = rifle.name + " — Etkin";
+      rifleOfferDescEl.textContent = "Mermi gücü " + rifle.damage + " olarak aktif.";
+      buyRifleBtn.textContent = "Etkin";
+      buyRifleBtn.disabled = true;
+    } else {
+      rifleOfferTitleEl.textContent = rifle.name;
+      rifleOfferDescEl.textContent = "Mermi gücünü " + rifle.damage + "'a çıkarır.";
+      buyRifleBtn.textContent = "Satın Al (" + rifle.cost + " Yakut)";
+      buyRifleBtn.disabled = rubies < rifle.cost;
     }
-    weaponOfferTitleEl.textContent = twin.name;
-    weaponOfferDescEl.textContent =
-      "Her atışta iki mermi fırlatır; şarjör çift çift azalır.";
-    buyWeaponBtn.textContent =
-      "Satın Al (" + twin.cost + " Yakut)";
-    buyWeaponBtn.disabled = rubies < twin.cost;
+
+    if (state.twinBarrelOwned) {
+      barrelOfferTitleEl.textContent = twin.name + " — Etkin";
+      barrelOfferDescEl.textContent =
+        "Her atışta iki mermi fırlatır; şarjör çift çift azalır.";
+      buyBarrelBtn.textContent = "Etkin";
+      buyBarrelBtn.disabled = true;
+    } else {
+      barrelOfferTitleEl.textContent = twin.name;
+      barrelOfferDescEl.textContent =
+        "Her atışta iki mermi fırlatır; şarjör çift çift azalır.";
+      buyBarrelBtn.textContent = "Satın Al (" + twin.cost + " Yakut)";
+      buyBarrelBtn.disabled = rubies < twin.cost;
+    }
   }
 
   function updateBulletSpeedModal() {
@@ -1607,7 +1644,7 @@
     updateWaveModal();
   });
 
-  buyWeaponBtn.addEventListener("click", function () {
+  buyBarrelBtn.addEventListener("click", function () {
     if (!state.waveBreak || state.twinBarrelOwned) return;
     const twin = cfg.weapons.twinBarrel;
     if (!spendRubies(twin.cost)) return;
@@ -1615,6 +1652,19 @@
     state.twinBarrelOwned = true;
     saveTwinBarrel(true);
     showGameToast(twin.name + " satın alındı!");
+    updateHud();
+    updateWaveModal();
+  });
+
+  buyRifleBtn.addEventListener("click", function () {
+    if (!state.waveBreak || state.rifleOwned) return;
+    const rifle = cfg.weapons.rifle;
+    if (!spendRubies(rifle.cost)) return;
+
+    state.rifleOwned = true;
+    saveRifle(true);
+    state.projectileDamage = rifle.damage;
+    showGameToast(rifle.name + " satın alındı!");
     updateHud();
     updateWaveModal();
   });
