@@ -43,7 +43,11 @@ a {
 }
 
 header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
   background-color: rgba(13, 17, 23, 0.9);
+  backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
 }
 
@@ -182,6 +186,10 @@ main {
 
 .hud-gold strong {
   color: #e3b341;
+}
+
+.hud-ruby strong {
+  color: #ff8a98;
 }
 
 .hud-vitals {

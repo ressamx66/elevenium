@@ -410,13 +410,21 @@
     (function () {
       var el = document.getElementById("nav-ruby-count");
       if (!el) return;
-      try {
-        var raw = localStorage.getItem("elewar.rubies");
-        var value = raw === null ? 0 : parseInt(raw, 10);
-        el.textContent = Number.isFinite(value) && value > 0 ? value : 0;
-      } catch (err) {
-        el.textContent = "0";
+
+      function render() {
+        try {
+          var raw = localStorage.getItem("elewar.rubies");
+          var value = raw === null ? 0 : parseInt(raw, 10);
+          el.textContent = Number.isFinite(value) && value > 0 ? value : 0;
+        } catch (err) {
+          el.textContent = "0";
+        }
       }
+
+      render();
+      window.addEventListener("storage", function (e) {
+        if (e.key === "elewar.rubies" || e.key === null) render();
+      });
     })();
   </script>
 </body>

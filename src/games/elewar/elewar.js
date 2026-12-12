@@ -15,6 +15,7 @@
   const scoreEl = document.getElementById("hud-score");
   const goldEl = document.getElementById("hud-gold");
   const hudWeaponEl = document.getElementById("hud-weapon");
+  const hudRubiesEl = document.getElementById("hud-rubies");
   const modalRubiesEl = document.getElementById("modal-rubies");
   const modalBestEl = document.getElementById("modal-best");
   const weaponOfferTitleEl = document.getElementById("weapon-offer-title");
@@ -810,6 +811,7 @@
 
   function renderRubies() {
     navRubyCountEl.textContent = rubies;
+    hudRubiesEl.textContent = rubies;
   }
 
   function showGameToast(text) {
@@ -1446,6 +1448,14 @@
   window.addEventListener("blur", clearInputs);
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) clearInputs();
+  });
+
+  // Başka sekmede yakut harcanır/kazanılırsa sayaçları eşitle
+  window.addEventListener("storage", function (e) {
+    if (e.key === RUBY_STORAGE_KEY || e.key === null) {
+      rubies = loadRubies();
+      renderRubies();
+    }
   });
 
   // Sağ tık menüsü açıkken klavye olayları yutulabiliyor
