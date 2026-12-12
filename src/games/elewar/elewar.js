@@ -502,6 +502,18 @@
     return true;
   }
 
+  function pushEnemyProjectile(x, y, dirX, dirY, shotCfg) {
+    state.enemyProjectiles.push({
+      x: x,
+      y: y,
+      vx: dirX * shotCfg.speed,
+      vy: dirY * shotCfg.speed,
+      radius: shotCfg.radius,
+      damage: shotCfg.damage,
+      color: shotCfg.color
+    });
+  }
+
   function formatSpeed(pxPerSec) {
     return (pxPerSec / 10).toFixed(1).replace(".", ",");
   }
@@ -666,6 +678,7 @@
       maxHp: b.hp,
       radius: b.radius,
       speedFactor: b.speedFactor,
+      fireCooldown: b.projectile.intervalSeconds * 0.75,
       contactDamage: b.contactDamage,
       gold: b.gold,
       score: b.score,
@@ -1337,6 +1350,8 @@
     const baseEnemySpeed = state.enemySpeedOverride !== null
       ? state.enemySpeedOverride
       : cfg.enemy.baseSpeed + (state.wave - 1) * cfg.enemy.speedPerWave;
+    const bossNumber = getCurrentSection();
+    const bossShot = cfg.boss.projectile;
     for (let i = state.enemies.length - 1; i >= 0; i--) {
       const e = state.enemies[i];
       const dx = state.player.x - e.x;
@@ -1360,16 +1375,34 @@
         e.fireCooldown -= dt;
         if (e.fireCooldown <= 0 && dist < 420) {
           e.fireCooldown = e.projectileCfg.intervalSeconds;
-          const shotSpeed = e.projectileCfg.speed;
-          state.enemyProjectiles.push({
-            x: e.x,
-            y: e.y,
-            vx: (dx / dist) * shotSpeed,
-            vy: (dy / dist) * shotSpeed,
-            radius: e.projectileCfg.radius,
-            damage: e.projectileCfg.damage,
-            color: e.projectileCfg.color
-          });
+          pushEnemyProjectile(e.x, e.y, dx / dist, dy / dist, e.projectileCfg);
+        }
+      }
+
+      if (e.isBoss && bossNumber >= bossShot.enabledFromBoss) {
+        e.fireCooldown -= dt;
+        if (e.fireCooldown <= 0) {
+          e.fireCooldown = bossShot.intervalSeconds;
+          if (bossNumber >= bossShot.ringFromBoss) {
+            const count =
+              bossShot.ringCountBase +
+              (bossNumber - bossShot.ringFromBoss) * bossShot.ringCountPerBoss;
+            for (let k = 0; k < count; k++) {
+              const angle = (Math.PI * 2 * k) / count;
+              pushEnemyProjectile(e.x, e.y, Math.cos(angle), Math.sin(angle), bossShot);
+            }
+          } else {
+            const baseAngle = Math.atan2(dy, dx);
+            for (const spread of [-0.22, 0, 0.22]) {
+              pushEnemyProjectile(
+                e.x,
+                e.y,
+                Math.cos(baseAngle + spread),
+                Math.sin(baseAngle + spread),
+                bossShot
+              );
+            }
+          }
         }
       }
 

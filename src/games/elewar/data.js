@@ -69,7 +69,7 @@ window.ELEWAR_DATA = {
   },
   boss: {
     everyWaves: 5,
-    hp: 150,
+    hp: 750,
     radius: 36,
     speedFactor: 0.6,
     contactDamage: 25,
@@ -85,7 +85,18 @@ window.ELEWAR_DATA = {
     deathDropKinds: ["armor", "health", "gold"],
     deathDropValues: { armor: 10, health: 10, gold: 10 },
     deathDropGrowth: 1.1,
-    randomDropKinds: ["armor", "health", "gold"]
+    randomDropKinds: ["armor", "health", "gold"],
+    projectile: {
+      enabledFromBoss: 2,
+      damage: 12,
+      speed: 140,
+      intervalSeconds: 2.4,
+      radius: 5,
+      color: "#e3b341",
+      ringFromBoss: 3,
+      ringCountBase: 8,
+      ringCountPerBoss: 4
+    }
   },
   pickups: {
     colors: {
