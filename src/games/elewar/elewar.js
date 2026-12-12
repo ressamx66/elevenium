@@ -1516,14 +1516,66 @@
       return;
     }
 
+    if (cmd === "bolum" || cmd === "bölüm") {
+      if (!Number.isFinite(amount) || amount < 1) {
+        devLog("Kullanım: bolum <sayı>  (örn. bolum 4)", "is-err");
+        return;
+      }
+      startSectionFromConsole(amount);
+      devLog(
+        "Bölüm " + amount + " hazırlanıyor (dalga " +
+        ((amount - 1) * cfg.boss.everyWaves + 1) + ")"
+      );
+      return;
+    }
+
     if (cmd === "yardim" || cmd === "help") {
       devLog("Komutlar:");
       devLog("  yakut <miktar>  — kalıcı yakut ekle/çıkar");
       devLog("  gold <miktar>   — bu oyun için altın ekle/çıkar");
+      devLog("  bolum <sayı>    — o bölümün başından başla (can/zırh dolu)");
       return;
     }
 
     devLog("Bilinmeyen komut: " + cmd + "  (yardim yazabilirsin)", "is-err");
+  }
+
+  function startSectionFromConsole(section) {
+    const startWave = (section - 1) * cfg.boss.everyWaves + 1;
+
+    hideDevConsole();
+    hideGameOverModal();
+    if (state.waveBreak) closeWaveModal();
+
+    state.gameOver = false;
+    state.running = true;
+    state.wave = startWave;
+    state.bossSpawned = false;
+    state.waveQueue = buildWaveQueue(startWave);
+    state.waveTotalEnemies = state.waveQueue.length;
+    state.waveSpawned = 0;
+    state.spawnTimer = 0;
+    state.enemies = [];
+    state.projectiles = [];
+    state.pickups = [];
+    state.graceActive = false;
+    state.graceRemaining = 0;
+    state.reloading = false;
+    state.ammo = state.maxAmmo;
+    state.player.x = cfg.arena.width / 2;
+    state.player.y = cfg.arena.height / 2;
+    state.player.hp = state.player.maxHp;
+    state.player.armor = state.player.maxArmor;
+    state.player.contactCooldown = 0;
+    state.healCircle = buildHealCircle(startWave, getHealRadius());
+    state.healAccum = 0;
+    state.checkpointToastShown = false;
+    clearInputs();
+    graceBannerEl.hidden = true;
+    startBtn.disabled = false;
+    startBtn.textContent = "Duraklat";
+    updateHud();
+    openWaveModal();
   }
 
   function showDevConsole() {
