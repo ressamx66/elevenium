@@ -767,19 +767,19 @@
     if (!state.twinBarrelOwned) {
       barrelOfferTitleEl.textContent = twin.name;
       barrelOfferDescEl.textContent =
-        "Her atışta iki mermi fırlatır; şarjör çift çift azalır.";
+        "Her atışta iki mermi fırlatır; şarjör 1 azalır.";
       buyBarrelBtn.textContent = "Satın Al (" + twin.cost + " Yakut)";
       buyBarrelBtn.disabled = rubies < twin.cost;
     } else if (state.barrelType === "twin") {
       barrelOfferTitleEl.textContent = twin.name + " — Kuşanıldı";
       barrelOfferDescEl.textContent =
-        "Her atışta iki mermi fırlatır; şarjör çift çift azalır.";
+        "Her atışta iki mermi fırlatır; şarjör 1 azalır.";
       buyBarrelBtn.textContent = "Kuşanıldı";
       buyBarrelBtn.disabled = true;
     } else {
       barrelOfferTitleEl.textContent = twin.name + " — Sahipsiniz";
       barrelOfferDescEl.textContent =
-        "Her atışta iki mermi fırlatır; şarjör çift çift azalır.";
+        "Her atışta iki mermi fırlatır; şarjör 1 azalır.";
       buyBarrelBtn.textContent = "Kuşan";
       buyBarrelBtn.disabled = false;
     }
@@ -1116,7 +1116,7 @@
     const dirY = dy / len;
     const speed = state.projectileSpeed;
 
-    const twinActive = state.barrelType === "twin" && state.ammo >= 2;
+    const twinActive = state.barrelType === "twin";
     if (twinActive) {
       const offset = cfg.weapons.twinBarrel.barrelOffset;
       const perpX = -dirY;
@@ -1133,7 +1133,6 @@
         vx: dirX * speed,
         vy: dirY * speed
       });
-      state.ammo -= 2;
     } else {
       state.projectiles.push({
         x: state.player.x,
@@ -1141,8 +1140,8 @@
         vx: dirX * speed,
         vy: dirY * speed
       });
-      state.ammo -= 1;
     }
+    state.ammo -= 1;
     state.lastShotAt = now;
     renderAmmoRack();
   }
