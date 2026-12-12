@@ -30,6 +30,12 @@
   const tripleOfferTitleEl = document.getElementById("triple-offer-title");
   const tripleOfferDescEl = document.getElementById("triple-offer-desc");
   const buyTripleBarrelBtn = document.getElementById("btn-buy-triple-barrel");
+  const minigunOfferTitleEl = document.getElementById("minigun-offer-title");
+  const minigunOfferDescEl = document.getElementById("minigun-offer-desc");
+  const buyMinigunBtn = document.getElementById("btn-buy-minigun");
+  const boxMinigunAmmoEl = document.getElementById("box-minigun-ammo");
+  const minigunAmmoCountEl = document.getElementById("minigun-ammo-count");
+  const minigunPackBtns = document.querySelectorAll(".minigun-pack-btn");
   const loadoutWeaponBtns = loadoutPanelEl.querySelectorAll("[data-weapon]");
   const loadoutBarrelBtns = loadoutPanelEl.querySelectorAll("[data-barrel]");
   const waveEl = document.getElementById("hud-wave");
@@ -193,6 +199,24 @@
     }
   }
 
+  const MINIGUN_STORAGE_KEY = "elewar.weapon.minigun";
+
+  function loadMinigun() {
+    try {
+      return localStorage.getItem(MINIGUN_STORAGE_KEY) === "1";
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function saveMinigun(owned) {
+    try {
+      localStorage.setItem(MINIGUN_STORAGE_KEY, owned ? "1" : "0");
+    } catch (err) {
+      // yoksay
+    }
+  }
+
   function loadEquipChoice(key, allowed, fallback) {
     try {
       const value = localStorage.getItem(key);
@@ -322,8 +346,14 @@
     const rifleOwned = loadRifle();
     const twinBarrelOwned = loadTwinBarrel();
     const tripleBarrelOwned = loadTripleBarrel();
-    let weaponType = loadEquipChoice(EQUIP_WEAPON_STORAGE_KEY, ["pistol", "rifle"], "pistol");
+    const minigunOwned = loadMinigun();
+    let weaponType = loadEquipChoice(
+      EQUIP_WEAPON_STORAGE_KEY,
+      ["pistol", "rifle", "minigun"],
+      "pistol"
+    );
     if (weaponType === "rifle" && !rifleOwned) weaponType = "pistol";
+    if (weaponType === "minigun" && !minigunOwned) weaponType = "pistol";
     let barrelType = loadEquipChoice(
       EQUIP_BARREL_STORAGE_KEY,
       ["single", "twin", "triple"],
@@ -361,6 +391,8 @@
       twinBarrelOwned: twinBarrelOwned,
       tripleBarrelOwned: tripleBarrelOwned,
       rifleOwned: rifleOwned,
+      minigunOwned: minigunOwned,
+      minigunAmmo: 0,
       weaponType: weaponType,
       barrelType: barrelType,
       enemySpeedOverride: null,
@@ -519,6 +551,19 @@
   }
 
   function renderAmmoRack() {
+    if (state.weaponType === "minigun") {
+      ammoRackEl.hidden = true;
+      ammoTextEl.textContent = state.minigunAmmo + " mermi";
+      ammoHintEl.classList.remove("is-empty", "is-reloading");
+      if (state.minigunAmmo <= 0) {
+        ammoHintEl.textContent = "Minigun mermisi bitti — marketten kemer al";
+        ammoHintEl.classList.add("is-empty");
+      } else {
+        ammoHintEl.textContent = "Kemer mermisi: kesintisiz ateş";
+      }
+      return;
+    }
+    ammoRackEl.hidden = false;
     ammoRackEl.classList.toggle("is-twin", state.barrelType === "twin");
     ammoRackEl.classList.toggle("is-compact", state.maxAmmo > 10 && state.maxAmmo <= 24);
     ammoRackEl.classList.toggle("is-micro", state.maxAmmo > 24);
@@ -574,7 +619,9 @@
     goldEl.textContent = state.gold;
     const equippedWeaponName = state.weaponType === "rifle"
       ? cfg.weapons.rifle.name
-      : cfg.weapons.defaultName;
+      : state.weaponType === "minigun"
+        ? cfg.weapons.minigun.name
+        : cfg.weapons.defaultName;
     hudWeaponEl.textContent = equippedWeaponName;
     const wavesPerSection = cfg.boss.everyWaves;
     waveEl.textContent = (((state.wave - 1) % wavesPerSection) + 1) + " / " + wavesPerSection;
@@ -592,14 +639,18 @@
       enemiesEl.textContent = Math.max(0, remainingEnemies);
     }
     bulletSpeedEl.textContent = formatSpeed(state.projectileSpeed);
-    bulletDamageEl.textContent = state.projectileDamage;
+    bulletDamageEl.textContent = state.weaponType === "minigun"
+      ? cfg.weapons.minigun.damage
+      : state.projectileDamage;
     moveSpeedEl.textContent = formatSpeed(state.playerSpeed);
     weaponTypeEl.textContent = equippedWeaponName;
-    barrelTypeEl.textContent = state.barrelType === "twin"
-      ? cfg.weapons.twinBarrel.barrelName
-      : state.barrelType === "triple"
-        ? cfg.weapons.tripleBarrel.barrelName
-        : cfg.weapons.barrelSingleName;
+    barrelTypeEl.textContent = state.weaponType === "minigun"
+      ? "Yok"
+      : state.barrelType === "twin"
+        ? cfg.weapons.twinBarrel.barrelName
+        : state.barrelType === "triple"
+          ? cfg.weapons.tripleBarrel.barrelName
+          : cfg.weapons.barrelSingleName;
     renderAmmoRack();
   }
 
@@ -738,7 +789,10 @@
   }
 
   function isWeaponOwned(type) {
-    return type === "pistol" || (type === "rifle" && state.rifleOwned);
+    if (type === "pistol") return true;
+    if (type === "rifle") return state.rifleOwned;
+    if (type === "minigun") return state.minigunOwned;
+    return false;
   }
 
   function isBarrelOwned(type) {
@@ -789,16 +843,19 @@
     loadoutBarrelBtns.forEach(function (btn) {
       const type = btn.getAttribute("data-barrel");
       const owned = isBarrelOwned(type);
-      const active = state.barrelType === type;
-      btn.disabled = !owned;
+      const blocked = state.weaponType === "minigun";
+      const active = !blocked && state.barrelType === type;
+      btn.disabled = !owned || blocked;
       btn.classList.toggle("is-active", active);
       const status = btn.querySelector(".loadout-status");
       if (status) {
-        status.textContent = !owned
-          ? "Kilitli — Marketten al"
-          : active
-            ? "Kuşanıldı"
-            : "Kuşanmak için tıkla";
+        status.textContent = blocked
+          ? "Minigun namlu kullanamaz"
+          : !owned
+            ? "Kilitli — Marketten al"
+            : active
+              ? "Kuşanıldı"
+              : "Kuşanmak için tıkla";
       }
     });
   }
@@ -871,6 +928,41 @@
         "Her atışta 3 mermi fırlatır ve 3 mermi harcar.";
       buyTripleBarrelBtn.textContent = "Kuşan";
       buyTripleBarrelBtn.disabled = false;
+    }
+
+    const mg = cfg.weapons.minigun;
+    if (!state.minigunOwned) {
+      minigunOfferTitleEl.textContent = mg.name;
+      minigunOfferDescEl.textContent =
+        "Sürekli hızlı ateş (mermi başına " + mg.damage +
+        " hasar); şarjör yerine kemer mermisi kullanır.";
+      buyMinigunBtn.textContent = "Satın Al (" + mg.cost + " Yakut)";
+      buyMinigunBtn.disabled = rubies < mg.cost;
+    } else if (state.weaponType === "minigun") {
+      minigunOfferTitleEl.textContent = mg.name + " — Kuşanıldı";
+      minigunOfferDescEl.textContent =
+        "Sürekli hızlı ateş (mermi başına " + mg.damage +
+        " hasar); şarjör yerine kemer mermisi kullanır.";
+      buyMinigunBtn.textContent = "Kuşanıldı";
+      buyMinigunBtn.disabled = true;
+    } else {
+      minigunOfferTitleEl.textContent = mg.name + " — Sahipsiniz";
+      minigunOfferDescEl.textContent =
+        "Sürekli hızlı ateş (mermi başına " + mg.damage +
+        " hasar); şarjör yerine kemer mermisi kullanır.";
+      buyMinigunBtn.textContent = "Kuşan";
+      buyMinigunBtn.disabled = false;
+    }
+
+    boxMinigunAmmoEl.hidden = !state.minigunOwned;
+    if (state.minigunOwned) {
+      minigunAmmoCountEl.textContent = "Kemer: " + state.minigunAmmo + " mermi";
+      minigunPackBtns.forEach(function (btn) {
+        const pack = mg.ammoPacks[parseInt(btn.getAttribute("data-pack"), 10)];
+        if (!pack) return;
+        btn.textContent = "+" + pack.rounds + " Mermi (" + pack.cost + " Altın)";
+        btn.disabled = state.gold < pack.cost;
+      });
     }
 
     updateLoadoutPanel();
@@ -1067,7 +1159,8 @@
       maxHp: state.player.maxHp,
       hp: state.player.hp,
       maxArmor: state.player.maxArmor,
-      armor: state.player.armor
+      armor: state.player.armor,
+      minigunAmmo: state.minigunAmmo
     };
   }
 
@@ -1152,6 +1245,7 @@
     state.player.hp = cp.hp;
     state.player.maxArmor = cp.maxArmor;
     state.player.armor = cp.armor;
+    state.minigunAmmo = typeof cp.minigunAmmo === "number" ? cp.minigunAmmo : 0;
 
     state.waveQueue = buildWaveQueue(cp.wave);
     state.waveTotalEnemies = state.waveQueue.length;
@@ -1202,6 +1296,7 @@
   }
 
   function startReload(now) {
+    if (state.weaponType === "minigun") return;
     if (!state.running || state.gameOver || state.reloading || state.ammo >= state.maxAmmo) return;
     state.reloading = true;
     state.reloadUntil = now + cfg.projectile.reloadMs;
@@ -1209,6 +1304,25 @@
   }
 
   function shoot(now) {
+    if (state.weaponType === "minigun") {
+      if (state.minigunAmmo <= 0) return;
+      if (now - state.lastShotAt < cfg.weapons.minigun.cooldownMs) return;
+      const mdx = pointer.x - state.player.x;
+      const mdy = pointer.y - state.player.y;
+      const mLen = Math.hypot(mdx, mdy) || 1;
+      state.projectiles.push({
+        x: state.player.x,
+        y: state.player.y,
+        vx: (mdx / mLen) * state.projectileSpeed,
+        vy: (mdy / mLen) * state.projectileSpeed,
+        damage: cfg.weapons.minigun.damage
+      });
+      state.minigunAmmo -= 1;
+      state.lastShotAt = now;
+      renderAmmoRack();
+      return;
+    }
+
     if (state.reloading || state.ammo <= 0) return;
     if (now - state.lastShotAt < cfg.projectile.cooldownMs) return;
     const dx = pointer.x - state.player.x;
@@ -1434,7 +1548,7 @@
         const p = state.projectiles[j];
         if (Math.hypot(p.x - e.x, p.y - e.y) < e.radius + cfg.projectile.radius) {
           state.projectiles.splice(j, 1);
-          e.hp -= state.projectileDamage;
+          e.hp -= p.damage != null ? p.damage : state.projectileDamage;
           if (e.hp <= 0) {
             state.enemies.splice(i, 1);
             state.score += e.score;
@@ -2261,6 +2375,35 @@
     saveTripleBarrel(true);
     showGameToast(triple.name + " satın alındı ve kuşanıldı!");
     equipBarrel("triple");
+  });
+
+  buyMinigunBtn.addEventListener("click", function () {
+    if (!state.waveBreak) return;
+    const mg = cfg.weapons.minigun;
+
+    if (state.minigunOwned) {
+      equipWeapon("minigun");
+      return;
+    }
+
+    if (!spendRubies(mg.cost)) return;
+    state.minigunOwned = true;
+    saveMinigun(true);
+    showGameToast(mg.name + " satın alındı ve kuşanıldı!");
+    equipWeapon("minigun");
+  });
+
+  minigunPackBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (!state.waveBreak || !state.minigunOwned) return;
+      const pack = cfg.weapons.minigun.ammoPacks[parseInt(btn.getAttribute("data-pack"), 10)];
+      if (!pack || state.gold < pack.cost) return;
+      state.gold -= pack.cost;
+      state.minigunAmmo += pack.rounds;
+      showGameToast("+" + pack.rounds + " minigun mermisi");
+      updateHud();
+      updateWaveModal();
+    });
   });
 
   buyRifleBtn.addEventListener("click", function () {

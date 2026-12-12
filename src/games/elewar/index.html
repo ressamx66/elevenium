@@ -162,6 +162,11 @@
               <span class="loadout-option-desc">Mermi gücünü 10'a çıkarır.</span>
               <span class="loadout-status">Kilitli</span>
             </button>
+            <button type="button" class="loadout-option" data-weapon="minigun">
+              <strong class="loadout-option-title">Minigun</strong>
+              <span class="loadout-option-desc">Sürekli hızlı ateş; şarjör yerine marketten kemer mermisi alır.</span>
+              <span class="loadout-status">Kilitli</span>
+            </button>
           </div>
         </div>
 
@@ -213,6 +218,29 @@
           <button type="button" id="btn-buy-triple-barrel" class="btn btn-ruby">
             Satın Al (3 Yakut)
           </button>
+        </div>
+
+        <div class="mag-shop-box">
+          <span class="upgrade-label">Silah Tipi</span>
+          <strong id="minigun-offer-title" class="mag-offer-title">Minigun</strong>
+          <p id="minigun-offer-desc" class="mag-offer-desc">Sürekli hızlı ateş (mermi başına 4 hasar); şarjör yerine kemer mermisi kullanır.</p>
+          <button type="button" id="btn-buy-minigun" class="btn btn-ruby">
+            Satın Al (8 Yakut)
+          </button>
+        </div>
+
+        <div id="box-minigun-ammo" class="mag-shop-box" hidden>
+          <span class="upgrade-label">Minigun Kemer Mermisi</span>
+          <strong id="minigun-ammo-count" class="mag-offer-title">Kemer: 0 mermi</strong>
+          <p class="mag-offer-desc">Minigun şarjör kullanmaz; istediğin kadar kemer mermisi biriktir.</p>
+          <div class="minigun-pack-row">
+            <button type="button" class="btn btn-gold minigun-pack-btn" data-pack="0">
+              +25 Mermi (25 Altın)
+            </button>
+            <button type="button" class="btn btn-gold minigun-pack-btn" data-pack="1">
+              +100 Mermi (95 Altın)
+            </button>
+          </div>
         </div>
 
         <div class="mag-shop-box">

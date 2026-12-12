@@ -779,6 +779,22 @@ main {
   color: var(--accent);
 }
 
+.minigun-pack-row {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+.minigun-pack-row .btn {
+  flex: 1;
+  min-width: 120px;
+}
+
+.ammo-rack[hidden] {
+  display: none;
+}
+
 .wave-modal-gold strong {
   color: #e3b341;
 }

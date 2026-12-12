@@ -33,6 +33,16 @@ window.ELEWAR_DATA = {
       barrelName: "Üçlü",
       cost: 3,
       barrelOffset: 6
+    },
+    minigun: {
+      name: "Minigun",
+      cost: 8,
+      damage: 4,
+      cooldownMs: 80,
+      ammoPacks: [
+        { rounds: 25, cost: 25 },
+        { rounds: 100, cost: 95 }
+      ]
     }
   },
   player: {
