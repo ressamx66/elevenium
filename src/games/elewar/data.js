@@ -27,6 +27,12 @@ window.ELEWAR_DATA = {
       barrelName: "İkili",
       cost: 2,
       barrelOffset: 6
+    },
+    tripleBarrel: {
+      name: "Üçlü Namlu",
+      barrelName: "Üçlü",
+      cost: 3,
+      barrelOffset: 6
     }
   },
   player: {

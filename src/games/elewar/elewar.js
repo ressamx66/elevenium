@@ -27,6 +27,9 @@
   const btnLoadoutEl = document.getElementById("btn-loadout");
   const loadoutPanelEl = document.getElementById("loadout-panel");
   const shopGridEl = document.getElementById("mag-shop-grid");
+  const tripleOfferTitleEl = document.getElementById("triple-offer-title");
+  const tripleOfferDescEl = document.getElementById("triple-offer-desc");
+  const buyTripleBarrelBtn = document.getElementById("btn-buy-triple-barrel");
   const loadoutWeaponBtns = loadoutPanelEl.querySelectorAll("[data-weapon]");
   const loadoutBarrelBtns = loadoutPanelEl.querySelectorAll("[data-barrel]");
   const waveEl = document.getElementById("hud-wave");
@@ -172,6 +175,24 @@
   const EQUIP_WEAPON_STORAGE_KEY = "elewar.equip.weapon";
   const EQUIP_BARREL_STORAGE_KEY = "elewar.equip.barrel";
 
+  const TRIPLE_STORAGE_KEY = "elewar.weapon.tripleBarrel";
+
+  function loadTripleBarrel() {
+    try {
+      return localStorage.getItem(TRIPLE_STORAGE_KEY) === "1";
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function saveTripleBarrel(owned) {
+    try {
+      localStorage.setItem(TRIPLE_STORAGE_KEY, owned ? "1" : "0");
+    } catch (err) {
+      // yoksay
+    }
+  }
+
   function loadEquipChoice(key, allowed, fallback) {
     try {
       const value = localStorage.getItem(key);
@@ -299,10 +320,16 @@
     const waveQueue = buildWaveQueue(1);
     const rifleOwned = loadRifle();
     const twinBarrelOwned = loadTwinBarrel();
+    const tripleBarrelOwned = loadTripleBarrel();
     let weaponType = loadEquipChoice(EQUIP_WEAPON_STORAGE_KEY, ["pistol", "rifle"], "pistol");
     if (weaponType === "rifle" && !rifleOwned) weaponType = "pistol";
-    let barrelType = loadEquipChoice(EQUIP_BARREL_STORAGE_KEY, ["single", "twin"], "single");
+    let barrelType = loadEquipChoice(
+      EQUIP_BARREL_STORAGE_KEY,
+      ["single", "twin", "triple"],
+      "single"
+    );
     if (barrelType === "twin" && !twinBarrelOwned) barrelType = "single";
+    if (barrelType === "triple" && !tripleBarrelOwned) barrelType = "single";
     return {
       running: false,
       gameOver: false,
@@ -331,6 +358,7 @@
       healRateLevel: 0,
       healRadiusLevel: 0,
       twinBarrelOwned: twinBarrelOwned,
+      tripleBarrelOwned: tripleBarrelOwned,
       rifleOwned: rifleOwned,
       weaponType: weaponType,
       barrelType: barrelType,
@@ -544,7 +572,9 @@
     weaponTypeEl.textContent = equippedWeaponName;
     barrelTypeEl.textContent = state.barrelType === "twin"
       ? cfg.weapons.twinBarrel.barrelName
-      : cfg.weapons.barrelSingleName;
+      : state.barrelType === "triple"
+        ? cfg.weapons.tripleBarrel.barrelName
+        : cfg.weapons.barrelSingleName;
     renderAmmoRack();
   }
 
@@ -677,7 +707,10 @@
   }
 
   function isBarrelOwned(type) {
-    return type === "single" || (type === "twin" && state.twinBarrelOwned);
+    if (type === "single") return true;
+    if (type === "twin") return state.twinBarrelOwned;
+    if (type === "triple") return state.tripleBarrelOwned;
+    return false;
   }
 
   function equipWeapon(type) {
@@ -782,6 +815,27 @@
         "Her atışta 2 mermi fırlatır ve 2 mermi harcar.";
       buyBarrelBtn.textContent = "Kuşan";
       buyBarrelBtn.disabled = false;
+    }
+
+    const triple = cfg.weapons.tripleBarrel;
+    if (!state.tripleBarrelOwned) {
+      tripleOfferTitleEl.textContent = triple.name;
+      tripleOfferDescEl.textContent =
+        "Her atışta 3 mermi fırlatır ve 3 mermi harcar.";
+      buyTripleBarrelBtn.textContent = "Satın Al (" + triple.cost + " Yakut)";
+      buyTripleBarrelBtn.disabled = rubies < triple.cost;
+    } else if (state.barrelType === "triple") {
+      tripleOfferTitleEl.textContent = triple.name + " — Kuşanıldı";
+      tripleOfferDescEl.textContent =
+        "Her atışta 3 mermi fırlatır ve 3 mermi harcar.";
+      buyTripleBarrelBtn.textContent = "Kuşanıldı";
+      buyTripleBarrelBtn.disabled = true;
+    } else {
+      tripleOfferTitleEl.textContent = triple.name + " — Sahipsiniz";
+      tripleOfferDescEl.textContent =
+        "Her atışta 3 mermi fırlatır ve 3 mermi harcar.";
+      buyTripleBarrelBtn.textContent = "Kuşan";
+      buyTripleBarrelBtn.disabled = false;
     }
 
     updateLoadoutPanel();
@@ -1116,11 +1170,32 @@
     const dirY = dy / len;
     const speed = state.projectileSpeed;
 
-    const twinActive = state.barrelType === "twin" && state.ammo >= 2;
-    if (twinActive) {
+    const perpX = -dirY;
+    const perpY = dirX;
+
+    if (state.barrelType === "triple" && state.ammo >= 3) {
+      const offset = cfg.weapons.tripleBarrel.barrelOffset;
+      state.projectiles.push({
+        x: state.player.x,
+        y: state.player.y,
+        vx: dirX * speed,
+        vy: dirY * speed
+      });
+      state.projectiles.push({
+        x: state.player.x + perpX * offset,
+        y: state.player.y + perpY * offset,
+        vx: dirX * speed,
+        vy: dirY * speed
+      });
+      state.projectiles.push({
+        x: state.player.x - perpX * offset,
+        y: state.player.y - perpY * offset,
+        vx: dirX * speed,
+        vy: dirY * speed
+      });
+      state.ammo -= 3;
+    } else if (state.barrelType === "twin" && state.ammo >= 2) {
       const offset = cfg.weapons.twinBarrel.barrelOffset;
-      const perpX = -dirY;
-      const perpY = dirX;
       state.projectiles.push({
         x: state.player.x + perpX * offset,
         y: state.player.y + perpY * offset,
@@ -1989,6 +2064,22 @@
     saveTwinBarrel(true);
     showGameToast(twin.name + " satın alındı ve kuşanıldı!");
     equipBarrel("twin");
+  });
+
+  buyTripleBarrelBtn.addEventListener("click", function () {
+    if (!state.waveBreak) return;
+    const triple = cfg.weapons.tripleBarrel;
+
+    if (state.tripleBarrelOwned) {
+      equipBarrel("triple");
+      return;
+    }
+
+    if (!spendRubies(triple.cost)) return;
+    state.tripleBarrelOwned = true;
+    saveTripleBarrel(true);
+    showGameToast(triple.name + " satın alındı ve kuşanıldı!");
+    equipBarrel("triple");
   });
 
   buyRifleBtn.addEventListener("click", function () {
