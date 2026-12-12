@@ -41,6 +41,12 @@
   const buyLaserBtn = document.getElementById("btn-buy-laser");
   const laserEnergyEl = document.getElementById("laser-energy");
   const laserEnergyFillEl = document.getElementById("laser-energy-fill");
+  const statGrenadeEl = document.getElementById("stat-grenade");
+  const grenadeOfferTitleEl = document.getElementById("grenade-offer-title");
+  const grenadeOfferDescEl = document.getElementById("grenade-offer-desc");
+  const buyGrenadeBtn = document.getElementById("btn-buy-grenade");
+  const grenadePackRowEl = document.getElementById("grenade-pack-row");
+  const grenadePackBtns = document.querySelectorAll(".grenade-pack-btn");
   const loadoutWeaponBtns = loadoutPanelEl.querySelectorAll("[data-weapon]");
   const loadoutBarrelBtns = loadoutPanelEl.querySelectorAll("[data-barrel]");
   const waveEl = document.getElementById("hud-wave");
@@ -240,6 +246,24 @@
     }
   }
 
+  const GRENADE_STORAGE_KEY = "elewar.weapon.grenade";
+
+  function loadGrenade() {
+    try {
+      return localStorage.getItem(GRENADE_STORAGE_KEY) === "1";
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function saveGrenade(owned) {
+    try {
+      localStorage.setItem(GRENADE_STORAGE_KEY, owned ? "1" : "0");
+    } catch (err) {
+      // yoksay
+    }
+  }
+
   function loadEquipChoice(key, allowed, fallback) {
     try {
       const value = localStorage.getItem(key);
@@ -371,6 +395,7 @@
     const tripleBarrelOwned = loadTripleBarrel();
     const minigunOwned = loadMinigun();
     const laserOwned = loadLaser();
+    const grenadeOwned = loadGrenade();
     let weaponType = loadEquipChoice(
       EQUIP_WEAPON_STORAGE_KEY,
       ["pistol", "rifle", "minigun", "laser"],
@@ -423,6 +448,11 @@
       laserOverheat: 0,
       laserTickTimer: 0,
       laserBeam: null,
+      grenadeOwned: grenadeOwned,
+      grenadeStock: 0,
+      grenades: [],
+      explosions: [],
+      lastGrenadeAt: 0,
       weaponType: weaponType,
       barrelType: barrelType,
       enemySpeedOverride: null,
@@ -729,6 +759,9 @@
         : state.barrelType === "triple"
           ? cfg.weapons.tripleBarrel.barrelName
           : cfg.weapons.barrelSingleName;
+    statGrenadeEl.textContent = state.grenadeOwned
+      ? state.grenadeStock + " adet"
+      : "Kilitli";
     renderAmmoRack();
   }
 
@@ -927,6 +960,51 @@
     showGameToast(name + " kuşanıldı");
   }
 
+  function tryThrowGrenade() {
+    if (state.gameOver || state.waveBreak || !state.running) return;
+    if (!state.grenadeOwned) {
+      showGameToast("El Bombası kilitli — marketten al");
+      return;
+    }
+    if (state.grenadeStock <= 0) {
+      showGameToast("El bombası yok — marketten al");
+      return;
+    }
+    const gd = cfg.weapons.grenade;
+    const now = performance.now();
+    if (now - state.lastGrenadeAt < gd.cooldownMs) return;
+    state.lastGrenadeAt = now;
+    state.grenadeStock -= 1;
+    const dx = pointer.x - state.player.x;
+    const dy = pointer.y - state.player.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const dist = Math.min(len, gd.throwRange);
+    state.grenades.push({
+      x: state.player.x,
+      y: state.player.y,
+      targetX: state.player.x + (dx / len) * dist,
+      targetY: state.player.y + (dy / len) * dist,
+      fuse: -1
+    });
+    updateHud();
+  }
+
+  function explodeGrenade(g) {
+    const gd = cfg.weapons.grenade;
+    state.explosions.push({ x: g.x, y: g.y, radius: gd.radius, ttl: 0.35, age: 0 });
+    for (let i = state.enemies.length - 1; i >= 0; i--) {
+      const e = state.enemies[i];
+      if (Math.hypot(e.x - g.x, e.y - g.y) <= gd.radius + e.radius) {
+        e.hp -= gd.damage;
+        if (e.hp <= 0) {
+          state.enemies.splice(i, 1);
+          handleEnemyKilled(e);
+        }
+      }
+    }
+    updateHud();
+  }
+
   function updateLoadoutPanel() {
     loadoutWeaponBtns.forEach(function (btn) {
       const type = btn.getAttribute("data-weapon");
@@ -1092,6 +1170,30 @@
       buyLaserBtn.disabled = false;
     }
 
+    const gd = cfg.weapons.grenade;
+    if (!state.grenadeOwned) {
+      grenadeOfferTitleEl.textContent = gd.name;
+      grenadeOfferDescEl.textContent =
+        "5 tuşuyla imleç yönüne fırlat; " + gd.fuseSeconds.toString().replace(".", ",") +
+        " sn sonra " + gd.radius + " px alanda " + gd.damage + " hasar verir.";
+      buyGrenadeBtn.hidden = false;
+      buyGrenadeBtn.textContent = "Satın Al (" + gd.cost + " Yakut)";
+      buyGrenadeBtn.disabled = rubies < gd.cost;
+      grenadePackRowEl.hidden = true;
+    } else {
+      grenadeOfferTitleEl.textContent = gd.name + " — Stok: " + state.grenadeStock;
+      grenadeOfferDescEl.textContent =
+        "5 tuşuyla fırlat; " + gd.radius + " px alanda " + gd.damage + " hasar.";
+      buyGrenadeBtn.hidden = true;
+      grenadePackRowEl.hidden = false;
+      grenadePackBtns.forEach(function (btn) {
+        const pack = gd.packs[parseInt(btn.getAttribute("data-pack"), 10)];
+        if (!pack) return;
+        btn.textContent = "+" + pack.count + " Bomba (" + pack.cost + " Altın)";
+        btn.disabled = state.gold < pack.cost;
+      });
+    }
+
     updateLoadoutPanel();
   }
 
@@ -1250,6 +1352,8 @@
     state.enemies = [];
     state.enemyProjectiles = [];
     state.laserBeam = null;
+    state.grenades = [];
+    state.explosions = [];
     state.spawnTimer = 0;
     clearInputs();
     startBtn.disabled = true;
@@ -1288,7 +1392,8 @@
       hp: state.player.hp,
       maxArmor: state.player.maxArmor,
       armor: state.player.armor,
-      minigunAmmo: state.minigunAmmo
+      minigunAmmo: state.minigunAmmo,
+      grenadeStock: state.grenadeStock
     };
   }
 
@@ -1374,6 +1479,7 @@
     state.player.maxArmor = cp.maxArmor;
     state.player.armor = cp.armor;
     state.minigunAmmo = typeof cp.minigunAmmo === "number" ? cp.minigunAmmo : 0;
+    state.grenadeStock = typeof cp.grenadeStock === "number" ? cp.grenadeStock : 0;
 
     state.waveQueue = buildWaveQueue(cp.wave);
     state.waveTotalEnemies = state.waveQueue.length;
@@ -1388,6 +1494,9 @@
     state.projectiles = [];
     state.enemyProjectiles = [];
     state.pickups = [];
+    state.laserBeam = null;
+    state.grenades = [];
+    state.explosions = [];
     state.spawnTimer = 0;
     state.reloading = false;
     state.reloadUntil = 0;
@@ -1813,6 +1922,40 @@
       }
     }
 
+    // El bombaları: uçuş ve fitil
+    for (let i = state.grenades.length - 1; i >= 0; i--) {
+      const g = state.grenades[i];
+      if (g.fuse < 0) {
+        const gdx = g.targetX - g.x;
+        const gdy = g.targetY - g.y;
+        const gDist = Math.hypot(gdx, gdy);
+        const step = cfg.weapons.grenade.throwSpeed * dt;
+        if (gDist <= step || gDist < 1) {
+          g.x = g.targetX;
+          g.y = g.targetY;
+          g.fuse = cfg.weapons.grenade.fuseSeconds;
+        } else {
+          g.x += (gdx / gDist) * step;
+          g.y += (gdy / gDist) * step;
+        }
+      } else {
+        g.fuse -= dt;
+        if (g.fuse <= 0) {
+          state.grenades.splice(i, 1);
+          explodeGrenade(g);
+        }
+      }
+    }
+
+    // Patlama animasyonları
+    for (let i = state.explosions.length - 1; i >= 0; i--) {
+      const ex = state.explosions[i];
+      ex.age += dt;
+      if (ex.age >= ex.ttl) {
+        state.explosions.splice(i, 1);
+      }
+    }
+
     // Zırh kutuları: süre dolması ve toplama
     for (let i = state.pickups.length - 1; i >= 0; i--) {
       const pk = state.pickups[i];
@@ -2088,6 +2231,39 @@
       ctx.restore();
     }
 
+    // El bombaları
+    for (const g of state.grenades) {
+      ctx.fillStyle = "#3fb950";
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, 7, 0, Math.PI * 2);
+      ctx.fill();
+      if (g.fuse >= 0) {
+        const blink = Math.floor(performance.now() / 120) % 2 === 0;
+        ctx.fillStyle = blink ? "#ff4d4d" : "#7a1d1d";
+        ctx.beginPath();
+        ctx.arc(g.x, g.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Patlamalar
+    for (const ex of state.explosions) {
+      const t = ex.age / ex.ttl;
+      ctx.save();
+      ctx.globalAlpha = 1 - t;
+      ctx.fillStyle = "#ff9040";
+      ctx.beginPath();
+      ctx.arc(ex.x, ex.y, ex.radius * (0.35 + 0.65 * t), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = "#ffd166";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(ex.x, ex.y, ex.radius * t, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Zırh kutuları
     for (const pk of state.pickups) {
       drawArmorPickup(pk);
@@ -2297,6 +2473,8 @@
     state.enemyProjectiles = [];
     state.pickups = [];
     state.laserBeam = null;
+    state.grenades = [];
+    state.explosions = [];
     state.graceActive = false;
     state.graceRemaining = 0;
     state.reloading = false;
@@ -2395,6 +2573,11 @@
     const quickCode = e.code.indexOf("Numpad") === 0
       ? "Digit" + e.code.slice(6)
       : e.code;
+    if (quickCode === "Digit5") {
+      e.preventDefault();
+      if (!e.repeat) tryThrowGrenade();
+      return;
+    }
     const quickWeapon = QUICK_WEAPONS[quickCode];
     if (quickWeapon) {
       e.preventDefault();
@@ -2654,6 +2837,30 @@
     saveLaser(true);
     showGameToast(lg.name + " satın alındı ve kuşanıldı!");
     equipWeapon("laser");
+  });
+
+  buyGrenadeBtn.addEventListener("click", function () {
+    if (!state.waveBreak || state.grenadeOwned) return;
+    const gd = cfg.weapons.grenade;
+    if (!spendRubies(gd.cost)) return;
+    state.grenadeOwned = true;
+    saveGrenade(true);
+    showGameToast(gd.name + " açıldı — marketten bomba paketi alabilirsin");
+    updateHud();
+    updateWaveModal();
+  });
+
+  grenadePackBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (!state.waveBreak || !state.grenadeOwned) return;
+      const pack = cfg.weapons.grenade.packs[parseInt(btn.getAttribute("data-pack"), 10)];
+      if (!pack || state.gold < pack.cost) return;
+      state.gold -= pack.cost;
+      state.grenadeStock += pack.count;
+      showGameToast("+" + pack.count + " el bombası");
+      updateHud();
+      updateWaveModal();
+    });
   });
 
   buyRifleBtn.addEventListener("click", function () {

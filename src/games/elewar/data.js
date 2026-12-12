@@ -55,6 +55,20 @@ window.ELEWAR_DATA = {
       regenPerSecond: 18,
       overheatSeconds: 1.5,
       color: "#5ee6ff"
+    },
+    grenade: {
+      name: "El Bombası",
+      cost: 6,
+      damage: 30,
+      radius: 90,
+      throwSpeed: 340,
+      throwRange: 280,
+      fuseSeconds: 1.2,
+      cooldownMs: 600,
+      packs: [
+        { count: 3, cost: 20 },
+        { count: 8, cost: 48 }
+      ]
     }
   },
   player: {
