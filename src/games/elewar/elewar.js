@@ -16,6 +16,7 @@
   const goldEl = document.getElementById("hud-gold");
   const hudWeaponEl = document.getElementById("hud-weapon");
   const modalRubiesEl = document.getElementById("modal-rubies");
+  const modalBestEl = document.getElementById("modal-best");
   const weaponOfferTitleEl = document.getElementById("weapon-offer-title");
   const weaponOfferDescEl = document.getElementById("weapon-offer-desc");
   const buyWeaponBtn = document.getElementById("btn-buy-weapon");
@@ -78,10 +79,12 @@
   const rubyToastEl = document.getElementById("ruby-toast");
 
   const RUBY_STORAGE_KEY = "elewar.rubies";
+  const RUBY_EARNED_STORAGE_KEY = "elewar.rubiesEarned";
+  const BEST_SCORE_STORAGE_KEY = "elewar.bestScore";
 
-  function loadRubies() {
+  function loadStoredInt(key) {
     try {
-      const raw = localStorage.getItem(RUBY_STORAGE_KEY);
+      const raw = localStorage.getItem(key);
       if (raw === null) return 0;
       const value = parseInt(raw, 10);
       return Number.isFinite(value) && value > 0 ? value : 0;
@@ -90,15 +93,30 @@
     }
   }
 
-  function saveRubies(value) {
+  function saveStoredInt(key, value) {
     try {
-      localStorage.setItem(RUBY_STORAGE_KEY, String(value));
+      localStorage.setItem(key, String(value));
     } catch (err) {
       // yoksay
     }
   }
 
+  function loadRubies() {
+    return loadStoredInt(RUBY_STORAGE_KEY);
+  }
+
+  function saveRubies(value) {
+    saveStoredInt(RUBY_STORAGE_KEY, value);
+  }
+
   let rubies = loadRubies();
+  let rubiesEarned = loadStoredInt(RUBY_EARNED_STORAGE_KEY);
+  let bestScore = loadStoredInt(BEST_SCORE_STORAGE_KEY);
+  const maxEntitledRubies = Math.floor(bestScore / cfg.ruby.perScore);
+  if (rubiesEarned > maxEntitledRubies) {
+    rubiesEarned = maxEntitledRubies;
+    saveStoredInt(RUBY_EARNED_STORAGE_KEY, rubiesEarned);
+  }
   let rubyToastTimer = null;
 
   const WEAPON_STORAGE_KEY = "elewar.weapon.twinBarrel";
@@ -252,8 +270,6 @@
       healAccum: 0,
       healRateLevel: 0,
       healRadiusLevel: 0,
-      maxScore: 0,
-      rubiesGranted: 0,
       twinBarrelOwned: loadTwinBarrel(),
       checkpoint: null,
       checkpointToastShown: false,
@@ -544,6 +560,7 @@
     waveModalTitleEl.textContent = "Dalga " + state.wave + " Hazırlığı";
     modalGoldEl.textContent = state.gold;
     modalRubiesEl.textContent = rubies;
+    modalBestEl.textContent = bestScore;
     waveReadyBtn.disabled = false;
     waveReadyBtn.textContent = "Yeni Dalgayı Başlat";
     updateWeaponsModal();
@@ -809,13 +826,15 @@
   }
 
   function checkRubyMilestones() {
-    if (state.score > state.maxScore) {
-      state.maxScore = state.score;
+    if (state.score > bestScore) {
+      bestScore = state.score;
+      saveStoredInt(BEST_SCORE_STORAGE_KEY, bestScore);
     }
-    const earned = Math.floor(state.maxScore / cfg.ruby.perScore);
-    if (earned <= state.rubiesGranted) return;
-    const gained = earned - state.rubiesGranted;
-    state.rubiesGranted = earned;
+    const entitled = Math.floor(bestScore / cfg.ruby.perScore);
+    if (entitled <= rubiesEarned) return;
+    const gained = entitled - rubiesEarned;
+    rubiesEarned = entitled;
+    saveStoredInt(RUBY_EARNED_STORAGE_KEY, rubiesEarned);
     rubies += gained;
     saveRubies(rubies);
     renderRubies();
