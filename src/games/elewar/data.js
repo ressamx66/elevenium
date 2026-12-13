@@ -69,6 +69,20 @@ window.ELEWAR_DATA = {
         { count: 3, cost: 20 },
         { count: 8, cost: 48 }
       ]
+    },
+    mine: {
+      name: "Mayın",
+      cost: 7,
+      damage: 40,
+      radius: 110,
+      triggerRadius: 16,
+      armSeconds: 0.8,
+      placeCooldownMs: 900,
+      maxActive: 5,
+      packs: [
+        { count: 3, cost: 22 },
+        { count: 8, cost: 55 }
+      ]
     }
   },
   player: {

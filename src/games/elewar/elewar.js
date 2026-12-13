@@ -47,6 +47,12 @@
   const buyGrenadeBtn = document.getElementById("btn-buy-grenade");
   const grenadePackRowEl = document.getElementById("grenade-pack-row");
   const grenadePackBtns = document.querySelectorAll(".grenade-pack-btn");
+  const statMineEl = document.getElementById("stat-mine");
+  const mineOfferTitleEl = document.getElementById("mine-offer-title");
+  const mineOfferDescEl = document.getElementById("mine-offer-desc");
+  const buyMineBtn = document.getElementById("btn-buy-mine");
+  const minePackRowEl = document.getElementById("mine-pack-row");
+  const minePackBtns = document.querySelectorAll(".mine-pack-btn");
   const loadoutWeaponBtns = loadoutPanelEl.querySelectorAll("[data-weapon]");
   const loadoutBarrelBtns = loadoutPanelEl.querySelectorAll("[data-barrel]");
   const waveEl = document.getElementById("hud-wave");
@@ -264,6 +270,24 @@
     }
   }
 
+  const MINE_STORAGE_KEY = "elewar.weapon.mine";
+
+  function loadMine() {
+    try {
+      return localStorage.getItem(MINE_STORAGE_KEY) === "1";
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function saveMine(owned) {
+    try {
+      localStorage.setItem(MINE_STORAGE_KEY, owned ? "1" : "0");
+    } catch (err) {
+      // yoksay
+    }
+  }
+
   function loadEquipChoice(key, allowed, fallback) {
     try {
       const value = localStorage.getItem(key);
@@ -396,6 +420,7 @@
     const minigunOwned = loadMinigun();
     const laserOwned = loadLaser();
     const grenadeOwned = loadGrenade();
+    const mineOwned = loadMine();
     let weaponType = loadEquipChoice(
       EQUIP_WEAPON_STORAGE_KEY,
       ["pistol", "rifle", "minigun", "laser"],
@@ -453,6 +478,10 @@
       grenades: [],
       explosions: [],
       lastGrenadeAt: 0,
+      mineOwned: mineOwned,
+      mineStock: 0,
+      mines: [],
+      lastMineAt: 0,
       weaponType: weaponType,
       barrelType: barrelType,
       enemySpeedOverride: null,
@@ -762,6 +791,9 @@
     statGrenadeEl.textContent = state.grenadeOwned
       ? state.grenadeStock + " adet"
       : "Kilitli";
+    statMineEl.textContent = state.mineOwned
+      ? state.mineStock + " adet"
+      : "Kilitli";
     renderAmmoRack();
   }
 
@@ -989,13 +1021,39 @@
     updateHud();
   }
 
-  function explodeGrenade(g) {
-    const gd = cfg.weapons.grenade;
-    state.explosions.push({ x: g.x, y: g.y, radius: gd.radius, ttl: 0.35, age: 0 });
+  function tryPlaceMine() {
+    if (state.gameOver || state.waveBreak || !state.running) return;
+    if (!state.mineOwned) {
+      showGameToast("Mayın kilitli — marketten al");
+      return;
+    }
+    if (state.mineStock <= 0) {
+      showGameToast("Mayın yok — marketten al");
+      return;
+    }
+    const md = cfg.weapons.mine;
+    const now = performance.now();
+    if (now - state.lastMineAt < md.placeCooldownMs) return;
+    if (state.mines.length >= md.maxActive) {
+      showGameToast("Maksimum " + md.maxActive + " mayın");
+      return;
+    }
+    state.lastMineAt = now;
+    state.mineStock -= 1;
+    state.mines.push({
+      x: state.player.x,
+      y: state.player.y,
+      armRemaining: md.armSeconds
+    });
+    updateHud();
+  }
+
+  function explodeAt(x, y, radius, damage) {
+    state.explosions.push({ x: x, y: y, radius: radius, ttl: 0.35, age: 0 });
     for (let i = state.enemies.length - 1; i >= 0; i--) {
       const e = state.enemies[i];
-      if (Math.hypot(e.x - g.x, e.y - g.y) <= gd.radius + e.radius) {
-        e.hp -= gd.damage;
+      if (Math.hypot(e.x - x, e.y - y) <= radius + e.radius) {
+        e.hp -= damage;
         if (e.hp <= 0) {
           state.enemies.splice(i, 1);
           handleEnemyKilled(e);
@@ -1003,6 +1061,16 @@
       }
     }
     updateHud();
+  }
+
+  function explodeGrenade(g) {
+    const gd = cfg.weapons.grenade;
+    explodeAt(g.x, g.y, gd.radius, gd.damage);
+  }
+
+  function explodeMine(m) {
+    const md = cfg.weapons.mine;
+    explodeAt(m.x, m.y, md.radius, md.damage);
   }
 
   function updateLoadoutPanel() {
@@ -1190,6 +1258,29 @@
         const pack = gd.packs[parseInt(btn.getAttribute("data-pack"), 10)];
         if (!pack) return;
         btn.textContent = "+" + pack.count + " Bomba (" + pack.cost + " Altın)";
+        btn.disabled = state.gold < pack.cost;
+      });
+    }
+
+    const md = cfg.weapons.mine;
+    if (!state.mineOwned) {
+      mineOfferTitleEl.textContent = md.name;
+      mineOfferDescEl.textContent =
+        "6 tuşuyla ayağında kur; düşman yaklaştığında patlar.";
+      buyMineBtn.hidden = false;
+      buyMineBtn.textContent = "Satın Al (" + md.cost + " Yakut)";
+      buyMineBtn.disabled = rubies < md.cost;
+      minePackRowEl.hidden = true;
+    } else {
+      mineOfferTitleEl.textContent = md.name + " — Stok: " + state.mineStock;
+      mineOfferDescEl.textContent =
+        "6 tuşuyla koy; " + md.radius + " px alanda " + md.damage + " hasar.";
+      buyMineBtn.hidden = true;
+      minePackRowEl.hidden = false;
+      minePackBtns.forEach(function (btn) {
+        const pack = md.packs[parseInt(btn.getAttribute("data-pack"), 10)];
+        if (!pack) return;
+        btn.textContent = "+" + pack.count + " Mayın (" + pack.cost + " Altın)";
         btn.disabled = state.gold < pack.cost;
       });
     }
@@ -1393,7 +1484,8 @@
       maxArmor: state.player.maxArmor,
       armor: state.player.armor,
       minigunAmmo: state.minigunAmmo,
-      grenadeStock: state.grenadeStock
+      grenadeStock: state.grenadeStock,
+      mineStock: state.mineStock
     };
   }
 
@@ -1480,6 +1572,7 @@
     state.player.armor = cp.armor;
     state.minigunAmmo = typeof cp.minigunAmmo === "number" ? cp.minigunAmmo : 0;
     state.grenadeStock = typeof cp.grenadeStock === "number" ? cp.grenadeStock : 0;
+    state.mineStock = typeof cp.mineStock === "number" ? cp.mineStock : 0;
 
     state.waveQueue = buildWaveQueue(cp.wave);
     state.waveTotalEnemies = state.waveQueue.length;
@@ -1493,6 +1586,10 @@
     state.enemies = [];
     state.projectiles = [];
     state.enemyProjectiles = [];
+    state.pickups = [];
+    state.laserBeam = null;
+    state.mines = [];
+    state.explosions = [];
     state.pickups = [];
     state.laserBeam = null;
     state.grenades = [];
@@ -1956,6 +2053,30 @@
       }
     }
 
+    // Mayınlar: kurulum ve tetikleme
+    const mdMine = cfg.weapons.mine;
+    for (let i = state.mines.length - 1; i >= 0; i--) {
+      const m = state.mines[i];
+      if (m.armRemaining > 0) {
+        m.armRemaining -= dt;
+        continue;
+      }
+      let triggered = false;
+      for (let e = state.enemies.length - 1; e >= 0; e--) {
+        if (
+          Math.hypot(state.enemies[e].x - m.x, state.enemies[e].y - m.y) <=
+          mdMine.triggerRadius + state.enemies[e].radius
+        ) {
+          triggered = true;
+          break;
+        }
+      }
+      if (triggered) {
+        state.mines.splice(i, 1);
+        explodeMine(m);
+      }
+    }
+
     // Zırh kutuları: süre dolması ve toplama
     for (let i = state.pickups.length - 1; i >= 0; i--) {
       const pk = state.pickups[i];
@@ -2264,6 +2385,29 @@
       ctx.restore();
     }
 
+    // Mayınlar
+    for (const m of state.mines) {
+      ctx.fillStyle = m.armRemaining > 0 ? "#8b949e" : "#57606a";
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#30363d";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      const blink = Math.floor(performance.now() / 200) % 2 === 0;
+      ctx.fillStyle =
+        m.armRemaining > 0
+          ? blink
+            ? "#e3b341"
+            : "#7a5a1d"
+          : blink
+            ? "#ff4d4d"
+            : "#7a1d1d";
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     // Zırh kutuları
     for (const pk of state.pickups) {
       drawArmorPickup(pk);
@@ -2475,6 +2619,7 @@
     state.laserBeam = null;
     state.grenades = [];
     state.explosions = [];
+    state.mines = [];
     state.graceActive = false;
     state.graceRemaining = 0;
     state.reloading = false;
@@ -2576,6 +2721,11 @@
     if (quickCode === "Digit5") {
       e.preventDefault();
       if (!e.repeat) tryThrowGrenade();
+      return;
+    }
+    if (quickCode === "Digit6") {
+      e.preventDefault();
+      if (!e.repeat) tryPlaceMine();
       return;
     }
     const quickWeapon = QUICK_WEAPONS[quickCode];
@@ -2858,6 +3008,30 @@
       state.gold -= pack.cost;
       state.grenadeStock += pack.count;
       showGameToast("+" + pack.count + " el bombası");
+      updateHud();
+      updateWaveModal();
+    });
+  });
+
+  buyMineBtn.addEventListener("click", function () {
+    if (!state.waveBreak || state.mineOwned) return;
+    const md = cfg.weapons.mine;
+    if (!spendRubies(md.cost)) return;
+    state.mineOwned = true;
+    saveMine(true);
+    showGameToast(md.name + " açıldı — marketten mayın paketi alabilirsin");
+    updateHud();
+    updateWaveModal();
+  });
+
+  minePackBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (!state.waveBreak || !state.mineOwned) return;
+      const pack = cfg.weapons.mine.packs[parseInt(btn.getAttribute("data-pack"), 10)];
+      if (!pack || state.gold < pack.cost) return;
+      state.gold -= pack.cost;
+      state.mineStock += pack.count;
+      showGameToast("+" + pack.count + " mayın");
       updateHud();
       updateWaveModal();
     });
