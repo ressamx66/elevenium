@@ -186,6 +186,23 @@
     }
   }
 
+  function resetAllUnlocks() {
+    try {
+      localStorage.removeItem(WEAPON_STORAGE_KEY);
+      localStorage.removeItem(RIFLE_STORAGE_KEY);
+      localStorage.removeItem(TRIPLE_STORAGE_KEY);
+      localStorage.removeItem(MINIGUN_STORAGE_KEY);
+      localStorage.removeItem(LASER_STORAGE_KEY);
+      localStorage.removeItem(GRENADE_STORAGE_KEY);
+      localStorage.removeItem(MINE_STORAGE_KEY);
+      localStorage.removeItem(FREEZE_STORAGE_KEY);
+      localStorage.removeItem(EQUIP_WEAPON_STORAGE_KEY);
+      localStorage.removeItem(EQUIP_BARREL_STORAGE_KEY);
+    } catch (err) {
+      // yoksay
+    }
+  }
+
   const RIFLE_STORAGE_KEY = "elewar.weapon.rifle";
 
   function loadRifle() {
@@ -3286,6 +3303,7 @@
 
   restartAllBtn.addEventListener("click", function () {
     restartAllBtn.blur();
+    resetAllUnlocks();
     restartAll();
   });
 
