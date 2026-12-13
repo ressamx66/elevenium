@@ -109,6 +109,8 @@
   const gameoverWaveEl = document.getElementById("gameover-wave");
   const retrySectionBtn = document.getElementById("btn-retry-section");
   const restartAllBtn = document.getElementById("btn-restart-all");
+  let gameoverLockUntil = 0;
+  let gameoverLockTimer = null;
   const waveReadyBtn = document.getElementById("btn-wave-ready");
   const startBtn = document.getElementById("btn-start");
   const resetBtn = document.getElementById("btn-reset");
@@ -1539,6 +1541,19 @@
     gameoverWaveEl.textContent = ((state.wave - 1) % cfg.boss.everyWaves) + 1;
     retrySectionBtn.textContent = "Bölüm " + section + "'den Başla";
     gameoverModalEl.hidden = false;
+
+    gameoverLockUntil = performance.now() + 3000;
+    retrySectionBtn.disabled = true;
+    restartAllBtn.disabled = true;
+    retrySectionBtn.classList.add("btn-locked");
+    restartAllBtn.classList.add("btn-locked");
+    if (gameoverLockTimer) clearTimeout(gameoverLockTimer);
+    gameoverLockTimer = setTimeout(function () {
+      retrySectionBtn.disabled = false;
+      restartAllBtn.disabled = false;
+      retrySectionBtn.classList.remove("btn-locked");
+      restartAllBtn.classList.remove("btn-locked");
+    }, 3000);
   }
 
   function hideGameOverModal() {

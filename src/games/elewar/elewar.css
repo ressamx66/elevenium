@@ -874,6 +874,12 @@ main {
   margin: 0;
 }
 
+.btn-locked {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 .canvas-wrap {
   position: relative;
   border-radius: 10px;
