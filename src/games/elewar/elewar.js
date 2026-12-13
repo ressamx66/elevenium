@@ -48,6 +48,7 @@
   const grenadePackRowEl = document.getElementById("grenade-pack-row");
   const grenadePackBtns = document.querySelectorAll(".grenade-pack-btn");
   const statMineEl = document.getElementById("stat-mine");
+  const statSelectedThrowableEl = document.getElementById("stat-selected-throwable");
   const mineOfferTitleEl = document.getElementById("mine-offer-title");
   const mineOfferDescEl = document.getElementById("mine-offer-desc");
   const buyMineBtn = document.getElementById("btn-buy-mine");
@@ -484,6 +485,7 @@
       mineStock: 0,
       mines: [],
       lastMineAt: 0,
+      selectedThrowable: grenadeOwned ? "grenade" : mineOwned ? "mine" : null,
       weaponType: weaponType,
       barrelType: barrelType,
       enemySpeedOverride: null,
@@ -796,6 +798,13 @@
     statMineEl.textContent = state.mineOwned
       ? state.mineStock + " adet"
       : "Kilitli";
+    if (state.selectedThrowable === "grenade") {
+      statSelectedThrowableEl.textContent = "El Bombası";
+    } else if (state.selectedThrowable === "mine") {
+      statSelectedThrowableEl.textContent = "Mayın";
+    } else {
+      statSelectedThrowableEl.textContent = "Yok";
+    }
     renderAmmoRack();
   }
 
@@ -1048,6 +1057,35 @@
       armRemaining: md.armSeconds
     });
     updateHud();
+  }
+
+  function cycleThrowable() {
+    const owned = [];
+    if (state.grenadeOwned) owned.push("grenade");
+    if (state.mineOwned) owned.push("mine");
+    if (owned.length === 0) {
+      showGameToast("Sarf malzemen yok — marketten al");
+      return;
+    }
+    let idx = owned.indexOf(state.selectedThrowable);
+    if (idx === -1 || idx >= owned.length - 1) idx = -1;
+    state.selectedThrowable = owned[idx + 1];
+    showGameToast(
+      state.selectedThrowable === "grenade"
+        ? "El Bombası seçildi — SPACE ile fırlat"
+        : "Mayın seçildi — SPACE ile koy"
+    );
+    updateHud();
+  }
+
+  function useSelectedThrowable() {
+    if (state.selectedThrowable === "grenade") {
+      tryThrowGrenade();
+    } else if (state.selectedThrowable === "mine") {
+      tryPlaceMine();
+    } else {
+      showGameToast("Sarf malzemesi seçili değil — Q ile seçin");
+    }
   }
 
   function explodeAt(x, y, radius, damage) {
@@ -1864,7 +1902,7 @@
     state.player.x = Math.max(r, Math.min(cfg.arena.width - r, state.player.x));
     state.player.y = Math.max(r, Math.min(cfg.arena.height - r, state.player.y));
 
-    if (pointer.down || keys["Space"]) {
+    if (pointer.down) {
       shoot(now);
     }
 
@@ -2741,6 +2779,16 @@
     if (quickCode === "Digit6") {
       e.preventDefault();
       if (!e.repeat) tryPlaceMine();
+      return;
+    }
+    if (quickCode === "KeyQ") {
+      e.preventDefault();
+      if (!e.repeat && !state.gameOver && !state.waveBreak) cycleThrowable();
+      return;
+    }
+    if (quickCode === "Space") {
+      e.preventDefault();
+      if (!e.repeat && !state.gameOver && !state.waveBreak && state.running) useSelectedThrowable();
       return;
     }
     const quickWeapon = QUICK_WEAPONS[quickCode];
