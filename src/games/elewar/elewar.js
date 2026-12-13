@@ -48,7 +48,13 @@
   const grenadePackRowEl = document.getElementById("grenade-pack-row");
   const grenadePackBtns = document.querySelectorAll(".grenade-pack-btn");
   const statMineEl = document.getElementById("stat-mine");
+  const statFreezeEl = document.getElementById("stat-freeze");
   const statSelectedThrowableEl = document.getElementById("stat-selected-throwable");
+  const freezeOfferTitleEl = document.getElementById("freeze-offer-title");
+  const freezeOfferDescEl = document.getElementById("freeze-offer-desc");
+  const buyFreezeBtn = document.getElementById("btn-buy-freeze");
+  const freezePackRowEl = document.getElementById("freeze-pack-row");
+  const freezePackBtns = document.querySelectorAll(".freeze-pack-btn");
   const mineOfferTitleEl = document.getElementById("mine-offer-title");
   const mineOfferDescEl = document.getElementById("mine-offer-desc");
   const buyMineBtn = document.getElementById("btn-buy-mine");
@@ -291,6 +297,24 @@
     }
   }
 
+  const FREEZE_STORAGE_KEY = "elewar.weapon.freezeBomb";
+
+  function loadFreezeBomb() {
+    try {
+      return localStorage.getItem(FREEZE_STORAGE_KEY) === "1";
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function saveFreezeBomb(owned) {
+    try {
+      localStorage.setItem(FREEZE_STORAGE_KEY, owned ? "1" : "0");
+    } catch (err) {
+      // yoksay
+    }
+  }
+
   function loadEquipChoice(key, allowed, fallback) {
     try {
       const value = localStorage.getItem(key);
@@ -424,6 +448,7 @@
     const laserOwned = loadLaser();
     const grenadeOwned = loadGrenade();
     const mineOwned = loadMine();
+    const freezeBombOwned = loadFreezeBomb();
     let weaponType = loadEquipChoice(
       EQUIP_WEAPON_STORAGE_KEY,
       ["pistol", "rifle", "minigun", "laser"],
@@ -485,7 +510,11 @@
       mineStock: 0,
       mines: [],
       lastMineAt: 0,
-      selectedThrowable: grenadeOwned ? "grenade" : mineOwned ? "mine" : null,
+      freezeBombOwned: freezeBombOwned,
+      freezeBombStock: 0,
+      freezeActive: false,
+      freezeRemaining: 0,
+      lastFreezeAt: 0,      selectedThrowable: grenadeOwned ? "grenade" : mineOwned ? "mine" : null,
       weaponType: weaponType,
       barrelType: barrelType,
       enemySpeedOverride: null,
@@ -798,6 +827,9 @@
     statMineEl.textContent = state.mineOwned
       ? state.mineStock + " adet"
       : "Kilitli";
+    statFreezeEl.textContent = state.freezeBombOwned
+      ? state.freezeBombStock + " adet"
+      : "Kilitli";
     if (state.selectedThrowable === "grenade") {
       statSelectedThrowableEl.textContent = "El Bombası";
     } else if (state.selectedThrowable === "mine") {
@@ -1063,6 +1095,7 @@
     const owned = [];
     if (state.grenadeOwned) owned.push("grenade");
     if (state.mineOwned) owned.push("mine");
+    if (state.freezeBombOwned) owned.push("freeze");
     if (owned.length === 0) {
       showGameToast("Sarf malzemen yok — marketten al");
       return;
@@ -1070,11 +1103,13 @@
     let idx = owned.indexOf(state.selectedThrowable);
     if (idx === -1 || idx >= owned.length - 1) idx = -1;
     state.selectedThrowable = owned[idx + 1];
-    showGameToast(
-      state.selectedThrowable === "grenade"
-        ? "El Bombası seçildi — SPACE ile fırlat"
-        : "Mayın seçildi — SPACE ile koy"
-    );
+    if (state.selectedThrowable === "grenade") {
+      showGameToast("El Bombası seçildi — SPACE ile fırlat");
+    } else if (state.selectedThrowable === "mine") {
+      showGameToast("Mayın seçildi — SPACE ile koy");
+    } else {
+      showGameToast("Buz Bombası seçildi — SPACE ile tüm düşmanları donurur");
+    }
     updateHud();
   }
 
@@ -1083,9 +1118,32 @@
       tryThrowGrenade();
     } else if (state.selectedThrowable === "mine") {
       tryPlaceMine();
+    } else if (state.selectedThrowable === "freeze") {
+      tryFreezeBomb();
     } else {
       showGameToast("Sarf malzemesi seçili değil — Q ile seçin");
     }
+  }
+
+  function tryFreezeBomb() {
+    if (state.gameOver || state.waveBreak || !state.running) return;
+    if (!state.freezeBombOwned) {
+      showGameToast("Buz Bombası kilitli — marketten al");
+      return;
+    }
+    if (state.freezeBombStock <= 0) {
+      showGameToast("Buz bombası yok — marketten al");
+      return;
+    }
+    const fd = cfg.weapons.freezeBomb;
+    const now = performance.now();
+    if (now - state.lastFreezeAt < fd.cooldownMs) return;
+    state.lastFreezeAt = now;
+    state.freezeBombStock -= 1;
+    state.freezeActive = true;
+    state.freezeRemaining = fd.durationSeconds;
+    updateHud();
+    showGameToast("Buz Bombası: tüm düşmanlar " + fd.durationSeconds + " saniye dondu");
   }
 
   function explodeAt(x, y, radius, damage) {
@@ -1325,6 +1383,29 @@
       });
     }
 
+    const fd = cfg.weapons.freezeBomb;
+    if (!state.freezeBombOwned) {
+      freezeOfferTitleEl.textContent = fd.name;
+      freezeOfferDescEl.textContent =
+        "Ekrandaki tüm düşmanları " + fd.durationSeconds + " saniyelik donurur.";
+      buyFreezeBtn.hidden = false;
+      buyFreezeBtn.textContent = "Satın Al (" + fd.cost + " Yakut)";
+      buyFreezeBtn.disabled = rubies < fd.cost;
+      freezePackRowEl.hidden = true;
+    } else {
+      freezeOfferTitleEl.textContent = fd.name + " — Stok: " + state.freezeBombStock;
+      freezeOfferDescEl.textContent =
+        "SPACE ile kullan; " + fd.durationSeconds + " saniyelik alan donurma.";
+      buyFreezeBtn.hidden = true;
+      freezePackRowEl.hidden = false;
+      freezePackBtns.forEach(function (btn) {
+        const pack = fd.packs[parseInt(btn.getAttribute("data-pack"), 10)];
+        if (!pack) return;
+        btn.textContent = "+" + pack.count + " Bomba (" + pack.cost + " Altın)";
+        btn.disabled = state.gold < pack.cost;
+      });
+    }
+
     updateLoadoutPanel();
   }
 
@@ -1485,6 +1566,8 @@
     state.laserBeam = null;
     state.grenades = [];
     state.explosions = [];
+    state.freezeActive = false;
+    state.freezeRemaining = 0;
     state.spawnTimer = 0;
     clearInputs();
     startBtn.disabled = true;
@@ -1525,7 +1608,8 @@
       armor: state.player.armor,
       minigunAmmo: state.minigunAmmo,
       grenadeStock: state.grenadeStock,
-      mineStock: state.mineStock
+      mineStock: state.mineStock,
+      freezeBombStock: state.freezeBombStock
     };
   }
 
@@ -1626,6 +1710,9 @@
     state.minigunAmmo = typeof cp.minigunAmmo === "number" ? cp.minigunAmmo : 0;
     state.grenadeStock = typeof cp.grenadeStock === "number" ? cp.grenadeStock : 0;
     state.mineStock = typeof cp.mineStock === "number" ? cp.mineStock : 0;
+    state.freezeBombStock = typeof cp.freezeBombStock === "number" ? cp.freezeBombStock : 0;
+    state.freezeActive = false;
+    state.freezeRemaining = 0;
 
     state.waveQueue = buildWaveQueue(cp.wave);
     state.waveTotalEnemies = state.waveQueue.length;
@@ -1647,6 +1734,8 @@
     state.laserBeam = null;
     state.grenades = [];
     state.explosions = [];
+    state.freezeActive = false;
+    state.freezeRemaining = 0;
     state.spawnTimer = 0;
     state.reloading = false;
     state.reloadUntil = 0;
@@ -1946,8 +2035,19 @@
       : cfg.enemy.baseSpeed + (state.wave - 1) * cfg.enemy.speedPerWave;
     const bossNumber = getCurrentSection();
     const bossShot = cfg.boss.projectile;
+
+    if (state.freezeActive && state.freezeRemaining > 0) {
+      state.freezeRemaining -= dt;
+      if (state.freezeRemaining <= 0) {
+        state.freezeActive = false;
+        state.freezeRemaining = 0;
+        updateHud();
+      }
+    }
+
     for (let i = state.enemies.length - 1; i >= 0; i--) {
       const e = state.enemies[i];
+      if (state.freezeActive && state.freezeRemaining > 0) continue;
       const dx = state.player.x - e.x;
       const dy = state.player.y - e.y;
       const dist = Math.hypot(dx, dy) || 1;
@@ -2372,6 +2472,16 @@
     // Düşmanlar
     for (const e of state.enemies) {
       drawEnemy(e);
+      if (state.freezeActive && state.freezeRemaining > 0) {
+        ctx.save();
+        ctx.globalAlpha = 0.35 + 0.35 * Math.abs(Math.sin(performance.now() / 100));
+        ctx.strokeStyle = "#4fc3f7";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.radius + 3, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
 
     // Düşman mermileri
@@ -2673,6 +2783,8 @@
     state.grenades = [];
     state.explosions = [];
     state.mines = [];
+    state.freezeActive = false;
+    state.freezeRemaining = 0;
     state.graceActive = false;
     state.graceRemaining = 0;
     state.reloading = false;
@@ -3095,6 +3207,30 @@
       state.gold -= pack.cost;
       state.mineStock += pack.count;
       showGameToast("+" + pack.count + " mayın");
+      updateHud();
+      updateWaveModal();
+    });
+  });
+
+  buyFreezeBtn.addEventListener("click", function () {
+    if (!state.waveBreak || state.freezeBombOwned) return;
+    const fd = cfg.weapons.freezeBomb;
+    if (!spendRubies(fd.cost)) return;
+    state.freezeBombOwned = true;
+    saveFreezeBomb(true);
+    showGameToast(fd.name + " açıldı — marketten bomba paketi alabilirsin");
+    updateHud();
+    updateWaveModal();
+  });
+
+  freezePackBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (!state.waveBreak || !state.freezeBombOwned) return;
+      const pack = cfg.weapons.freezeBomb.packs[parseInt(btn.getAttribute("data-pack"), 10)];
+      if (!pack || state.gold < pack.cost) return;
+      state.gold -= pack.cost;
+      state.freezeBombStock += pack.count;
+      showGameToast("+" + pack.count + " buz bombası");
       updateHud();
       updateWaveModal();
     });

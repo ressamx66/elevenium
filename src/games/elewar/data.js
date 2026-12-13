@@ -83,6 +83,16 @@ window.ELEWAR_DATA = {
         { count: 3, cost: 22 },
         { count: 8, cost: 55 }
       ]
+    },
+    freezeBomb: {
+      name: "Buz Bombası",
+      cost: 8,
+      durationSeconds: 5,
+      cooldownMs: 1000,
+      packs: [
+        { count: 3, cost: 25 },
+        { count: 8, cost: 60 }
+      ]
     }
   },
   player: {
