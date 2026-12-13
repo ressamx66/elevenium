@@ -2064,76 +2064,78 @@
 
     for (let i = state.enemies.length - 1; i >= 0; i--) {
       const e = state.enemies[i];
-      if (state.freezeActive && state.freezeRemaining > 0) continue;
+      const frozen = state.freezeActive && state.freezeRemaining > 0;
       const dx = state.player.x - e.x;
       const dy = state.player.y - e.y;
       const dist = Math.hypot(dx, dy) || 1;
-      let enemySpeed;
-      if (e.playerSpeedRatio) {
-        enemySpeed = maxPlayerSpeed * e.playerSpeedRatio;
-      } else {
-        enemySpeed = baseEnemySpeed * (e.speedFactor || 1);
-        if (state.enemySpeedOverride === null) {
-          enemySpeed = Math.min(enemySpeed, enemySpeedCap);
+      if (!frozen) {
+        let enemySpeed;
+        if (e.playerSpeedRatio) {
+          enemySpeed = maxPlayerSpeed * e.playerSpeedRatio;
+        } else {
+          enemySpeed = baseEnemySpeed * (e.speedFactor || 1);
+          if (state.enemySpeedOverride === null) {
+            enemySpeed = Math.min(enemySpeed, enemySpeedCap);
+          }
         }
-      }
-      if (!e.stopDistance || dist > e.stopDistance) {
-        e.x += (dx / dist) * enemySpeed * dt;
-        e.y += (dy / dist) * enemySpeed * dt;
-      }
-
-      if (e.projectileCfg) {
-        e.fireCooldown -= dt;
-        if (e.fireCooldown <= 0 && dist < 420) {
-          e.fireCooldown = e.projectileCfg.intervalSeconds;
-          pushEnemyProjectile(e.x, e.y, dx / dist, dy / dist, e.projectileCfg);
+        if (!e.stopDistance || dist > e.stopDistance) {
+          e.x += (dx / dist) * enemySpeed * dt;
+          e.y += (dy / dist) * enemySpeed * dt;
         }
-      }
 
-      if (e.isBoss && bossNumber >= bossShot.enabledFromBoss) {
-        e.fireCooldown -= dt;
-        if (e.fireCooldown <= 0) {
-          e.fireCooldown = bossShot.intervalSeconds;
-          if (bossNumber >= bossShot.ringFromBoss) {
-            const count =
-              bossShot.ringCountBase +
-              (bossNumber - bossShot.ringFromBoss) * bossShot.ringCountPerBoss;
-            for (let k = 0; k < count; k++) {
-              const angle = (Math.PI * 2 * k) / count;
-              pushEnemyProjectile(e.x, e.y, Math.cos(angle), Math.sin(angle), bossShot);
-            }
-          } else {
-            const baseAngle = Math.atan2(dy, dx);
-            for (const spread of [-0.22, 0, 0.22]) {
-              pushEnemyProjectile(
-                e.x,
-                e.y,
-                Math.cos(baseAngle + spread),
-                Math.sin(baseAngle + spread),
-                bossShot
-              );
+        if (e.projectileCfg) {
+          e.fireCooldown -= dt;
+          if (e.fireCooldown <= 0 && dist < 420) {
+            e.fireCooldown = e.projectileCfg.intervalSeconds;
+            pushEnemyProjectile(e.x, e.y, dx / dist, dy / dist, e.projectileCfg);
+          }
+        }
+
+        if (e.isBoss && bossNumber >= bossShot.enabledFromBoss) {
+          e.fireCooldown -= dt;
+          if (e.fireCooldown <= 0) {
+            e.fireCooldown = bossShot.intervalSeconds;
+            if (bossNumber >= bossShot.ringFromBoss) {
+              const count =
+                bossShot.ringCountBase +
+                (bossNumber - bossShot.ringFromBoss) * bossShot.ringCountPerBoss;
+              for (let k = 0; k < count; k++) {
+                const angle = (Math.PI * 2 * k) / count;
+                pushEnemyProjectile(e.x, e.y, Math.cos(angle), Math.sin(angle), bossShot);
+              }
+            } else {
+              const baseAngle = Math.atan2(dy, dx);
+              for (const spread of [-0.22, 0, 0.22]) {
+                pushEnemyProjectile(
+                  e.x,
+                  e.y,
+                  Math.cos(baseAngle + spread),
+                  Math.sin(baseAngle + spread),
+                  bossShot
+                );
+              }
             }
           }
         }
-      }
 
-      // Oyuncuya temas
-      if (dist < cfg.player.radius + e.radius) {
-        if (!e.isBoss || state.player.contactCooldown <= 0) {
-          applyDamage(e.contactDamage || 5);
-          if (e.isBoss) {
-            state.player.contactCooldown = cfg.boss.contactCooldownSeconds;
-            const kx = (e.x - state.player.x) / dist;
-            const ky = (e.y - state.player.y) / dist;
-            e.x += kx * cfg.boss.contactKnockback;
-            e.y += ky * cfg.boss.contactKnockback;
+        // Oyuncuya temas
+        if (dist < cfg.player.radius + e.radius) {
+          if (!e.isBoss || state.player.contactCooldown <= 0) {
+            applyDamage(e.contactDamage || 5);
+            if (e.isBoss) {
+              state.player.contactCooldown = cfg.boss.contactCooldownSeconds;
+              const kx = (e.x - state.player.x) / dist;
+              const ky = (e.y - state.player.y) / dist;
+              e.x += kx * cfg.boss.contactKnockback;
+              e.y += ky * cfg.boss.contactKnockback;
+            }
+            checkPlayerDeath();
+            updateHud();
           }
-          checkPlayerDeath();
-          updateHud();
-        }
-        if (!e.isBoss) {
-          state.enemies.splice(i, 1);
-          continue;
+          if (!e.isBoss) {
+            state.enemies.splice(i, 1);
+            continue;
+          }
         }
       }
 
