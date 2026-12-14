@@ -583,6 +583,23 @@
     return Math.floor((state.wave - 1) / cfg.boss.everyWaves) + 1;
   }
 
+  function enemySpeedCapAt(wave) {
+    const theoretical = function (w) {
+      return Math.min(
+        cfg.player.speed * Math.pow(cfg.player.speedMultiplier, w - 1),
+        cfg.player.maxSpeed
+      );
+    };
+    const fromWave = cfg.enemy.lateSpeedFromWave;
+    const plateau = cfg.player.maxSpeed * cfg.enemy.speedCapRatio;
+    if (wave < fromWave) return theoretical(wave) * cfg.enemy.speedCapRatio;
+    const anchor = theoretical(fromWave) * cfg.enemy.speedCapRatio;
+    const capWave = cfg.enemy.lateSpeedCapWave;
+    if (capWave <= fromWave) return Math.min(anchor, plateau);
+    const growth = Math.pow(plateau / anchor, 1 / (capWave - fromWave));
+    return Math.min(anchor * Math.pow(growth, wave - fromWave), plateau);
+  }
+
   function buildWaveQueue(wave) {
     const total = getWaveEnemyCount(wave);
     const queue = [];
@@ -2316,11 +2333,7 @@
     }
 
     // Düşman hareketi ve çarpışmalar
-    const maxPlayerSpeed = Math.min(
-      cfg.player.speed * Math.pow(cfg.player.speedMultiplier, state.wave - 1),
-      cfg.player.maxSpeed
-    );
-    const enemySpeedCap = maxPlayerSpeed * cfg.enemy.speedCapRatio;
+    const enemySpeedCap = enemySpeedCapAt(state.wave);
     const baseEnemySpeed = state.enemySpeedOverride !== null
       ? state.enemySpeedOverride
       : cfg.enemy.baseSpeed + (state.wave - 1) * cfg.enemy.speedPerWave;
@@ -2345,7 +2358,12 @@
       if (!frozen) {
         let enemySpeed;
         if (e.playerSpeedRatio) {
-          enemySpeed = maxPlayerSpeed * e.playerSpeedRatio;
+          enemySpeed = state.enemySpeedOverride !== null
+            ? state.enemySpeedOverride * e.playerSpeedRatio
+            : Math.min(
+                enemySpeedCap * (e.playerSpeedRatio / cfg.enemy.speedCapRatio),
+                cfg.player.maxSpeed * cfg.enemy.speedCapRatio
+              );
         } else {
           enemySpeed = baseEnemySpeed * (e.speedFactor || 1);
           if (state.enemySpeedOverride === null) {

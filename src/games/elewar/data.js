@@ -202,6 +202,8 @@ window.ELEWAR_DATA = {
     baseSpeed: 75,
     speedPerWave: 10,
     speedCapRatio: 0.85,
+    lateSpeedFromWave: 11,
+    lateSpeedCapWave: 70,
     radius: 13,
     spawnIntervalMs: 1150,
     baseWaveCount: 10,
