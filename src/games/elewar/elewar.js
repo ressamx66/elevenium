@@ -2142,9 +2142,11 @@
       const mdx = pointer.x - state.player.x;
       const mdy = pointer.y - state.player.y;
       const mLen = Math.hypot(mdx, mdy) || 1;
+      const mgArt = WEAPON_SPRITES[state.weaponType];
+      const mgMuzzle = mgArt ? mgArt.backOffset + mgArt.length : 0;
       state.projectiles.push({
-        x: state.player.x,
-        y: state.player.y,
+        x: state.player.x + (mdx / mLen) * mgMuzzle,
+        y: state.player.y + (mdy / mLen) * mgMuzzle,
         vx: (mdx / mLen) * state.projectileSpeed,
         vy: (mdy / mLen) * state.projectileSpeed,
         damage: cfg.weapons.minigun.damage
@@ -2168,23 +2170,28 @@
     const perpX = -dirY;
     const perpY = dirX;
 
+    const art = WEAPON_SPRITES[state.weaponType];
+    const muzzleDist = art ? art.backOffset + art.length : 0;
+    const spawnX = state.player.x + dirX * muzzleDist;
+    const spawnY = state.player.y + dirY * muzzleDist;
+
     if (state.barrelType === "triple" && state.ammo >= 3) {
       const offset = cfg.weapons.tripleBarrel.barrelOffset;
       state.projectiles.push({
-        x: state.player.x,
-        y: state.player.y,
+        x: spawnX,
+        y: spawnY,
         vx: dirX * speed,
         vy: dirY * speed
       });
       state.projectiles.push({
-        x: state.player.x + perpX * offset,
-        y: state.player.y + perpY * offset,
+        x: spawnX + perpX * offset,
+        y: spawnY + perpY * offset,
         vx: dirX * speed,
         vy: dirY * speed
       });
       state.projectiles.push({
-        x: state.player.x - perpX * offset,
-        y: state.player.y - perpY * offset,
+        x: spawnX - perpX * offset,
+        y: spawnY - perpY * offset,
         vx: dirX * speed,
         vy: dirY * speed
       });
@@ -2192,22 +2199,22 @@
     } else if (state.barrelType === "twin" && state.ammo >= 2) {
       const offset = cfg.weapons.twinBarrel.barrelOffset;
       state.projectiles.push({
-        x: state.player.x + perpX * offset,
-        y: state.player.y + perpY * offset,
+        x: spawnX + perpX * offset,
+        y: spawnY + perpY * offset,
         vx: dirX * speed,
         vy: dirY * speed
       });
       state.projectiles.push({
-        x: state.player.x - perpX * offset,
-        y: state.player.y - perpY * offset,
+        x: spawnX - perpX * offset,
+        y: spawnY - perpY * offset,
         vx: dirX * speed,
         vy: dirY * speed
       });
       state.ammo -= 2;
     } else {
       state.projectiles.push({
-        x: state.player.x,
-        y: state.player.y,
+        x: spawnX,
+        y: spawnY,
         vx: dirX * speed,
         vy: dirY * speed
       });
