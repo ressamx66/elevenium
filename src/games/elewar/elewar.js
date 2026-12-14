@@ -437,18 +437,16 @@
       hp: vc.hp,
       maxHp: vc.hp,
       radius: vc.radius,
+      dropped: 0,
       pulse: Math.random() * Math.PI * 2
     };
   }
 
-  function maybeSpawnRubyVein(wave, announce) {
-    if ((wave - 1) % cfg.boss.everyWaves !== 0) return;
-    if (!state.laserOwned) {
-      state.rubyVein = null;
-      return;
-    }
+  function maybeSpawnRubyVein(announce) {
     state.rubyVein = buildRubyVein(state.healCircle);
-    if (announce) showGameToast("Yakut damarı belirdi — sadece lazer kırabilir!");
+    if (announce) {
+      showGameToast("Yakut damarı belirdi — kır, yakutları topla!");
+    }
   }
 
   function spawnMineCircle() {
@@ -520,16 +518,27 @@
     showGameToast("Maden hedefi yıkıldı! Yakutları topla");
   }
 
-  function spawnRubyVeinRewards(vein) {
+  function damageRubyVein(amount) {
+    const vein = state.rubyVein;
+    if (!vein || vein.hp <= 0) return;
     const vc = cfg.rubyMine.vein;
-    const count =
-      vc.rewardMin + Math.floor(Math.random() * (vc.rewardMax - vc.rewardMin + 1));
-    const items = [];
-    for (let i = 0; i < count; i++) {
-      items.push({ kind: "ruby", value: 1 });
+    vein.hp -= amount;
+    const due = Math.floor(
+      (vein.maxHp - Math.max(0, vein.hp)) / vc.pieceHpStep
+    );
+    if (due > vein.dropped) {
+      const items = [];
+      for (let i = 0; i < due - vein.dropped; i++) {
+        items.push({ kind: "ruby", value: vc.pieceValue });
+      }
+      spawnPickupBurst(items, vein.x, vein.y);
+      vein.dropped = due;
     }
-    spawnPickupBurst(items, vein.x, vein.y);
-    showGameToast("Yakut damarı kırıldı! Yakutları topla");
+    if (vein.hp <= 0) {
+      vein.hp = 0;
+      state.rubyVein = null;
+      showGameToast("Yakut damarı parçalandı! Yakutları topla");
+    }
   }
 
   function getHealRateMaxLevel() {
@@ -693,7 +702,7 @@
       enemyProjectiles: [],
       enemies: [],
       pickups: [],
-      rubyVein: laserOwned ? buildRubyVein(healCircle) : null,
+      rubyVein: null,
       mineCircle: null,
       mineTarget: null
     };
@@ -1333,6 +1342,12 @@
         damageMineTarget(damage * getMineBoostMultiplier());
       }
     }
+    if (state.rubyVein) {
+      const vein = state.rubyVein;
+      if (Math.hypot(vein.x - x, vein.y - y) <= radius + vein.radius) {
+        damageRubyVein(damage);
+      }
+    }
     updateHud();
   }
 
@@ -1710,12 +1725,14 @@
     state.graceRemaining = cfg.arena.waveGraceSeconds;
     graceBannerEl.hidden = false;
     graceCountdownEl.textContent = Math.ceil(state.graceRemaining);
+    maybeSpawnRubyVein(true);
   }
 
   function advanceWave() {
     state.graceActive = false;
     state.graceRemaining = 0;
     graceBannerEl.hidden = true;
+    state.rubyVein = null;
     state.wave += 1;
     state.bossSpawned = false;
     state.waveQueue = buildWaveQueue(state.wave);
@@ -1755,7 +1772,6 @@
 
   function closeWaveModal() {
     state.waveBreak = false;
-    maybeSpawnRubyVein(state.wave, true);
     startBtn.disabled = false;
     waveModalEl.hidden = true;
     const active = document.activeElement;
@@ -1926,12 +1942,9 @@
     state.player.contactCooldown = 0;
     state.healCircle = buildHealCircle(cp.wave, getHealRadius());
     state.healAccum = 0;
-    state.rubyVein = state.laserOwned ? buildRubyVein(state.healCircle) : null;
+    state.rubyVein = null;
     state.mineCircle = null;
     state.mineTarget = null;
-    if (state.rubyVein) {
-      showGameToast("Yakut damarı belirdi — sadece lazer kırabilir!");
-    }
     state.checkpointToastShown = false;
     clearInputs();
 
@@ -2089,7 +2102,7 @@
       }
     }
 
-    // Yakut damarı: sadece lazer hasar verebilir
+    // Yakut damarı: lazer hasarı
     const vein = state.rubyVein;
     if (vein) {
       const relX = vein.x - beam.x1;
@@ -2098,12 +2111,8 @@
       if (along >= -vein.radius && along <= beam.length + vein.radius) {
         const perp = Math.abs(relX * beam.dirY - relY * beam.dirX);
         if (perp <= vein.radius + lg.beamWidth) {
-          vein.hp -= lg.tickDamage;
+          damageRubyVein(lg.tickDamage);
           hitAny = true;
-          if (vein.hp <= 0) {
-            state.rubyVein = null;
-            spawnRubyVeinRewards(vein);
-          }
         }
       }
     }
@@ -2388,6 +2397,20 @@
           state.projectiles.splice(j, 1);
           const baseDmg = p.damage != null ? p.damage : state.projectileDamage;
           damageMineTarget(baseDmg * getMineBoostMultiplier());
+          break;
+        }
+      }
+    }
+
+    // Yakut damarı: mermi isabeti (her silah işler)
+    if (state.rubyVein) {
+      const vein = state.rubyVein;
+      for (let j = state.projectiles.length - 1; j >= 0; j--) {
+        const p = state.projectiles[j];
+        if (Math.hypot(p.x - vein.x, p.y - vein.y) < vein.radius + cfg.projectile.radius) {
+          state.projectiles.splice(j, 1);
+          const baseDmg = p.damage != null ? p.damage : state.projectileDamage;
+          damageRubyVein(baseDmg);
           break;
         }
       }
@@ -3110,7 +3133,7 @@
 
     if (cmd === "damar") {
       state.rubyVein = buildRubyVein(state.healCircle);
-      devLog("Yakut damarı oluşturuldu (sadece lazer kırabilir).");
+      devLog("Yakut damarı oluşturuldu (tüm silahlar hasar verir).");
       return;
     }
 
