@@ -3950,4 +3950,41 @@
   renderRubies();
   updateHud();
   rafId = requestAnimationFrame(loop);
-})();
+}
+
+// Market Tabs functionality
+const marketTabBtns = document.querySelectorAll('.market-tab-btn');
+const marketSections = document.querySelectorAll('.market-section');
+
+marketTabBtns.forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    // Remove active class from all buttons
+    marketTabBtns.forEach(function (b) {
+      b.classList.remove('market-tab-btn-active');
+      b.setAttribute('aria-selected', 'false');
+    });
+    
+    // Add active class to clicked button
+    btn.classList.add('market-tab-btn-active');
+    btn.setAttribute('aria-selected', 'true');
+    
+    // Hide all sections
+    marketSections.forEach(function (section) {
+      section.setAttribute('aria-expanded', 'false');
+      section.hidden = true;
+    });
+    
+    // Show the selected section
+    const targetTab = btn.getAttribute('data-tab');
+    const selectedSection = document.getElementById('tab-' + targetTab);
+    if (selectedSection) {
+      selectedSection.hidden = false;
+      selectedSection.setAttribute('aria-expanded', 'true');
+    }
+  });
+});
+
+// Initialize: hide non-default tabs
+document.querySelectorAll('.market-section:not(:first-child)').forEach(function (section) {
+  section.hidden = true;
+});
