@@ -537,7 +537,14 @@
     if (vein.hp <= 0) {
       vein.hp = 0;
       state.rubyVein = null;
-      showGameToast("Yakut damarı parçalandı! Yakutları topla");
+      if (vc.destroyBonus > 0) {
+        spawnPickup("ruby", vc.destroyBonus, vein.x, vein.y);
+      }
+      showGameToast(
+        "Yakut damarı parçalandı! +" +
+          formatRubyAmount(vc.destroyBonus) +
+          " yakut bonus"
+      );
     }
   }
 

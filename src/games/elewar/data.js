@@ -16,11 +16,12 @@ window.ELEWAR_DATA = {
   },
   rubyMine: {
     vein: {
-      hp: 200,
+      hp: 433,
       radius: 26,
       margin: 60,
-      pieceHpStep: 10,
-      pieceValue: 0.1
+      pieceHpStep: 40,
+      pieceValue: 0.1,
+      destroyBonus: 1
     },
     circle: {
       radius: 110,
