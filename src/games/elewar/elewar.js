@@ -168,6 +168,18 @@
   }
 
   let laserSfxOn = false;
+
+  const WEAPON_SPRITES = {
+    pistol: { src: "../../../assets/image/kusbakisi/tabanca.png", length: 24, backOffset: 4 },
+    rifle: { src: "../../../assets/image/kusbakisi/tufek.png", length: 42, backOffset: 4 },
+    minigun: { src: "../../../assets/image/kusbakisi/minigun.png", length: 46, backOffset: 3 },
+    laser: { src: "../../../assets/image/kusbakisi/lazer.png", length: 44, backOffset: 4 }
+  };
+  Object.keys(WEAPON_SPRITES).forEach(function (key) {
+    const art = WEAPON_SPRITES[key];
+    art.img = typeof Image === "function" ? new Image() : { complete: false, naturalWidth: 0, naturalHeight: 0 };
+    art.img.src = art.src;
+  });
   
   const RUBY_STORAGE_KEY = "elewar.rubies";
   const RUBY_EARNED_STORAGE_KEY = "elewar.rubiesEarned";
@@ -2933,6 +2945,19 @@
     }
   }
 
+  function drawHeldWeapon() {
+    const art = WEAPON_SPRITES[state.weaponType];
+    if (!art || !art.img.complete || !art.img.naturalWidth) return;
+    const angle = Math.atan2(pointer.y - state.player.y, pointer.x - state.player.x);
+    const w = art.length;
+    const h = w * (art.img.naturalHeight / art.img.naturalWidth);
+    ctx.save();
+    ctx.translate(state.player.x, state.player.y);
+    ctx.rotate(angle);
+    ctx.drawImage(art.img, art.backOffset, -h / 2, w, h);
+    ctx.restore();
+  }
+
   function render() {
     ctx.clearRect(0, 0, cfg.arena.width, cfg.arena.height);
     drawGrid();
@@ -3064,6 +3089,7 @@
     ctx.beginPath();
     ctx.arc(state.player.x, state.player.y, cfg.player.radius, 0, Math.PI * 2);
     ctx.fill();
+    drawHeldWeapon();
 
     if (state.gameOver) {
       drawOverlay("Oyun Bitti", "Bir yeniden başlatma seçeneği seçin");
