@@ -156,6 +156,18 @@
   window.ELEWAR_SFX.minigun.src = "../../../assets/sounds/minigun.mp3";
   window.ELEWAR_SFX.grenade.src = "../../../assets/sounds/el_bomba.mp3";
   window.ELEWAR_SFX.freeze.src = "../../../assets/sounds/buz_bomba.mp3";
+
+  function playSfx(name) {
+    const sfx = window.ELEWAR_SFX[name];
+    if (!sfx) return;
+    try {
+      sfx.currentTime = 0;
+      const p = sfx.play();
+      if (p && typeof p.catch === "function") p.catch(function () {});
+    } catch (e) {}
+  }
+
+  let laserSfxOn = false;
   
   const RUBY_STORAGE_KEY = "elewar.rubies";
   const RUBY_EARNED_STORAGE_KEY = "elewar.rubiesEarned";
@@ -1282,6 +1294,7 @@
       targetY: state.player.y + (dy / len) * dist,
       fuse: -1
     });
+    playSfx("grenade");
     updateHud();
   }
 
@@ -1309,6 +1322,7 @@
       y: state.player.y,
       armRemaining: md.armSeconds
     });
+    playSfx("mine");
     updateHud();
   }
 
@@ -1363,6 +1377,7 @@
     state.freezeBombStock -= 1;
     state.freezeActive = true;
     state.freezeRemaining = fd.durationSeconds;
+    playSfx("freeze");
     updateHud();
     showGameToast("Buz Bombası: tüm düşmanlar " + fd.durationSeconds + " saniye dondu");
   }
@@ -2075,6 +2090,7 @@
       });
       state.minigunAmmo -= 1;
       state.lastShotAt = now;
+      playSfx("minigun");
       renderAmmoRack();
       return;
     }
@@ -2137,6 +2153,7 @@
       state.ammo -= 1;
     }
     state.lastShotAt = now;
+    playSfx(state.weaponType === "rifle" ? "rifle" : "pistol");
     renderAmmoRack();
   }
 
@@ -2224,6 +2241,7 @@
     if (state.laserOverheat > 0) {
       state.laserOverheat = Math.max(0, state.laserOverheat - dt);
       state.laserEnergy = Math.min(lg.energyMax, state.laserEnergy + lg.regenPerSecond * dt);
+      laserSfxOn = false;
       if (state.weaponType === "laser") updateEnergyHud();
       return;
     }
@@ -2231,6 +2249,7 @@
     if (state.weaponType !== "laser") {
       state.laserEnergy = Math.min(lg.energyMax, state.laserEnergy + lg.regenPerSecond * dt);
       state.laserTickTimer = 0;
+      laserSfxOn = false;
       return;
     }
 
@@ -2239,6 +2258,10 @@
       state.laserEnergy = Math.max(0, state.laserEnergy - lg.drainPerSecond * dt);
       const beam = getBeamGeometry();
       state.laserBeam = beam;
+      if (!laserSfxOn) {
+        laserSfxOn = true;
+        playSfx("laser");
+      }
       state.laserTickTimer -= dt;
       if (state.laserTickTimer <= 0) {
         state.laserTickTimer = lg.tickSeconds;
@@ -2255,6 +2278,7 @@
 
     state.laserEnergy = Math.min(lg.energyMax, state.laserEnergy + lg.regenPerSecond * dt);
     state.laserTickTimer = 0;
+    laserSfxOn = false;
     updateEnergyHud();
   }
 
