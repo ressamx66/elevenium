@@ -158,14 +158,63 @@
   window.ELEWAR_SFX.freeze.src = "../../../assets/sounds/buz_bomba.mp3";
 
   function playSfx(name) {
-    const sfx = window.ELEWAR_SFX[name];
-    if (!sfx) return;
+    if (!window.ELEWAR_SFX[name]) return;
+    const pool = getSfxPool(name);
+    let clip = pool.find(function (c) { return c.paused || c.ended; });
+    if (!clip) clip = pool[Math.floor(Math.random() * pool.length)];
     try {
-      sfx.currentTime = 0;
-      const p = sfx.play();
+      clip.currentTime = 0;
+    } catch (e) {}
+    try {
+      const p = clip.play();
       if (p && typeof p.catch === "function") p.catch(function () {});
     } catch (e) {}
   }
+
+  const sfxPool = {};
+  let sfxUnlocked = false;
+
+  function getSfxPool(name) {
+    if (!sfxPool[name]) {
+      sfxPool[name] = [];
+      for (let i = 0; i < 4; i++) {
+        const clip = new Audio();
+        clip.preload = "auto";
+        clip.src = window.ELEWAR_SFX[name].src;
+        sfxPool[name].push(clip);
+      }
+    }
+    return sfxPool[name];
+  }
+
+  function unlockSfx() {
+    if (sfxUnlocked) return;
+    sfxUnlocked = true;
+    Object.keys(window.ELEWAR_SFX).forEach(function (key) {
+      const bases = [window.ELEWAR_SFX[key]].concat(getSfxPool(key));
+      bases.forEach(function (clip) {
+        try {
+          clip.muted = true;
+          const p = clip.play();
+          if (p && typeof p.then === "function") {
+            p.then(function () {
+              clip.pause();
+              clip.currentTime = 0;
+              clip.muted = false;
+            }).catch(function () {
+              clip.muted = false;
+            });
+          } else {
+            clip.pause();
+            clip.currentTime = 0;
+            clip.muted = false;
+          }
+        } catch (e) {}
+      });
+    });
+  }
+  window.addEventListener("pointerdown", unlockSfx, true);
+  window.addEventListener("keydown", unlockSfx, true);
 
   let laserSfxOn = false;
 
