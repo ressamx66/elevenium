@@ -14,6 +14,25 @@ window.ELEWAR_DATA = {
   ruby: {
     perScore: 1000
   },
+  rubyMine: {
+    vein: {
+      hp: 60,
+      radius: 26,
+      margin: 60,
+      rewardMin: 1,
+      rewardMax: 3
+    },
+    circle: {
+      radius: 110,
+      targetHp: 100,
+      targetRadius: 18,
+      postBossSeconds: 10,
+      boostMultiplier: 2,
+      pieceValue: 0.1,
+      pieceMin: 3,
+      pieceMax: 5
+    }
+  },
   weapons: {
     defaultName: "Tabanca",
     barrelSingleName: "Tekli",
@@ -163,7 +182,8 @@ window.ELEWAR_DATA = {
     colors: {
       armor: "#39c5cf",
       health: "#3fb950",
-      gold: "#e3b341"
+      gold: "#e3b341",
+      ruby: "#e3348f"
     }
   },
   healCircle: {

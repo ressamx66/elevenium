@@ -150,12 +150,28 @@
     }
   }
 
+  function loadStoredFloat(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw === null) return 0;
+      const value = parseFloat(raw);
+      return Number.isFinite(value) && value > 0 ? value : 0;
+    } catch (err) {
+      return 0;
+    }
+  }
+
   function loadRubies() {
-    return loadStoredInt(RUBY_STORAGE_KEY);
+    return loadStoredFloat(RUBY_STORAGE_KEY);
   }
 
   function saveRubies(value) {
-    saveStoredInt(RUBY_STORAGE_KEY, value);
+    saveStoredInt(RUBY_STORAGE_KEY, Math.round(value * 10) / 10);
+  }
+
+  function formatRubyAmount(value) {
+    const v = Math.round(value * 10) / 10;
+    return Number.isInteger(v) ? String(v) : v.toFixed(1).replace(".", ",");
   }
 
   let rubies = loadRubies();
@@ -351,7 +367,7 @@
 
   function spendRubies(amount) {
     if (rubies < amount) return false;
-    rubies -= amount;
+    rubies = Math.round((rubies - amount) * 10) / 10;
     saveRubies(rubies);
     renderRubies();
     return true;
@@ -397,6 +413,123 @@
     }
 
     return { x: x, y: y, r: r, pulse: Math.random() * Math.PI * 2 };
+  }
+
+  function buildRubyVein(healCircle) {
+    const vc = cfg.rubyMine.vein;
+    const w = cfg.arena.width;
+    const h = cfg.arena.height;
+    const m = vc.margin;
+    let x = w / 2;
+    let y = h / 2;
+    for (let i = 0; i < 12; i++) {
+      x = m + Math.random() * (w - m * 2);
+      y = m + Math.random() * (h - m * 2);
+      const farFromCenter = Math.hypot(x - w / 2, y - h / 2) > 90;
+      const farFromHeal =
+        !healCircle ||
+        Math.hypot(x - healCircle.x, y - healCircle.y) > healCircle.r + 50;
+      if (farFromCenter && farFromHeal) break;
+    }
+    return {
+      x: x,
+      y: y,
+      hp: vc.hp,
+      maxHp: vc.hp,
+      radius: vc.radius,
+      pulse: Math.random() * Math.PI * 2
+    };
+  }
+
+  function maybeSpawnRubyVein(wave, announce) {
+    if ((wave - 1) % cfg.boss.everyWaves !== 0) return;
+    if (!state.laserOwned) {
+      state.rubyVein = null;
+      return;
+    }
+    state.rubyVein = buildRubyVein(state.healCircle);
+    if (announce) showGameToast("Yakut damarı belirdi — sadece lazer kırabilir!");
+  }
+
+  function spawnMineCircle() {
+    const mc = cfg.rubyMine.circle;
+    const w = cfg.arena.width;
+    const h = cfg.arena.height;
+    let x = w / 2;
+    let y = h / 2;
+    if (state.healCircle) {
+      x = w - state.healCircle.x;
+      y = h - state.healCircle.y;
+    }
+    x = Math.max(mc.radius, Math.min(w - mc.radius, x));
+    y = Math.max(mc.radius, Math.min(h - mc.radius, y));
+    state.mineCircle = {
+      x: x,
+      y: y,
+      r: mc.radius,
+      pulse: Math.random() * Math.PI * 2,
+      countdown: null
+    };
+    state.mineTarget = {
+      x: x,
+      y: y,
+      hp: mc.targetHp,
+      maxHp: mc.targetHp,
+      radius: mc.targetRadius,
+      pulse: 0
+    };
+  }
+
+  function isPlayerInMineCircle() {
+    if (!state.mineCircle) return false;
+    return (
+      Math.hypot(
+        state.player.x - state.mineCircle.x,
+        state.player.y - state.mineCircle.y
+      ) <= state.mineCircle.r
+    );
+  }
+
+  function getMineBoostMultiplier() {
+    if (!state.mineCircle) return 1;
+    return isPlayerInMineCircle()
+      ? cfg.rubyMine.circle.boostMultiplier
+      : 1;
+  }
+
+  function damageMineTarget(amount) {
+    const t = state.mineTarget;
+    if (!t || t.hp <= 0) return;
+    t.hp -= amount;
+    if (t.hp <= 0) {
+      t.hp = 0;
+      dropMineTargetRewards(t);
+    }
+  }
+
+  function dropMineTargetRewards(t) {
+    const mc = cfg.rubyMine.circle;
+    spawnPickup("ruby", 1, t.x, t.y);
+    const pieces =
+      mc.pieceMin + Math.floor(Math.random() * (mc.pieceMax - mc.pieceMin + 1));
+    const items = [];
+    for (let i = 0; i < pieces; i++) {
+      items.push({ kind: "ruby", value: mc.pieceValue });
+    }
+    spawnPickupBurst(items, t.x, t.y);
+    showGameToast("Maden hedefi yıkıldı! Yakutları topla");
+  }
+
+  function spawnRubyVeinRewards(vein) {
+    const vc = cfg.rubyMine.vein;
+    const count =
+      vc.rewardMin + Math.floor(Math.random() * (vc.rewardMax - vc.rewardMin + 1));
+    const items = [];
+    for (let i = 0; i < count; i++) {
+      items.push({ kind: "ruby", value: 1 });
+    }
+    spawnPickupBurst(items, vein.x, vein.y);
+    showGameToast("Yakut damarı kırıldı! Yakutları topla");
   }
 
   function getHealRateMaxLevel() {
@@ -481,6 +614,7 @@
     );
     if (barrelType === "twin" && !twinBarrelOwned) barrelType = "single";
     if (barrelType === "triple" && !tripleBarrelOwned) barrelType = "single";
+    const healCircle = buildHealCircle(1, cfg.healCircle.radius);
     return {
       running: false,
       gameOver: false,
@@ -504,7 +638,7 @@
       bossSpawned: false,
       graceActive: false,
       graceRemaining: 0,
-      healCircle: buildHealCircle(1, cfg.healCircle.radius),
+      healCircle: healCircle,
       healAccum: 0,
       healRateLevel: 0,
       healRadiusLevel: 0,
@@ -558,7 +692,10 @@
       projectiles: [],
       enemyProjectiles: [],
       enemies: [],
-      pickups: []
+      pickups: [],
+      rubyVein: laserOwned ? buildRubyVein(healCircle) : null,
+      mineCircle: null,
+      mineTarget: null
     };
   }
 
@@ -644,6 +781,11 @@
     } else if (pk.kind === "gold") {
       state.gold += pk.value;
       updateHud();
+    } else if (pk.kind === "ruby") {
+      rubies = Math.round((rubies + pk.value) * 10) / 10;
+      saveRubies(rubies);
+      renderRubies();
+      showGameToast("+" + formatRubyAmount(pk.value) + " Yakut!");
     } else {
       addArmor(pk.value);
     }
@@ -681,6 +823,14 @@
     if (e.isBoss) {
       spawnPickupBurst(buildBossDeathDrops(), e.x, e.y);
       dropped = true;
+      if (state.mineCircle && state.mineCircle.countdown === null) {
+        state.mineCircle.countdown = cfg.rubyMine.circle.postBossSeconds;
+        showGameToast(
+          "Yakut madeni " +
+            cfg.rubyMine.circle.postBossSeconds +
+            " saniye sonra kapanacak!"
+        );
+      }
     } else {
       const drop = cfg.enemy.types[e.type] ? cfg.enemy.types[e.type].armorDrop : 0;
       if (drop) {
@@ -942,12 +1092,14 @@
       color: b.color,
       shape: "boss"
     });
+    spawnMineCircle();
+    showGameToast("Yakut madeni açıldı — hedefi yık, mermiler alandan çıkmaz!");
   }
 
   function updateWaveModal() {
     waveModalTitleEl.textContent = "Dalga " + state.wave + " Hazırlığı";
     modalGoldEl.textContent = state.gold;
-    modalRubiesEl.textContent = rubies;
+    modalRubiesEl.textContent = formatRubyAmount(rubies);
     modalBestEl.textContent = bestScore;
     waveReadyBtn.disabled = false;
     waveReadyBtn.textContent = "Yeni Dalgayı Başlat";
@@ -1163,7 +1315,7 @@
     showGameToast("Buz Bombası: tüm düşmanlar " + fd.durationSeconds + " saniye dondu");
   }
 
-  function explodeAt(x, y, radius, damage) {
+  function explodeAt(x, y, radius, damage, hitsMineTarget) {
     state.explosions.push({ x: x, y: y, radius: radius, ttl: 0.35, age: 0 });
     for (let i = state.enemies.length - 1; i >= 0; i--) {
       const e = state.enemies[i];
@@ -1175,17 +1327,23 @@
         }
       }
     }
+    if (hitsMineTarget && state.mineTarget && state.mineTarget.hp > 0) {
+      const t = state.mineTarget;
+      if (Math.hypot(t.x - x, t.y - y) <= radius + t.radius) {
+        damageMineTarget(damage * getMineBoostMultiplier());
+      }
+    }
     updateHud();
   }
 
   function explodeGrenade(g) {
     const gd = cfg.weapons.grenade;
-    explodeAt(g.x, g.y, gd.radius, gd.damage);
+    explodeAt(g.x, g.y, gd.radius, gd.damage, true);
   }
 
   function explodeMine(m) {
     const md = cfg.weapons.mine;
-    explodeAt(m.x, m.y, md.radius, md.damage);
+    explodeAt(m.x, m.y, md.radius, md.damage, false);
   }
 
   function updateLoadoutPanel() {
@@ -1586,6 +1744,8 @@
     state.freezeActive = false;
     state.freezeRemaining = 0;
     state.spawnTimer = 0;
+    state.mineCircle = null;
+    state.mineTarget = null;
     clearInputs();
     startBtn.disabled = true;
     updateWaveModal();
@@ -1595,6 +1755,7 @@
 
   function closeWaveModal() {
     state.waveBreak = false;
+    maybeSpawnRubyVein(state.wave, true);
     startBtn.disabled = false;
     waveModalEl.hidden = true;
     const active = document.activeElement;
@@ -1639,7 +1800,7 @@
   }
 
   function renderRubies() {
-    hudRubiesEl.textContent = rubies;
+    hudRubiesEl.textContent = formatRubyAmount(rubies);
   }
 
   function showGameToast(text) {
@@ -1765,6 +1926,12 @@
     state.player.contactCooldown = 0;
     state.healCircle = buildHealCircle(cp.wave, getHealRadius());
     state.healAccum = 0;
+    state.rubyVein = state.laserOwned ? buildRubyVein(state.healCircle) : null;
+    state.mineCircle = null;
+    state.mineTarget = null;
+    if (state.rubyVein) {
+      showGameToast("Yakut damarı belirdi — sadece lazer kırabilir!");
+    }
     state.checkpointToastShown = false;
     clearInputs();
 
@@ -1921,6 +2088,41 @@
         handleEnemyKilled(e);
       }
     }
+
+    // Yakut damarı: sadece lazer hasar verebilir
+    const vein = state.rubyVein;
+    if (vein) {
+      const relX = vein.x - beam.x1;
+      const relY = vein.y - beam.y1;
+      const along = relX * beam.dirX + relY * beam.dirY;
+      if (along >= -vein.radius && along <= beam.length + vein.radius) {
+        const perp = Math.abs(relX * beam.dirY - relY * beam.dirX);
+        if (perp <= vein.radius + lg.beamWidth) {
+          vein.hp -= lg.tickDamage;
+          hitAny = true;
+          if (vein.hp <= 0) {
+            state.rubyVein = null;
+            spawnRubyVeinRewards(vein);
+          }
+        }
+      }
+    }
+
+    // Maden hedefi: lazer çalışır ama boost uygulanmaz
+    const tgt = state.mineTarget;
+    if (tgt && tgt.hp > 0) {
+      const relX = tgt.x - beam.x1;
+      const relY = tgt.y - beam.y1;
+      const along = relX * beam.dirX + relY * beam.dirY;
+      if (along >= -tgt.radius && along <= beam.length + tgt.radius) {
+        const perp = Math.abs(relX * beam.dirY - relY * beam.dirX);
+        if (perp <= tgt.radius + lg.beamWidth) {
+          damageMineTarget(lg.tickDamage);
+          hitAny = true;
+        }
+      }
+    }
+
     if (hitAny) updateHud();
   }
 
@@ -2026,6 +2228,17 @@
         p.y > cfg.arena.height + 20
       ) {
         state.projectiles.splice(i, 1);
+        continue;
+      }
+      // Maden dairesi: içerideki mermiler alandan dışarı çıkamaz
+      if (state.mineCircle) {
+        const mc = state.mineCircle;
+        const wasInside =
+          Math.hypot(p.x - p.vx * dt - mc.x, p.y - p.vy * dt - mc.y) <= mc.r;
+        const isInside = Math.hypot(p.x - mc.x, p.y - mc.y) <= mc.r;
+        if (wasInside && !isInside) {
+          state.projectiles.splice(i, 1);
+        }
       }
     }
 
@@ -2166,6 +2379,20 @@
       }
     }
 
+    // Maden hedefi: mermi isabeti (oyuncu daire içindeyken ×2)
+    if (state.mineTarget && state.mineTarget.hp > 0) {
+      const tgt = state.mineTarget;
+      for (let j = state.projectiles.length - 1; j >= 0; j--) {
+        const p = state.projectiles[j];
+        if (Math.hypot(p.x - tgt.x, p.y - tgt.y) < tgt.radius + cfg.projectile.radius) {
+          state.projectiles.splice(j, 1);
+          const baseDmg = p.damage != null ? p.damage : state.projectileDamage;
+          damageMineTarget(baseDmg * getMineBoostMultiplier());
+          break;
+        }
+      }
+    }
+
     // Düşman mermileri
     for (let i = state.enemyProjectiles.length - 1; i >= 0; i--) {
       const p = state.enemyProjectiles[i];
@@ -2261,6 +2488,24 @@
       if (Math.hypot(state.player.x - pk.x, state.player.y - pk.y) < cfg.player.radius + pk.radius) {
         collectPickup(pk);
         state.pickups.splice(i, 1);
+      }
+    }
+
+    // Yakut damarı nabzı
+    if (state.rubyVein) {
+      state.rubyVein.pulse += dt * 2;
+    }
+
+    // Yakut madeni dairesi: nabız ve boss sonrası geri sayım
+    if (state.mineCircle) {
+      state.mineCircle.pulse += dt * 2;
+      if (state.mineTarget) state.mineTarget.pulse += dt * 3;
+      if (state.mineCircle.countdown !== null) {
+        state.mineCircle.countdown -= dt;
+        if (state.mineCircle.countdown <= 0) {
+          state.mineCircle = null;
+          state.mineTarget = null;
+        }
       }
     }
 
@@ -2360,6 +2605,100 @@
     ctx.restore();
   }
 
+  function drawRubyVein(v) {
+    const glow = 0.5 + 0.5 * Math.sin(v.pulse);
+    ctx.save();
+    ctx.shadowColor = "#a371f7";
+    ctx.shadowBlur = 10 + 8 * glow;
+    ctx.fillStyle = "#a371f7";
+    ctx.beginPath();
+    ctx.moveTo(v.x, v.y - v.radius);
+    ctx.lineTo(v.x + v.radius * 0.7, v.y);
+    ctx.lineTo(v.x, v.y + v.radius);
+    ctx.lineTo(v.x - v.radius * 0.7, v.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(230, 237, 243, 0.65)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    if (v.hp < v.maxHp) {
+      const barW = v.radius * 2;
+      const barH = 5;
+      const bx = v.x - barW / 2;
+      const by = v.y - v.radius - 12;
+      ctx.fillStyle = "rgba(13, 17, 23, 0.85)";
+      ctx.fillRect(bx, by, barW, barH);
+      ctx.fillStyle = "#a371f7";
+      ctx.fillRect(bx, by, barW * Math.max(0, v.hp / v.maxHp), barH);
+    }
+    ctx.restore();
+  }
+
+  function drawMineCircle(mc) {
+    const glow = 0.5 + 0.5 * Math.sin(mc.pulse);
+    ctx.save();
+    ctx.fillStyle = "rgba(227, 52, 143, " + (0.08 + 0.05 * glow).toFixed(3) + ")";
+    ctx.beginPath();
+    ctx.arc(mc.x, mc.y, mc.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(227, 52, 143, " + (0.55 + 0.35 * glow).toFixed(3) + ")";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([12, 8]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (mc.countdown !== null) {
+      ctx.fillStyle = "#e3348f";
+      ctx.font = "700 16px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(
+        Math.max(0, Math.ceil(mc.countdown)) + " sn",
+        mc.x,
+        mc.y + mc.r - 16
+      );
+    }
+    ctx.restore();
+  }
+
+  function drawMineTarget(t) {
+    const alive = t.hp > 0;
+    const glow = 0.5 + 0.5 * Math.sin(t.pulse);
+    ctx.save();
+    if (alive) {
+      ctx.shadowColor = "#e3348f";
+      ctx.shadowBlur = 12 + 8 * glow;
+    }
+    ctx.fillStyle = alive ? "#e3348f" : "#57606a";
+    ctx.beginPath();
+    ctx.arc(t.x, t.y, t.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(230, 237, 243, 0.7)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    if (alive) {
+      const barW = t.radius * 2 + 14;
+      const barH = 6;
+      const bx = t.x - barW / 2;
+      const by = t.y - t.radius - 14;
+      ctx.fillStyle = "rgba(13, 17, 23, 0.85)";
+      ctx.fillRect(bx, by, barW, barH);
+      ctx.fillStyle = "#e3348f";
+      ctx.fillRect(bx, by, barW * Math.max(0, t.hp / t.maxHp), barH);
+      ctx.fillStyle = "#e6edf3";
+      ctx.font = "700 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText(Math.max(0, Math.ceil(t.hp)) + " / " + t.maxHp, t.x, by - 5);
+    }
+    ctx.restore();
+  }
+
   function drawArmorPickup(pk) {
     const blink = pk.ttl < 3 ? 0.35 + 0.65 * Math.abs(Math.sin(pk.ttl * 10)) : 1;
     const glow = 8 + 6 * (0.5 + 0.5 * Math.sin(pk.pulse));
@@ -2383,7 +2722,7 @@
     ctx.font = "700 12px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("+" + pk.value, pk.x, pk.y + 0.5);
+    ctx.fillText("+" + formatRubyAmount(pk.value), pk.x, pk.y + 0.5);
     ctx.restore();
   }
 
@@ -2479,6 +2818,8 @@
     drawGrid();
 
     if (state.healCircle) drawHealCircle(state.healCircle);
+    if (state.mineCircle) drawMineCircle(state.mineCircle);
+    if (state.rubyVein) drawRubyVein(state.rubyVein);
 
     // Mermiler
     ctx.fillStyle = cfg.projectile.color;
@@ -2590,6 +2931,9 @@
       ctx.fill();
     }
 
+    // Maden hedefi
+    if (state.mineTarget) drawMineTarget(state.mineTarget);
+
     // Zırh kutuları
     for (const pk of state.pickups) {
       drawArmorPickup(pk);
@@ -2670,7 +3014,7 @@
       rubies = Math.max(0, rubies + amount);
       saveRubies(rubies);
       renderRubies();
-      devLog("Yakut: " + rubies);
+      devLog("Yakut: " + formatRubyAmount(rubies));
       return;
     }
 
@@ -2764,6 +3108,24 @@
       return;
     }
 
+    if (cmd === "damar") {
+      state.rubyVein = buildRubyVein(state.healCircle);
+      devLog("Yakut damarı oluşturuldu (sadece lazer kırabilir).");
+      return;
+    }
+
+    if (cmd === "boss") {
+      const hasBoss = state.enemies.some(function (e) { return e.isBoss; });
+      if (hasBoss) {
+        devLog("Boss zaten sahada.", "is-err");
+        return;
+      }
+      state.bossSpawned = true;
+      spawnBoss();
+      devLog("Boss çağrıldı — yakut madeni dairesi açıldı.");
+      return;
+    }
+
     if (cmd === "yardim" || cmd === "help") {
       devLog("Komutlar:");
       devLog("  yakut <miktar>  — kalıcı yakut ekle/çıkar");
@@ -2773,6 +3135,8 @@
       devLog("  hiz <miktar>    — oyuncu hızını ayarla (0 = varsayılan)");
       devLog("  enemyhiz <miktar> — düşman taban hızını ayarla (0 = normal)");
       devLog("  bolum <sayı>    — o bölümün başından başla (can/zırh dolu)");
+      devLog("  damar           — yakut damarını şimdi oluştur (test)");
+      devLog("  boss            — boss'u hemen çağır (test)");
       return;
     }
 
@@ -2815,6 +3179,9 @@
     state.player.contactCooldown = 0;
     state.healCircle = buildHealCircle(startWave, getHealRadius());
     state.healAccum = 0;
+    state.rubyVein = null;
+    state.mineCircle = null;
+    state.mineTarget = null;
     state.checkpointToastShown = false;
     clearInputs();
     graceBannerEl.hidden = true;
