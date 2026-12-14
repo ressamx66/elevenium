@@ -701,69 +701,9 @@ main {
   display: none;
 }
 
-.market-tabs {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-}
-
-.market-tab-btn {
-  flex: 1;
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: 8px 8px 0 0;
-  background-color: var(--surface);
-  color: var(--text);
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-
-.market-tab-btn:hover:not(.market-tab-btn-active) {
-  border-color: var(--accent);
-}
-
-.market-tab-btn-active {
-  border-color: rgba(88, 166, 255, 0.45);
-  background-color: var(--accent-soft);
-  color: var(--accent);
-}
-
-.market-section {
-  animation: fadeIn 0.3s ease;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.market-section[hidden] {
-  display: none;
-}
-
-.tab-content {
-  animation: fadeIn 0.3s ease;
-}
-
-.upgrade-category {
-  margin-bottom: 1.5rem;
-}
-
-.upgrade-category:last-child {
-  margin-bottom: 0;
-}
-
-.weapon-category,
-.supply-category {
-  margin-bottom: 1.5rem;
-}
-
-.weapon-category:last-child,
-.supply-category:last-child {
-  margin-bottom: 0;
-}
+.btn-loadout {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .loadout-panel {

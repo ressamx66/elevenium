@@ -62,13 +62,6 @@
         </div>
       </div>
 
-      <!-- Market Tabs -->
-      <div class="market-tabs" role="tablist" aria-label="Market kategorileri">
-        <button class="market-tab-btn market-tab-btn-active" data-tab="weapons" role="tab" aria-selected="true" aria-controls="tab-weapons">SİLAHLAR & NAMLULAR</button>
-        <button class="market-tab-btn" data-tab="supply" role="tab" aria-selected="false" aria-controls="tab-supply">SARF MALZEMELERİ</button>
-        <button class="market-tab-btn" data-tab="upgrades" role="tab" aria-selected="false" aria-controls="tab-upgrades">GELİŞTİRMELER & YÜKSELTMELER</button>
-      </div>
-
       <div class="arena-layout">
         <aside class="upgrade-panel" aria-label="Geliştirmeler">
           <div class="upgrade-card">
@@ -234,15 +227,9 @@
         </p>
       </div>
 
-      <!-- Market Tabs -->
-  <div class="market-section" id="tab-weapons" aria-labelledby="tab-weapons" role="tabpanel" aria-expanded="true">
-      <div class="mag-shop-grid" id="mag-shop-grid">
-      <!-- Tab 1: SİLAHLAR & NAMLULAR -->
-      <div class="tab-content active" id="tab-silahlar-namulari">
-        <h3>SİLAHLAR & NAMLULAR</h3>
-        <div class="weapon-category">
-          <h4>SILAHLAR</h4>
-          <div class="mag-shop-box"><img class="item-thumb" src="../../../assets/image/market_urun/m_tufek.png" alt="Tüfek" />
+      <div id="mag-shop-grid" class="mag-shop-grid">
+        <div class="mag-shop-box">
+          <img class="item-thumb" src="../../../assets/image/market_urun/m_tufek.png" alt="Tüfek" />
           <span class="upgrade-label">Silah Tipi</span>
           <strong id="rifle-offer-title" class="mag-offer-title">Tüfek</strong>
           <p id="rifle-offer-desc" class="mag-offer-desc">Mermi gücünü 10'a çıkarır.</p>
@@ -251,77 +238,120 @@
           </button>
         </div>
 
-        <div class="barrel-category">
-          <h4>NAMLULAR</h4>
-          <div class="mag-shop-box"><img class="item-thumb" src="../../../assets/image/market_urun/m_namlu_2.png" alt="İkiz Namlu" />
-            <span class="upgrade-label">Namlu Tipi</span>
-            <strong class="mag-offer-title">İkiz Namlu</strong>
-            <p class="mag-offer-desc">Her atışta 2 mermi fırlatır ve 2 mermi harcar.</p>
-            <button type="button" class="btn btn-ruby" id="btn-buy-barrel">Satın Al (2 Yakut)</button>
-          </div>
-          <div class="mag-shop-box"><img class="item-thumb" src="../../../assets/image/market_urun/m_namlu_3.png" alt="Üçlü Namlu" />
-            <span class="upgrade-label">Namlu Tipi</span>
-            <strong class="mag-offer-title">Üçlü Namlu</strong>
-            <p class="mag-offer-desc">Her atışta 3 mermi fırlatır ve 3 mermi harcar.</p>
-            <button type="button" class="btn btn-ruby" id="btn-buy-triple-barrel">Satın Al (3 Yakut)</button>
-          </div>
+        <div class="mag-shop-box">
+          <img class="item-thumb" src="../../../assets/image/market_urun/m_namlu_2.png" alt="İkiz Namlu" />
+          <span class="upgrade-label">Namlu Tipi</span>
+          <strong id="barrel-offer-title" class="mag-offer-title">İkiz Namlu</strong>
+          <p id="barrel-offer-desc" class="mag-offer-desc">Her atışta 2 mermi fırlatır ve 2 mermi harcar.</p>
+          <button type="button" id="btn-buy-barrel" class="btn btn-ruby">
+            Satın Al (2 Yakut)
+          </button>
         </div>
 
-        <div class="mag-shop-box"><img class="item-thumb" src="../../../assets/image/market_urun/m_minigun.png" alt="Minigun" />
+        <div class="mag-shop-box">
+          <img class="item-thumb" src="../../../assets/image/market_urun/m_namlu_3.png" alt="Üçlü Namlu" />
+          <span class="upgrade-label">Namlu Tipi</span>
+          <strong id="triple-offer-title" class="mag-offer-title">Üçlü Namlu</strong>
+          <p id="triple-offer-desc" class="mag-offer-desc">Her atışta 3 mermi fırlatır ve 3 mermi harcar.</p>
+          <button type="button" id="btn-buy-triple-barrel" class="btn btn-ruby">
+            Satın Al (3 Yakut)
+          </button>
+        </div>
+
+        <div class="mag-shop-box">
+          <img class="item-thumb" src="../../../assets/image/market_urun/m_minigun.png" alt="Minigun" />
           <span class="upgrade-label">Silah Tipi</span>
-          <strong class="mag-offer-title">Minigun</strong>
-          <p class="mag-offer-desc">Sürekli hızlı ateş (mermi başına 4 hasar); şarjör yerine kemer mermisi kullanır.</p>
-          <button type="button" class="btn btn-ruby" id="btn-buy-minigun">Satın Al (8 Yakut)</button>
+          <strong id="minigun-offer-title" class="mag-offer-title">Minigun</strong>
+          <p id="minigun-offer-desc" class="mag-offer-desc">Sürekli hızlı ateş (mermi başına 4 hasar); şarjör yerine kemer mermisi kullanır.</p>
+          <button type="button" id="btn-buy-minigun" class="btn btn-ruby">
+            Satın Al (8 Yakut)
+          </button>
+        </div>
+
+        <div id="box-minigun-ammo" class="mag-shop-box" hidden>
+          <span class="upgrade-label">Minigun Kemer Mermisi</span>
+          <strong id="minigun-ammo-count" class="mag-offer-title">Kemer: 0 mermi</strong>
+          <p class="mag-offer-desc">Minigun şarjör kullanmaz; istediğin kadar kemer mermisi biriktir.</p>
+          <div class="pack-thumbs">
+            <img class="item-thumb" src="../../../assets/image/market_urun/m_kemer_25.png" alt="25 mermilik kemer" />
+            <img class="item-thumb" src="../../../assets/image/market_urun/m_kemer_100.png" alt="100 mermilik kemer" />
+          </div>
+          <div class="minigun-pack-row">
+            <button type="button" class="btn btn-gold minigun-pack-btn" data-pack="0">
+              +25 Mermi (25 Altın)
+            </button>
+            <button type="button" class="btn btn-gold minigun-pack-btn" data-pack="1">
+              +100 Mermi (95 Altın)
+            </button>
+          </div>
         </div>
 
         <div class="mag-shop-box">
           <img class="item-thumb" src="../../../assets/image/market_urun/m_lazer.png" alt="Lazer" />
           <span class="upgrade-label">Silah Tipi</span>
-          <strong class="mag-offer-title">Lazer</strong>
-          <p class="mag-offer-desc">Işın hattındaki tüm düşmanlara saniyede 30 hasar; enerji biterse kısa süre soğur.</p>
-          <button type="button" class="btn btn-ruby" id="btn-buy-laser">Satın Al (10 Yakut)</button>
+          <strong id="laser-offer-title" class="mag-offer-title">Lazer</strong>
+          <p id="laser-offer-desc" class="mag-offer-desc">Işın hattındaki tüm düşmanlara saniyede 30 hasar; enerji biterse kısa süre soğur.</p>
+          <button type="button" id="btn-buy-laser" class="btn btn-ruby">
+            Satın Al (10 Yakut)
+          </button>
         </div>
 
-        <!-- Tab 2: SARF MALZEMELERİ -->
-        <div class="tab-content" id="tab-sarf-malzemeleri">
-          <h3>SARF MALZEMELERİ</h3>
-          <div class="supply-category">
-            <div class="mag-shop-box"><img class="item-thumb" src="../../../assets/image/market_urun/m_elbomba.png" alt="El Bombası" />
-              <span class="upgrade-label">Sarf Malzeme</span>
-              <strong class="mag-offer-title">El Bombası</strong>
-              <p class="mag-offer-desc">5 tuşuyla imleç yönüne fırlat; 1,2 sn sonra alan hasarı verir.</p>
-              <button type="button" class="btn btn-ruby" id="btn-buy-grenade">Satın Al (6 Yakut)</button>
-              <div id="grenade-pack-row" class="minigun-pack-row">
-                <button type="button" class="btn btn-gold grenade-pack-btn" data-pack="0">+3 Bomba (20 Altın)</button>
-                <button type="button" class="btn btn-gold grenade-pack-btn" data-pack="1">+8 Bomba (48 Altın)</button>
-              </div>
-            </div>
-            <div class="mag-shop-box"><img class="item-thumb" src="../../../assets/image/market_urun/m_mayin.png" alt="Mayın" />
-              <span class="upgrade-label">Sarf Malzeme</span>
-              <strong class="mag-offer-title">Mayın</strong>
-              <p class="mag-offer-desc">6 tuşuyla ayağına bırak; düşman yaklaşınca patlar.</p>
-              <button type="button" class="btn btn-ruby" id="btn-buy-mine">Satın Al (7 Yakut)</button>
-              <div id="mine-pack-row" class="minigun-pack-row">
-                <button type="button" class="btn btn-gold mine-pack-btn" data-pack="0">+3 Mayın (22 Altın)</button>
-                <button type="button" class="btn btn-gold mine-pack-btn" data-pack="1">+8 Mayın (55 Altın)</button>
-              </div>
-            </div>
+        <div class="mag-shop-box">
+          <img class="item-thumb" src="../../../assets/image/market_urun/m_elbomba.png" alt="El Bombası" />
+          <span class="upgrade-label">Sarf Malzeme</span>
+          <strong id="grenade-offer-title" class="mag-offer-title">El Bombası</strong>
+          <p id="grenade-offer-desc" class="mag-offer-desc">5 tuşuyla imleç yönüne fırlat; 1,2 sn sonra alan hasarı verir.</p>
+          <button type="button" id="btn-buy-grenade" class="btn btn-ruby">
+            Satın Al (6 Yakut)
+          </button>
+          <div id="grenade-pack-row" class="minigun-pack-row" hidden>
+            <button type="button" class="btn btn-gold grenade-pack-btn" data-pack="0">
+              +3 Bomba (20 Altın)
+            </button>
+            <button type="button" class="btn btn-gold grenade-pack-btn" data-pack="1">
+              +8 Bomba (48 Altın)
+            </button>
+          </div>
+        </div>
 
-            <div class="mag-shop-box"><img class="item-thumb" src="../../../assets/image/market_urun/m_buzbomba.png" alt="Buz Bombası" />
-              <span class="upgrade-label">Sarf Malzeme</span>
-              <strong class="mag-offer-title">Buz Bombası</strong>
-              <p class="mag-offer-desc">Ekrandaki tüm düşmanları 5 saniyelik donurur.</p>
-              <button type="button" class="btn btn-ruby" id="btn-buy-freeze">Satın Al (8 Yakut)</button>
-              <div id="freeze-pack-row" class="minigun-pack-row">
-                <button type="button" class="btn btn-gold freeze-pack-btn" data-pack="0">+3 Bomba (25 Altın)</button>
-                <button type="button" class="btn btn-gold freeze-pack-btn" data-pack="1">+8 Bomba (60 Altın)</button>
-              </div>
-            </div>
+        <div class="mag-shop-box">
+          <img class="item-thumb" src="../../../assets/image/market_urun/m_mayin.png" alt="Mayın" />
+          <span class="upgrade-label">Sarf Malzeme</span>
+          <strong id="mine-offer-title" class="mag-offer-title">Mayın</strong>
+          <p id="mine-offer-desc" class="mag-offer-desc">6 tuşuyla ayağına bırak; düşman yaklaşınca patlar.</p>
+          <button type="button" id="btn-buy-mine" class="btn btn-ruby">
+            Satın Al (7 Yakut)
+          </button>
+          <div id="mine-pack-row" class="minigun-pack-row" hidden>
+            <button type="button" class="btn btn-gold mine-pack-btn" data-pack="0">
+              +3 Mayın (22 Altın)
+            </button>
+            <button type="button" class="btn btn-gold mine-pack-btn" data-pack="1">
+              +8 Mayın (55 Altın)
+            </button>
+          </div>
+        </div>
 
-        <!-- Tab 3: GELİŞTİRMELER & YÜKSELTMELER -->
-        <div class="tab-content" id="tab-gelisirler-yukseltiler">
-          <h3>GELİŞTİRMELER & YÜKSELTMELER</h3>
-          <div class="upgrade-category">
+        <div class="mag-shop-box">
+          <img class="item-thumb" src="../../../assets/image/market_urun/m_buzbomba.png" alt="Buz Bombası" />
+          <span class="upgrade-label">Sarf Malzeme</span>
+          <strong id="freeze-offer-title" class="mag-offer-title">Buz Bombası</strong>
+          <p id="freeze-offer-desc" class="mag-offer-desc">Ekrandaki tüm düşmanları 5 saniyelik donurur.</p>
+          <button type="button" id="btn-buy-freeze" class="btn btn-ruby">
+            Satın Al (8 Yakut)
+          </button>
+          <div id="freeze-pack-row" class="minigun-pack-row" hidden>
+            <button type="button" class="btn btn-gold freeze-pack-btn" data-pack="0">
+              +3 Bomba (25 Altın)
+            </button>
+            <button type="button" class="btn btn-gold freeze-pack-btn" data-pack="1">
+              +8 Bomba (60 Altın)
+            </button>
+          </div>
+        </div>
+
+        <div class="mag-shop-box">
+          <span class="upgrade-label">Şarjör Yükseltmesi</span>
           <strong id="mag-offer-title" class="mag-offer-title">6'lık Şarjör</strong>
           <p id="mag-offer-desc" class="mag-offer-desc">Mermi kapasitesini 6 mermiye çıkarır.</p>
           <button type="button" id="btn-buy-mag" class="btn btn-gold">
@@ -329,46 +359,59 @@
           </button>
         </div>
 
-            <div class="mag-shop-box">
-              <span class="upgrade-label">Mermi Hızı (+%15)</span>
-              <strong class="mag-offer-title">16,0 &rarr; 18,4</strong>
-              <p class="mag-offer-desc">Bu dalga için mermi hızını %15 artırır.</p>
-              <button type="button" class="btn btn-gold" id="btn-buy-bullet-speed">Satın Al (3 Altın)</button>
-            </div>
-            <div class="mag-shop-box">
-              <span class="upgrade-label">Hareket Hızı (+%3)</span>
-              <strong class="mag-offer-title">13,0 &rarr; 13,4</strong>
-              <p class="mag-offer-desc">Bu dalga için hareket hızını %3 artırır.</p>
-              <button type="button" class="btn btn-gold" id="btn-buy-move-speed">Satın Al (<span id="move-offer-cost">3</span> Altın)</button>
-            </div>
-            <div class="mag-shop-box">
-              <span class="upgrade-label">Health</span>
-              <strong class="mag-offer-title">100 &rarr; 101</strong>
-              <p class="mag-offer-desc">Can barını kalıcı olarak 1 artırır.</p>
-              <button type="button" class="btn btn-gold" id="btn-buy-health">Satın Al (<span id="health-offer-cost">1</span> Altın)</button>
-            </div>
-            <div class="mag-shop-box">
-              <span class="upgrade-label">Armor (Kapasite)</span>
-              <strong class="mag-offer-title">100 &rarr; 101</strong>
-              <p class="mag-offer-desc">Zırh kapasitesini kalıcı olarak 1 artırır.</p>
-              <button type="button" class="btn btn-gold" id="btn-buy-armor">Satın Al (<span id="armor-offer-cost">1</span> Altın)</button>
-            </div>
-            <div id="box-heal-rate" class="mag-shop-box">
-              <span class="upgrade-label">Can İstasyonu Hızı</span>
-              <strong id="heal-rate-offer-title" class="mag-offer-title">1,0 &rarr; 1,1 /sn</strong>
-              <p id="heal-rate-offer-desc" class="mag-offer-desc">Can istasyonunda saniyede doldurmayı artırır (maks. 3,0/sn).</p>
-              <button type="button" class="btn btn-gold" id="btn-buy-heal-rate">Satın Al (<span id="heal-rate-offer-cost">10</span> Altın)</button>
-            </div>
-            <div id="box-heal-radius" class="mag-shop-box">
-              <span class="upgrade-label">Can Dairesi Yarıçapı</span>
-              <strong id="heal-radius-offer-title" class="mag-offer-title">42 &rarr; 48 px</strong>
-              <p id="heal-radius-offer-desc" class="mag-offer-desc">Can dairesini büyütür, daha geniş alanda etkili olur.</p>
-              <button type="button" class="btn btn-gold" id="btn-buy-heal-radius">Satın Al (<span id="heal-radius-offer-cost">10</span> Altın)</button>
-            </div>
-          </div>
+        <div class="mag-shop-box">
+          <span class="upgrade-label">Mermi Hızı (+%15)</span>
+          <strong id="bullet-offer-title" class="mag-offer-title">16,0 &rarr; 18,4</strong>
+          <p id="bullet-offer-desc" class="mag-offer-desc">Bu dalga için mermi hızını %15 artırır.</p>
+          <button type="button" id="btn-buy-bullet-speed" class="btn btn-gold">
+            Satın Al (3 Altın)
+          </button>
         </div>
 
-      </div>
+        <div class="mag-shop-box">
+          <span class="upgrade-label">Hareket Hızı (+%3)</span>
+          <strong id="move-offer-title" class="mag-offer-title">13,0 &rarr; 13,4</strong>
+          <p id="move-offer-desc" class="mag-offer-desc">Bu dalga için hareket hızını %3 artırır.</p>
+          <button type="button" id="btn-buy-move-speed" class="btn btn-gold">
+            Satın Al (<span id="move-offer-cost">3</span> Altın)
+          </button>
+        </div>
+
+        <div class="mag-shop-box">
+          <span class="upgrade-label">Health</span>
+          <strong id="health-offer-title" class="mag-offer-title">100 &rarr; 101</strong>
+          <p id="health-offer-desc" class="mag-offer-desc">Can barını kalıcı olarak 1 artırır.</p>
+          <button type="button" id="btn-buy-health" class="btn btn-gold">
+            Satın Al (<span id="health-offer-cost">1</span> Altın)
+          </button>
+        </div>
+
+        <div class="mag-shop-box">
+          <span class="upgrade-label">Armor (Kapasite)</span>
+          <strong id="armor-offer-title" class="mag-offer-title">100 &rarr; 101</strong>
+          <p id="armor-offer-desc" class="mag-offer-desc">Zırh kapasitesini kalıcı olarak 1 artırır.</p>
+          <button type="button" id="btn-buy-armor" class="btn btn-gold">
+            Satın Al (<span id="armor-offer-cost">1</span> Altın)
+          </button>
+        </div>
+
+        <div id="box-heal-rate" class="mag-shop-box">
+          <span class="upgrade-label">Can İstasyonu Hızı</span>
+          <strong id="heal-rate-offer-title" class="mag-offer-title">1,0 &rarr; 1,1 /sn</strong>
+          <p id="heal-rate-offer-desc" class="mag-offer-desc">Can istasyonunda saniyede doldurmayı artırır (maks. 3,0/sn).</p>
+          <button type="button" id="btn-buy-heal-rate" class="btn btn-gold">
+            Satın Al (<span id="heal-rate-offer-cost">10</span> Altın)
+          </button>
+        </div>
+
+        <div id="box-heal-radius" class="mag-shop-box">
+          <span class="upgrade-label">Can Dairesi Yarıçapı</span>
+          <strong id="heal-radius-offer-title" class="mag-offer-title">42 &rarr; 48 px</strong>
+          <p id="heal-radius-offer-desc" class="mag-offer-desc">Can dairesini büyütür, daha geniş alanda etkili olur.</p>
+          <button type="button" id="btn-buy-heal-radius" class="btn btn-gold">
+            Satın Al (<span id="heal-radius-offer-cost">10</span> Altın)
+          </button>
+        </div>
       </div>
 
       <div class="wave-modal-actions">
