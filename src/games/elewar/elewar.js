@@ -120,6 +120,7 @@
   let gameoverLockTimer = null;
   const waveReadyBtn = document.getElementById("btn-wave-ready");
   const startBtn = document.getElementById("btn-start");
+  const marketBtn = document.getElementById("btn-market");
   const resetBtn = document.getElementById("btn-reset");
   const rubyToastEl = document.getElementById("ruby-toast");
   const devConsoleEl = document.getElementById("dev-console");
@@ -692,6 +693,8 @@
       magTierIndex: 0,
       magBoughtThisWave: false,
       waveBreak: false,
+      marketOnly: false,
+      marketResume: false,
       reloading: false,
       reloadUntil: 0,
       spawnTimer: 0,
@@ -1113,12 +1116,14 @@
   }
 
   function updateWaveModal() {
-    waveModalTitleEl.textContent = "Dalga " + state.wave + " Hazırlığı";
+    waveModalTitleEl.textContent = state.marketOnly
+      ? "Market"
+      : "Dalga " + state.wave + " Hazırlığı";
     modalGoldEl.textContent = state.gold;
     modalRubiesEl.textContent = formatRubyAmount(rubies);
     modalBestEl.textContent = bestScore;
     waveReadyBtn.disabled = false;
-    waveReadyBtn.textContent = "Yeni Dalgayı Başlat";
+    waveReadyBtn.textContent = state.marketOnly ? "Kapat" : "Yeni Dalgayı Başlat";
     updateWeaponsModal();
     updateBulletSpeedModal();
     updateMoveSpeedModal();
@@ -1775,9 +1780,47 @@
     updateWaveModal();
     setLoadoutPanelOpen(false);
     waveModalEl.hidden = false;
+    updateHud();
+  }
+
+  function openMarket() {
+    if (state.gameOver || state.waveBreak) return;
+    state.marketOnly = true;
+    state.marketResume = state.running;
+    state.running = false;
+    state.waveBreak = true;
+    clearInputs();
+    state.laserBeam = null;
+    startBtn.disabled = true;
+    updateWaveModal();
+    setLoadoutPanelOpen(false);
+    waveModalEl.hidden = false;
+    updateHud();
   }
 
   function closeWaveModal() {
+    if (state.marketOnly) {
+      state.marketOnly = false;
+      state.waveBreak = false;
+      waveModalEl.hidden = true;
+      startBtn.disabled = false;
+      if (state.marketResume) {
+        state.running = true;
+        startBtn.textContent = "Duraklat";
+      } else {
+        startBtn.textContent =
+          state.waveSpawned === 0 && state.enemies.length === 0
+            ? "Başlat"
+            : "Devam Et";
+      }
+      state.marketResume = false;
+      const activeEl = document.activeElement;
+      if (activeEl && typeof activeEl.blur === "function") {
+        activeEl.blur();
+      }
+      updateHud();
+      return;
+    }
     state.waveBreak = false;
     startBtn.disabled = false;
     waveModalEl.hidden = true;
@@ -1785,6 +1828,7 @@
     if (active && typeof active.blur === "function") {
       active.blur();
     }
+    updateHud();
   }
 
   function takeCheckpoint() {
@@ -2203,8 +2247,9 @@
     if (state.reloading && now >= state.reloadUntil) {
       state.reloading = false;
       state.ammo = state.maxAmmo;
-      renderAmmoRack();
-    }
+    renderAmmoRack();
+    marketBtn.disabled = state.waveBreak || state.gameOver;
+  }
 
     state.player.contactCooldown = Math.max(0, state.player.contactCooldown - dt);
 
@@ -3427,6 +3472,11 @@
     takeCheckpoint();
     startBtn.textContent = "Başlat";
     updateHud();
+  });
+
+  marketBtn.addEventListener("click", function () {
+    marketBtn.blur();
+    openMarket();
   });
 
   buyMagBtn.addEventListener("click", function () {
