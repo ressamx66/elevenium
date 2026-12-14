@@ -435,9 +435,8 @@
     return {
       x: x,
       y: y,
-      hp: vc.hp,
-      maxHp: vc.hp,
       radius: vc.radius,
+      dealt: 0,
       dropped: 0,
       pulse: Math.random() * Math.PI * 2
     };
@@ -521,12 +520,10 @@
 
   function damageRubyVein(amount) {
     const vein = state.rubyVein;
-    if (!vein || vein.hp <= 0) return;
+    if (!vein || amount <= 0) return;
     const vc = cfg.rubyMine.vein;
-    vein.hp -= amount;
-    const due = Math.floor(
-      (vein.maxHp - Math.max(0, vein.hp)) / vc.pieceHpStep
-    );
+    vein.dealt += amount;
+    const due = Math.floor(vein.dealt / vc.pieceHpStep);
     if (due > vein.dropped) {
       const items = [];
       for (let i = 0; i < due - vein.dropped; i++) {
@@ -534,18 +531,6 @@
       }
       spawnPickupBurst(items, vein.x, vein.y);
       vein.dropped = due;
-    }
-    if (vein.hp <= 0) {
-      vein.hp = 0;
-      state.rubyVein = null;
-      if (vc.destroyBonus > 0) {
-        spawnPickup("ruby", vc.destroyBonus, vein.x, vein.y);
-      }
-      showGameToast(
-        "Yakut damarı parçalandı! +" +
-          formatRubyAmount(vc.destroyBonus) +
-          " yakut bonus"
-      );
     }
   }
 
@@ -2715,17 +2700,6 @@
     ctx.strokeStyle = "rgba(230, 237, 243, 0.65)";
     ctx.lineWidth = 1.5;
     ctx.stroke();
-
-    if (v.hp < v.maxHp) {
-      const barW = v.radius * 2;
-      const barH = 5;
-      const bx = v.x - barW / 2;
-      const by = v.y - v.radius - 12;
-      ctx.fillStyle = "rgba(13, 17, 23, 0.85)";
-      ctx.fillRect(bx, by, barW, barH);
-      ctx.fillStyle = "#a371f7";
-      ctx.fillRect(bx, by, barW * Math.max(0, v.hp / v.maxHp), barH);
-    }
     ctx.restore();
   }
 
@@ -3203,7 +3177,7 @@
 
     if (cmd === "damar") {
       state.rubyVein = buildRubyVein(state.healCircle);
-      devLog("Yakut damarı oluşturuldu (tüm silahlar hasar verir).");
+      devLog("Yakut damarı oluşturuldu (sonsuz can, tüm silahlar hasar verir).");
       return;
     }
 
