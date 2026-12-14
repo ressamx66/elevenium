@@ -6,6 +6,7 @@
   const canvas = document.getElementById("elewar-canvas");
   const ctx = canvas.getContext("2d");
 
+  /* ---- HUD ELEMENTS ---- */
   const hpEl = document.getElementById("hud-hp");
   const hpBarEl = document.getElementById("hud-hp-bar");
   const hpFillEl = document.getElementById("hud-hp-fill");
@@ -16,10 +17,16 @@
   const goldEl = document.getElementById("hud-gold");
   const hudWeaponEl = document.getElementById("hud-weapon");
   const hudRubiesEl = document.getElementById("hud-rubies");
+
+  /* ---- MODAL & OVERLAY ELEMENTS ---- */
+  /* ---- MODAL & OVERLAY ELEMENTS ---- */
   const modalRubiesEl = document.getElementById("modal-rubies");
   const modalBestEl = document.getElementById("modal-best");
+
+  /* ---- SHOP / MANAGEMENT ELEMENTS ---- */
   const rifleOfferTitleEl = document.getElementById("rifle-offer-title");
   const rifleOfferDescEl = document.getElementById("rifle-offer-desc");
+  /* ---- SHOP / MANAGEMENT ELEMENTS ---- */
   const buyRifleBtn = document.getElementById("btn-buy-rifle");
   const barrelOfferTitleEl = document.getElementById("barrel-offer-title");
   const barrelOfferDescEl = document.getElementById("barrel-offer-desc");
@@ -62,6 +69,7 @@
   const minePackBtns = document.querySelectorAll(".mine-pack-btn");
   const loadoutWeaponBtns = loadoutPanelEl.querySelectorAll("[data-weapon]");
   const loadoutBarrelBtns = loadoutPanelEl.querySelectorAll("[data-barrel]");
+  /* ---- WAVE & STATUS ELEMENTS ---- */
   const waveEl = document.getElementById("hud-wave");
   const sectionEl = document.getElementById("hud-section");
   const enemiesEl = document.getElementById("hud-enemies");
@@ -84,6 +92,7 @@
   const buyBulletSpeedBtn = document.getElementById("btn-buy-bullet-speed");
   const moveOfferTitleEl = document.getElementById("move-offer-title");
   const moveOfferDescEl = document.getElementById("move-offer-desc");
+  /* ---- ADDITIONAL UI ELEMENTS ---- */
   const buyMoveSpeedBtn = document.getElementById("btn-buy-move-speed");
   const healthOfferTitleEl = document.getElementById("health-offer-title");
   const healthOfferDescEl = document.getElementById("health-offer-desc");
@@ -123,11 +132,31 @@
   const marketBtn = document.getElementById("btn-market");
   const resetBtn = document.getElementById("btn-reset");
   const rubyToastEl = document.getElementById("ruby-toast");
+  /* ---- DEVELOPER CONSOLE ELEMENTS ---- */
   const devConsoleEl = document.getElementById("dev-console");
   const devConsoleLogEl = document.getElementById("dev-console-log");
   const devConsoleFormEl = document.getElementById("dev-console-form");
   const devConsoleInputEl = document.getElementById("dev-console-input");
 
+  /* ---- SOUND EFFECTS ---- */
+  window.ELEWAR_SFX = {
+    pistol: new Audio(),
+    rifle: new Audio(),
+    laser: new Audio(),
+    mine: new Audio(),
+    minigun: new Audio(),
+    grenade: new Audio(),
+    freeze: new Audio()
+  };
+
+  window.ELEWAR_SFX.pistol.src = "../../../assets/sounds/tabanca.mp3";
+  window.ELEWAR_SFX.rifle.src = "../../../assets/sounds/tufek.mp3";
+  window.ELEWAR_SFX.laser.src = "../../../assets/sounds/lazer.mp3";
+  window.ELEWAR_SFX.mine.src = "../../../assets/sounds/mayin.mp3";
+  window.ELEWAR_SFX.minigun.src = "../../../assets/sounds/minigun.mp3";
+  window.ELEWAR_SFX.grenade.src = "../../../assets/sounds/el_bomba.mp3";
+  window.ELEWAR_SFX.freeze.src = "../../../assets/sounds/buz_bomba.mp3";
+  
   const RUBY_STORAGE_KEY = "elewar.rubies";
   const RUBY_EARNED_STORAGE_KEY = "elewar.rubiesEarned";
   const BEST_SCORE_STORAGE_KEY = "elewar.bestScore";
