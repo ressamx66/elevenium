@@ -216,6 +216,36 @@
   window.addEventListener("pointerdown", unlockSfx, true);
   window.addEventListener("keydown", unlockSfx, true);
 
+  let minigunSfxOn = false;
+
+  function startMinigunSfx() {
+    if (minigunSfxOn) return;
+    minigunSfxOn = true;
+    const clip = window.ELEWAR_SFX.minigun;
+    if (!clip) return;
+    clip.loop = true;
+    try {
+      clip.currentTime = 0;
+    } catch (e) {}
+    try {
+      const p = clip.play();
+      if (p && typeof p.catch === "function") p.catch(function () {});
+    } catch (e) {}
+  }
+
+  function stopMinigunSfx() {
+    if (!minigunSfxOn) return;
+    minigunSfxOn = false;
+    const clip = window.ELEWAR_SFX.minigun;
+    if (!clip) return;
+    try {
+      clip.pause();
+    } catch (e) {}
+    try {
+      clip.currentTime = 0;
+    } catch (e) {}
+  }
+
   let laserSfxOn = false;
 
   const WEAPON_SPRITES = {
@@ -934,6 +964,7 @@
     state.gameOver = true;
     state.running = false;
     state.laserBeam = null;
+    stopMinigunSfx();
     startBtn.textContent = "Tekrar Oyna";
     showGameOverModal();
     return true;
@@ -2153,7 +2184,6 @@
       });
       state.minigunAmmo -= 1;
       state.lastShotAt = now;
-      playSfx("minigun");
       renderAmmoRack();
       return;
     }
@@ -2395,7 +2425,14 @@
     state.player.y = Math.max(r, Math.min(cfg.arena.height - r, state.player.y));
 
     if (pointer.down) {
+      if (state.weaponType === "minigun" && state.minigunAmmo > 0) {
+        startMinigunSfx();
+      } else {
+        stopMinigunSfx();
+      }
       shoot(now);
+    } else {
+      stopMinigunSfx();
     }
 
     updateLaser(dt);
@@ -3185,6 +3222,7 @@
       keys[held[i]] = false;
     }
     pointer.down = false;
+    stopMinigunSfx();
   }
 
   let devConsoleOpen = false;
