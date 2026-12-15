@@ -6,8 +6,8 @@ window.ELEWAR_DATA = {
   description:
     "Dalga dalga gelen düşmanlara karşı arenada hayatta kalmaya çalıştığınız taktiksel aksiyon prototipi.",
   arena: {
-    width: 800,
-    height: 450,
+    width: 1280,
+    height: 720,
     gridSize: 40,
     waveGraceSeconds: 10
   },

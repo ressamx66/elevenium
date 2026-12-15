@@ -42,6 +42,10 @@ a {
   padding: 0 1.25rem;
 }
 
+.elewar-page .container {
+  max-width: 1440px;
+}
+
 header {
   position: sticky;
   top: 0;
@@ -945,6 +949,8 @@ main {
   overflow: hidden;
   border: 1px solid var(--border);
   background-color: #090d12;
+  width: min(100%, calc((100vh - 320px) * 16 / 9));
+  margin: 0 auto;
 }
 
 canvas {

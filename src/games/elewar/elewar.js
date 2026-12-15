@@ -5,6 +5,8 @@
   const cfg = window.ELEWAR_DATA;
   const canvas = document.getElementById("elewar-canvas");
   const ctx = canvas.getContext("2d");
+  canvas.width = cfg.arena.width;
+  canvas.height = cfg.arena.height;
 
   /* ---- HUD ELEMENTS ---- */
   const hpEl = document.getElementById("hud-hp");
