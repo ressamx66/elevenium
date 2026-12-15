@@ -40,6 +40,16 @@ window.ELEWAR_DATA = {
     radius: 26,
     margin: 60
   },
+  resources: {
+    nodeRadius: 12,
+    pickupRadius: 20,
+    margin: 70,
+    kinds: [
+      { key: "wood", name: "Odun", color: "#a5713c", count: 7 },
+      { key: "stone", name: "Taş", color: "#9aa4b2", count: 6 },
+      { key: "food", name: "Gıda", color: "#7bc96f", count: 5 }
+    ]
+  },
   weapons: {
     defaultName: "Tabanca",
     barrelSingleName: "Tekli",

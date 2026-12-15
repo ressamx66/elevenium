@@ -135,6 +135,16 @@
   const resetBtn = document.getElementById("btn-reset");
   const kaynakBtn = document.getElementById("btn-kaynak");
   const rubyToastEl = document.getElementById("ruby-toast");
+  const invCountEls = [
+    document.getElementById("inv-count-0"),
+    document.getElementById("inv-count-1"),
+    document.getElementById("inv-count-2"),
+    document.getElementById("inv-count-3"),
+    document.getElementById("inv-count-4"),
+    document.getElementById("inv-count-5"),
+    document.getElementById("inv-count-6"),
+    document.getElementById("inv-count-7")
+  ];
   const marketTabButtons = [
     document.getElementById("btn-tab-weapons"),
     document.getElementById("btn-tab-supplies"),
@@ -758,6 +768,38 @@
     }
   }
 
+  function buildResourceNodes() {
+    const rc = cfg.resources;
+    const w = cfg.arena.width;
+    const h = cfg.arena.height;
+    const m = rc.margin;
+    const nodes = [];
+    rc.kinds.forEach(function (kind) {
+      for (let i = 0; i < kind.count; i++) {
+        let x = w / 2;
+        let y = h / 2;
+        for (let attempt = 0; attempt < 40; attempt++) {
+          x = m + Math.random() * (w - m * 2);
+          y = m + Math.random() * (h - m * 2);
+          const farFromCenter = Math.hypot(x - w / 2, y - h / 2) > 140;
+          const farFromHeal =
+            !state.healCircle ||
+            Math.hypot(x - state.healCircle.x, y - state.healCircle.y) >
+              state.healCircle.r + 24;
+          if (farFromCenter && farFromHeal) break;
+        }
+        nodes.push({
+          kind: kind.key,
+          name: kind.name,
+          color: kind.color,
+          x: x,
+          y: y
+        });
+      }
+    });
+    return nodes;
+  }
+
   function damageGoldVein(amount) {
     const vein = state.goldVein;
     if (!vein || vein.hp <= 0 || amount <= 0) return;
@@ -963,7 +1005,9 @@
       rubyVein: null,
       goldVein: null,
       mineCircle: null,
-      mineTarget: null
+      mineTarget: null,
+      resourceNodes: [],
+      inventory: { wood: 0, stone: 0, food: 0 }
     };
   }
 
@@ -1201,6 +1245,7 @@
 
   function updateHud() {
     checkRubyMilestones();
+    renderInventory();
     const remainingEnemies = (state.waveTotalEnemies - state.waveSpawned) + state.enemies.length;
     const hpValue = Math.max(0, Math.ceil(state.player.hp));
     const maxHp = Math.max(1, state.player.maxHp);
@@ -2134,6 +2179,14 @@
     hudRubiesEl.textContent = formatRubyAmount(rubies);
   }
 
+  function renderInventory() {
+    const keys = ["wood", "stone", "food"];
+    for (let i = 0; i < invCountEls.length; i += 1) {
+      const value = i < keys.length ? state.inventory[keys[i]] || 0 : "";
+      invCountEls[i].textContent = value;
+    }
+  }
+
   function showGameToast(text) {
     rubyToastEl.textContent = text;
     rubyToastEl.hidden = false;
@@ -2299,6 +2352,7 @@
     state.waveSpawned = 0;
     state.spawnTimer = 0;
     state.checkpointToastShown = true;
+    state.resourceNodes = buildResourceNodes();
     clearInputs();
 
     hideGameOverModal();
@@ -2587,6 +2641,18 @@
     const r = cfg.player.radius;
     state.player.x = Math.max(r, Math.min(cfg.arena.width - r, state.player.x));
     state.player.y = Math.max(r, Math.min(cfg.arena.height - r, state.player.y));
+
+    // Kaynak toplama (Kaynak modu)
+    for (let i = state.resourceNodes.length - 1; i >= 0; i -= 1) {
+      const nd = state.resourceNodes[i];
+      const pd = Math.hypot(nd.x - state.player.x, nd.y - state.player.y);
+      if (pd <= cfg.resources.pickupRadius) {
+        state.inventory[nd.kind] = (state.inventory[nd.kind] || 0) + 1;
+        state.resourceNodes.splice(i, 1);
+        renderInventory();
+        showGameToast("+1 " + nd.name);
+      }
+    }
 
     if (pointer.down) {
       if (state.weaponType === "minigun" && state.minigunAmmo > 0) {
@@ -3269,6 +3335,25 @@
     ctx.restore();
   }
 
+  function drawResourceNodes() {
+    const r = cfg.resources.nodeRadius;
+    for (const nd of state.resourceNodes) {
+      ctx.save();
+      ctx.fillStyle = nd.color;
+      ctx.beginPath();
+      ctx.arc(nd.x, nd.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(8, 12, 20, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.3)";
+      ctx.beginPath();
+      ctx.arc(nd.x - r * 0.3, nd.y - r * 0.35, r * 0.32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
   function render() {
     ctx.clearRect(0, 0, cfg.arena.width, cfg.arena.height);
     drawGrid();
@@ -3277,6 +3362,7 @@
     if (state.mineCircle) drawMineCircle(state.mineCircle);
     if (state.rubyVein) drawRubyVein(state.rubyVein);
     if (state.goldVein) drawGoldVein(state.goldVein);
+    drawResourceNodes();
 
     // Mermiler
     ctx.fillStyle = cfg.projectile.color;
