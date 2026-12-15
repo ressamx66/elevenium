@@ -33,7 +33,7 @@
   const buyBarrelBtn = document.getElementById("btn-buy-barrel");
   const btnLoadoutEl = document.getElementById("btn-loadout");
   const loadoutPanelEl = document.getElementById("loadout-panel");
-  const shopGridEl = document.getElementById("mag-shop-grid");
+  const marketTabsEl = document.getElementById("market-tabs");
   const tripleOfferTitleEl = document.getElementById("triple-offer-title");
   const tripleOfferDescEl = document.getElementById("triple-offer-desc");
   const buyTripleBarrelBtn = document.getElementById("btn-buy-triple-barrel");
@@ -143,12 +143,20 @@
     document.getElementById("panel-upgrades")
   ];
 
-  function setMarketTab(index) {
-    for (let i = 0; i < marketTabButtons.length; i += 1) {
-      const on = i === index;
-      marketTabButtons[i].classList.toggle("is-active", on);
-      marketTabPanels[i].hidden = !on;
+  let marketTabIndex = 0;
+  function setMarketShopVisible(visible) {
+    marketTabsEl.hidden = !visible;
+    for (let i = 0; i < marketTabPanels.length; i += 1) {
+      marketTabPanels[i].hidden = !visible || i !== marketTabIndex;
     }
+  }
+
+  function setMarketTab(index) {
+    marketTabIndex = index;
+    for (let i = 0; i < marketTabButtons.length; i += 1) {
+      marketTabButtons[i].classList.toggle("is-active", i === index);
+    }
+    setMarketShopVisible(!marketTabsEl.hidden);
   }
   /* ---- DEVELOPER CONSOLE ELEMENTS ---- */
   const devConsoleEl = document.getElementById("dev-console");
@@ -1663,7 +1671,7 @@
 
   function setLoadoutPanelOpen(open) {
     loadoutPanelEl.hidden = !open;
-    shopGridEl.hidden = open;
+    setMarketShopVisible(!open);
     btnLoadoutEl.setAttribute("aria-expanded", open ? "true" : "false");
     btnLoadoutEl.textContent = open ? "Markete Dön" : "Silahlarım";
     if (open) updateLoadoutPanel();
