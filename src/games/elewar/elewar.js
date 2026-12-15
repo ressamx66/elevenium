@@ -814,6 +814,8 @@
           radius: kind.radius,
           w: kind.w,
           h: kind.h,
+          hits: kind.hits,
+          lastHitSwing: 0,
           img: RESOURCE_IMAGES[kind.key]
         });
       }
@@ -1029,7 +1031,8 @@
       mineTarget: null,
       resourceNodes: [],
       inventory: { wood: 0, stone: 0, food: 0 },
-      harvestSwing: 0
+      harvestSwing: 0,
+      harvestSwingId: 0
     };
   }
 
@@ -2239,8 +2242,13 @@
     for (let i = state.resourceNodes.length - 1; i >= 0; i -= 1) {
       const nd = state.resourceNodes[i];
       if (segmentDistance(nd.x, nd.y, ax, ay, bx, by) > nd.radius + 12) continue;
-      state.resourceNodes.splice(i, 1);
+      if (nd.lastHitSwing === state.harvestSwingId) continue;
+      nd.lastHitSwing = state.harvestSwingId;
+      nd.hits = Math.max(0, (nd.hits || 0) - 1);
       state.inventory[nd.kind] = (state.inventory[nd.kind] || 0) + 1;
+      if (nd.hits <= 0) {
+        state.resourceNodes.splice(i, 1);
+      }
       renderInventory();
       showGameToast("+1 " + nd.name);
     }
@@ -3991,6 +3999,7 @@
     pointer.y = pos.y;
     pointer.down = true;
     if (state.resourceMode && state.running && !state.waveBreak) {
+      state.harvestSwingId += 1;
       state.harvestSwing = HARVEST_SWING_SECONDS;
     }
     if (canvas.setPointerCapture) {

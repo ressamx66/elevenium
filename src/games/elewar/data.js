@@ -51,7 +51,8 @@ window.ELEWAR_DATA = {
         src: "../../../assets/image/kaynak/k-agac.png",
         w: 56,
         h: 57,
-        radius: 26
+        radius: 26,
+        hits: 10
       },
       {
         key: "stone",
@@ -61,7 +62,8 @@ window.ELEWAR_DATA = {
         src: "../../../assets/image/kaynak/k-stone.png",
         w: 62,
         h: 41,
-        radius: 24
+        radius: 24,
+        hits: 10
       },
       {
         key: "food",
@@ -71,7 +73,8 @@ window.ELEWAR_DATA = {
         src: "../../../assets/image/kaynak/k-berry.png",
         w: 64,
         h: 34,
-        radius: 24
+        radius: 24,
+        hits: 5
       }
     ]
   },
