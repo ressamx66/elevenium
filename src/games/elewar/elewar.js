@@ -693,6 +693,63 @@
     }
   }
 
+  function buildGoldVein(healCircle, avoidVein) {
+    const gc = cfg.goldVein;
+    const w = cfg.arena.width;
+    const h = cfg.arena.height;
+    const m = gc.margin;
+    let x = w / 2;
+    let y = h / 2;
+    for (let i = 0; i < 12; i++) {
+      x = m + Math.random() * (w - m * 2);
+      y = m + Math.random() * (h - m * 2);
+      const farFromCenter = Math.hypot(x - w / 2, y - h / 2) > 90;
+      const farFromHeal =
+        !healCircle ||
+        Math.hypot(x - healCircle.x, y - healCircle.y) > healCircle.r + 50;
+      const farFromVein =
+        !avoidVein ||
+        Math.hypot(x - avoidVein.x, y - avoidVein.y) > gc.radius * 2 + 46;
+      if (farFromCenter && farFromHeal && farFromVein) break;
+    }
+    return {
+      x: x,
+      y: y,
+      radius: gc.radius,
+      hp: gc.hp,
+      dropped: 0,
+      pulse: Math.random() * Math.PI * 2
+    };
+  }
+
+  function maybeSpawnGoldVein(announce) {
+    state.goldVein = buildGoldVein(state.healCircle, state.rubyVein);
+    if (announce) {
+      showGameToast("Altın madeni belirdi — kır, altınları topla!");
+    }
+  }
+
+  function damageGoldVein(amount) {
+    const vein = state.goldVein;
+    if (!vein || vein.hp <= 0 || amount <= 0) return;
+    const gc = cfg.goldVein;
+    vein.hp = Math.max(0, vein.hp - amount);
+    const due = Math.floor((gc.hp - vein.hp) / gc.dropStepHp);
+    if (due > vein.dropped) {
+      const items = [];
+      for (let i = 0; i < due - vein.dropped; i++) {
+        items.push({ kind: "gold", value: gc.dropAmount });
+      }
+      spawnPickupBurst(items, vein.x, vein.y);
+      vein.dropped = due;
+    }
+    if (vein.hp <= 0) {
+      spawnPickup("gold", gc.destroyBonus, vein.x, vein.y);
+      state.goldVein = null;
+      showGameToast("Altın madeni parçalandı! +" + gc.destroyBonus + " altın");
+    }
+  }
+
   function getHealRateMaxLevel() {
     return Math.round(
       (cfg.healCircle.healRateMax - cfg.healCircle.healPerSecond) / cfg.healCircle.healRateStep
@@ -874,6 +931,7 @@
       enemies: [],
       pickups: [],
       rubyVein: null,
+      goldVein: null,
       mineCircle: null,
       mineTarget: null
     };
@@ -1527,6 +1585,12 @@
         damageRubyVein(damage);
       }
     }
+    if (state.goldVein) {
+      const goldVein = state.goldVein;
+      if (Math.hypot(goldVein.x - x, goldVein.y - y) <= radius + goldVein.radius) {
+        damageGoldVein(damage);
+      }
+    }
     updateHud();
   }
 
@@ -1905,6 +1969,7 @@
     graceBannerEl.hidden = false;
     graceCountdownEl.textContent = Math.ceil(state.graceRemaining);
     maybeSpawnRubyVein(true);
+    maybeSpawnGoldVein(true);
   }
 
   function advanceWave() {
@@ -1912,6 +1977,7 @@
     state.graceRemaining = 0;
     graceBannerEl.hidden = true;
     state.rubyVein = null;
+    state.goldVein = null;
     state.wave += 1;
     state.bossSpawned = false;
     state.waveQueue = buildWaveQueue(state.wave);
@@ -2161,6 +2227,7 @@
     state.healCircle = buildHealCircle(cp.wave, getHealRadius());
     state.healAccum = 0;
     state.rubyVein = null;
+    state.goldVein = null;
     state.mineCircle = null;
     state.mineTarget = null;
     state.checkpointToastShown = false;
@@ -2338,6 +2405,21 @@
         const perp = Math.abs(relX * beam.dirY - relY * beam.dirX);
         if (perp <= vein.radius + lg.beamWidth) {
           damageRubyVein(lg.tickDamage);
+          hitAny = true;
+        }
+      }
+    }
+
+    // Altın madeni: lazer hasarı
+    const goldVein = state.goldVein;
+    if (goldVein) {
+      const relX = goldVein.x - beam.x1;
+      const relY = goldVein.y - beam.y1;
+      const along = relX * beam.dirX + relY * beam.dirY;
+      if (along >= -goldVein.radius && along <= beam.length + goldVein.radius) {
+        const perp = Math.abs(relX * beam.dirY - relY * beam.dirX);
+        if (perp <= goldVein.radius + lg.beamWidth) {
+          damageGoldVein(lg.tickDamage);
           hitAny = true;
         }
       }
@@ -2663,6 +2745,20 @@
       }
     }
 
+    // Altın madeni: mermi isabeti (her silah işler)
+    if (state.goldVein) {
+      const goldVein = state.goldVein;
+      for (let j = state.projectiles.length - 1; j >= 0; j--) {
+        const p = state.projectiles[j];
+        if (Math.hypot(p.x - goldVein.x, p.y - goldVein.y) < goldVein.radius + cfg.projectile.radius) {
+          state.projectiles.splice(j, 1);
+          const baseDmg = p.damage != null ? p.damage : state.projectileDamage;
+          damageGoldVein(baseDmg);
+          break;
+        }
+      }
+    }
+
     // Düşman mermileri
     for (let i = state.enemyProjectiles.length - 1; i >= 0; i--) {
       const p = state.enemyProjectiles[i];
@@ -2764,6 +2860,11 @@
     // Yakut damarı nabzı
     if (state.rubyVein) {
       state.rubyVein.pulse += dt * 2;
+    }
+
+    // Altın madeni nabzı
+    if (state.goldVein) {
+      state.goldVein.pulse += dt * 2;
     }
 
     // Yakut madeni dairesi: nabız ve boss sonrası geri sayım
@@ -2892,6 +2993,32 @@
     ctx.strokeStyle = "rgba(230, 237, 243, 0.65)";
     ctx.lineWidth = 1.5;
     ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawGoldVein(v) {
+    const glow = 0.5 + 0.5 * Math.sin(v.pulse);
+    ctx.save();
+    ctx.shadowColor = "#e3b341";
+    ctx.shadowBlur = 10 + 8 * glow;
+    ctx.fillStyle = "#e3b341";
+    ctx.beginPath();
+    ctx.moveTo(v.x, v.y - v.radius);
+    ctx.lineTo(v.x + v.radius * 0.7, v.y);
+    ctx.lineTo(v.x, v.y + v.radius);
+    ctx.lineTo(v.x - v.radius * 0.7, v.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(230, 237, 243, 0.65)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    const barW = v.radius * 2;
+    const ratio = Math.max(0, v.hp / cfg.goldVein.hp);
+    ctx.fillStyle = "rgba(8, 12, 20, 0.6)";
+    ctx.fillRect(v.x - barW / 2, v.y + v.radius + 6, barW, 4);
+    ctx.fillStyle = "#e3b341";
+    ctx.fillRect(v.x - barW / 2, v.y + v.radius + 6, barW * ratio, 4);
     ctx.restore();
   }
 
@@ -3092,6 +3219,7 @@
     if (state.healCircle) drawHealCircle(state.healCircle);
     if (state.mineCircle) drawMineCircle(state.mineCircle);
     if (state.rubyVein) drawRubyVein(state.rubyVein);
+    if (state.goldVein) drawGoldVein(state.goldVein);
 
     // Mermiler
     ctx.fillStyle = cfg.projectile.color;
@@ -3390,6 +3518,12 @@
       return;
     }
 
+    if (cmd === "altinmaden") {
+      state.goldVein = buildGoldVein(state.healCircle, state.rubyVein);
+      devLog("Altın madeni oluşturuldu (100 can; her 10 hasarda 3 altın, kırılınca +10 altın).");
+      return;
+    }
+
     if (cmd === "boss") {
       const hasBoss = state.enemies.some(function (e) { return e.isBoss; });
       if (hasBoss) {
@@ -3412,6 +3546,7 @@
       devLog("  enemyhiz <miktar> — düşman taban hızını ayarla (0 = normal)");
       devLog("  bolum <sayı>    — o bölümün başından başla (can/zırh dolu)");
       devLog("  damar           — yakut damarını şimdi oluştur (test)");
+      devLog("  altinmaden      — altın madenini şimdi oluştur (test)");
       devLog("  boss            — boss'u hemen çağır (test)");
       return;
     }
@@ -3456,6 +3591,7 @@
     state.healCircle = buildHealCircle(startWave, getHealRadius());
     state.healAccum = 0;
     state.rubyVein = null;
+    state.goldVein = null;
     state.mineCircle = null;
     state.mineTarget = null;
     state.checkpointToastShown = false;

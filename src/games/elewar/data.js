@@ -32,6 +32,14 @@ window.ELEWAR_DATA = {
       pieceMax: 5
     }
   },
+  goldVein: {
+    hp: 100,
+    dropStepHp: 10,
+    dropAmount: 3,
+    destroyBonus: 10,
+    radius: 26,
+    margin: 60
+  },
   weapons: {
     defaultName: "Tabanca",
     barrelSingleName: "Tekli",
