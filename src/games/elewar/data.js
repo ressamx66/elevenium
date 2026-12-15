@@ -57,6 +57,7 @@ window.ELEWAR_DATA = {
       cost: 8,
       damage: 4,
       cooldownMs: 80,
+      spinUpMs: 600,
       ammoPacks: [
         { rounds: 25, cost: 25 },
         { rounds: 100, cost: 95 }

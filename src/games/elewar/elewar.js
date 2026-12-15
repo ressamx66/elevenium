@@ -217,12 +217,12 @@
   window.addEventListener("keydown", unlockSfx, true);
 
   let minigunSfxOn = false;
+  let minigunSpinUntil = 0;
 
   function startMinigunSfx() {
-    if (minigunSfxOn) return;
     minigunSfxOn = true;
     const clip = window.ELEWAR_SFX.minigun;
-    if (!clip) return;
+    if (!clip || !clip.paused) return;
     clip.loop = true;
     try {
       clip.currentTime = 0;
@@ -247,6 +247,33 @@
   }
 
   let laserSfxOn = false;
+
+  function startLaserSfx() {
+    laserSfxOn = true;
+    const clip = window.ELEWAR_SFX.laser;
+    if (!clip || !clip.paused) return;
+    clip.loop = true;
+    try {
+      clip.currentTime = 0;
+    } catch (e) {}
+    try {
+      const p = clip.play();
+      if (p && typeof p.catch === "function") p.catch(function () {});
+    } catch (e) {}
+  }
+
+  function stopLaserSfx() {
+    if (!laserSfxOn) return;
+    laserSfxOn = false;
+    const clip = window.ELEWAR_SFX.laser;
+    if (!clip) return;
+    try {
+      clip.pause();
+    } catch (e) {}
+    try {
+      clip.currentTime = 0;
+    } catch (e) {}
+  }
 
   const WEAPON_SPRITES = {
     pistol: { src: "../../../assets/image/kusbakisi/tabanca.png", length: 24, backOffset: 4 },
@@ -965,6 +992,8 @@
     state.running = false;
     state.laserBeam = null;
     stopMinigunSfx();
+    stopLaserSfx();
+    minigunSpinUntil = 0;
     startBtn.textContent = "Tekrar Oyna";
     showGameOverModal();
     return true;
@@ -2339,7 +2368,7 @@
     if (state.laserOverheat > 0) {
       state.laserOverheat = Math.max(0, state.laserOverheat - dt);
       state.laserEnergy = Math.min(lg.energyMax, state.laserEnergy + lg.regenPerSecond * dt);
-      laserSfxOn = false;
+      stopLaserSfx();
       if (state.weaponType === "laser") updateEnergyHud();
       return;
     }
@@ -2347,7 +2376,7 @@
     if (state.weaponType !== "laser") {
       state.laserEnergy = Math.min(lg.energyMax, state.laserEnergy + lg.regenPerSecond * dt);
       state.laserTickTimer = 0;
-      laserSfxOn = false;
+      stopLaserSfx();
       return;
     }
 
@@ -2356,10 +2385,7 @@
       state.laserEnergy = Math.max(0, state.laserEnergy - lg.drainPerSecond * dt);
       const beam = getBeamGeometry();
       state.laserBeam = beam;
-      if (!laserSfxOn) {
-        laserSfxOn = true;
-        playSfx("laser");
-      }
+      startLaserSfx();
       state.laserTickTimer -= dt;
       if (state.laserTickTimer <= 0) {
         state.laserTickTimer = lg.tickSeconds;
@@ -2376,7 +2402,7 @@
 
     state.laserEnergy = Math.min(lg.energyMax, state.laserEnergy + lg.regenPerSecond * dt);
     state.laserTickTimer = 0;
-    laserSfxOn = false;
+    stopLaserSfx();
     updateEnergyHud();
   }
 
@@ -2427,12 +2453,20 @@
     if (pointer.down) {
       if (state.weaponType === "minigun" && state.minigunAmmo > 0) {
         startMinigunSfx();
+        if (minigunSpinUntil === 0) {
+          minigunSpinUntil = now + cfg.weapons.minigun.spinUpMs;
+        }
+        if (now >= minigunSpinUntil) {
+          shoot(now);
+        }
       } else {
         stopMinigunSfx();
+        minigunSpinUntil = 0;
+        shoot(now);
       }
-      shoot(now);
     } else {
       stopMinigunSfx();
+      minigunSpinUntil = 0;
     }
 
     updateLaser(dt);
@@ -3223,6 +3257,8 @@
     }
     pointer.down = false;
     stopMinigunSfx();
+    stopLaserSfx();
+    minigunSpinUntil = 0;
   }
 
   let devConsoleOpen = false;
