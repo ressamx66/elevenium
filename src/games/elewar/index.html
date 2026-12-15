@@ -227,7 +227,19 @@
         </p>
       </div>
 
-      <div id="mag-shop-grid" class="mag-shop-grid">
+      <div class="market-tabs" role="tablist" aria-label="Market kategorileri">
+        <button type="button" id="btn-tab-weapons" class="market-tab is-active" role="tab">
+          Silahlar
+        </button>
+        <button type="button" id="btn-tab-supplies" class="market-tab" role="tab">
+          Malzemeler
+        </button>
+        <button type="button" id="btn-tab-upgrades" class="market-tab" role="tab">
+          Geliştirmeler
+        </button>
+      </div>
+
+      <div id="panel-weapons" class="mag-shop-grid market-tab-panel">
         <div class="mag-shop-box">
           <img class="item-thumb" src="../../../assets/image/market_urun/m_tufek.png" alt="Tüfek" />
           <span class="upgrade-label">Silah Tipi</span>
@@ -268,6 +280,18 @@
           </button>
         </div>
 
+        <div class="mag-shop-box">
+          <img class="item-thumb" src="../../../assets/image/market_urun/m_lazer.png" alt="Lazer" />
+          <span class="upgrade-label">Silah Tipi</span>
+          <strong id="laser-offer-title" class="mag-offer-title">Lazer</strong>
+          <p id="laser-offer-desc" class="mag-offer-desc">Işın hattındaki tüm düşmanlara saniyede 30 hasar; enerji biterse kısa süre soğur.</p>
+          <button type="button" id="btn-buy-laser" class="btn btn-ruby">
+            Satın Al (10 Yakut)
+          </button>
+        </div>
+      </div>
+
+      <div id="panel-supplies" class="mag-shop-grid market-tab-panel" hidden>
         <div id="box-minigun-ammo" class="mag-shop-box" hidden>
           <span class="upgrade-label">Minigun Kemer Mermisi</span>
           <strong id="minigun-ammo-count" class="mag-offer-title">Kemer: 0 mermi</strong>
@@ -284,16 +308,6 @@
               +100 Mermi (95 Altın)
             </button>
           </div>
-        </div>
-
-        <div class="mag-shop-box">
-          <img class="item-thumb" src="../../../assets/image/market_urun/m_lazer.png" alt="Lazer" />
-          <span class="upgrade-label">Silah Tipi</span>
-          <strong id="laser-offer-title" class="mag-offer-title">Lazer</strong>
-          <p id="laser-offer-desc" class="mag-offer-desc">Işın hattındaki tüm düşmanlara saniyede 30 hasar; enerji biterse kısa süre soğur.</p>
-          <button type="button" id="btn-buy-laser" class="btn btn-ruby">
-            Satın Al (10 Yakut)
-          </button>
         </div>
 
         <div class="mag-shop-box">
@@ -358,7 +372,9 @@
             Satın Al (<span id="mag-offer-cost">4</span> Altın)
           </button>
         </div>
+      </div>
 
+      <div id="panel-upgrades" class="mag-shop-grid market-tab-panel" hidden>
         <div class="mag-shop-box">
           <span class="upgrade-label">Mermi Hızı (+%15)</span>
           <strong id="bullet-offer-title" class="mag-offer-title">16,0 &rarr; 18,4</strong>

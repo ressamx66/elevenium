@@ -132,6 +132,24 @@
   const marketBtn = document.getElementById("btn-market");
   const resetBtn = document.getElementById("btn-reset");
   const rubyToastEl = document.getElementById("ruby-toast");
+  const marketTabButtons = [
+    document.getElementById("btn-tab-weapons"),
+    document.getElementById("btn-tab-supplies"),
+    document.getElementById("btn-tab-upgrades")
+  ];
+  const marketTabPanels = [
+    document.getElementById("panel-weapons"),
+    document.getElementById("panel-supplies"),
+    document.getElementById("panel-upgrades")
+  ];
+
+  function setMarketTab(index) {
+    for (let i = 0; i < marketTabButtons.length; i += 1) {
+      const on = i === index;
+      marketTabButtons[i].classList.toggle("is-active", on);
+      marketTabPanels[i].hidden = !on;
+    }
+  }
   /* ---- DEVELOPER CONSOLE ELEMENTS ---- */
   const devConsoleEl = document.getElementById("dev-console");
   const devConsoleLogEl = document.getElementById("dev-console-log");
@@ -4116,6 +4134,13 @@
       equipBarrel(btn.getAttribute("data-barrel"));
     });
   });
+
+  marketTabButtons.forEach(function (btn, index) {
+    btn.addEventListener("click", function () {
+      setMarketTab(index);
+    });
+  });
+  setMarketTab(0);
 
   state = createInitialState();
   takeCheckpoint();
