@@ -134,6 +134,7 @@
   const marketBtn = document.getElementById("btn-market");
   const resetBtn = document.getElementById("btn-reset");
   const kaynakBtn = document.getElementById("btn-kaynak");
+  const savasBtn = document.getElementById("btn-savas");
   const rubyToastEl = document.getElementById("ruby-toast");
   const invCountEls = [
     document.getElementById("inv-count-0"),
@@ -2362,6 +2363,20 @@
     updateHud();
   }
 
+  function startBattleMode() {
+    closeWaveModal();
+    state = createInitialState();
+    takeCheckpoint();
+    state.running = true;
+    clearInputs();
+
+    hideGameOverModal();
+    graceBannerEl.hidden = true;
+    startBtn.disabled = false;
+    startBtn.textContent = "Duraklat";
+    updateHud();
+  }
+
   function startReload(now) {
     if (state.weaponType === "minigun" || state.weaponType === "laser") return;
     if (!state.running || state.gameOver || state.reloading || state.ammo >= state.maxAmmo) return;
@@ -3962,6 +3977,11 @@
   kaynakBtn.addEventListener("click", function () {
     kaynakBtn.blur();
     startResourceMode();
+  });
+
+  savasBtn.addEventListener("click", function () {
+    savasBtn.blur();
+    startBattleMode();
   });
 
   buyMagBtn.addEventListener("click", function () {
