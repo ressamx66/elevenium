@@ -326,6 +326,15 @@
     art.img = typeof Image === "function" ? new Image() : { complete: false, naturalWidth: 0, naturalHeight: 0 };
     art.img.src = art.src;
   });
+
+  const PICKAXE_SPRITE = {
+    src: "../../../assets/image/alet/kazma_1-agac.png",
+    length: 38,
+    backOffset: 5
+  };
+  PICKAXE_SPRITE.img = typeof Image === "function" ? new Image() : { complete: false, naturalWidth: 0, naturalHeight: 0 };
+  PICKAXE_SPRITE.img.src = PICKAXE_SPRITE.src;
+  const HARVEST_SWING_SECONDS = 0.18;
   
   const RUBY_STORAGE_KEY = "elewar.rubies";
   const RUBY_EARNED_STORAGE_KEY = "elewar.rubiesEarned";
@@ -1008,7 +1017,8 @@
       mineCircle: null,
       mineTarget: null,
       resourceNodes: [],
-      inventory: { wood: 0, stone: 0, food: 0 }
+      inventory: { wood: 0, stone: 0, food: 0 },
+      harvestSwing: 0
     };
   }
 
@@ -2180,12 +2190,41 @@
     hudRubiesEl.textContent = formatRubyAmount(rubies);
   }
 
+  const INV_SLOT_KINDS = ["", "wood", "stone", "food", "", "", "", ""];
+
   function renderInventory() {
-    const keys = ["wood", "stone", "food"];
     for (let i = 0; i < invCountEls.length; i += 1) {
-      const value = i < keys.length ? state.inventory[keys[i]] || 0 : "";
-      invCountEls[i].textContent = value;
+      const key = INV_SLOT_KINDS[i];
+      invCountEls[i].textContent = key ? state.inventory[key] || 0 : "";
     }
+  }
+
+  function tryHarvestAt(wx, wy) {
+    if (!state.resourceMode || !state.running || state.waveBreak) return false;
+    const rc = cfg.resources;
+    let targetIndex = -1;
+    let bestDist = Infinity;
+    for (let i = 0; i < state.resourceNodes.length; i += 1) {
+      const nd = state.resourceNodes[i];
+      const cd = Math.hypot(nd.x - wx, nd.y - wy);
+      if (cd <= rc.clickRadius && cd < bestDist) {
+        bestDist = cd;
+        targetIndex = i;
+      }
+    }
+    if (targetIndex < 0) return false;
+    const nd = state.resourceNodes[targetIndex];
+    const pd = Math.hypot(nd.x - state.player.x, nd.y - state.player.y);
+    if (pd > rc.harvestRadius) {
+      showGameToast("Çok uzak — " + nd.name + " için yaklaş");
+      return false;
+    }
+    state.resourceNodes.splice(targetIndex, 1);
+    state.inventory[nd.kind] = (state.inventory[nd.kind] || 0) + 1;
+    state.harvestSwing = HARVEST_SWING_SECONDS;
+    renderInventory();
+    showGameToast("+1 " + nd.name);
+    return true;
   }
 
   function showGameToast(text) {
@@ -2579,7 +2618,7 @@
       return;
     }
 
-    if (state.weaponType !== "laser") {
+    if (state.weaponType !== "laser" || state.resourceMode) {
       state.laserEnergy = Math.min(lg.energyMax, state.laserEnergy + lg.regenPerSecond * dt);
       state.laserTickTimer = 0;
       stopLaserSfx();
@@ -2638,6 +2677,9 @@
   }
 
     state.player.contactCooldown = Math.max(0, state.player.contactCooldown - dt);
+    if (state.harvestSwing > 0) {
+      state.harvestSwing = Math.max(0, state.harvestSwing - dt);
+    }
 
     // Oyuncu hareketi
     let mx = 0;
@@ -2657,19 +2699,8 @@
     state.player.x = Math.max(r, Math.min(cfg.arena.width - r, state.player.x));
     state.player.y = Math.max(r, Math.min(cfg.arena.height - r, state.player.y));
 
-    // Kaynak toplama (Kaynak modu)
-    for (let i = state.resourceNodes.length - 1; i >= 0; i -= 1) {
-      const nd = state.resourceNodes[i];
-      const pd = Math.hypot(nd.x - state.player.x, nd.y - state.player.y);
-      if (pd <= cfg.resources.pickupRadius) {
-        state.inventory[nd.kind] = (state.inventory[nd.kind] || 0) + 1;
-        state.resourceNodes.splice(i, 1);
-        renderInventory();
-        showGameToast("+1 " + nd.name);
-      }
-    }
-
-    if (pointer.down) {
+    // Kaynak toplama (Kaynak modu): haritadaki kaynaga tiklayinca kazma ile toplanir
+    if (pointer.down && !state.resourceMode) {
       if (state.weaponType === "minigun" && state.minigunAmmo > 0) {
         startMinigunSfx();
         if (minigunSpinUntil === 0) {
@@ -3338,6 +3369,24 @@
   }
 
   function drawHeldWeapon() {
+    if (state.resourceMode) {
+      const tool = PICKAXE_SPRITE;
+      if (!tool.img.complete || !tool.img.naturalWidth) return;
+      const angle = Math.atan2(pointer.y - state.player.y, pointer.x - state.player.x);
+      const h = tool.length;
+      const w = h * (tool.img.naturalWidth / tool.img.naturalHeight);
+      let swing = 0;
+      if (state.harvestSwing > 0) {
+        const p = 1 - state.harvestSwing / HARVEST_SWING_SECONDS;
+        swing = Math.sin(p * Math.PI) * 0.6;
+      }
+      ctx.save();
+      ctx.translate(state.player.x, state.player.y);
+      ctx.rotate(angle + Math.PI / 2 - swing);
+      ctx.drawImage(tool.img, -w / 2, -h + tool.backOffset, w, h);
+      ctx.restore();
+      return;
+    }
     const art = WEAPON_SPRITES[state.weaponType];
     if (!art || !art.img.complete || !art.img.naturalWidth) return;
     const angle = Math.atan2(pointer.y - state.player.y, pointer.x - state.player.x);
@@ -3923,6 +3972,9 @@
     pointer.x = pos.x;
     pointer.y = pos.y;
     pointer.down = true;
+    if (state.resourceMode) {
+      tryHarvestAt(pos.x, pos.y);
+    }
     if (canvas.setPointerCapture) {
       try {
         canvas.setPointerCapture(e.pointerId);

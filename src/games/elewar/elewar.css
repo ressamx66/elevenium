@@ -988,6 +988,17 @@ canvas {
   background-color: rgba(139, 148, 158, 0.14);
 }
 
+.inv-slot-tool .inv-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 0;
+  background-color: transparent;
+  background-image: url("../../../assets/image/alet/kazma_1-agac.png");
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
 .inv-slot-wood .inv-icon {
   background-color: #a5713c;
 }
