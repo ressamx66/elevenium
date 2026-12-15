@@ -2199,32 +2199,41 @@
     }
   }
 
-  function tryHarvestAt(wx, wy) {
-    if (!state.resourceMode || !state.running || state.waveBreak) return false;
-    const rc = cfg.resources;
-    let targetIndex = -1;
-    let bestDist = Infinity;
-    for (let i = 0; i < state.resourceNodes.length; i += 1) {
+  function harvestSwingOffset() {
+    if (state.harvestSwing <= 0) return 0;
+    const p = 1 - state.harvestSwing / HARVEST_SWING_SECONDS;
+    return Math.sin(p * Math.PI) * 0.6;
+  }
+
+  function segmentDistance(px, py, ax, ay, bx, by) {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len2 = dx * dx + dy * dy || 1;
+    let t = ((px - ax) * dx + (py - ay) * dy) / len2;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  }
+
+  function harvestSwingContacts() {
+    if (!state.resourceMode) return;
+    const bladeAngle =
+      Math.atan2(pointer.y - state.player.y, pointer.x - state.player.x) -
+      harvestSwingOffset();
+    const dx = Math.cos(bladeAngle);
+    const dy = Math.sin(bladeAngle);
+    const ax = state.player.x + dx * 4;
+    const ay = state.player.y + dy * 4;
+    const bx = state.player.x + dx * (PICKAXE_SPRITE.length + 6);
+    const by = state.player.y + dy * (PICKAXE_SPRITE.length + 6);
+    const touchDist = cfg.resources.nodeRadius + 12;
+    for (let i = state.resourceNodes.length - 1; i >= 0; i -= 1) {
       const nd = state.resourceNodes[i];
-      const cd = Math.hypot(nd.x - wx, nd.y - wy);
-      if (cd <= rc.clickRadius && cd < bestDist) {
-        bestDist = cd;
-        targetIndex = i;
-      }
+      if (segmentDistance(nd.x, nd.y, ax, ay, bx, by) > touchDist) continue;
+      state.resourceNodes.splice(i, 1);
+      state.inventory[nd.kind] = (state.inventory[nd.kind] || 0) + 1;
+      renderInventory();
+      showGameToast("+1 " + nd.name);
     }
-    if (targetIndex < 0) return false;
-    const nd = state.resourceNodes[targetIndex];
-    const pd = Math.hypot(nd.x - state.player.x, nd.y - state.player.y);
-    if (pd > rc.harvestRadius) {
-      showGameToast("Çok uzak — " + nd.name + " için yaklaş");
-      return false;
-    }
-    state.resourceNodes.splice(targetIndex, 1);
-    state.inventory[nd.kind] = (state.inventory[nd.kind] || 0) + 1;
-    state.harvestSwing = HARVEST_SWING_SECONDS;
-    renderInventory();
-    showGameToast("+1 " + nd.name);
-    return true;
   }
 
   function showGameToast(text) {
@@ -2699,7 +2708,11 @@
     state.player.x = Math.max(r, Math.min(cfg.arena.width - r, state.player.x));
     state.player.y = Math.max(r, Math.min(cfg.arena.height - r, state.player.y));
 
-    // Kaynak toplama (Kaynak modu): haritadaki kaynaga tiklayinca kazma ile toplanir
+    // Kaynak toplama (Kaynak modu): sallanan kazma hangi kaynaga temas ederse toplanir
+    if (state.resourceMode && state.harvestSwing > 0) {
+      harvestSwingContacts();
+    }
+
     if (pointer.down && !state.resourceMode) {
       if (state.weaponType === "minigun" && state.minigunAmmo > 0) {
         startMinigunSfx();
@@ -3375,11 +3388,7 @@
       const angle = Math.atan2(pointer.y - state.player.y, pointer.x - state.player.x);
       const h = tool.length;
       const w = h * (tool.img.naturalWidth / tool.img.naturalHeight);
-      let swing = 0;
-      if (state.harvestSwing > 0) {
-        const p = 1 - state.harvestSwing / HARVEST_SWING_SECONDS;
-        swing = Math.sin(p * Math.PI) * 0.6;
-      }
+      const swing = harvestSwingOffset();
       ctx.save();
       ctx.translate(state.player.x, state.player.y);
       ctx.rotate(angle + Math.PI / 2 - swing);
@@ -3972,8 +3981,8 @@
     pointer.x = pos.x;
     pointer.y = pos.y;
     pointer.down = true;
-    if (state.resourceMode) {
-      tryHarvestAt(pos.x, pos.y);
+    if (state.resourceMode && state.running && !state.waveBreak) {
+      state.harvestSwing = HARVEST_SWING_SECONDS;
     }
     if (canvas.setPointerCapture) {
       try {

@@ -42,8 +42,6 @@ window.ELEWAR_DATA = {
   },
   resources: {
     nodeRadius: 12,
-    harvestRadius: 70,
-    clickRadius: 28,
     margin: 70,
     kinds: [
       { key: "wood", name: "Odun", color: "#a5713c", count: 7 },
