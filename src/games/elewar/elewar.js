@@ -335,6 +335,13 @@
   PICKAXE_SPRITE.img = typeof Image === "function" ? new Image() : { complete: false, naturalWidth: 0, naturalHeight: 0 };
   PICKAXE_SPRITE.img.src = PICKAXE_SPRITE.src;
   const HARVEST_SWING_SECONDS = 0.18;
+
+  const RESOURCE_IMAGES = {};
+  cfg.resources.kinds.forEach(function (kind) {
+    const img = typeof Image === "function" ? new Image() : { complete: false, naturalWidth: 0, naturalHeight: 0 };
+    img.src = kind.src;
+    RESOURCE_IMAGES[kind.key] = img;
+  });
   
   const RUBY_STORAGE_KEY = "elewar.rubies";
   const RUBY_EARNED_STORAGE_KEY = "elewar.rubiesEarned";
@@ -795,7 +802,7 @@
           const farFromHeal =
             !state.healCircle ||
             Math.hypot(x - state.healCircle.x, y - state.healCircle.y) >
-              state.healCircle.r + 24;
+              state.healCircle.r + 32;
           if (farFromCenter && farFromHeal) break;
         }
         nodes.push({
@@ -803,7 +810,11 @@
           name: kind.name,
           color: kind.color,
           x: x,
-          y: y
+          y: y,
+          radius: kind.radius,
+          w: kind.w,
+          h: kind.h,
+          img: RESOURCE_IMAGES[kind.key]
         });
       }
     });
@@ -2225,10 +2236,9 @@
     const ay = state.player.y + dy * 4;
     const bx = state.player.x + dx * (PICKAXE_SPRITE.length + 6);
     const by = state.player.y + dy * (PICKAXE_SPRITE.length + 6);
-    const touchDist = cfg.resources.nodeRadius + 12;
     for (let i = state.resourceNodes.length - 1; i >= 0; i -= 1) {
       const nd = state.resourceNodes[i];
-      if (segmentDistance(nd.x, nd.y, ax, ay, bx, by) > touchDist) continue;
+      if (segmentDistance(nd.x, nd.y, ax, ay, bx, by) > nd.radius + 12) continue;
       state.resourceNodes.splice(i, 1);
       state.inventory[nd.kind] = (state.inventory[nd.kind] || 0) + 1;
       renderInventory();
@@ -3409,20 +3419,19 @@
   }
 
   function drawResourceNodes() {
-    const r = cfg.resources.nodeRadius;
     for (const nd of state.resourceNodes) {
+      if (nd.img && nd.img.complete && nd.img.naturalWidth) {
+        ctx.drawImage(nd.img, nd.x - nd.w / 2, nd.y - nd.h / 2, nd.w, nd.h);
+        continue;
+      }
       ctx.save();
       ctx.fillStyle = nd.color;
       ctx.beginPath();
-      ctx.arc(nd.x, nd.y, r, 0, Math.PI * 2);
+      ctx.arc(nd.x, nd.y, nd.radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = "rgba(8, 12, 20, 0.55)";
       ctx.lineWidth = 2;
       ctx.stroke();
-      ctx.fillStyle = "rgba(255, 255, 255, 0.3)";
-      ctx.beginPath();
-      ctx.arc(nd.x - r * 0.3, nd.y - r * 0.35, r * 0.32, 0, Math.PI * 2);
-      ctx.fill();
       ctx.restore();
     }
   }

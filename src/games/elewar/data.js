@@ -41,12 +41,38 @@ window.ELEWAR_DATA = {
     margin: 60
   },
   resources: {
-    nodeRadius: 12,
     margin: 70,
     kinds: [
-      { key: "wood", name: "Odun", color: "#a5713c", count: 7 },
-      { key: "stone", name: "Taş", color: "#9aa4b2", count: 6 },
-      { key: "food", name: "Gıda", color: "#7bc96f", count: 5 }
+      {
+        key: "wood",
+        name: "Odun",
+        color: "#a5713c",
+        count: 7,
+        src: "../../../assets/image/kaynak/k-agac.png",
+        w: 56,
+        h: 57,
+        radius: 26
+      },
+      {
+        key: "stone",
+        name: "Taş",
+        color: "#9aa4b2",
+        count: 6,
+        src: "../../../assets/image/kaynak/k-stone.png",
+        w: 62,
+        h: 41,
+        radius: 24
+      },
+      {
+        key: "food",
+        name: "Gıda",
+        color: "#7bc96f",
+        count: 5,
+        src: "../../../assets/image/kaynak/k-berry.png",
+        w: 64,
+        h: 34,
+        radius: 24
+      }
     ]
   },
   weapons: {
