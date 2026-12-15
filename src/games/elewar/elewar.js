@@ -133,6 +133,7 @@
   const startBtn = document.getElementById("btn-start");
   const marketBtn = document.getElementById("btn-market");
   const resetBtn = document.getElementById("btn-reset");
+  const kaynakBtn = document.getElementById("btn-kaynak");
   const rubyToastEl = document.getElementById("ruby-toast");
   const marketTabButtons = [
     document.getElementById("btn-tab-weapons"),
@@ -941,6 +942,7 @@
       waveBreak: false,
       marketOnly: false,
       marketResume: false,
+      resourceMode: false,
       reloading: false,
       reloadUntil: 0,
       spawnTimer: 0,
@@ -2287,6 +2289,25 @@
     updateHud();
   }
 
+  function startResourceMode() {
+    closeWaveModal();
+    state = createInitialState();
+    state.resourceMode = true;
+    state.running = true;
+    state.waveQueue = [];
+    state.waveTotalEnemies = 0;
+    state.waveSpawned = 0;
+    state.spawnTimer = 0;
+    state.checkpointToastShown = true;
+    clearInputs();
+
+    hideGameOverModal();
+    graceBannerEl.hidden = true;
+    startBtn.disabled = false;
+    startBtn.textContent = "Duraklat";
+    updateHud();
+  }
+
   function startReload(now) {
     if (state.weaponType === "minigun" || state.weaponType === "laser") return;
     if (!state.running || state.gameOver || state.reloading || state.ammo >= state.maxAmmo) return;
@@ -2531,6 +2552,7 @@
     }
 
     if (
+      !state.resourceMode &&
       !state.checkpointToastShown &&
       (state.wave - 1) % cfg.boss.everyWaves === 0
     ) {
@@ -2614,7 +2636,7 @@
     }
 
     // Düşman üretimi
-    if (state.waveSpawned < state.waveTotalEnemies) {
+    if (!state.resourceMode && state.waveSpawned < state.waveTotalEnemies) {
       state.spawnTimer += dt * 1000;
       const interval = Math.max(380, cfg.enemy.spawnIntervalMs - (state.wave - 1) * 75);
       if (state.spawnTimer >= interval) {
@@ -2940,6 +2962,7 @@
         advanceWave();
       }
     } else if (
+      !state.resourceMode &&
       !state.gameOver &&
       state.waveSpawned >= state.waveTotalEnemies &&
       state.enemies.length === 0
@@ -3848,6 +3871,11 @@
   marketBtn.addEventListener("click", function () {
     marketBtn.blur();
     openMarket();
+  });
+
+  kaynakBtn.addEventListener("click", function () {
+    kaynakBtn.blur();
+    startResourceMode();
   });
 
   buyMagBtn.addEventListener("click", function () {
