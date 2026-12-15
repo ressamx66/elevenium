@@ -2097,6 +2097,7 @@
       wave: state.wave,
       gold: state.gold,
       score: state.score,
+      rubies: rubies,
       speedLevel: state.speedLevel,
       projectileSpeed: state.projectileSpeed,
       moveSpeedLevel: state.moveSpeedLevel,
@@ -2217,6 +2218,11 @@
     state.grenadeStock = typeof cp.grenadeStock === "number" ? cp.grenadeStock : 0;
     state.mineStock = typeof cp.mineStock === "number" ? cp.mineStock : 0;
     state.freezeBombStock = typeof cp.freezeBombStock === "number" ? cp.freezeBombStock : 0;
+    if (typeof cp.rubies === "number") {
+      rubies = Math.round(cp.rubies * 10) / 10;
+      saveRubies(rubies);
+      renderRubies();
+    }
     state.freezeActive = false;
     state.freezeRemaining = 0;
 
