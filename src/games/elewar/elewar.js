@@ -50,6 +50,9 @@
   const buyLaserBtn = document.getElementById("btn-buy-laser");
   const laserEnergyEl = document.getElementById("laser-energy");
   const laserEnergyFillEl = document.getElementById("laser-energy-fill");
+  const stonePickaxeTitleEl = document.getElementById("stone-pickaxe-offer-title");
+  const stonePickaxeDescEl = document.getElementById("stone-pickaxe-offer-desc");
+  const buyStonePickaxeBtn = document.getElementById("btn-buy-stone-pickaxe");
   const statGrenadeEl = document.getElementById("stat-grenade");
   const grenadeOfferTitleEl = document.getElementById("grenade-offer-title");
   const grenadeOfferDescEl = document.getElementById("grenade-offer-desc");
@@ -146,15 +149,18 @@
     document.getElementById("inv-count-6"),
     document.getElementById("inv-count-7")
   ];
+  const toolSlotEl = document.getElementById("inv-tool");
   const marketTabButtons = [
     document.getElementById("btn-tab-weapons"),
     document.getElementById("btn-tab-supplies"),
-    document.getElementById("btn-tab-upgrades")
+    document.getElementById("btn-tab-upgrades"),
+    document.getElementById("btn-tab-tools")
   ];
   const marketTabPanels = [
     document.getElementById("panel-weapons"),
     document.getElementById("panel-supplies"),
-    document.getElementById("panel-upgrades")
+    document.getElementById("panel-upgrades"),
+    document.getElementById("panel-tools")
   ];
 
   let marketTabIndex = 0;
@@ -337,6 +343,16 @@
   const HARVEST_SWING_SECONDS = 0.18;
   const HARVEST_SHAKE_SECONDS = 0.22;
   const HARVEST_HOLD_INTERVAL_SECONDS = 0.5;
+  const PICKAXE_TREE_SRC = "../../../assets/image/alet/kazma_1-agac.png";
+  const PICKAXE_STONE_SRC = "../../../assets/image/alet/kazma_2-stone.png";
+
+  function applyPickaxeSkin(pickaxe) {
+    const src = pickaxe === "stone" ? PICKAXE_STONE_SRC : PICKAXE_TREE_SRC;
+    if (PICKAXE_SPRITE.src !== src) {
+      PICKAXE_SPRITE.src = src;
+      PICKAXE_SPRITE.img.src = src;
+    }
+  }
 
   const HERO_SPRITE_HEIGHT = 48;
   const HERO_SPRITE_FILES = {
@@ -447,6 +463,7 @@
       localStorage.removeItem(FREEZE_STORAGE_KEY);
       localStorage.removeItem(EQUIP_WEAPON_STORAGE_KEY);
       localStorage.removeItem(EQUIP_BARREL_STORAGE_KEY);
+      localStorage.removeItem(PICKAXE_STORAGE_KEY);
     } catch (err) {
       // yoksay
     }
@@ -465,6 +482,29 @@
   function saveRifle(owned) {
     try {
       localStorage.setItem(RIFLE_STORAGE_KEY, owned ? "1" : "0");
+    } catch (err) {
+      // yoksay
+    }
+  }
+
+  const PICKAXE_STORAGE_KEY = "elewar.pickaxe";
+
+  function loadPickaxe() {
+    try {
+      return localStorage.getItem(PICKAXE_STORAGE_KEY) === "stone"
+        ? "stone"
+        : "tree";
+    } catch (err) {
+      return "tree";
+    }
+  }
+
+  function savePickaxe(pickaxe) {
+    try {
+      localStorage.setItem(
+        PICKAXE_STORAGE_KEY,
+        pickaxe === "stone" ? "stone" : "tree"
+      );
     } catch (err) {
       // yoksay
     }
@@ -967,6 +1007,8 @@
     const grenadeOwned = loadGrenade();
     const mineOwned = loadMine();
     const freezeBombOwned = loadFreezeBomb();
+    const pickaxe = loadPickaxe();
+    applyPickaxeSkin(pickaxe);
     let weaponType = loadEquipChoice(
       EQUIP_WEAPON_STORAGE_KEY,
       ["pistol", "rifle", "minigun", "laser"],
@@ -1054,6 +1096,7 @@
       player: {
         x: cfg.arena.width / 2,
         y: cfg.arena.height / 2,
+        facingAngle: -Math.PI / 2,
         maxHp: cfg.player.maxHp,
         hp: cfg.player.maxHp,
         maxArmor: cfg.player.maxArmor,
@@ -1071,6 +1114,7 @@
       resourceNodes: [],
       resourceRespawns: [],
       inventory: { wood: 0, stone: 0, food: 0 },
+      pickaxe: pickaxe,
       harvestSwing: 0,
       harvestSwingId: 0,
       harvestSwingGap: 0
@@ -1488,6 +1532,7 @@
     waveReadyBtn.disabled = false;
     waveReadyBtn.textContent = state.marketOnly ? "Kapat" : "Yeni Dalgayı Başlat";
     updateWeaponsModal();
+    updateToolModal();
     updateBulletSpeedModal();
     updateMoveSpeedModal();
     updateHealthModal();
@@ -1790,6 +1835,28 @@
     btnLoadoutEl.setAttribute("aria-expanded", open ? "true" : "false");
     btnLoadoutEl.textContent = open ? "Markete Dön" : "Silahlarım";
     if (open) updateLoadoutPanel();
+  }
+
+  function updateToolModal() {
+    const tool = cfg.tools.stonePickaxe;
+    if (state.pickaxe !== "tree") {
+      stonePickaxeTitleEl.textContent = tool.name + " — Dönüştürüldü";
+      stonePickaxeDescEl.textContent = "Ağaç kazma taş kazmaya dönüştürüldü.";
+      buyStonePickaxeBtn.textContent = "Dönüştürüldü";
+      buyStonePickaxeBtn.disabled = true;
+      return;
+    }
+    const wood = state.inventory.wood || 0;
+    const stone = state.inventory.stone || 0;
+    stonePickaxeTitleEl.textContent = tool.name;
+    stonePickaxeDescEl.textContent =
+      "Ağaç kazmayı taş kazmaya dönüştürür. Gerekli: " +
+      tool.woodCost + " odun + " + tool.stoneCost +
+      " taş. (Eldeki: " + wood + " odun, " + stone + " taş)";
+    buyStonePickaxeBtn.textContent =
+      "Dönüştür (" + tool.woodCost + " Odun + " + tool.stoneCost + " Taş)";
+    buyStonePickaxeBtn.disabled =
+      wood < tool.woodCost || stone < tool.stoneCost;
   }
 
   function updateWeaponsModal() {
@@ -2252,8 +2319,12 @@
       const key = INV_SLOT_KINDS[i];
       invCountEls[i].textContent = key ? state.inventory[key] || 0 : "";
     }
+    if (toolSlotEl) {
+      const stoneTool = state.pickaxe === "stone";
+      toolSlotEl.classList.toggle("inv-slot-tool-stone", stoneTool);
+      toolSlotEl.setAttribute("title", stoneTool ? "Taş Kazma" : "Kazma");
+    }
   }
-
   function harvestSwingOffset() {
     if (state.harvestSwing <= 0) return 0;
     const p = 1 - state.harvestSwing / HARVEST_SWING_SECONDS;
@@ -2285,10 +2356,11 @@
     const dy = Math.sin(bladeAngle);
     const bladeHalf = 10;
     const tipDist = PICKAXE_SPRITE.length - PICKAXE_SPRITE.backOffset;
-    const ax = state.player.x - dx * PICKAXE_SPRITE.backOffset;
-    const ay = state.player.y - dy * PICKAXE_SPRITE.backOffset;
-    const bx = state.player.x + dx * tipDist;
-    const by = state.player.y + dy * tipDist;
+    const hand = heldToolAnchor();
+    const ax = state.player.x + hand.x - dx * PICKAXE_SPRITE.backOffset;
+    const ay = state.player.y + hand.y - dy * PICKAXE_SPRITE.backOffset;
+    const bx = state.player.x + hand.x + dx * tipDist;
+    const by = state.player.y + hand.y + dy * tipDist;
     for (let i = state.resourceNodes.length - 1; i >= 0; i -= 1) {
       const nd = state.resourceNodes[i];
       const cp = closestPointOnSegment(nd.x, nd.y, ax, ay, bx, by);
@@ -2789,8 +2861,14 @@
 
     if (mx !== 0 || my !== 0) {
       const len = Math.hypot(mx, my);
+      state.player.facingAngle = Math.atan2(my, mx);
       state.player.x += (mx / len) * state.playerSpeed * dt;
       state.player.y += (my / len) * state.playerSpeed * dt;
+    } else {
+      state.player.facingAngle = Math.atan2(
+        pointer.y - state.player.y,
+        pointer.x - state.player.x
+      );
     }
 
     const r = cfg.player.radius;
@@ -3495,8 +3573,9 @@
       const h = tool.length;
       const w = h * (tool.img.naturalWidth / tool.img.naturalHeight);
       const swing = harvestSwingOffset();
+      const hand = heldToolAnchor();
       ctx.save();
-      ctx.translate(state.player.x, state.player.y);
+      ctx.translate(state.player.x + hand.x, state.player.y + hand.y);
       ctx.rotate(angle + Math.PI / 2 - swing);
       ctx.drawImage(tool.img, -w / 2, -h + tool.backOffset, w, h);
       ctx.restore();
@@ -3515,7 +3594,9 @@
   }
 
   function heroFacing() {
-    const ang = Math.atan2(pointer.y - state.player.y, pointer.x - state.player.x);
+    const ang = Number.isFinite(state.player.facingAngle)
+      ? state.player.facingAngle
+      : Math.atan2(pointer.y - state.player.y, pointer.x - state.player.x);
     const deg = ((ang * 180) / Math.PI + 360) % 360;
     if (deg >= 67.5 && deg < 112.5) return { key: "front", flip: false };
     if (deg >= 112.5 && deg < 157.5) return { key: "downRight", flip: true };
@@ -3525,6 +3606,20 @@
     if (deg >= 202.5 && deg < 247.5) return { key: "upRight", flip: true };
     if (deg >= 292.5 && deg < 337.5) return { key: "upRight", flip: false };
     return { key: "back", flip: false };
+  }
+
+  function heldToolAnchor() {
+    const facing = heroFacing();
+    const side = Math.cos(state.player.facingAngle || 0) >= 0 ? 1 : -1;
+    const anchors = {
+      front: { x: 6, y: 7 },
+      downRight: { x: 6, y: 6 },
+      side: { x: 5, y: 5 },
+      upRight: { x: 5, y: 4 },
+      back: { x: 5, y: 4 }
+    };
+    const anchor = anchors[facing.key] || anchors.front;
+    return { x: anchor.x * side, y: anchor.y };
   }
 
   function drawHero() {
@@ -3700,8 +3795,12 @@
     }
 
     // Oyuncu
+    const facing = heroFacing();
+    const toolBehindHero =
+      state.resourceMode && (facing.key === "upRight" || facing.key === "back");
+    if (toolBehindHero) drawHeldWeapon();
     drawHero();
-    drawHeldWeapon();
+    if (!toolBehindHero) drawHeldWeapon();
 
     if (state.gameOver) {
       drawOverlay("Oyun Bitti", "Bir yeniden başlatma seçeneği seçin");
@@ -3893,6 +3992,24 @@
       return;
     }
 
+    if (cmd === "kaynak") {
+      const kindMap = { odun: "wood", tas: "stone", gida: "food" };
+      const kindKey = kindMap[(parts[1] || "").toLowerCase()];
+      const resAmount = parseInt(parts[2], 10);
+      if (!kindKey || !Number.isFinite(resAmount)) {
+        devLog("Kullanım: kaynak <odun|tas|gida> <miktar>", "is-err");
+        return;
+      }
+      state.inventory[kindKey] = Math.max(
+        0,
+        (state.inventory[kindKey] || 0) + resAmount
+      );
+      renderInventory();
+      updateWaveModal();
+      devLog("Envanter " + parts[1] + ": " + state.inventory[kindKey]);
+      return;
+    }
+
     if (cmd === "yardim" || cmd === "help") {
       devLog("Komutlar:");
       devLog("  yakut <miktar>  — kalıcı yakut ekle/çıkar");
@@ -3902,6 +4019,7 @@
       devLog("  hiz <miktar>    — oyuncu hızını ayarla (0 = varsayılan)");
       devLog("  enemyhiz <miktar> — düşman taban hızını ayarla (0 = normal)");
       devLog("  bolum <sayı>    — o bölümün başından başla (can/zırh dolu)");
+      devLog("  kaynak <ad> <miktar> — envanter kaynağı ekle (odun/tas/gida)");
       devLog("  damar           — yakut damarını şimdi oluştur (test)");
       devLog("  altinmaden      — altın madenini şimdi oluştur (test)");
       devLog("  boss            — boss'u hemen çağır (test)");
@@ -4446,9 +4564,26 @@
     state.gold -= cost;
     state.healRadiusLevel += 1;
     if (state.healCircle) {
-      state.healCircle.r = getHealRadius();
+      state.healCircle.radius = getHealRadius();
     }
     updateHud();
+    updateWaveModal();
+  });
+
+  buyStonePickaxeBtn.addEventListener("click", function () {
+    if (!state.waveBreak) return;
+    if (state.pickaxe !== "tree") return;
+    const tool = cfg.tools.stonePickaxe;
+    if ((state.inventory.wood || 0) < tool.woodCost) return;
+    if ((state.inventory.stone || 0) < tool.stoneCost) return;
+
+    state.inventory.wood -= tool.woodCost;
+    state.inventory.stone -= tool.stoneCost;
+    state.pickaxe = "stone";
+    savePickaxe("stone");
+    applyPickaxeSkin("stone");
+    renderInventory();
+    showGameToast(tool.name + " satın alındı — kazma dönüştürüldü!");
     updateWaveModal();
   });
 

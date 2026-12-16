@@ -141,7 +141,7 @@
       </div>
 
       <div id="inventory-bar" class="inventory-bar" aria-label="Envanter (8 yuva)">
-        <div class="inv-slot inv-slot-tool" title="Kazma">
+        <div class="inv-slot inv-slot-tool" id="inv-tool" title="Kazma">
           <span class="inv-icon"></span>
           <span id="inv-count-0" class="inv-count"></span>
         </div>
@@ -273,6 +273,9 @@
         </button>
         <button type="button" id="btn-tab-upgrades" class="market-tab" role="tab">
           Geliştirmeler
+        </button>
+        <button type="button" id="btn-tab-tools" class="market-tab" role="tab">
+          Aletler
         </button>
       </div>
 
@@ -463,6 +466,20 @@
           <p id="heal-radius-offer-desc" class="mag-offer-desc">Can dairesini büyütür, daha geniş alanda etkili olur.</p>
           <button type="button" id="btn-buy-heal-radius" class="btn btn-gold">
             Satın Al (<span id="heal-radius-offer-cost">10</span> Altın)
+          </button>
+        </div>
+      </div>
+
+      <div id="panel-tools" class="mag-shop-grid market-tab-panel" hidden>
+        <div class="mag-shop-box">
+          <img class="item-thumb" src="../../../assets/image/alet/kazma_2-stone.png" alt="Taş Kazma" />
+          <span class="upgrade-label">Kazma</span>
+          <strong id="stone-pickaxe-offer-title" class="mag-offer-title">Taş Kazma</strong>
+          <p id="stone-pickaxe-offer-desc" class="mag-offer-desc">
+            Ağaç kazmayı taş kazmaya dönüştürür. Gerekli: 30 odun + 10 taş.
+          </p>
+          <button type="button" id="btn-buy-stone-pickaxe" class="btn btn-ruby">
+            Dönüştür (30 Odun + 10 Taş)
           </button>
         </div>
       </div>

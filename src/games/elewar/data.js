@@ -79,6 +79,13 @@ window.ELEWAR_DATA = {
       }
     ]
   },
+  tools: {
+    stonePickaxe: {
+      name: "Taş Kazma",
+      woodCost: 30,
+      stoneCost: 10
+    }
+  },
   weapons: {
     defaultName: "Tabanca",
     barrelSingleName: "Tekli",
