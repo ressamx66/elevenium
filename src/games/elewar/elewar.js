@@ -2242,13 +2242,13 @@
     return Math.sin(p * Math.PI) * 0.6;
   }
 
-  function segmentDistance(px, py, ax, ay, bx, by) {
+  function closestPointOnSegment(px, py, ax, ay, bx, by) {
     const dx = bx - ax;
     const dy = by - ay;
     const len2 = dx * dx + dy * dy || 1;
     let t = ((px - ax) * dx + (py - ay) * dy) / len2;
     t = Math.max(0, Math.min(1, t));
-    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+    return { x: ax + t * dx, y: ay + t * dy };
   }
 
   function harvestSwingContacts() {
@@ -2258,13 +2258,24 @@
       harvestSwingOffset();
     const dx = Math.cos(bladeAngle);
     const dy = Math.sin(bladeAngle);
-    const ax = state.player.x + dx * 4;
-    const ay = state.player.y + dy * 4;
-    const bx = state.player.x + dx * (PICKAXE_SPRITE.length + 6);
-    const by = state.player.y + dy * (PICKAXE_SPRITE.length + 6);
+    const bladeHalf = 10;
+    const tipDist = PICKAXE_SPRITE.length - PICKAXE_SPRITE.backOffset;
+    const ax = state.player.x - dx * PICKAXE_SPRITE.backOffset;
+    const ay = state.player.y - dy * PICKAXE_SPRITE.backOffset;
+    const bx = state.player.x + dx * tipDist;
+    const by = state.player.y + dy * tipDist;
     for (let i = state.resourceNodes.length - 1; i >= 0; i -= 1) {
       const nd = state.resourceNodes[i];
-      if (segmentDistance(nd.x, nd.y, ax, ay, bx, by) > nd.radius + 12) continue;
+      const cp = closestPointOnSegment(nd.x, nd.y, ax, ay, bx, by);
+      const d = Math.hypot(nd.x - cp.x, nd.y - cp.y);
+      if (d > bladeHalf) {
+        const rx = nd.w / 2;
+        const ry = nd.h / 2;
+        const ux = (cp.x - nd.x) / d;
+        const uy = (cp.y - nd.y) / d;
+        const support = 1 / Math.sqrt((ux / rx) * (ux / rx) + (uy / ry) * (uy / ry));
+        if (d - support > bladeHalf) continue;
+      }
       if (nd.lastHitSwing === state.harvestSwingId) continue;
       nd.lastHitSwing = state.harvestSwingId;
       nd.hits = Math.max(0, (nd.hits || 0) - 1);
