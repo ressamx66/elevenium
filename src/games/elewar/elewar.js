@@ -308,12 +308,14 @@
   window.addEventListener("keydown", unlockSfx, true);
 
   let minigunSfxOn = false;
+  let minigunLoopReady = false;
   let minigunSpinUntil = 0;
 
   function startMinigunSfx() {
     const wasOn = minigunSfxOn;
     minigunSfxOn = true;
     if (!wasOn) {
+      minigunLoopReady = false;
       const start = window.ELEWAR_SFX.minigunStart;
       if (start) {
         start.onended = function () {
@@ -330,6 +332,7 @@
 
   function startMinigunLoop() {
     if (!minigunSfxOn) return;
+    minigunLoopReady = true;
     const clip = window.ELEWAR_SFX.minigunLoop;
     if (!clip || !clip.paused) return;
     clip.loop = true;
@@ -345,6 +348,7 @@
   function stopMinigunSfx() {
     if (!minigunSfxOn) return;
     minigunSfxOn = false;
+    minigunLoopReady = false;
     const start = window.ELEWAR_SFX.minigunStart;
     if (start && !start.paused) {
       try {
@@ -2976,7 +2980,7 @@
         if (minigunSpinUntil === 0) {
           minigunSpinUntil = now + cfg.weapons.minigun.spinUpMs;
         }
-        if (now >= minigunSpinUntil) {
+        if (now >= minigunSpinUntil && minigunLoopReady) {
           shoot(now);
         }
       } else {
