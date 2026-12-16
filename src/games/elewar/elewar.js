@@ -150,6 +150,10 @@
     document.getElementById("inv-count-7")
   ];
   const toolSlotEl = document.getElementById("inv-tool");
+  const bagModalEl = document.getElementById("bag-modal");
+  const bagGridEl = document.getElementById("bag-grid");
+  const bagCloseBtn = document.getElementById("bag-close");
+  const resourceSlots = Array.from(document.querySelectorAll(".inventory-bar [data-kind]"));
   const marketTabButtons = [
     document.getElementById("btn-tab-weapons"),
     document.getElementById("btn-tab-supplies"),
@@ -1190,6 +1194,7 @@
       },
       projectiles: [],
       shellCasings: [],
+      bagSlots: Array.from({ length: 15 }, function () { return { kind: "", count: 0 }; }),
       enemyProjectiles: [],
       enemies: [],
       pickups: [],
@@ -2400,6 +2405,68 @@
   }
 
   const INV_SLOT_KINDS = ["", "wood", "stone", "food", "copper", "iron", "gold", "diamond"];
+  const BAG_MAX_STACK = 100;
+
+  function toggleBag(force) {
+    const show = force == null ? bagModalEl.hidden : force;
+    bagModalEl.hidden = !show;
+    if (show) renderBag();
+  }
+
+  function renderBag() {
+    if (!bagGridEl) return;
+    bagGridEl.innerHTML = "";
+    state.bagSlots.forEach(function (slot, index) {
+      const el = document.createElement("div");
+      el.className = "bag-slot";
+      el.dataset.index = index;
+      el.addEventListener("dragover", function (e) {
+        e.preventDefault();
+        el.classList.add("is-over");
+      });
+      el.addEventListener("dragleave", function () { el.classList.remove("is-over"); });
+      el.addEventListener("drop", function (e) {
+        e.preventDefault();
+        el.classList.remove("is-over");
+        const kind = e.dataTransfer.getData("text/resource-kind");
+        if (!kind) return;
+        const target = state.bagSlots[index];
+        if (target.kind && target.kind !== kind) return;
+        const available = state.inventory[kind] || 0;
+        const room = BAG_MAX_STACK - (target.kind ? target.count : 0);
+        const moved = Math.min(available, room);
+        if (moved <= 0) return;
+        target.kind = kind;
+        target.count += moved;
+        state.inventory[kind] -= moved;
+        renderInventory();
+        renderBag();
+      });
+      if (slot.kind) {
+        el.classList.add("inv-slot-" + slot.kind);
+        const icon = document.createElement("span");
+        icon.className = "inv-icon";
+        const count = document.createElement("span");
+        count.className = "inv-count";
+        count.textContent = slot.count;
+        el.appendChild(icon);
+        el.appendChild(count);
+      }
+      bagGridEl.appendChild(el);
+    });
+  }
+
+  resourceSlots.forEach(function (slot) {
+    slot.addEventListener("dragstart", function (e) {
+      const kind = slot.dataset.kind;
+      if (!kind || !(state.inventory[kind] || 0)) {
+        e.preventDefault();
+        return;
+      }
+      e.dataTransfer.setData("text/resource-kind", kind);
+      e.dataTransfer.effectAllowed = "move";
+    });
+  });
 
   function renderInventory() {
     for (let i = 0; i < invCountEls.length; i += 1) {
@@ -4519,6 +4586,11 @@
       }
       return;
     }
+    if (e.code === "KeyI") {
+      e.preventDefault();
+      if (!e.repeat) toggleBag();
+      return;
+    }
     const quickCode = e.code.indexOf("Numpad") === 0
       ? "Digit" + e.code.slice(6)
       : e.code;
@@ -4562,6 +4634,11 @@
     if (e.code === "KeyR") {
       startReload(performance.now());
     }
+  });
+
+  if (bagCloseBtn) bagCloseBtn.addEventListener("click", function () { toggleBag(false); });
+  if (bagModalEl) bagModalEl.addEventListener("click", function (e) {
+    if (e.target === bagModalEl) toggleBag(false);
   });
 
   window.addEventListener("keyup", function (e) {

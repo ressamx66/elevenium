@@ -969,6 +969,79 @@ canvas {
   flex-wrap: wrap;
 }
 
+.bag-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(3, 8, 6, 0.72);
+}
+
+.bag-modal[hidden] {
+  display: none;
+}
+
+.bag-card {
+  width: min(440px, 100%);
+  padding: 1.2rem;
+  border: 1px solid #4e7156;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #17281e, #0d1711);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+}
+
+.bag-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.bag-head h2 {
+  margin: 0;
+}
+
+.bag-head p {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.bag-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.55rem;
+}
+
+.bag-slot {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 1;
+  border: 1px solid #38513d;
+  border-radius: 9px;
+  background: rgba(5, 12, 8, 0.7);
+  display: grid;
+  place-items: center;
+  transition: border-color 0.12s, background-color 0.12s;
+}
+
+.bag-slot.is-over {
+  border-color: #d8b55a;
+  background: rgba(216, 181, 90, 0.18);
+}
+
+.bag-slot .inv-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.bag-slot .inv-count {
+  font-size: 0.8rem;
+}
+
 .inv-slot {
   width: 54px;
   height: 54px;

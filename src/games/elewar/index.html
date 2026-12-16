@@ -145,33 +145,46 @@
           <span class="inv-icon"></span>
           <span id="inv-count-0" class="inv-count"></span>
         </div>
-        <div class="inv-slot inv-slot-wood">
+        <div class="inv-slot inv-slot-wood" data-kind="wood" draggable="true">
           <span class="inv-icon"></span>
           <span id="inv-count-1" class="inv-count">0</span>
         </div>
-        <div class="inv-slot inv-slot-stone">
+        <div class="inv-slot inv-slot-stone" data-kind="stone" draggable="true">
           <span class="inv-icon"></span>
           <span id="inv-count-2" class="inv-count">0</span>
         </div>
-        <div class="inv-slot inv-slot-food">
+        <div class="inv-slot inv-slot-food" data-kind="food" draggable="true">
           <span class="inv-icon"></span>
           <span id="inv-count-3" class="inv-count">0</span>
         </div>
-        <div class="inv-slot inv-slot-copper">
+        <div class="inv-slot inv-slot-copper" data-kind="copper" draggable="true">
           <span class="inv-icon"></span>
           <span id="inv-count-4" class="inv-count">0</span>
         </div>
-        <div class="inv-slot inv-slot-iron">
+        <div class="inv-slot inv-slot-iron" data-kind="iron" draggable="true">
           <span class="inv-icon"></span>
           <span id="inv-count-5" class="inv-count">0</span>
         </div>
-        <div class="inv-slot inv-slot-gold">
+        <div class="inv-slot inv-slot-gold" data-kind="gold" draggable="true">
           <span class="inv-icon"></span>
           <span id="inv-count-6" class="inv-count">0</span>
         </div>
-        <div class="inv-slot inv-slot-diamond">
+        <div class="inv-slot inv-slot-diamond" data-kind="diamond" draggable="true">
           <span class="inv-icon"></span>
           <span id="inv-count-7" class="inv-count">0</span>
+        </div>
+      </div>
+
+      <div id="bag-modal" class="bag-modal" role="dialog" aria-modal="true" aria-labelledby="bag-title" hidden>
+        <div class="bag-card">
+          <div class="bag-head">
+            <div>
+              <h2 id="bag-title">Çanta</h2>
+              <p>Kaynakları alt bardan sürükleyip yuvalara bırak.</p>
+            </div>
+            <button type="button" id="bag-close" class="btn">Kapat</button>
+          </div>
+          <div id="bag-grid" class="bag-grid" aria-label="15 yuvalı çanta"></div>
         </div>
       </div>
 
