@@ -1132,6 +1132,7 @@
       reloadUntil: 0,
       spawnTimer: 0,
       lastShotAt: 0,
+      muzzleFlash: null,
       player: {
         x: cfg.arena.width / 2,
         y: cfg.arena.height / 2,
@@ -2646,20 +2647,16 @@
 
     if (state.reloading || state.ammo <= 0) return;
     if (now - state.lastShotAt < cfg.projectile.cooldownMs) return;
-    const dx = pointer.x - state.player.x;
-    const dy = pointer.y - state.player.y;
-    const len = Math.hypot(dx, dy) || 1;
-    const dirX = dx / len;
-    const dirY = dy / len;
+    const tip = weaponTip(WEAPON_SPRITES[state.weaponType]);
+    const dirX = tip.dirX;
+    const dirY = tip.dirY;
     const speed = state.projectileSpeed;
 
     const perpX = -dirY;
     const perpY = dirX;
 
-    const art = WEAPON_SPRITES[state.weaponType];
-    const muzzleDist = art ? art.backOffset + art.length : 0;
-    const spawnX = state.player.x + dirX * muzzleDist;
-    const spawnY = state.player.y + dirY * muzzleDist;
+    const spawnX = tip.x;
+    const spawnY = tip.y;
 
     if (state.barrelType === "triple" && state.ammo >= 3) {
       const offset = cfg.weapons.tripleBarrel.barrelOffset;
@@ -2707,6 +2704,7 @@
       state.ammo -= 1;
     }
     state.lastShotAt = now;
+    if (state.weaponType === "pistol") triggerMuzzleFlash(tip, now);
     playSfx(state.weaponType === "rifle" ? "rifle" : "pistol");
     renderAmmoRack();
   }
@@ -3695,6 +3693,50 @@
     };
   }
 
+  function triggerMuzzleFlash(tip, now) {
+    state.muzzleFlash = {
+      x: tip.x,
+      y: tip.y,
+      dirX: tip.dirX,
+      dirY: tip.dirY,
+      until: now + 75
+    };
+  }
+
+  function drawMuzzleFlash(now) {
+    const flash = state.muzzleFlash;
+    if (!flash) return;
+    const remaining = flash.until - now;
+    if (remaining <= 0) {
+      state.muzzleFlash = null;
+      return;
+    }
+    const progress = remaining / 75;
+    const angle = Math.atan2(flash.dirY, flash.dirX);
+    ctx.save();
+    ctx.translate(flash.x, flash.y);
+    ctx.rotate(angle);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = Math.min(1, progress * 1.8);
+    const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, 18);
+    glow.addColorStop(0, "rgba(255,255,220,0.95)");
+    glow.addColorStop(0.35, "rgba(255,205,70,0.75)");
+    glow.addColorStop(1, "rgba(255,120,20,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,225,120,0.95)";
+    ctx.beginPath();
+    ctx.moveTo(1, 0);
+    ctx.lineTo(20, -5);
+    ctx.lineTo(10, 0);
+    ctx.lineTo(20, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
   function drawHero() {
     const px = state.player.x;
     const py = state.player.y;
@@ -3873,6 +3915,7 @@
     if (toolBehindHero) drawHeldWeapon();
     drawHero();
     if (!toolBehindHero) drawHeldWeapon();
+    drawMuzzleFlash(performance.now());
 
     if (state.gameOver) {
       drawOverlay("Oyun Bitti", "Bir yeniden başlatma seçeneği seçin");
