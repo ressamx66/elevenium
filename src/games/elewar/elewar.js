@@ -2246,6 +2246,7 @@
   }
 
   function startHarvestSwing() {
+    if (state.harvestSwingGap > 0) return;
     state.harvestSwing = HARVEST_SWING_SECONDS;
     state.harvestSwingId += 1;
     state.harvestSwingGap = HARVEST_HOLD_INTERVAL_SECONDS;
