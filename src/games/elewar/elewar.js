@@ -2641,6 +2641,7 @@
       });
       state.minigunAmmo -= 1;
       state.lastShotAt = now;
+      triggerMuzzleFlash(tip, now, "minigun");
       renderAmmoRack();
       return;
     }
@@ -3697,13 +3698,15 @@
 
   function triggerMuzzleFlash(tip, now, weaponType) {
     const rifle = weaponType === "rifle";
+    const minigun = weaponType === "minigun";
     state.muzzleFlash = {
       x: tip.x,
       y: tip.y,
       dirX: tip.dirX,
       dirY: tip.dirY,
       rifle: rifle,
-      until: now + (rifle ? 105 : 75)
+      minigun: minigun,
+      until: now + (rifle ? 105 : minigun ? 55 : 75)
     };
   }
 
@@ -3715,8 +3718,8 @@
       state.muzzleFlash = null;
       return;
     }
-    const progress = remaining / (flash.rifle ? 105 : 75);
-    const size = flash.rifle ? 28 : 18;
+    const progress = remaining / (flash.rifle ? 105 : flash.minigun ? 55 : 75);
+    const size = flash.rifle ? 28 : flash.minigun ? 21 : 18;
     const angle = Math.atan2(flash.dirY, flash.dirX);
     ctx.save();
     ctx.translate(flash.x, flash.y);
@@ -3744,6 +3747,21 @@
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(-2, 0, 12 + (1 - progress) * 8, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (flash.minigun) {
+      ctx.fillStyle = "rgba(255,245,190,0.95)";
+      ctx.beginPath();
+      ctx.moveTo(2, 0);
+      ctx.lineTo(25, -4);
+      ctx.lineTo(13, 0);
+      ctx.lineTo(25, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,175,45,0.8)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 9 + (1 - progress) * 7, 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.fillStyle = "rgba(255,225,120,0.95)";
