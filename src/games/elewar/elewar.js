@@ -2704,7 +2704,9 @@
       state.ammo -= 1;
     }
     state.lastShotAt = now;
-    if (state.weaponType === "pistol") triggerMuzzleFlash(tip, now);
+    if (state.weaponType === "pistol" || state.weaponType === "rifle") {
+      triggerMuzzleFlash(tip, now, state.weaponType);
+    }
     playSfx(state.weaponType === "rifle" ? "rifle" : "pistol");
     renderAmmoRack();
   }
@@ -3693,13 +3695,15 @@
     };
   }
 
-  function triggerMuzzleFlash(tip, now) {
+  function triggerMuzzleFlash(tip, now, weaponType) {
+    const rifle = weaponType === "rifle";
     state.muzzleFlash = {
       x: tip.x,
       y: tip.y,
       dirX: tip.dirX,
       dirY: tip.dirY,
-      until: now + 75
+      rifle: rifle,
+      until: now + (rifle ? 105 : 75)
     };
   }
 
@@ -3711,21 +3715,37 @@
       state.muzzleFlash = null;
       return;
     }
-    const progress = remaining / 75;
+    const progress = remaining / (flash.rifle ? 105 : 75);
+    const size = flash.rifle ? 28 : 18;
     const angle = Math.atan2(flash.dirY, flash.dirX);
     ctx.save();
     ctx.translate(flash.x, flash.y);
     ctx.rotate(angle);
     ctx.globalCompositeOperation = "lighter";
     ctx.globalAlpha = Math.min(1, progress * 1.8);
-    const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, 18);
+    const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, size);
     glow.addColorStop(0, "rgba(255,255,220,0.95)");
     glow.addColorStop(0.35, "rgba(255,205,70,0.75)");
     glow.addColorStop(1, "rgba(255,120,20,0)");
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(0, 0, 18, 0, Math.PI * 2);
+    ctx.arc(0, 0, size, 0, Math.PI * 2);
     ctx.fill();
+    if (flash.rifle) {
+      ctx.fillStyle = "rgba(255,245,190,0.9)";
+      ctx.beginPath();
+      ctx.moveTo(2, 0);
+      ctx.lineTo(30, -3);
+      ctx.lineTo(17, 0);
+      ctx.lineTo(30, 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,150,35,0.75)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(-2, 0, 12 + (1 - progress) * 8, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.fillStyle = "rgba(255,225,120,0.95)";
     ctx.beginPath();
     ctx.moveTo(1, 0);
