@@ -1176,6 +1176,7 @@
       spawnTimer: 0,
       lastShotAt: 0,
       muzzleFlash: null,
+      recoil: { x: 0, y: 0, rotation: 0 },
       player: {
         x: cfg.arena.width / 2,
         y: cfg.arena.height / 2,
@@ -2688,6 +2689,7 @@
       state.minigunAmmo -= 1;
       state.lastShotAt = now;
       triggerMuzzleFlash(tip, now, "minigun");
+      applyRecoil(tip, "minigun");
       spawnMinigunCasing(tip);
       renderAmmoRack();
       return;
@@ -2755,6 +2757,7 @@
     if (state.weaponType === "pistol" || state.weaponType === "rifle") {
       triggerMuzzleFlash(tip, now, state.weaponType);
     }
+    if (state.weaponType === "rifle") applyRecoil(tip, "rifle");
     playSfx(state.weaponType === "rifle" ? "rifle" : "pistol");
     renderAmmoRack();
   }
@@ -2995,6 +2998,7 @@
 
     updateLaser(dt);
     updateShellCasings(dt);
+    updateRecoil(dt);
 
     // Mermiler
     for (let i = state.projectiles.length - 1; i >= 0; i--) {
@@ -3663,8 +3667,8 @@
     const w = art.length;
     const h = w * (art.img.naturalHeight / art.img.naturalWidth);
     ctx.save();
-    ctx.translate(state.player.x + pose.x, state.player.y + pose.y);
-    ctx.rotate(pose.angle);
+      ctx.translate(state.player.x + pose.x + state.recoil.x, state.player.y + pose.y + state.recoil.y);
+      ctx.rotate(pose.angle + state.recoil.rotation);
     ctx.drawImage(art.img, -w * pose.gripX, -h / 2, w, h);
     ctx.restore();
   }
@@ -3756,6 +3760,20 @@
       minigun: minigun,
       until: now + (rifle ? 105 : minigun ? 55 : 75)
     };
+  }
+
+  function applyRecoil(tip, weaponType) {
+    const amount = weaponType === "rifle" ? 4.2 : 1.35;
+    state.recoil.x -= tip.dirX * amount;
+    state.recoil.y -= tip.dirY * amount;
+    state.recoil.rotation += (Math.random() - 0.5) * (weaponType === "rifle" ? 0.08 : 0.025);
+  }
+
+  function updateRecoil(dt) {
+    const damping = Math.min(1, dt * 15);
+    state.recoil.x *= 1 - damping;
+    state.recoil.y *= 1 - damping;
+    state.recoil.rotation *= 1 - damping;
   }
 
   function spawnMinigunCasing(tip) {
@@ -3879,15 +3897,16 @@
       const h = HERO_SPRITE_HEIGHT;
       const w = (h * img.naturalWidth) / img.naturalHeight;
       ctx.save();
-      ctx.translate(px, 0);
+      ctx.translate(px + state.recoil.x, py + state.recoil.y);
+      ctx.rotate(state.recoil.rotation);
       ctx.scale(facing.flip ? -1 : 1, 1);
-      ctx.drawImage(img, -w / 2, py - h / 2, w, h);
+      ctx.drawImage(img, -w / 2, -h / 2, w, h);
       ctx.restore();
       return;
     }
     ctx.fillStyle = cfg.player.color;
     ctx.beginPath();
-    ctx.arc(px, py, cfg.player.radius, 0, Math.PI * 2);
+    ctx.arc(px + state.recoil.x, py + state.recoil.y, cfg.player.radius, 0, Math.PI * 2);
     ctx.fill();
   }
 
