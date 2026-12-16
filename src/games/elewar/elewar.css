@@ -1000,15 +1000,27 @@ canvas {
 }
 
 .inv-slot-wood .inv-icon {
-  background-color: #a5713c;
+  background-color: transparent;
+  background-image: url("../../../assets/image/kaynak/odun.png");
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 .inv-slot-stone .inv-icon {
-  background-color: #9aa4b2;
+  background-color: transparent;
+  background-image: url("../../../assets/image/kaynak/stone.png");
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 .inv-slot-food .inv-icon {
-  background-color: #7bc96f;
+  background-color: transparent;
+  background-image: url("../../../assets/image/kaynak/berry.png");
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 .inv-count {
