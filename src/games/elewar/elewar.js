@@ -207,11 +207,11 @@
   window.ELEWAR_SFX.minigun.src = "../../../assets/sounds/minigun.mp3";
   window.ELEWAR_SFX.grenade.src = "../../../assets/sounds/el_bomba.mp3";
   window.ELEWAR_SFX.freeze.src = "../../../assets/sounds/buz_bomba.mp3";
-  window.ELEWAR_SFX.resourceWood.src = "../../../assets/sound/kaynak/topla_agac.mp3";
-  window.ELEWAR_SFX.resourceBerry.src = "../../../assets/sound/kaynak/topla_berry.mp3";
-  window.ELEWAR_SFX.resourceIron.src = "../../../assets/sound/kaynak/topla_demir.mp3";
-  window.ELEWAR_SFX.resourceDiamond.src = "../../../assets/sound/kaynak/topla_elmas.mp3";
-  window.ELEWAR_SFX.resourceStone.src = "../../../assets/sound/kaynak/topla_tas.mp3";
+  window.ELEWAR_SFX.resourceWood.src = "../../../assets/sounds/kaynak/topla_agac.mp3";
+  window.ELEWAR_SFX.resourceBerry.src = "../../../assets/sounds/kaynak/topla_berry.mp3";
+  window.ELEWAR_SFX.resourceIron.src = "../../../assets/sounds/kaynak/topla_demir.mp3";
+  window.ELEWAR_SFX.resourceDiamond.src = "../../../assets/sounds/kaynak/topla_elmas.mp3";
+  window.ELEWAR_SFX.resourceStone.src = "../../../assets/sounds/kaynak/topla_tas.mp3";
 
   const RESOURCE_SFX = {
     wood: "resourceWood",
