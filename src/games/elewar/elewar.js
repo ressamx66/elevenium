@@ -338,6 +338,21 @@
   const HARVEST_SHAKE_SECONDS = 0.22;
   const HARVEST_HOLD_INTERVAL_SECONDS = 0.5;
 
+  const HERO_SPRITE_HEIGHT = 48;
+  const HERO_SPRITE_FILES = {
+    front: "kah01a.png",
+    downRight: "kah01b.png",
+    side: "kah01c.png",
+    upRight: "kah01d.png",
+    back: "kah01e.png"
+  };
+  const HERO_SPRITES = {};
+  Object.keys(HERO_SPRITE_FILES).forEach(function (key) {
+    const img = typeof Image === "function" ? new Image() : { complete: false, naturalWidth: 0, naturalHeight: 0 };
+    img.src = "../../../assets/image/kahraman/" + HERO_SPRITE_FILES[key];
+    HERO_SPRITES[key] = img;
+  });
+
   const RESOURCE_IMAGES = {};
   cfg.resources.kinds.forEach(function (kind) {
     const img = typeof Image === "function" ? new Image() : { complete: false, naturalWidth: 0, naturalHeight: 0 };
@@ -3499,6 +3514,40 @@
     ctx.restore();
   }
 
+  function heroFacing() {
+    const ang = Math.atan2(pointer.y - state.player.y, pointer.x - state.player.x);
+    const deg = ((ang * 180) / Math.PI + 360) % 360;
+    if (deg >= 67.5 && deg < 112.5) return { key: "front", flip: false };
+    if (deg >= 112.5 && deg < 157.5) return { key: "downRight", flip: true };
+    if (deg >= 22.5 && deg < 67.5) return { key: "downRight", flip: false };
+    if (deg >= 157.5 && deg < 202.5) return { key: "side", flip: true };
+    if (deg >= 337.5 || deg < 22.5) return { key: "side", flip: false };
+    if (deg >= 202.5 && deg < 247.5) return { key: "upRight", flip: true };
+    if (deg >= 292.5 && deg < 337.5) return { key: "upRight", flip: false };
+    return { key: "back", flip: false };
+  }
+
+  function drawHero() {
+    const px = state.player.x;
+    const py = state.player.y;
+    const facing = heroFacing();
+    const img = HERO_SPRITES[facing.key];
+    if (img && img.complete && img.naturalWidth) {
+      const h = HERO_SPRITE_HEIGHT;
+      const w = (h * img.naturalWidth) / img.naturalHeight;
+      if (facing.flip) {
+        ctx.drawImage(img, px + w / 2, py - h / 2, -w, h);
+      } else {
+        ctx.drawImage(img, px - w / 2, py - h / 2, w, h);
+      }
+      return;
+    }
+    ctx.fillStyle = cfg.player.color;
+    ctx.beginPath();
+    ctx.arc(px, py, cfg.player.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   function drawResourceNodes() {
     for (const nd of state.resourceNodes) {
       let shakeX = 0;
@@ -3651,10 +3700,7 @@
     }
 
     // Oyuncu
-    ctx.fillStyle = cfg.player.color;
-    ctx.beginPath();
-    ctx.arc(state.player.x, state.player.y, cfg.player.radius, 0, Math.PI * 2);
-    ctx.fill();
+    drawHero();
     drawHeldWeapon();
 
     if (state.gameOver) {
