@@ -1144,6 +1144,7 @@
         contactCooldown: 0
       },
       projectiles: [],
+      shellCasings: [],
       enemyProjectiles: [],
       enemies: [],
       pickups: [],
@@ -2246,6 +2247,7 @@
     state.bulletSpeedBoughtThisWave = false;
     state.moveSpeedBoughtThisWave = false;
     state.projectiles = [];
+    state.shellCasings = [];
     state.enemies = [];
     state.enemyProjectiles = [];
     state.laserBeam = null;
@@ -2534,6 +2536,7 @@
     state.running = true;
     state.enemies = [];
     state.projectiles = [];
+    state.shellCasings = [];
     state.enemyProjectiles = [];
     state.pickups = [];
     state.laserBeam = null;
@@ -2642,6 +2645,7 @@
       state.minigunAmmo -= 1;
       state.lastShotAt = now;
       triggerMuzzleFlash(tip, now, "minigun");
+      spawnMinigunCasing(tip);
       renderAmmoRack();
       return;
     }
@@ -2947,6 +2951,7 @@
     }
 
     updateLaser(dt);
+    updateShellCasings(dt);
 
     // Mermiler
     for (let i = state.projectiles.length - 1; i >= 0; i--) {
@@ -3710,6 +3715,53 @@
     };
   }
 
+  function spawnMinigunCasing(tip) {
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const perpX = -tip.dirY * side;
+    const perpY = tip.dirX * side;
+    state.shellCasings.push({
+      x: tip.x - tip.dirX * 5,
+      y: tip.y - tip.dirY * 5,
+      vx: perpX * (35 + Math.random() * 28) - tip.dirX * 10,
+      vy: perpY * (35 + Math.random() * 28) - tip.dirY * 10 - 18,
+      rotation: Math.random() * Math.PI,
+      spin: (Math.random() - 0.5) * 13,
+      life: 0.55
+    });
+    if (state.shellCasings.length > 32) state.shellCasings.shift();
+  }
+
+  function updateShellCasings(dt) {
+    for (let i = state.shellCasings.length - 1; i >= 0; i -= 1) {
+      const casing = state.shellCasings[i];
+      casing.life -= dt;
+      casing.x += casing.vx * dt;
+      casing.y += casing.vy * dt;
+      casing.vy += 70 * dt;
+      casing.vx *= Math.max(0, 1 - dt * 2.4);
+      casing.vy *= Math.max(0, 1 - dt * 1.2);
+      casing.rotation += casing.spin * dt;
+      if (casing.life <= 0) state.shellCasings.splice(i, 1);
+    }
+  }
+
+  function drawShellCasings() {
+    ctx.save();
+    ctx.fillStyle = "#d7a83c";
+    ctx.strokeStyle = "rgba(72, 43, 12, 0.8)";
+    ctx.lineWidth = 0.7;
+    for (const casing of state.shellCasings) {
+      ctx.globalAlpha = Math.min(1, casing.life * 4);
+      ctx.save();
+      ctx.translate(casing.x, casing.y);
+      ctx.rotate(casing.rotation);
+      ctx.fillRect(-2.2, -1, 4.4, 2);
+      ctx.strokeRect(-2.2, -1, 4.4, 2);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function drawMuzzleFlash(now) {
     const flash = state.muzzleFlash;
     if (!flash) return;
@@ -3836,6 +3888,7 @@
       ctx.arc(p.x, p.y, cfg.projectile.radius, 0, Math.PI * 2);
       ctx.fill();
     }
+    drawShellCasings();
 
     // Düşmanlar
     for (const e of state.enemies) {
@@ -4211,6 +4264,7 @@
     state.spawnTimer = 0;
     state.enemies = [];
     state.projectiles = [];
+    state.shellCasings = [];
     state.enemyProjectiles = [];
     state.pickups = [];
     state.laserBeam = null;
@@ -4800,3 +4854,4 @@
   updateHud();
   rafId = requestAnimationFrame(loop);
 })();
+
