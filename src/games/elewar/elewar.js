@@ -336,6 +336,7 @@
   PICKAXE_SPRITE.img.src = PICKAXE_SPRITE.src;
   const HARVEST_SWING_SECONDS = 0.18;
   const HARVEST_SHAKE_SECONDS = 0.22;
+  const HARVEST_HOLD_INTERVAL_SECONDS = 0.5;
 
   const RESOURCE_IMAGES = {};
   cfg.resources.kinds.forEach(function (kind) {
@@ -1056,7 +1057,8 @@
       resourceRespawns: [],
       inventory: { wood: 0, stone: 0, food: 0 },
       harvestSwing: 0,
-      harvestSwingId: 0
+      harvestSwingId: 0,
+      harvestSwingGap: 0
     };
   }
 
@@ -2243,6 +2245,12 @@
     return Math.sin(p * Math.PI) * 0.6;
   }
 
+  function startHarvestSwing() {
+    state.harvestSwing = HARVEST_SWING_SECONDS;
+    state.harvestSwingId += 1;
+    state.harvestSwingGap = HARVEST_HOLD_INTERVAL_SECONDS;
+  }
+
   function closestPointOnSegment(px, py, ax, ay, bx, by) {
     const dx = bx - ax;
     const dy = by - ay;
@@ -2747,9 +2755,12 @@
     if (state.harvestSwing > 0) {
       state.harvestSwing = Math.max(0, state.harvestSwing - dt);
     }
-    if (state.resourceMode && pointer.down && state.harvestSwing <= 0) {
-      state.harvestSwing = HARVEST_SWING_SECONDS;
-      state.harvestSwingId += 1;
+    if (state.harvestSwingGap > 0) {
+      state.harvestSwingGap = Math.max(0, state.harvestSwingGap - dt);
+    }
+    if (state.resourceMode && pointer.down &&
+        state.harvestSwing <= 0 && state.harvestSwingGap <= 0) {
+      startHarvestSwing();
     }
 
     // Oyuncu hareketi
@@ -4065,8 +4076,7 @@
     pointer.y = pos.y;
     pointer.down = true;
     if (state.resourceMode && state.running && !state.waveBreak) {
-      state.harvestSwingId += 1;
-      state.harvestSwing = HARVEST_SWING_SECONDS;
+      startHarvestSwing();
     }
     if (canvas.setPointerCapture) {
       try {
