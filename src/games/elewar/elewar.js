@@ -2747,6 +2747,10 @@
     if (state.harvestSwing > 0) {
       state.harvestSwing = Math.max(0, state.harvestSwing - dt);
     }
+    if (state.resourceMode && pointer.down && state.harvestSwing <= 0) {
+      state.harvestSwing = HARVEST_SWING_SECONDS;
+      state.harvestSwingId += 1;
+    }
 
     // Oyuncu hareketi
     let mx = 0;
