@@ -357,9 +357,9 @@
   const HERO_SPRITE_HEIGHT = 48;
   const HERO_SPRITE_FILES = {
     front: "kah01a.png",
-    downRight: "kah01b.png",
+    downLeft: "kah01b.png",
     side: "kah01c.png",
-    upRight: "kah01d.png",
+    upLeft: "kah01d.png",
     back: "kah01e.png"
   };
   const HERO_SPRITES = {};
@@ -3598,13 +3598,14 @@
       ? state.player.facingAngle
       : Math.atan2(pointer.y - state.player.y, pointer.x - state.player.x);
     const deg = ((ang * 180) / Math.PI + 360) % 360;
+    // Gorseller natif olarak sola bakar: sol yonler dogrudan, sag yonler ayna ile
     if (deg >= 67.5 && deg < 112.5) return { key: "front", flip: false };
-    if (deg >= 112.5 && deg < 157.5) return { key: "downRight", flip: true };
-    if (deg >= 22.5 && deg < 67.5) return { key: "downRight", flip: false };
-    if (deg >= 157.5 && deg < 202.5) return { key: "side", flip: true };
-    if (deg >= 337.5 || deg < 22.5) return { key: "side", flip: false };
-    if (deg >= 202.5 && deg < 247.5) return { key: "upRight", flip: true };
-    if (deg >= 292.5 && deg < 337.5) return { key: "upRight", flip: false };
+    if (deg >= 112.5 && deg < 157.5) return { key: "downLeft", flip: false };
+    if (deg >= 22.5 && deg < 67.5) return { key: "downLeft", flip: true };
+    if (deg >= 157.5 && deg < 202.5) return { key: "side", flip: false };
+    if (deg >= 337.5 || deg < 22.5) return { key: "side", flip: true };
+    if (deg >= 202.5 && deg < 247.5) return { key: "upLeft", flip: false };
+    if (deg >= 292.5 && deg < 337.5) return { key: "upLeft", flip: true };
     return { key: "back", flip: false };
   }
 
@@ -3613,9 +3614,9 @@
     const side = Math.cos(state.player.facingAngle || 0) >= 0 ? 1 : -1;
     const anchors = {
       front: { x: 6, y: 7 },
-      downRight: { x: 6, y: 6 },
+      downLeft: { x: 6, y: 6 },
       side: { x: 5, y: 5 },
-      upRight: { x: 5, y: 4 },
+      upLeft: { x: 5, y: 4 },
       back: { x: 5, y: 4 }
     };
     const anchor = anchors[facing.key] || anchors.front;
@@ -3630,11 +3631,11 @@
     if (img && img.complete && img.naturalWidth) {
       const h = HERO_SPRITE_HEIGHT;
       const w = (h * img.naturalWidth) / img.naturalHeight;
-      if (facing.flip) {
-        ctx.drawImage(img, px + w / 2, py - h / 2, -w, h);
-      } else {
-        ctx.drawImage(img, px - w / 2, py - h / 2, w, h);
-      }
+      ctx.save();
+      ctx.translate(px, 0);
+      ctx.scale(facing.flip ? -1 : 1, 1);
+      ctx.drawImage(img, -w / 2, py - h / 2, w, h);
+      ctx.restore();
       return;
     }
     ctx.fillStyle = cfg.player.color;
@@ -3797,7 +3798,7 @@
     // Oyuncu
     const facing = heroFacing();
     const toolBehindHero =
-      state.resourceMode && (facing.key === "upRight" || facing.key === "back");
+      state.resourceMode && (facing.key === "upLeft" || facing.key === "back");
     if (toolBehindHero) drawHeldWeapon();
     drawHero();
     if (!toolBehindHero) drawHeldWeapon();
