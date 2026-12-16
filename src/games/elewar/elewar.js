@@ -2630,16 +2630,12 @@
     if (state.weaponType === "minigun") {
       if (state.minigunAmmo <= 0) return;
       if (now - state.lastShotAt < cfg.weapons.minigun.cooldownMs) return;
-      const mdx = pointer.x - state.player.x;
-      const mdy = pointer.y - state.player.y;
-      const mLen = Math.hypot(mdx, mdy) || 1;
-      const mgArt = WEAPON_SPRITES[state.weaponType];
-      const mgMuzzle = mgArt ? mgArt.backOffset + mgArt.length : 0;
+      const tip = weaponTip(WEAPON_SPRITES.minigun);
       state.projectiles.push({
-        x: state.player.x + (mdx / mLen) * mgMuzzle,
-        y: state.player.y + (mdy / mLen) * mgMuzzle,
-        vx: (mdx / mLen) * state.projectileSpeed,
-        vy: (mdy / mLen) * state.projectileSpeed,
+        x: tip.x,
+        y: tip.y,
+        vx: tip.dirX * state.projectileSpeed,
+        vy: tip.dirY * state.projectileSpeed,
         damage: cfg.weapons.minigun.damage
       });
       state.minigunAmmo -= 1;
@@ -2716,19 +2712,13 @@
   }
 
   function getBeamGeometry() {
-    const px = state.player.x;
-    const py = state.player.y;
-    const dx = pointer.x - px;
-    const dy = pointer.y - py;
-    const len = Math.hypot(dx, dy) || 1;
-    const dirX = dx / len;
-    const dirY = dy / len;
+    const { x: px, y: py, dirX, dirY } = weaponTip(WEAPON_SPRITES.laser);
     let tMax = Infinity;
     if (dirX > 0) tMax = Math.min(tMax, (cfg.arena.width - px) / dirX);
     else if (dirX < 0) tMax = Math.min(tMax, -px / dirX);
     if (dirY > 0) tMax = Math.min(tMax, (cfg.arena.height - py) / dirY);
     else if (dirY < 0) tMax = Math.min(tMax, -py / dirY);
-    if (!isFinite(tMax) || tMax <= 0) tMax = len;
+    tMax = Math.max(0, tMax);
     return {
       x1: px,
       y1: py,
@@ -3680,12 +3670,28 @@
   function weaponPose(art) {
     const facing = heroFacing();
     const palm = RIGHT_PALMS[facing.key][Number(facing.flip)];
+    const fromHand = art === WEAPON_SPRITES.minigun || art === WEAPON_SPRITES.laser;
+    const dx = pointer.x - state.player.x - (fromHand ? palm[0] : 0);
+    const dy = pointer.y - state.player.y - (fromHand ? palm[1] : 0);
     return {
       x: palm[0],
       y: palm[1],
-      angle: Math.atan2(pointer.y - state.player.y, pointer.x - state.player.x),
+      angle: Math.atan2(dy, dx),
       // Weapon PNGs point right. This places their grip over the right palm.
       gripX: art === WEAPON_SPRITES.pistol ? 0.62 : 0.42
+    };
+  }
+
+  // Transform the sprite's right-edge midpoint using the same pivot as drawHeldWeapon.
+  function weaponTip(art) {
+    const pose = weaponPose(art);
+    const reach = art.length * (1 - pose.gripX);
+    const dirX = Math.cos(pose.angle);
+    const dirY = Math.sin(pose.angle);
+    return {
+      x: state.player.x + pose.x + reach * dirX,
+      y: state.player.y + pose.y + reach * dirY,
+      dirX, dirY
     };
   }
 
