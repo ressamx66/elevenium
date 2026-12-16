@@ -2410,6 +2410,7 @@
   function toggleBag(force) {
     const show = force == null ? bagModalEl.hidden : force;
     bagModalEl.hidden = !show;
+    document.body.classList.toggle("bag-open", show);
     if (show) renderBag();
   }
 

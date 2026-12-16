@@ -969,6 +969,16 @@ canvas {
   flex-wrap: wrap;
 }
 
+body.bag-open .inventory-bar {
+  position: relative;
+  z-index: 40;
+}
+
+body.bag-open .inventory-bar .inv-slot {
+  border-color: #d8b55a;
+  box-shadow: 0 0 0 2px rgba(216, 181, 90, 0.16), 0 5px 18px rgba(0, 0, 0, 0.35);
+}
+
 .bag-modal {
   position: fixed;
   inset: 0;
