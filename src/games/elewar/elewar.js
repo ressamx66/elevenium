@@ -2414,6 +2414,34 @@
     if (show) renderBag();
   }
 
+  function transferInventoryToBag(kind, amount) {
+    let remaining = Math.min(amount, state.inventory[kind] || 0);
+    for (const slot of state.bagSlots) {
+      if (remaining <= 0) break;
+      if (slot.kind !== kind && slot.kind) continue;
+      const moved = Math.min(remaining, BAG_MAX_STACK - (slot.count || 0));
+      if (moved <= 0) continue;
+      slot.kind = kind;
+      slot.count += moved;
+      state.inventory[kind] -= moved;
+      remaining -= moved;
+    }
+    return amount - remaining;
+  }
+
+  function transferBagToInventory(index, amount) {
+    const slot = state.bagSlots[index];
+    if (!slot || !slot.kind) return 0;
+    const moved = Math.min(amount, slot.count);
+    state.inventory[slot.kind] = (state.inventory[slot.kind] || 0) + moved;
+    slot.count -= moved;
+    if (slot.count <= 0) {
+      slot.kind = "";
+      slot.count = 0;
+    }
+    return moved;
+  }
+
   function renderBag() {
     if (!bagGridEl) return;
     bagGridEl.innerHTML = "";
@@ -2421,6 +2449,18 @@
       const el = document.createElement("div");
       el.className = "bag-slot";
       el.dataset.index = index;
+      el.draggable = Boolean(slot.kind);
+      el.addEventListener("dragstart", function (e) {
+        if (!slot.kind) { e.preventDefault(); return; }
+        e.dataTransfer.setData("text/bag-index", String(index));
+        e.dataTransfer.effectAllowed = "move";
+      });
+      el.addEventListener("click", function (e) {
+        if (!e.shiftKey || !slot.kind) return;
+        transferBagToInventory(index, Math.ceil(slot.count / 2));
+        renderInventory();
+        renderBag();
+      });
       el.addEventListener("dragover", function (e) {
         e.preventDefault();
         el.classList.add("is-over");
@@ -2431,15 +2471,7 @@
         el.classList.remove("is-over");
         const kind = e.dataTransfer.getData("text/resource-kind");
         if (!kind) return;
-        const target = state.bagSlots[index];
-        if (target.kind && target.kind !== kind) return;
-        const available = state.inventory[kind] || 0;
-        const room = BAG_MAX_STACK - (target.kind ? target.count : 0);
-        const moved = Math.min(available, room);
-        if (moved <= 0) return;
-        target.kind = kind;
-        target.count += moved;
-        state.inventory[kind] -= moved;
+        transferInventoryToBag(kind, state.inventory[kind] || 0);
         renderInventory();
         renderBag();
       });
@@ -2466,6 +2498,29 @@
       }
       e.dataTransfer.setData("text/resource-kind", kind);
       e.dataTransfer.effectAllowed = "move";
+    });
+    slot.addEventListener("dragover", function (e) {
+      if (e.dataTransfer.types.includes("text/bag-index")) e.preventDefault();
+    });
+    slot.addEventListener("drop", function (e) {
+      const rawIndex = e.dataTransfer.getData("text/bag-index");
+      if (rawIndex === "") return;
+      e.preventDefault();
+      const index = Number(rawIndex);
+      const bagSlot = state.bagSlots[index];
+      if (!bagSlot || bagSlot.kind !== slot.dataset.kind) return;
+      transferBagToInventory(index, bagSlot.count);
+      renderInventory();
+      renderBag();
+    });
+    slot.addEventListener("click", function (e) {
+      if (!e.shiftKey) return;
+      const kind = slot.dataset.kind;
+      const moved = transferInventoryToBag(kind, Math.ceil((state.inventory[kind] || 0) / 2));
+      if (moved > 0) {
+        renderInventory();
+        renderBag();
+      }
     });
   });
 

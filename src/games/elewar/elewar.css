@@ -1036,6 +1036,12 @@ body.bag-open .inventory-bar .inv-slot {
   display: grid;
   place-items: center;
   transition: border-color 0.12s, background-color 0.12s;
+  cursor: grab;
+}
+
+.bag-slot:active,
+.inventory-bar .inv-slot[data-kind]:active {
+  cursor: grabbing;
 }
 
 .bag-slot.is-over {
