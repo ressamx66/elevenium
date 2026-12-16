@@ -194,6 +194,7 @@
     grenade: new Audio(),
     freeze: new Audio(),
     minigunLoop: new Audio(),
+    minigunStart: new Audio(),
     minigunEnd: new Audio(),
     resourceWood: new Audio(),
     resourceBerry: new Audio(),
@@ -209,6 +210,7 @@
   window.ELEWAR_SFX.mine.src = "../../../assets/sounds/mayin.mp3";
   window.ELEWAR_SFX.minigun.src = "../../../assets/sounds/minigun.mp3";
   window.ELEWAR_SFX.minigunLoop.src = "../../../assets/sounds/minigun_loop.mp3";
+  window.ELEWAR_SFX.minigunStart.src = "../../../assets/sounds/minigun_start.mp3";
   window.ELEWAR_SFX.minigunEnd.src = "../../../assets/sounds/minigun_end.mp3";
   window.ELEWAR_SFX.grenade.src = "../../../assets/sounds/el_bomba.mp3";
   window.ELEWAR_SFX.freeze.src = "../../../assets/sounds/buz_bomba.mp3";
@@ -309,7 +311,18 @@
   let minigunSpinUntil = 0;
 
   function startMinigunSfx() {
+    const wasOn = minigunSfxOn;
     minigunSfxOn = true;
+    if (!wasOn) {
+      const start = window.ELEWAR_SFX.minigunStart;
+      if (start) {
+        try {
+          start.currentTime = 0;
+          const p = start.play();
+          if (p && typeof p.catch === "function") p.catch(function () {});
+        } catch (e) {}
+      }
+    }
     const clip = window.ELEWAR_SFX.minigunLoop;
     if (!clip || !clip.paused) return;
     clip.loop = true;
