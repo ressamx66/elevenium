@@ -335,6 +335,7 @@
   PICKAXE_SPRITE.img = typeof Image === "function" ? new Image() : { complete: false, naturalWidth: 0, naturalHeight: 0 };
   PICKAXE_SPRITE.img.src = PICKAXE_SPRITE.src;
   const HARVEST_SWING_SECONDS = 0.18;
+  const HARVEST_SHAKE_SECONDS = 0.22;
 
   const RESOURCE_IMAGES = {};
   cfg.resources.kinds.forEach(function (kind) {
@@ -2278,6 +2279,7 @@
       }
       if (nd.lastHitSwing === state.harvestSwingId) continue;
       nd.lastHitSwing = state.harvestSwingId;
+      nd.shake = HARVEST_SHAKE_SECONDS;
       nd.hits = Math.max(0, (nd.hits || 0) - 1);
       state.inventory[nd.kind] = (state.inventory[nd.kind] || 0) + 1;
       if (nd.hits <= 0) {
@@ -2771,6 +2773,9 @@
 
     // Tukenen kaynaklarin yeniden olusumu (Kaynak modu)
     if (state.resourceMode) {
+      for (const nd of state.resourceNodes) {
+        if (nd.shake > 0) nd.shake = Math.max(0, nd.shake - dt);
+      }
       for (let i = state.resourceRespawns.length - 1; i >= 0; i -= 1) {
         const rs = state.resourceRespawns[i];
         rs.timer -= dt;
@@ -3480,14 +3485,19 @@
 
   function drawResourceNodes() {
     for (const nd of state.resourceNodes) {
+      let shakeX = 0;
+      if (nd.shake > 0) {
+        shakeX = Math.sin(nd.shake * 70) * 3.5 * (nd.shake / HARVEST_SHAKE_SECONDS);
+      }
+      const nx = nd.x + shakeX;
       if (nd.img && nd.img.complete && nd.img.naturalWidth) {
-        ctx.drawImage(nd.img, nd.x - nd.w / 2, nd.y - nd.h / 2, nd.w, nd.h);
+        ctx.drawImage(nd.img, nx - nd.w / 2, nd.y - nd.h / 2, nd.w, nd.h);
         continue;
       }
       ctx.save();
       ctx.fillStyle = nd.color;
       ctx.beginPath();
-      ctx.arc(nd.x, nd.y, nd.radius, 0, Math.PI * 2);
+      ctx.arc(nx, nd.y, nd.radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = "rgba(8, 12, 20, 0.55)";
       ctx.lineWidth = 2;
