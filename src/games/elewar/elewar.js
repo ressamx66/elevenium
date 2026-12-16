@@ -192,7 +192,12 @@
     mine: new Audio(),
     minigun: new Audio(),
     grenade: new Audio(),
-    freeze: new Audio()
+    freeze: new Audio(),
+    resourceWood: new Audio(),
+    resourceBerry: new Audio(),
+    resourceIron: new Audio(),
+    resourceDiamond: new Audio(),
+    resourceStone: new Audio()
   };
 
   window.ELEWAR_SFX.pistol.src = "../../../assets/sounds/tabanca.mp3";
@@ -202,6 +207,21 @@
   window.ELEWAR_SFX.minigun.src = "../../../assets/sounds/minigun.mp3";
   window.ELEWAR_SFX.grenade.src = "../../../assets/sounds/el_bomba.mp3";
   window.ELEWAR_SFX.freeze.src = "../../../assets/sounds/buz_bomba.mp3";
+  window.ELEWAR_SFX.resourceWood.src = "../../../assets/sound/kaynak/topla_agac.mp3";
+  window.ELEWAR_SFX.resourceBerry.src = "../../../assets/sound/kaynak/topla_berry.mp3";
+  window.ELEWAR_SFX.resourceIron.src = "../../../assets/sound/kaynak/topla_demir.mp3";
+  window.ELEWAR_SFX.resourceDiamond.src = "../../../assets/sound/kaynak/topla_elmas.mp3";
+  window.ELEWAR_SFX.resourceStone.src = "../../../assets/sound/kaynak/topla_tas.mp3";
+
+  const RESOURCE_SFX = {
+    wood: "resourceWood",
+    food: "resourceBerry",
+    iron: "resourceIron",
+    diamond: "resourceDiamond",
+    stone: "resourceStone",
+    copper: "resourceStone",
+    gold: "resourceStone"
+  };
 
   function playSfx(name) {
     if (!window.ELEWAR_SFX[name]) return;
@@ -2374,6 +2394,7 @@
       if (nd.lastHitSwing === state.harvestSwingId) continue;
       nd.lastHitSwing = state.harvestSwingId;
       nd.shake = HARVEST_SHAKE_SECONDS;
+      playSfx(RESOURCE_SFX[nd.kind] || "resourceStone");
       nd.hits = Math.max(0, (nd.hits || 0) - 1);
       state.inventory[nd.kind] = (state.inventory[nd.kind] || 0) + 1;
       if (nd.hits <= 0) {
