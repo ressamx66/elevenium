@@ -3620,13 +3620,13 @@
     }
     const art = WEAPON_SPRITES[state.weaponType];
     if (!art || !art.img.complete || !art.img.naturalWidth) return;
-    const angle = Math.atan2(pointer.y - state.player.y, pointer.x - state.player.x);
+    const pose = weaponPose(art);
     const w = art.length;
     const h = w * (art.img.naturalHeight / art.img.naturalWidth);
     ctx.save();
-    ctx.translate(state.player.x, state.player.y);
-    ctx.rotate(angle);
-    ctx.drawImage(art.img, art.backOffset, -h / 2, w, h);
+    ctx.translate(state.player.x + pose.x, state.player.y + pose.y);
+    ctx.rotate(pose.angle);
+    ctx.drawImage(art.img, -w * pose.gripX, -h / 2, w, h);
     ctx.restore();
   }
 
@@ -3674,6 +3674,18 @@
       angle: outwardAim + harvestSwingOffset(),
       tilt: Math.atan2(run, rise),
       tipDist: Math.hypot(run, rise)
+    };
+  }
+
+  function weaponPose(art) {
+    const facing = heroFacing();
+    const palm = RIGHT_PALMS[facing.key][Number(facing.flip)];
+    return {
+      x: palm[0],
+      y: palm[1],
+      angle: Math.atan2(pointer.y - state.player.y, pointer.x - state.player.x),
+      // Weapon PNGs point right. This places their grip over the right palm.
+      gripX: art === WEAPON_SPRITES.pistol ? 0.62 : 0.42
     };
   }
 
