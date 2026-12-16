@@ -1113,7 +1113,7 @@
       mineTarget: null,
       resourceNodes: [],
       resourceRespawns: [],
-      inventory: { wood: 0, stone: 0, food: 0 },
+      inventory: { wood: 0, stone: 0, food: 0, copper: 0, iron: 0, gold: 0, diamond: 0 },
       pickaxe: pickaxe,
       harvestSwing: 0,
       harvestSwingId: 0,
@@ -2312,7 +2312,7 @@
     hudRubiesEl.textContent = formatRubyAmount(rubies);
   }
 
-  const INV_SLOT_KINDS = ["", "wood", "stone", "food", "", "", "", ""];
+  const INV_SLOT_KINDS = ["", "wood", "stone", "food", "copper", "iron", "gold", "diamond"];
 
   function renderInventory() {
     for (let i = 0; i < invCountEls.length; i += 1) {
@@ -3993,7 +3993,19 @@
     }
 
     if (cmd === "kaynak") {
-      const kindMap = { odun: "wood", tas: "stone", gida: "food" };
+      const kindMap = {
+        odun: "wood",
+        tas: "stone",
+        gida: "food",
+        bakir: "copper",
+        demir: "iron",
+        altin: "gold",
+        dia: "diamond",
+        copper: "copper",
+        iron: "iron",
+        gold: "gold",
+        diamond: "diamond"
+      };
       const kindKey = kindMap[(parts[1] || "").toLowerCase()];
       const resAmount = parseInt(parts[2], 10);
       if (!kindKey || !Number.isFinite(resAmount)) {
@@ -4019,7 +4031,7 @@
       devLog("  hiz <miktar>    — oyuncu hızını ayarla (0 = varsayılan)");
       devLog("  enemyhiz <miktar> — düşman taban hızını ayarla (0 = normal)");
       devLog("  bolum <sayı>    — o bölümün başından başla (can/zırh dolu)");
-      devLog("  kaynak <ad> <miktar> — envanter kaynağı ekle (odun/tas/gida)");
+      devLog("  kaynak <ad> <miktar> — envanter kaynağı ekle (odun/tas/gida/bakir/demir/altin/dia)");
       devLog("  damar           — yakut damarını şimdi oluştur (test)");
       devLog("  altinmaden      — altın madenini şimdi oluştur (test)");
       devLog("  boss            — boss'u hemen çağır (test)");

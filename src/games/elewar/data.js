@@ -76,6 +76,50 @@ window.ELEWAR_DATA = {
         h: 34,
         radius: 24,
         hits: 5
+      },
+      {
+        key: "copper",
+        name: "Bakır",
+        color: "#d97757",
+        count: 3,
+        src: "../../../assets/image/kaynak/k-bakir1.png",
+        w: 64,
+        h: 57,
+        radius: 24,
+        hits: 10
+      },
+      {
+        key: "iron",
+        name: "Demir",
+        color: "#8b949e",
+        count: 3,
+        src: "../../../assets/image/kaynak/k-demir1.png",
+        w: 64,
+        h: 60,
+        radius: 24,
+        hits: 12
+      },
+      {
+        key: "gold",
+        name: "Altın",
+        color: "#e3b341",
+        count: 2,
+        src: "../../../assets/image/kaynak/k-gold1.png",
+        w: 66,
+        h: 54,
+        radius: 24,
+        hits: 14
+      },
+      {
+        key: "diamond",
+        name: "Elmas",
+        color: "#79c0ff",
+        count: 2,
+        src: "../../../assets/image/kaynak/k-dia1.png",
+        w: 64,
+        h: 57,
+        radius: 24,
+        hits: 16
       }
     ]
   },
