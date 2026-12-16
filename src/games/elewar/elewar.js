@@ -3372,7 +3372,44 @@
 
   function drawGrid() {
     const step = cfg.arena.gridSize;
-    ctx.strokeStyle = "rgba(48, 54, 61, 0.45)";
+    const floor = ctx.createLinearGradient(0, 0, 0, cfg.arena.height);
+    floor.addColorStop(0, "#263d31");
+    floor.addColorStop(0.5, "#1f352a");
+    floor.addColorStop(1, "#182b23");
+    ctx.fillStyle = floor;
+    ctx.fillRect(0, 0, cfg.arena.width, cfg.arena.height);
+
+    // Deterministic terrain details keep the floor stable between frames.
+    ctx.save();
+    for (let i = 0; i < 150; i += 1) {
+      const x = (i * 83 + 31) % cfg.arena.width;
+      const y = (i * 137 + 47) % cfg.arena.height;
+      const size = 5 + ((i * 17) % 10);
+      ctx.fillStyle = i % 5 === 0
+        ? "rgba(142, 102, 58, 0.12)"
+        : "rgba(91, 139, 77, 0.13)";
+      ctx.beginPath();
+      ctx.ellipse(x, y, size * 1.8, size, (i % 7) * 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.strokeStyle = "rgba(126, 170, 100, 0.18)";
+    ctx.lineWidth = 1.2;
+    ctx.lineCap = "round";
+    for (let i = 0; i < 210; i += 1) {
+      const x = (i * 61 + 19) % cfg.arena.width;
+      const y = (i * 97 + 23) % cfg.arena.height;
+      const h = 3 + (i % 4);
+      ctx.beginPath();
+      ctx.moveTo(x, y + h);
+      ctx.lineTo(x - 1.5, y);
+      ctx.moveTo(x + 2, y + h);
+      ctx.lineTo(x + 3.5, y + 1);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.strokeStyle = "rgba(76, 112, 76, 0.24)";
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let x = step; x < cfg.arena.width; x += step) {
@@ -3384,6 +3421,19 @@
       ctx.lineTo(cfg.arena.width, y);
     }
     ctx.stroke();
+
+    const vignette = ctx.createRadialGradient(
+      cfg.arena.width / 2,
+      cfg.arena.height / 2,
+      180,
+      cfg.arena.width / 2,
+      cfg.arena.height / 2,
+      760
+    );
+    vignette.addColorStop(0, "rgba(0, 0, 0, 0)");
+    vignette.addColorStop(1, "rgba(3, 12, 8, 0.42)");
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, cfg.arena.width, cfg.arena.height);
   }
 
   function drawOverlay(title, subtitle) {
