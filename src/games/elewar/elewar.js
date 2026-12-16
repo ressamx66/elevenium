@@ -193,6 +193,8 @@
     minigun: new Audio(),
     grenade: new Audio(),
     freeze: new Audio(),
+    minigunLoop: new Audio(),
+    minigunEnd: new Audio(),
     resourceWood: new Audio(),
     resourceBerry: new Audio(),
     resourceIron: new Audio(),
@@ -206,6 +208,8 @@
   window.ELEWAR_SFX.laser.src = "../../../assets/sounds/lazer.mp3";
   window.ELEWAR_SFX.mine.src = "../../../assets/sounds/mayin.mp3";
   window.ELEWAR_SFX.minigun.src = "../../../assets/sounds/minigun.mp3";
+  window.ELEWAR_SFX.minigunLoop.src = "../../../assets/sounds/minigun_loop.mp3";
+  window.ELEWAR_SFX.minigunEnd.src = "../../../assets/sounds/minigun_end.mp3";
   window.ELEWAR_SFX.grenade.src = "../../../assets/sounds/el_bomba.mp3";
   window.ELEWAR_SFX.freeze.src = "../../../assets/sounds/buz_bomba.mp3";
   window.ELEWAR_SFX.resourceWood.src = "../../../assets/sounds/kaynak/topla_agac.mp3";
@@ -306,7 +310,7 @@
 
   function startMinigunSfx() {
     minigunSfxOn = true;
-    const clip = window.ELEWAR_SFX.minigun;
+    const clip = window.ELEWAR_SFX.minigunLoop;
     if (!clip || !clip.paused) return;
     clip.loop = true;
     try {
@@ -321,7 +325,7 @@
   function stopMinigunSfx() {
     if (!minigunSfxOn) return;
     minigunSfxOn = false;
-    const clip = window.ELEWAR_SFX.minigun;
+    const clip = window.ELEWAR_SFX.minigunLoop;
     if (!clip) return;
     try {
       clip.pause();
@@ -329,6 +333,14 @@
     try {
       clip.currentTime = 0;
     } catch (e) {}
+    const end = window.ELEWAR_SFX.minigunEnd;
+    if (end) {
+      try {
+        end.currentTime = 0;
+        const p = end.play();
+        if (p && typeof p.catch === "function") p.catch(function () {});
+      } catch (e) {}
+    }
   }
 
   let laserSfxOn = false;
