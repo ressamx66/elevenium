@@ -197,7 +197,8 @@
     resourceBerry: new Audio(),
     resourceIron: new Audio(),
     resourceDiamond: new Audio(),
-    resourceStone: new Audio()
+    resourceStone: new Audio(),
+    walkGrass: new Audio()
   };
 
   window.ELEWAR_SFX.pistol.src = "../../../assets/sounds/tabanca.mp3";
@@ -212,6 +213,8 @@
   window.ELEWAR_SFX.resourceIron.src = "../../../assets/sounds/kaynak/topla_demir.mp3";
   window.ELEWAR_SFX.resourceDiamond.src = "../../../assets/sounds/kaynak/topla_elmas.mp3";
   window.ELEWAR_SFX.resourceStone.src = "../../../assets/sounds/kaynak/topla_tas.mp3";
+  window.ELEWAR_SFX.walkGrass.src = "../../../assets/sounds/walk_cimen.mp3";
+  window.ELEWAR_SFX.walkGrass.loop = true;
 
   const RESOURCE_SFX = {
     wood: "resourceWood",
@@ -235,6 +238,22 @@
       const p = clip.play();
       if (p && typeof p.catch === "function") p.catch(function () {});
     } catch (e) {}
+  }
+
+  function updateWalkSfx(isMoving) {
+    const clip = window.ELEWAR_SFX.walkGrass;
+    if (!clip) return;
+    if (isMoving) {
+      if (clip.paused) {
+        const p = clip.play();
+        if (p && typeof p.catch === "function") p.catch(function () {});
+      }
+      return;
+    }
+    if (!clip.paused) {
+      clip.pause();
+      clip.currentTime = 0;
+    }
   }
 
   const sfxPool = {};
@@ -2889,6 +2908,7 @@
         pointer.x - state.player.x
       );
     }
+    updateWalkSfx(mx !== 0 || my !== 0);
 
     const r = cfg.player.radius;
     state.player.x = Math.max(r, Math.min(cfg.arena.width - r, state.player.x));
