@@ -3000,6 +3000,7 @@
     updateLaser(dt);
     updateShellCasings(dt);
     updateRecoil(dt);
+    resolveResourceCollisions();
 
     // Mermiler
     for (let i = state.projectiles.length - 1; i >= 0; i--) {
@@ -3979,6 +3980,12 @@
         shakeX = Math.sin(nd.shake * 70) * 3.5 * (nd.shake / HARVEST_SHAKE_SECONDS);
       }
       const nx = nd.x + shakeX;
+      ctx.save();
+      ctx.fillStyle = "rgba(4, 10, 7, 0.42)";
+      ctx.beginPath();
+      ctx.ellipse(nx, nd.y + nd.h * 0.34, nd.w * 0.42, Math.max(5, nd.h * 0.11), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
       if (nd.img && nd.img.complete && nd.img.naturalWidth) {
         ctx.drawImage(nd.img, nx - nd.w / 2, nd.y - nd.h / 2, nd.w, nd.h);
         continue;
@@ -3992,6 +3999,22 @@
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.restore();
+    }
+  }
+
+  function resolveResourceCollisions() {
+    const player = state.player;
+    const playerRadius = cfg.player.radius;
+    for (const nd of state.resourceNodes) {
+      const dx = player.x - nd.x;
+      const dy = player.y - nd.y;
+      const distance = Math.hypot(dx, dy);
+      const minimum = playerRadius + nd.radius;
+      if (distance >= minimum) continue;
+      const nx = distance > 0.001 ? dx / distance : Math.cos(player.facingAngle || 0);
+      const ny = distance > 0.001 ? dy / distance : Math.sin(player.facingAngle || 0);
+      player.x = nd.x + nx * minimum;
+      player.y = nd.y + ny * minimum;
     }
   }
 
