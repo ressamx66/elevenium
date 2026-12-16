@@ -1177,6 +1177,7 @@
       lastShotAt: 0,
       muzzleFlash: null,
       recoil: { x: 0, y: 0, rotation: 0 },
+      recoilDrift: { x: 0, y: 0 },
       player: {
         x: cfg.arena.width / 2,
         y: cfg.arena.height / 2,
@@ -3767,6 +3768,10 @@
     state.recoil.x -= tip.dirX * amount;
     state.recoil.y -= tip.dirY * amount;
     state.recoil.rotation += (Math.random() - 0.5) * (weaponType === "rifle" ? 0.08 : 0.025);
+    if (weaponType === "minigun") {
+      state.recoilDrift.x -= tip.dirX * 18;
+      state.recoilDrift.y -= tip.dirY * 18;
+    }
   }
 
   function updateRecoil(dt) {
@@ -3774,6 +3779,13 @@
     state.recoil.x *= 1 - damping;
     state.recoil.y *= 1 - damping;
     state.recoil.rotation *= 1 - damping;
+    state.player.x += state.recoilDrift.x * dt;
+    state.player.y += state.recoilDrift.y * dt;
+    state.recoilDrift.x *= Math.max(0, 1 - dt * 4.5);
+    state.recoilDrift.y *= Math.max(0, 1 - dt * 4.5);
+    const r = cfg.player.radius;
+    state.player.x = Math.max(r, Math.min(cfg.arena.width - r, state.player.x));
+    state.player.y = Math.max(r, Math.min(cfg.arena.height - r, state.player.y));
   }
 
   function spawnMinigunCasing(tip) {
