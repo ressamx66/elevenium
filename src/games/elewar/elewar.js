@@ -316,6 +316,9 @@
     if (!wasOn) {
       const start = window.ELEWAR_SFX.minigunStart;
       if (start) {
+        start.onended = function () {
+          if (minigunSfxOn) startMinigunLoop();
+        };
         try {
           start.currentTime = 0;
           const p = start.play();
@@ -323,6 +326,10 @@
         } catch (e) {}
       }
     }
+  }
+
+  function startMinigunLoop() {
+    if (!minigunSfxOn) return;
     const clip = window.ELEWAR_SFX.minigunLoop;
     if (!clip || !clip.paused) return;
     clip.loop = true;
@@ -338,6 +345,13 @@
   function stopMinigunSfx() {
     if (!minigunSfxOn) return;
     minigunSfxOn = false;
+    const start = window.ELEWAR_SFX.minigunStart;
+    if (start && !start.paused) {
+      try {
+        start.pause();
+        start.currentTime = 0;
+      } catch (e) {}
+    }
     const clip = window.ELEWAR_SFX.minigunLoop;
     if (!clip) return;
     try {
