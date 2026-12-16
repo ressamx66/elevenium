@@ -785,39 +785,61 @@
     }
   }
 
-  function buildResourceNodes() {
+  function makeResourceNode(kind, others) {
     const rc = cfg.resources;
     const w = cfg.arena.width;
     const h = cfg.arena.height;
     const m = rc.margin;
-    const nodes = [];
-    rc.kinds.forEach(function (kind) {
-      for (let i = 0; i < kind.count; i++) {
-        let x = w / 2;
-        let y = h / 2;
-        for (let attempt = 0; attempt < 40; attempt++) {
-          x = m + Math.random() * (w - m * 2);
-          y = m + Math.random() * (h - m * 2);
-          const farFromCenter = Math.hypot(x - w / 2, y - h / 2) > 140;
-          const farFromHeal =
-            !state.healCircle ||
-            Math.hypot(x - state.healCircle.x, y - state.healCircle.y) >
-              state.healCircle.r + 32;
-          if (farFromCenter && farFromHeal) break;
+    const avoid = others || [];
+    let x = w / 2;
+    let y = h / 2;
+    for (let attempt = 0; attempt < 40; attempt++) {
+      x = m + Math.random() * (w - m * 2);
+      y = m + Math.random() * (h - m * 2);
+      const farFromCenter = Math.hypot(x - w / 2, y - h / 2) > 140;
+      const farFromHeal =
+        !state.healCircle ||
+        Math.hypot(x - state.healCircle.x, y - state.healCircle.y) >
+          state.healCircle.r + 32;
+      let farFromOthers = true;
+      for (let i = 0; i < avoid.length; i += 1) {
+        if (
+          Math.hypot(x - avoid[i].x, y - avoid[i].y) <=
+          avoid[i].radius + kind.radius + 6
+        ) {
+          farFromOthers = false;
+          break;
         }
-        nodes.push({
-          kind: kind.key,
-          name: kind.name,
-          color: kind.color,
-          x: x,
-          y: y,
-          radius: kind.radius,
-          w: kind.w,
-          h: kind.h,
-          hits: kind.hits,
-          lastHitSwing: 0,
-          img: RESOURCE_IMAGES[kind.key]
-        });
+      }
+      if (farFromCenter && farFromHeal && farFromOthers) break;
+    }
+    return {
+      kind: kind.key,
+      name: kind.name,
+      color: kind.color,
+      x: x,
+      y: y,
+      radius: kind.radius,
+      w: kind.w,
+      h: kind.h,
+      hits: kind.hits,
+      lastHitSwing: 0,
+      img: RESOURCE_IMAGES[kind.key]
+    };
+  }
+
+  function resourceKindByKey(key) {
+    for (let i = 0; i < cfg.resources.kinds.length; i += 1) {
+      if (cfg.resources.kinds[i].key === key) return cfg.resources.kinds[i];
+    }
+    return null;
+  }
+
+  function buildResourceNodes() {
+    const nodes = [];
+    cfg.resources.kinds.forEach(function (kind) {
+      for (let i = 0; i < kind.count; i++) {
+        nodes.push(makeResourceNode(kind, nodes));
       }
     });
     return nodes;
@@ -1030,6 +1052,7 @@
       mineCircle: null,
       mineTarget: null,
       resourceNodes: [],
+      resourceRespawns: [],
       inventory: { wood: 0, stone: 0, food: 0 },
       harvestSwing: 0,
       harvestSwingId: 0
@@ -2247,6 +2270,10 @@
       nd.hits = Math.max(0, (nd.hits || 0) - 1);
       state.inventory[nd.kind] = (state.inventory[nd.kind] || 0) + 1;
       if (nd.hits <= 0) {
+        state.resourceRespawns.push({
+          kind: nd.kind,
+          timer: cfg.resources.respawnSeconds
+        });
         state.resourceNodes.splice(i, 1);
       }
       renderInventory();
@@ -2729,6 +2756,20 @@
     // Kaynak toplama (Kaynak modu): sallanan kazma hangi kaynaga temas ederse toplanir
     if (state.resourceMode && state.harvestSwing > 0) {
       harvestSwingContacts();
+    }
+
+    // Tukenen kaynaklarin yeniden olusumu (Kaynak modu)
+    if (state.resourceMode) {
+      for (let i = state.resourceRespawns.length - 1; i >= 0; i -= 1) {
+        const rs = state.resourceRespawns[i];
+        rs.timer -= dt;
+        if (rs.timer > 0) continue;
+        state.resourceRespawns.splice(i, 1);
+        const kind = resourceKindByKey(rs.kind);
+        if (kind) {
+          state.resourceNodes.push(makeResourceNode(kind, state.resourceNodes));
+        }
+      }
     }
 
     if (pointer.down && !state.resourceMode) {

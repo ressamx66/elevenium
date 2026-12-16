@@ -42,6 +42,7 @@ window.ELEWAR_DATA = {
   },
   resources: {
     margin: 70,
+    respawnSeconds: 60,
     kinds: [
       {
         key: "wood",
