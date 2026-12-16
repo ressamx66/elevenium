@@ -336,7 +336,7 @@
   const PICKAXE_SPRITE = {
     src: "../../../assets/image/alet/kazma_1-agac.png",
     length: 38,
-    backOffset: 5
+    backOffset: 9.5
   };
   PICKAXE_SPRITE.img = typeof Image === "function" ? new Image() : { complete: false, naturalWidth: 0, naturalHeight: 0 };
   PICKAXE_SPRITE.img.src = PICKAXE_SPRITE.src;
@@ -2349,14 +2349,12 @@
 
   function harvestSwingContacts() {
     if (!state.resourceMode) return;
-    const bladeAngle =
-      Math.atan2(pointer.y - state.player.y, pointer.x - state.player.x) -
-      harvestSwingOffset();
+    const hand = pickaxePose();
+    const bladeAngle = hand.angle;
     const dx = Math.cos(bladeAngle);
     const dy = Math.sin(bladeAngle);
     const bladeHalf = 10;
-    const tipDist = PICKAXE_SPRITE.length - PICKAXE_SPRITE.backOffset;
-    const hand = heldToolAnchor();
+    const tipDist = hand.tipDist;
     const ax = state.player.x + hand.x - dx * PICKAXE_SPRITE.backOffset;
     const ay = state.player.y + hand.y - dy * PICKAXE_SPRITE.backOffset;
     const bx = state.player.x + hand.x + dx * tipDist;
@@ -3569,15 +3567,13 @@
     if (state.resourceMode) {
       const tool = PICKAXE_SPRITE;
       if (!tool.img.complete || !tool.img.naturalWidth) return;
-      const angle = Math.atan2(pointer.y - state.player.y, pointer.x - state.player.x);
+      const hand = pickaxePose();
       const h = tool.length;
-      const w = h * (tool.img.naturalWidth / tool.img.naturalHeight);
-      const swing = harvestSwingOffset();
-      const hand = heldToolAnchor();
+      const w = h * tool.img.naturalWidth / tool.img.naturalHeight;
       ctx.save();
       ctx.translate(state.player.x + hand.x, state.player.y + hand.y);
-      ctx.rotate(angle + Math.PI / 2 - swing);
-      ctx.drawImage(tool.img, -w / 2, -h + tool.backOffset, w, h);
+      ctx.rotate(hand.angle + Math.PI / 2 - hand.tilt);
+      ctx.drawImage(tool.img, -w * hand.gripX, tool.backOffset - h, w, h);
       ctx.restore();
       return;
     }
@@ -3594,7 +3590,7 @@
   }
 
   function heroFacing() {
-    const ang = Number.isFinite(state.player.facingAngle)
+    const ang = !state.resourceMode && Number.isFinite(state.player.facingAngle)
       ? state.player.facingAngle
       : Math.atan2(pointer.y - state.player.y, pointer.x - state.player.x);
     const deg = ((ang * 180) / Math.PI + 360) % 360;
@@ -3609,18 +3605,35 @@
     return { key: "back", flip: false };
   }
 
-  function heldToolAnchor() {
+  // Palm centers at 48px height. Mirroring swaps the near and far hands.
+  const RIGHT_PALMS = {
+    front: [[-12.5, 11]],
+    downRight: [[-7.5, 14], [-11, 7]],
+    side: [[-2, 14], [-8, 8]],
+    upRight: [[5, 14], [-7, -5]],
+    back: [[11, 10]]
+  };
+
+  function pickaxePose() {
     const facing = heroFacing();
-    const side = Math.cos(state.player.facingAngle || 0) >= 0 ? 1 : -1;
-    const anchors = {
-      front: { x: 6, y: 7 },
-      downRight: { x: 6, y: 6 },
-      side: { x: 5, y: 5 },
-      upRight: { x: 5, y: 4 },
-      back: { x: 5, y: 4 }
+    const [x, y] = RIGHT_PALMS[facing.key][Number(facing.flip)];
+    const aim = Math.atan2(pointer.y - state.player.y, pointer.x - state.player.x);
+    // Keep the head outside the silhouette when aiming over the right shoulder.
+    const overShoulder = facing.key === 'back' || (facing.key === 'upRight' && !facing.flip);
+    const outwardAim = overShoulder ? Math.max(aim, facing.key === 'back' ? -1.52 : -0.76) : aim;
+    // Both PNGs have a diagonal shaft. Measure grip and head in image space.
+    const tool = PICKAXE_SPRITE;
+    const stone = tool.src === PICKAXE_STONE_SRC;
+    const gripX = stone ? 0.22 : 0.20;
+    const headX = stone ? 0.57 : 0.59;
+    const rise = tool.length * 0.88 - tool.backOffset;
+    const run = (headX - gripX) * tool.length * (stone ? 0.575 : 0.581);
+    return {
+      x, y, gripX,
+      angle: outwardAim + harvestSwingOffset(),
+      tilt: Math.atan2(run, rise),
+      tipDist: Math.hypot(run, rise)
     };
-    const anchor = anchors[facing.key] || anchors.front;
-    return { x: anchor.x * side, y: anchor.y };
   }
 
   function drawHero() {
@@ -3796,9 +3809,8 @@
     }
 
     // Oyuncu
-    const facing = heroFacing();
-    const toolBehindHero =
-      state.resourceMode && (facing.key === "upRight" || facing.key === "back");
+    // The hero masks the shaft at the palm and wherever it passes behind the head.
+    const toolBehindHero = state.resourceMode;
     if (toolBehindHero) drawHeldWeapon();
     drawHero();
     if (!toolBehindHero) drawHeldWeapon();
