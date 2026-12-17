@@ -219,11 +219,15 @@
         target.index >= targetSlots.length || !from || from.kind !== expectedKind ||
         !Number.isInteger(quantity) || quantity < 1 || quantity > from.count ||
         (to && to.kind !== from.kind) || (to?.count || 0) + quantity > settings.stack) return false;
-    const weightDelta = items[from.kind].grams * quantity;
+    const unitWeight = items[from.kind].grams;
+    if (source.group === "depot" && target.group !== "depot") {
+      // Expired depots remain withdrawable; take as much as the bag can hold.
+      quantity = Math.min(quantity, Math.floor(Math.max(0, settings.capacityGrams - weight()) / unitWeight));
+      if (!quantity) return false;
+    }
+    const weightDelta = unitWeight * quantity;
     if (target.group === "depot" && source.group !== "depot" &&
         (!depot.rented() || stackWeight(depot.items) + weightDelta > depot.capacity())) return false;
-    if (source.group === "depot" && target.group !== "depot" &&
-        weight() + weightDelta > settings.capacityGrams) return false;
     targetSlots[target.index] = { kind: from.kind, count: (to?.count || 0) + quantity };
     from.count -= quantity;
     if (!from.count) sourceSlots[source.index] = null;
