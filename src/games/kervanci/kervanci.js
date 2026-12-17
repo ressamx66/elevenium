@@ -24,13 +24,23 @@
     image.src = "../../../assets/image/kahraman/kah01" + letter + ".png";
     return [letter, image];
   }));
-  const eastWalk = { image: new Image(), width: 72, height: 103, frames: 8, fps: 12 };
-  eastWalk.image.src = "../../../assets/image/kahraman/kah01-walk-east.png";
-  // Grip positions sampled from the right-hand bone in the eight walking frames.
+  const walkFrames = 8;
+  const walkFps = 12;
+  const walkSheets = Object.fromEntries(Object.keys(sprites).map(letter => {
+    const image = new Image();
+    image.src = "../../../assets/image/kahraman/kah01-walk-" + (letter === "c" ? "east" : letter) + ".png";
+    return [letter, image];
+  }));
+  // The side views use different hands from the same rig when mirrored.
   const eastWalkGrips = [[-4.1, 15.6], [-3.6, 15.2], [-2.7, 14.6], [-1.8, 14.8],
     [-1.4, 15.1], [-1.9, 14.8], [-2.7, 14.6], [-3.6, 15.2]];
-  let eastWalkTime = 0;
-  let walkingEast = false;
+  const westWalkGrips = [[-8.3, 14.9], [-7.9, 14.7], [-7.1, 14.6], [-6.2, 15.3],
+    [-5.8, 15.8], [-6.2, 15.3], [-7.1, 14.6], [-7.9, 14.7]];
+  // Pixel offsets used by animation-test/generate_directional_walk.py.
+  const walkArmSteps = [1, 2, 1, 0, -1, -2, -1, 0];
+  const walkBodyBob = [0, -1, -2, -1, 0, -1, -2, -1];
+  let walkTime = 0;
+  let walking = false;
   // Right shoulder, grip and arm outline in the unmirrored sprite's pixels.
   const sideArm = [[21, 70], [33, 70], [39, 78], [37, 93], [25, 96], [20, 86]];
   const rightArms = [
@@ -142,19 +152,21 @@
   }
 
   function update(dt) {
-    walkingEast = false;
+    walking = false;
     if (modalOpen() || changing) return;
     const axis = (a, b) => Number(keys.has(a) || keys.has(b));
     const x = axis("KeyD", "ArrowRight") - axis("KeyA", "ArrowLeft");
     const y = axis("KeyS", "ArrowDown") - axis("KeyW", "ArrowUp");
     if (x || y) {
+      const beforeX = player.x;
+      const beforeY = player.y;
       player.facing = (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
       const step = player.speed * dt / Math.hypot(x, y);
       if (x && !blocked(player.x + x * step, player.y)) {
         player.x += x * step;
-        walkingEast = player.facing === 0 && step > 0;
       }
       if (!blocked(player.x, player.y + y * step)) player.y += y * step;
+      walking = player.x !== beforeX || player.y !== beforeY;
     }
     const ease = 1 - Math.exp(-8 * dt);
     camera.x += (clamp(player.x - canvas.width / 2, city.width - canvas.width) - camera.x) * ease;
@@ -249,6 +261,7 @@
     const facing = swinging ? swingFacing : player.facing;
     const [letter, flip] = poses[facing];
     const image = sprites[letter];
+    const sheet = walkSheets[letter];
     ctx.save();
     ctx.translate(player.x, player.y);
     ctx.fillStyle = "#37261755";
@@ -256,13 +269,18 @@
     ctx.ellipse(1, 15, 16, 7, 0, 0, Math.PI * 2);
     ctx.fill();
     const height = 48;
-    if (walkingEast && facing === 0 && !swinging &&
-        eastWalk.image.complete && eastWalk.image.naturalWidth === eastWalk.width * eastWalk.frames &&
-        eastWalk.image.naturalHeight === eastWalk.height) {
-      const index = Math.floor(eastWalkTime * eastWalk.fps);
-      const width = height * eastWalk.width / eastWalk.height;
-      if (tool) drawHeldItem(tool, ...eastWalkGrips[index], .18);
-      ctx.drawImage(eastWalk.image, index * eastWalk.width, 0, eastWalk.width, eastWalk.height,
+    if (walking && !swinging && sheet.complete && image.naturalWidth &&
+        sheet.naturalWidth === image.naturalWidth * walkFrames && sheet.naturalHeight === image.naturalHeight) {
+      const index = Math.floor(walkTime * walkFps) % walkFrames;
+      const frameWidth = image.naturalWidth;
+      const frameHeight = image.naturalHeight;
+      const width = height * frameWidth / frameHeight;
+      if (tool) {
+        const grip = walkingGrip(facing, flip, index, frameWidth, frameHeight);
+        drawHeldItem(tool, ...grip, facing * Math.PI / 4 + .18);
+      }
+      ctx.scale(flip ? -1 : 1, 1);
+      ctx.drawImage(sheet, index * frameWidth, 0, frameWidth, frameHeight,
         -width / 2, -height / 2, width, height);
     } else if (image.complete && image.naturalWidth) {
       if (tool) {
@@ -274,6 +292,16 @@
       }
     }
     ctx.restore();
+  }
+
+  function walkingGrip(facing, flip, index, width, height) {
+    if (facing === 0) return eastWalkGrips[index];
+    if (facing === 4) return westWalkGrips[index];
+    const [x, y] = rightArms[facing].grip;
+    const scale = 48 / height;
+    const armOffset = walkArmSteps[index] * (x < width / 2 ? -1 : 1);
+    return [(x - width / 2) * scale * (flip ? -1 : 1),
+      (y + walkBodyBob[index] + armOffset - height / 2) * scale];
   }
 
   function attack(now) {
@@ -575,8 +603,8 @@
     }
     draw(now);
     const swinging = selectedKind() === swingKind && now - swungAt < (equipment[swingKind]?.swingMs ?? 0);
-    eastWalkTime = walkingEast && player.facing === 0 && !swinging
-      ? (eastWalkTime + dt) % (eastWalk.frames / eastWalk.fps)
+    walkTime = walking && !swinging
+      ? (walkTime + dt) % (walkFrames / walkFps)
       : 0;
     requestAnimationFrame(frame);
   }
