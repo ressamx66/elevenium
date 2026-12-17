@@ -25,4 +25,6 @@ Kervancı'nın çalışan animasyonları bu planın görsel ve davranışsal ref
 
 Her uygulamada sekiz yönü, duruştan harekete geçişi, eylem bitişini, ekipmanın eldeki konumunu ve mevcut temas/ses zamanlamasını kontrol et. İleride oyun içi geliştirici ekranı, oyunun okuduğu aynı tanımları ve varlık durumlarını kullanarak yönü, kareyi, tutuşu ve temas anını önizleyebilir.
 
-Bu aşama yalnızca planın kaydıdır. Harici animasyon servisi, API, MCP veya üçüncü taraf animasyon yazılımı kullanılmaz. Ayrı bir editör kurulmaz.
+İlk uygulamada ahşap kazma envantere ve sağ el çizimine eklendi. Eylem zamanlamaları ve ekipman çizim ayarları ayrı tablolarda tutuluyor. Kazmanın taş ve maden toplama kuralları sonraki bir oyun mekaniği adımıdır.
+
+Harici animasyon servisi, API, MCP veya üçüncü taraf animasyon yazılımı kullanılmaz. Ayrı bir editör kurulmaz.
