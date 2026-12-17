@@ -13,6 +13,7 @@
   const craftArrowsButton = document.getElementById("craft-arrows");
   const craftSpearButton = document.getElementById("craft-spear");
   const carpenterFeedback = document.getElementById("carpenter-feedback");
+  const blacksmithUpgrades = document.getElementById("blacksmith-upgrades");
   const mosque = window.KervanciCami;
   const inn = window.KervanciHanci;
   const modalOpen = () => dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
@@ -1368,6 +1369,7 @@
       document.getElementById("place-name").textContent = nearby.name;
       document.getElementById("place-description").textContent = nearby.description;
       carpenterCrafting.hidden = nearby.id !== "carpenter";
+      blacksmithUpgrades.hidden = nearby.id !== "blacksmith";
       if (!carpenterCrafting.hidden) {
         carpenterFeedback.textContent = "";
         updateCarpenter();

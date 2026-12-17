@@ -25,7 +25,8 @@ window.KERVANCI_TAIF = {
     { id: "market", name: "Genel Pazar", description: "Şehrin ortasındaki tezgâhların toplandığı pazar.", x: 1340, y: 272, w: 228, h: 127, tint: "#a75f48" },
     { id: "animals", name: "Hayvan Pazarı", description: "Hayvanlar için ayrılmış çitli avlu.", x: 365, y: 615, w: 226, h: 146, tint: "#986541" },
     { id: "well", name: "Su Kuyusu", description: "Şehir sakinlerinin su aldığı taş kuyu.", x: 781, y: 690, w: 64, h: 64, tint: "#837268" },
-    { id: "carpenter", name: "Marangoz", description: "Ahşap işlerinin yapıldığı atölye.", x: 1296, y: 637, w: 196, h: 126, tint: "#89633f" }
+    { id: "carpenter", name: "Marangoz", description: "Ahşap işlerinin yapıldığı atölye.", x: 1296, y: 637, w: 196, h: 126, tint: "#89633f" },
+    { id: "blacksmith", name: "Demirci", description: "Alet ve silahların yükseltildiği demir ocağı.", x: 1296, y: 800, w: 196, h: 126, tint: "#5e5551" }
   ]
 };
 
