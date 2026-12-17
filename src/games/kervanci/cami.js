@@ -79,6 +79,11 @@
     if (bonus ? !book.bonusReady() : !book.pending(index)) return;
     title.textContent = bonus ? "Günün beş vaktini tamamladın." : prayers[index].name + " duası";
     content.replaceChildren();
+    const instructions = bonus
+      ? "Ödülünü almak için bir dua seç. Seçtiğin özelliğin maksimum kapasitesi 1 artar."
+      : "Ödülünü almak için aşağıdaki dua düğmesine bas. " +
+        attributes[prayers[index].stat][0] + " kapasiten 1 artar. Mevcut değerin aynı kalır.";
+    element("p", instructions, content, "prayer-instructions");
     const choices = element("div", "", content, "prayer-list");
     const day = state.day;
     const options = bonus ? ["energy", "thirst", "health", "strength", "hunger"] : [prayers[index].stat];
@@ -126,7 +131,7 @@
         if (dialog.open && state.day === day && selected === index) showReward(index);
       }, 2000);
       renderMosque();
-      const message = element("p", "Namazını tamamladın. Allah kabul etsin.", content, "reward-message");
+      const message = element("p", "Namazını tamamladın. Allah kabul etsin. Ödülünü almak için açılacak pencerede dua düğmesine bas.", content, "reward-message");
       message.setAttribute("role", "status");
     }, settings.sectionMs);
   }
@@ -166,7 +171,10 @@
         renderMosque();
       });
     }
-    if (book.pending(selected) && rewardTimer === null) button("Duayı aç", content, () => showReward(selected));
+    if (book.pending(selected) && rewardTimer === null) {
+      element("p", "Dua ödülün hazır. Ödülü almak için duayı açıp dua düğmesine bas.", content, "prayer-instructions");
+      button("Duayı aç", content, () => showReward(selected));
+    }
     const completed = prayers.filter((_, index) => book.complete(index)).length;
     element("h3", "Günlük ibadet · " + completed + "/5", content);
     const tracker = element("ul", "", content, "prayer-tracker");

@@ -77,15 +77,28 @@ kbd { margin-inline-start: .35rem; color: #f1bd79; }
 #mosque-dialog .prayer-tabs button[aria-pressed="true"] { background: #3b5140; }
 .prayer-list { display: grid; gap: .45rem; margin-bottom: .75rem; }
 .prayer-list button { text-align: start; }
-.prayer-list .filling {
-  background-image: linear-gradient(#a58a4d80, #a58a4d80);
-  background-repeat: no-repeat;
+#mosque-dialog .prayer-list button.filling {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  opacity: 1;
+  cursor: progress;
+}
+.prayer-list button.filling::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #786033;
+  border-inline-end: 2px solid #f1ce77;
+  transform: scaleX(0);
+  transform-origin: left;
   animation: prayer-fill var(--fill-duration) linear forwards;
 }
 @keyframes prayer-fill {
-  from { background-size: 0% 100%; }
-  to { background-size: 100% 100%; }
+  to { transform: scaleX(1); }
 }
+.prayer-instructions { color: #f7d990; }
 #mosque-dialog .done { color: #c0ebac; opacity: 1; }
 #mosque-dialog button.done { background: #285641; }
 .prayer-tracker { padding: 0; list-style: none; }
