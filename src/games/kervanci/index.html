@@ -1,40 +1,29 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kervancı — elevenium.com</title>
-  <style>
-    :root { color-scheme: dark; }
-    * { box-sizing: border-box; }
-    body {
-      min-height: 100vh;
-      margin: 0;
-      display: grid;
-      place-items: center;
-      padding: 1.5rem;
-      background: radial-gradient(circle at top, #3a2d1c, #14110d 62%);
-      color: #f3e5c5;
-      font-family: system-ui, sans-serif;
-    }
-    main {
-      width: min(560px, 100%);
-      padding: 2.5rem;
-      text-align: center;
-      border: 1px solid #765d35;
-      border-radius: 16px;
-      background: rgba(31, 23, 14, 0.88);
-      box-shadow: 0 20px 70px rgba(0, 0, 0, 0.45);
-    }
-    a { color: #e0b55d; }
-    p { color: #cbbd9f; line-height: 1.7; }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kervancı — Taif</title>
+  <link rel="stylesheet" href="kervanci.css">
+  <script defer src="taif.js"></script>
+  <script defer src="kervanci.js"></script>
 </head>
 <body>
   <main>
-    <p><a href="../../../index.html#oyunlarim-vitrin">&larr; Ana sayfaya dön</a></p>
-    <h1>Kervancı</h1>
-    <p>Kervanını kur, yolları keşfet ve ticaret ağını büyüt. Bu oyun için hazırlıklar sürüyor.</p>
+    <header>
+      <a href="../../../index.html#oyunlarim-vitrin">← Oyunlarım</a>
+      <h1>Kervancı <span>Taif · Hicaz · MS 7. yüzyıl</span></h1>
+    </header>
+    <div class="map">
+      <canvas width="960" height="560" aria-label="Taif şehir haritası"></canvas>
+      <div id="prompt" role="status" hidden></div>
+    </div>
+    <p class="controls">WASD veya ok tuşlarıyla yürü · E ile etkileşime geç · Esc ile kapat</p>
   </main>
+  <dialog aria-labelledby="place-name" aria-describedby="place-description">
+    <h2 id="place-name"></h2>
+    <p id="place-description"></p>
+    <form method="dialog"><button>Kapat <kbd>Esc</kbd></button></form>
+  </dialog>
 </body>
 </html>

@@ -1,0 +1,42 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #201811;
+  color: #f8e8ce;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; padding: clamp(12px, 3vw, 36px); }
+main { max-width: 1120px; margin-inline: auto; }
+header { margin-bottom: 1rem; }
+a { color: #f1bd79; }
+h1, h2 { font-family: Georgia, serif; }
+h1 { margin: .4rem 0 0; font-size: clamp(1.7rem, 5vw, 2.75rem); }
+h1 span { display: block; font: .9rem system-ui, sans-serif; color: #d6ba98; }
+.map { position: relative; border: 1px solid #a37c52; border-radius: 10px; overflow: hidden; }
+canvas { display: block; width: 100%; height: auto; background: #c79c68; }
+#prompt {
+  position: absolute;
+  bottom: .9rem;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  padding: .5rem .8rem;
+  border: 1px solid #bf9563;
+  border-radius: 6px;
+  background: #2c2017;
+  white-space: nowrap;
+}
+.controls { color: #d6ba98; font-size: .85rem; }
+dialog {
+  width: min(420px, calc(100% - 2rem));
+  border: 1px solid #bf9563;
+  border-radius: 10px;
+  padding: 1.4rem;
+  background: #302219;
+  color: inherit;
+}
+dialog::backdrop { background: #191009b8; }
+dialog h2 { margin: 0; }
+dialog p { line-height: 1.55; }
+button { padding: .55rem .8rem; border: 1px solid #bf9563; border-radius: 5px; background: #513722; cursor: pointer; }
+kbd { margin-inline-start: .35rem; color: #f1bd79; }
