@@ -145,6 +145,8 @@ kbd { margin-inline-start: .35rem; color: #f1bd79; }
   user-select: none;
 }
 #bag-slots .item-slot { width: 100%; }
+.inventory-trash { display: block; width: 100%; padding: .55rem .7rem; border: 1px dashed #b96f5b; border-radius: .45rem; background: #2a1715; color: #ffd8c8; cursor: default; }
+.inventory-trash.is-target { background: #7d3025; border-color: #ffd583; box-shadow: 0 0 0 2px #ffd58355; }
 .item-slot[aria-pressed="true"] { border-color: #ffd583; box-shadow: inset 0 0 0 1px #ffd583; }
 .item-slot[draggable="true"] { cursor: grab; }
 .item-slot img { width: 100%; height: 100%; object-fit: contain; }

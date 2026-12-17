@@ -233,11 +233,25 @@
   const bagSlots = document.getElementById("bag-slots");
   const bagWeight = document.getElementById("bag-weight");
   const bagCapacity = document.getElementById("bag-capacity");
+  const trash = document.createElement("button");
+  trash.type = "button";
+  trash.className = "inventory-trash";
+  trash.textContent = "🗑️ Çöp kutusu";
+  trash.title = "Bir yığını buraya sürükleyerek sil";
+  bagSlots.after(trash);
   const modalQuick = document.createElement("div");
   modalQuick.className = "slots";
   modalQuick.setAttribute("aria-label", "Alt yuvalar");
   bagSlots.before(modalQuick);
   let drag = null;
+
+  function discard(entry) {
+    if (entry.group === "depot" || !getStack(entry)) return false;
+    world[entry.group][entry.index] = null;
+    save();
+    render();
+    return true;
+  }
 
   function select(index) {
     world.selected = index;
@@ -298,6 +312,20 @@
       return { slot, image, count, entry };
     });
   }
+  trash.addEventListener("dragover", event => {
+    if (!drag || drag.group === "depot") return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    trash.classList.add("is-target");
+  });
+  trash.addEventListener("dragleave", () => trash.classList.remove("is-target"));
+  trash.addEventListener("drop", event => {
+    if (!drag || drag.group === "depot") return;
+    event.preventDefault();
+    discard(drag);
+    drag = null;
+    trash.classList.remove("is-target");
+  });
   const controls = [
     ...createSlots(document.getElementById("quick-slots"), "quick"),
     ...createSlots(modalQuick, "quick"),
