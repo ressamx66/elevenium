@@ -120,9 +120,11 @@
   const floors = new Map();
   const fade = document.getElementById("map-fade");
   const notice = document.getElementById("harvest-notice");
+  const dirhemLabel = document.getElementById("dirhem");
+  const dirhemDrops = world.dirhemDrops ||= [];
   const resources = () => world.map === "rural" ? world.nodes : [];
   const enemyHome = maps.rural.enemySpawn;
-  const enemyStats = { hp: 3, speed: 94, sight: 156, leash: 260, reach: 37, windup: 420, recover: 1100, damage: 5 };
+  const enemyStats = { hp: 3, speed: 94, sight: 156, leash: 260, reach: 37, windup: 420, recover: 1100, damage: 5, reward: 3 };
   const enemy = {
     ...enemyHome, hp: enemyStats.hp, radius: 15, hitAt: -Infinity, respawnAt: 0,
     alerted: false, returning: false, attackAt: 0, attackAngle: 0, readyAt: 0
@@ -429,7 +431,27 @@
     if (enemy.hp === 0) {
       enemy.respawnAt = now + 12000;
       enemy.attackAt = 0;
+      dirhemDrops.push({ x: enemy.x, y: enemy.y, amount: enemyStats.reward });
+      save();
     }
+  }
+
+  function collectDirhems(now) {
+    if (!walking || world.map !== "rural") return;
+    let amount = 0;
+    for (let i = dirhemDrops.length - 1; i >= 0; i--) {
+      const drop = dirhemDrops[i];
+      if (Math.hypot(drop.x - player.x, drop.y - player.y) > player.radius + 4) continue;
+      amount += drop.amount;
+      dirhemDrops.splice(i, 1);
+    }
+    if (!amount) return;
+    state.dirhem += amount;
+    dirhemLabel.textContent = state.dirhem + " dirhem";
+    notice.textContent = "+" + amount + " dirhem";
+    notice.hidden = false;
+    noticeUntil = now + 1400;
+    storePosition();
   }
 
   function refillEnemy(now) {
@@ -747,6 +769,26 @@
     ctx.restore();
   }
 
+  function drawDirhemDrop({ x, y }) {
+    ctx.save();
+    ctx.fillStyle = "#51382955";
+    ctx.beginPath();
+    ctx.ellipse(x, y + 4, 11, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (const [dx, dy] of [[-5, 1], [5, 2], [0, -4]]) {
+      ctx.beginPath();
+      ctx.ellipse(x + dx, y + dy, 5, 3.5, -.18, 0, Math.PI * 2);
+      ctx.fillStyle = "#ece9d8";
+      ctx.strokeStyle = "#62564b";
+      ctx.lineWidth = 1;
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#aca795";
+      ctx.fillRect(x + dx - 2, y + dy, 4, 1);
+    }
+    ctx.restore();
+  }
+
   function draw(now) {
     if (!floors.has(world.map)) floors.set(world.map, terrain());
     ctx.save();
@@ -768,6 +810,7 @@
     ctx.fillText(city.exit.name, city.exit.x + 22, city.exit.y - 26);
     city.walls.forEach(drawWall);
     city.places.forEach(drawPlace);
+    if (world.map === "rural") dirhemDrops.forEach(drawDirhemDrop);
     const nodes = resources().filter(active).sort((a, b) => a.y - b.y);
     for (const node of nodes) if (node.y <= player.y) drawResource(node, now);
     if (enemyVisible() && enemy.y <= player.y) drawEnemy(now);
@@ -875,6 +918,7 @@
   function frame(now) {
     const dt = Math.min(0.05, (now - previous) / 1000);
     update(dt);
+    collectDirhems(now);
     updateFootsteps();
     previous = now;
     refillEnemy(now);
