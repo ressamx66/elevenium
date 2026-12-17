@@ -29,6 +29,10 @@
   const walkFrames = 8;
   const walkFps = 12;
   const runFps = 18;
+  const footsteps = new Audio("../../../assets/sounds/walk_cimen.mp3");
+  footsteps.loop = true;
+  footsteps.volume = .32;
+  let footstepsActive = false;
   const walkSheets = Object.fromEntries(Object.keys(sprites).map(letter => {
     const image = new Image();
     image.src = "../../../assets/image/kahraman/kah01-walk-" + (letter === "c" ? "east" : letter) + ".png";
@@ -612,8 +616,39 @@
     }
   });
   window.addEventListener("keyup", event => keys.delete(event.code));
-  window.addEventListener("blur", () => { keys.clear(); held = false; nextSwing = null; });
-  window.addEventListener("pagehide", storePosition);
+  window.addEventListener("blur", () => {
+    keys.clear();
+    held = false;
+    nextSwing = null;
+    stopFootsteps();
+  });
+  window.addEventListener("pagehide", () => {
+    stopFootsteps();
+    storePosition();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopFootsteps();
+  });
+
+  function stopFootsteps() {
+    if (!footstepsActive) return;
+    footstepsActive = false;
+    footsteps.pause();
+    footsteps.currentTime = 0;
+  }
+
+  function updateFootsteps() {
+    if (!walking || document.hidden) {
+      stopFootsteps();
+      return;
+    }
+    const rate = running ? runFps / walkFps : 1;
+    if (footsteps.playbackRate !== rate) footsteps.playbackRate = rate;
+    if (!footstepsActive) {
+      footstepsActive = true;
+      footsteps.play().catch(() => {});
+    }
+  }
 
   updateRegion();
   harvest.refill(Date.now(), canRefill);
@@ -621,6 +656,7 @@
   function frame(now) {
     const dt = Math.min(0.05, (now - previous) / 1000);
     update(dt);
+    updateFootsteps();
     previous = now;
     attack(now);
     if (!notice.hidden && now >= noticeUntil) notice.hidden = true;
