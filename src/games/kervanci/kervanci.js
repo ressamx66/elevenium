@@ -1,16 +1,20 @@
 "use strict";
 
 (() => {
-  const city = window.KERVANCI_TAIF;
+  const maps = window.KervanciMaps;
+  const harvest = window.KervanciKaynak;
+  const { world, settings, kinds, assetRoot, bag } = harvest;
+  const { save } = window.KervanciSave;
+  let city = maps[world.map];
   const canvas = document.querySelector("canvas");
   const ctx = canvas.getContext("2d");
   const dialog = document.getElementById("place-dialog");
   const mosque = window.KervanciCami;
-  const modalOpen = () => dialog.open || mosque.isOpen();
+  const modalOpen = () => dialog.open || mosque.isOpen() || bag.open;
   const prompt = document.getElementById("prompt");
   const keys = new Set();
   const movementKeys = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"];
-  const player = { ...city.spawn, facing: 6, radius: 14, speed: 130 };
+  const player = { ...maps.taif.spawn, facing: 6, ...world.position, radius: 14, speed: 130 };
   // Same 45-degree sectors and horizontal mirroring as Elewar.
   const poses = [["c", false], ["b", false], ["a", false], ["b", true],
     ["c", true], ["d", true], ["e", false], ["d", false]];
@@ -19,22 +23,85 @@
     image.src = "../../../assets/image/kahraman/kah01" + letter + ".png";
     return [letter, image];
   }));
-  const gate = city.gate;
+  const palms = [[-2, 14], [-7.5, 14], [-12.5, 11], [-11, 7], [-8, 8], [-7, -5], [11, 10], [5, 14]];
+  const axe = new Image();
+  axe.src = assetRoot + harvest.items.axe.icon;
+  const resourceArt = Object.fromEntries(Object.entries(kinds).map(([kind, def]) => {
+    const image = new Image();
+    image.src = assetRoot + def.image;
+    const sound = def.sound ? new Audio("../../../assets/sounds/kaynak/" + def.sound) : null;
+    return [kind, { image, sound }];
+  }));
+  const gate = maps.taif.gate;
   const gateTowers = [-gate.width / 2 - 30, gate.width / 2].map(offset => ({
     x: gate.x + offset, y: gate.y - 10, w: 30, h: 54
   }));
-  const solids = [...city.walls, ...gateTowers, ...city.places];
+  const westTowers = [-89, 65].map(offset => ({ x: 164, y: maps.taif.exit.y + offset, w: 47, h: 24 }));
+  const citySolids = [...maps.taif.walls, ...gateTowers, ...westTowers, ...maps.taif.places];
   const clamp = (value, max) => Math.max(0, Math.min(max, value));
   const camera = {
     x: clamp(player.x - canvas.width / 2, city.width - canvas.width),
     y: clamp(player.y - canvas.height / 2, city.height - canvas.height)
   };
   let nearby = null;
+  let changing = false;
+  let held = false;
+  let nextSwing = null;
+  let swungAt = -Infinity;
+  let swingAngle = null;
+  let pointer = null;
+  let previousMapSave = 0;
+  let noticeUntil = 0;
+  const hitTimes = new WeakMap();
+  const floors = new Map();
+  const fade = document.getElementById("map-fade");
+  const notice = document.getElementById("harvest-notice");
+  const resources = () => world.map === "rural" ? world.nodes : [];
+  const axeSelected = () => world.quick[world.selected]?.kind === "axe";
+  const active = node => node.hp !== 0;
+  const radius = node => Math.min(kinds[node.kind].w, kinds[node.kind].h) * .32;
+  const canRefill = node => world.map !== "rural" ||
+    Math.hypot(player.x - node.x, player.y - node.y) >= player.radius + radius(node);
+
+  function storePosition() {
+    world.position = { x: player.x, y: player.y, facing: player.facing };
+    save();
+  }
+
+  function updateRegion() {
+    document.getElementById("region").textContent = city.name + " · Hicaz · MS 7. yüzyıl";
+  }
+
+  function changeMap(exit) {
+    changing = true;
+    keys.clear();
+    held = false;
+    nextSwing = null;
+    swingAngle = null;
+    swungAt = -Infinity;
+    notice.hidden = true;
+    fade.classList.add("dark");
+    setTimeout(() => {
+      world.map = exit.to;
+      city = maps[world.map];
+      Object.assign(player, exit.spawn, { facing: exit.facing });
+      pointer = null;
+      camera.x = clamp(player.x - canvas.width / 2, city.width - canvas.width);
+      camera.y = clamp(player.y - canvas.height / 2, city.height - canvas.height);
+      storePosition();
+      updateRegion();
+      nearby = null;
+      prompt.hidden = true;
+      fade.classList.remove("dark");
+      changing = false;
+    }, 180);
+  }
 
   function blocked(x, y) {
     const r = player.radius;
     if (x < r || y < r || x > city.width - r || y > city.height - r) return true;
-    return solids.some(box => {
+    if (resources().some(node => active(node) && Math.hypot(x - node.x, y - node.y) < r + radius(node))) return true;
+    return world.map === "taif" && citySolids.some(box => {
       const dx = x - box.x - clamp(x - box.x, box.w);
       const dy = y - box.y - clamp(y - box.y, box.h);
       return dx * dx + dy * dy < r * r;
@@ -42,7 +109,7 @@
   }
 
   function update(dt) {
-    if (modalOpen()) return;
+    if (modalOpen() || changing) return;
     const axis = (a, b) => Number(keys.has(a) || keys.has(b));
     const x = axis("KeyD", "ArrowRight") - axis("KeyA", "ArrowLeft");
     const y = axis("KeyS", "ArrowDown") - axis("KeyW", "ArrowUp");
@@ -55,12 +122,13 @@
     const ease = 1 - Math.exp(-8 * dt);
     camera.x += (clamp(player.x - canvas.width / 2, city.width - canvas.width) - camera.x) * ease;
     camera.y += (clamp(player.y - canvas.height / 2, city.height - canvas.height) - camera.y) * ease;
-    const place = city.places.find(p => Math.abs(player.x - (p.x + p.w / 2)) <= 46 &&
+    const nearExit = Math.hypot(player.x - city.exit.x, player.y - city.exit.y) <= 66;
+    const place = nearExit ? city.exit : city.places.find(p => Math.abs(player.x - (p.x + p.w / 2)) <= 46 &&
       player.y >= p.y + p.h && player.y <= p.y + p.h + 72);
     if (place !== nearby) {
       nearby = place;
       prompt.hidden = !place;
-      prompt.textContent = place ? place.name + " · E - Etkileşim" : "";
+      prompt.textContent = place ? place.name + (place.to ? " · E - Geçiş" : " · E - Etkileşim") : "";
     }
   }
 
@@ -155,30 +223,150 @@
     ctx.restore();
   }
 
-  const floor = terrain();
-  function draw() {
+  // Elewar's half-sine swing and closest-point blade contact, limited to one target.
+  function attack(now) {
+    if (!axeSelected() || modalOpen() || changing || world.map !== "rural") {
+      nextSwing = null;
+      return;
+    }
+    if (nextSwing === null || now < nextSwing) return;
+    nextSwing = held ? now + settings.interval : null;
+    swungAt = now;
+    swingAngle = pointer
+      ? Math.atan2(pointer.y + camera.y - player.y, pointer.x + camera.x - player.x)
+      : player.facing * Math.PI / 4;
+    player.facing = (Math.round(swingAngle / (Math.PI / 4)) + 8) % 8;
+    const dx = Math.cos(swingAngle);
+    const dy = Math.sin(swingAngle);
+    let target;
+    let nearest = Infinity;
+    for (const node of resources()) {
+      if (!active(node)) continue;
+      const x = node.x - player.x;
+      const y = node.y - player.y;
+      const along = clamp(x * dx + y * dy, settings.reach);
+      const distance = Math.hypot(x, y);
+      if (x * dx + y * dy <= 0 || distance >= nearest ||
+          Math.hypot(x - dx * along, y - dy * along) > radius(node) + 5) continue;
+      nearest = distance;
+      target = node;
+    }
+    if (!target) return;
+    const result = harvest.collect(target, Date.now());
+    if (result === "full") {
+      notice.textContent = "Taşıma kapasiten dolu";
+      notice.hidden = false;
+      noticeUntil = now + 1600;
+    } else if (result) {
+      hitTimes.set(target, now);
+      const sound = resourceArt[target.kind].sound;
+      sound.currentTime = 0;
+      sound.play().catch(() => {});
+    }
+  }
+
+  function drawAxe(now) {
+    if (!axeSelected() || !axe.complete || !axe.naturalWidth) return;
+    const [x, y] = palms[player.facing];
+    const progress = clamp((now - swungAt) / settings.swingMs, 1);
+    const angle = (progress < 1 && swingAngle !== null ? swingAngle : player.facing * Math.PI / 4) +
+      Math.sin(progress * Math.PI) * .6;
+    const height = 38;
+    const width = height * axe.naturalWidth / axe.naturalHeight;
     ctx.save();
-    ctx.translate(-camera.x, -camera.y);
-    ctx.drawImage(floor, 0, 0);
-    ctx.fillStyle = "#6c4732";
-    ctx.fillRect(gate.x - gate.width / 2, gate.y, gate.width, 8);
-    ctx.font = "600 16px system-ui";
-    ctx.textAlign = "center";
-    ctx.fillText("Taif Kapısı", gate.x, gate.y + 56);
-    city.walls.forEach(drawWall);
-    gateTowers.forEach(drawWall);
-    city.places.forEach(drawPlace);
-    drawPlayer();
+    ctx.translate(player.x + x, player.y + y);
+    ctx.rotate(angle + Math.PI / 2 - .36);
+    ctx.drawImage(axe, -width * .22, -height * .77, width, height);
     ctx.restore();
   }
 
+  function drawResource(node, now) {
+    const def = kinds[node.kind];
+    const age = now - (hitTimes.get(node) ?? -Infinity);
+    const shake = age < settings.shakeMs ? Math.sin((settings.shakeMs - age) * .07) * 3.5 * (1 - age / settings.shakeMs) : 0;
+    const x = node.x + shake;
+    ctx.fillStyle = "#50362545";
+    ctx.beginPath();
+    ctx.ellipse(x, node.y + def.h * .34, def.w * .42, def.h * .11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const image = resourceArt[node.kind].image;
+    if (image.complete && image.naturalWidth) ctx.drawImage(image, x - def.w / 2, node.y - def.h / 2, def.w, def.h);
+    if (node.hp === null || node.hp >= def.max) return;
+    const ratio = node.hp / def.max;
+    const top = node.y - def.h / 2 - 9;
+    ctx.fillStyle = "#302219";
+    ctx.fillRect(x - 18, top, 36, 5);
+    ctx.fillStyle = ratio > .6 ? "#7cbb53" : ratio > .3 ? "#efcb63" : "#d95a4e";
+    ctx.fillRect(x - 17, top + 1, 34 * ratio, 3);
+  }
+
+  function draw(now) {
+    if (!floors.has(world.map)) floors.set(world.map, terrain());
+    ctx.save();
+    ctx.translate(-camera.x, -camera.y);
+    ctx.drawImage(floors.get(world.map), 0, 0);
+    ctx.fillStyle = "#6c4732";
+    ctx.font = "600 16px system-ui";
+    ctx.textAlign = "center";
+    if (world.map === "taif") {
+      ctx.fillRect(gate.x - gate.width / 2, gate.y, gate.width, 8);
+      ctx.fillText("Taif Kapısı", gate.x, gate.y + 56);
+      gateTowers.forEach(drawWall);
+      westTowers.forEach(drawWall);
+    } else {
+      drawWall({ x: city.exit.x - 16, y: city.exit.y - 65, w: 32, h: 28 });
+      drawWall({ x: city.exit.x - 16, y: city.exit.y + 37, w: 32, h: 28 });
+    }
+    ctx.fillStyle = "#473123";
+    ctx.fillText(city.exit.name, city.exit.x + 22, city.exit.y - 26);
+    city.walls.forEach(drawWall);
+    city.places.forEach(drawPlace);
+    const nodes = resources().filter(active).sort((a, b) => a.y - b.y);
+    for (const node of nodes) if (node.y <= player.y) drawResource(node, now);
+    drawAxe(now);
+    drawPlayer();
+    for (const node of nodes) if (node.y > player.y) drawResource(node, now);
+    ctx.restore();
+  }
+
+  function toggleBag() {
+    if (bag.open) return bag.close();
+    if (modalOpen() || changing) return;
+    keys.clear();
+    held = false;
+    nextSwing = null;
+    bag.showModal();
+  }
+
+  document.getElementById("open-bag").addEventListener("click", toggleBag);
+  function aim(event) {
+    const rect = canvas.getBoundingClientRect();
+    pointer = { x: (event.clientX - rect.left) * canvas.width / rect.width,
+      y: (event.clientY - rect.top) * canvas.height / rect.height };
+  }
+  canvas.addEventListener("pointermove", aim);
+  canvas.addEventListener("pointerdown", event => {
+    if (event.button !== 0 || modalOpen() || changing || !axeSelected() || world.map !== "rural") return;
+    aim(event);
+    held = true;
+    if (nextSwing === null) nextSwing = Math.max(performance.now() + settings.interval, swungAt + settings.interval);
+  });
+  window.addEventListener("pointerup", () => { held = false; });
+  window.addEventListener("pointercancel", () => { held = false; nextSwing = null; });
+
   window.addEventListener("keydown", event => {
-    if (movementKeys.includes(event.code) && !modalOpen()) {
+    if (event.code === "KeyI" && !event.repeat) toggleBag();
+    if (/^Digit[1-8]$/.test(event.code) && !modalOpen()) harvest.select(Number(event.code.at(-1)) - 1);
+    if (movementKeys.includes(event.code) && !modalOpen() && !changing) {
       event.preventDefault();
       keys.add(event.code);
     }
-    if (event.code === "KeyE" && nearby && !modalOpen() && !event.repeat) {
+    if (event.code === "KeyE" && nearby && !modalOpen() && !changing && !event.repeat) {
       keys.clear();
+      if (nearby.to) {
+        changeMap(nearby);
+        return;
+      }
       if (nearby.id === "mosque") {
         mosque.open();
         return;
@@ -189,13 +377,23 @@
     }
   });
   window.addEventListener("keyup", event => keys.delete(event.code));
-  window.addEventListener("blur", () => keys.clear());
+  window.addEventListener("blur", () => { keys.clear(); held = false; nextSwing = null; });
+  window.addEventListener("pagehide", storePosition);
 
+  updateRegion();
+  harvest.refill(Date.now(), canRefill);
   let previous = performance.now();
   function frame(now) {
     update(Math.min(0.05, (now - previous) / 1000));
     previous = now;
-    draw();
+    attack(now);
+    if (!notice.hidden && now >= noticeUntil) notice.hidden = true;
+    if (now - previousMapSave >= 1000) {
+      previousMapSave = now;
+      harvest.refill(Date.now(), canRefill);
+      storePosition();
+    }
+    draw(now);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

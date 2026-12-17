@@ -8,13 +8,14 @@
   <script defer src="taif.js"></script>
   <script defer src="ibadet.js"></script>
   <script defer src="cami.js"></script>
+  <script defer src="kaynak.js"></script>
   <script defer src="kervanci.js"></script>
 </head>
 <body>
   <main>
     <header>
       <a href="../../../index.html#oyunlarim-vitrin">← Oyunlarım</a>
-      <h1>Kervancı <span>Taif · Hicaz · MS 7. yüzyıl</span></h1>
+      <h1>Kervancı <span id="region">Taif · Hicaz · MS 7. yüzyıl</span></h1>
     </header>
     <section class="status-bar" aria-label="Karakter ve oyun zamanı">
       <div id="stats"></div>
@@ -25,8 +26,14 @@
     <div class="map">
       <canvas width="960" height="560" aria-label="Taif şehir haritası"></canvas>
       <div id="prompt" role="status" hidden></div>
+      <div id="harvest-notice" role="status" hidden></div>
+      <div id="map-fade" aria-hidden="true"></div>
     </div>
-    <p class="controls">WASD veya ok tuşlarıyla yürü · E ile etkileşime geç · Esc ile kapat</p>
+    <div class="inventory-bar">
+      <div id="quick-slots" class="slots" aria-label="Alt yuvalar"></div>
+      <button id="open-bag" type="button">Çanta <kbd>I</kbd></button>
+    </div>
+    <p class="controls">WASD veya ok tuşlarıyla yürü · E ile etkileşime geç · 1–8 ile yuva seç · Sol tıkla veya basılı tut · Esc ile kapat</p>
   </main>
   <dialog id="place-dialog" aria-labelledby="place-name" aria-describedby="place-description">
     <h2 id="place-name"></h2>
@@ -36,6 +43,14 @@
   <dialog id="mosque-dialog" aria-labelledby="mosque-title">
     <h2 id="mosque-title">Cami</h2>
     <div id="mosque-content"></div>
+    <form method="dialog"><button>Kapat <kbd>Esc</kbd></button></form>
+  </dialog>
+  <dialog id="bag-dialog" aria-labelledby="bag-title">
+    <h2 id="bag-title">Çanta</h2>
+    <p id="bag-weight"></p>
+    <progress id="bag-capacity" aria-label="Taşıma ağırlığı"></progress>
+    <div id="bag-slots" class="slots" aria-label="Çanta yuvaları"></div>
+    <p>Yuvalar arasında sürükle. Yığının yarısını taşımak için Shift tuşunu basılı tut.</p>
     <form method="dialog"><button>Kapat <kbd>Esc</kbd></button></form>
   </dialog>
 </body>

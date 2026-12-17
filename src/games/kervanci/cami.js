@@ -7,6 +7,7 @@
     setItem: (key, value) => localStorage.setItem(key, value)
   });
   const { state } = book;
+  window.KervanciSave = { state, save: book.save };
   const dialog = document.getElementById("mosque-dialog");
   const content = document.getElementById("mosque-content");
   const title = document.getElementById("mosque-title");
