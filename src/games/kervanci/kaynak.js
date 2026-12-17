@@ -73,6 +73,9 @@
   const allSlots = () => [...world.quick, ...world.bag];
   const stackWeight = stacks => stacks.reduce((sum, stack) => sum + (stack ? items[stack.kind].grams * stack.count : 0), 0);
   const weight = () => stackWeight(allSlots());
+  const formatWeight = grams => grams >= 1000
+    ? (grams / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 2 }) + " kg"
+    : grams + " g";
   const count = kind => allSlots().reduce((total, stack) => total + (stack?.kind === kind ? stack.count : 0), 0);
   const recipes = {
     arrow: { wood: 1, amount: 5 },
@@ -351,7 +354,11 @@
       slot.draggable = Boolean(stack);
       image.hidden = !stack;
       if (stack) image.src = assetRoot + items[stack.kind].icon;
-      slot.title = stack ? items[stack.kind].name + " · " + stack.count : "Boş yuva";
+      slot.title = stack
+        ? items[stack.kind].name + " · Adet: " + stack.count
+          + " · Birim ağırlık: " + formatWeight(items[stack.kind].grams)
+          + " · Toplam ağırlık: " + formatWeight(items[stack.kind].grams * stack.count)
+        : "Boş yuva";
       slot.setAttribute("aria-label", (entry.index + 1) + ". yuva · " + slot.title);
       count.textContent = stack?.count || "";
       if (entry.group === "quick") slot.setAttribute("aria-pressed", String(world.selected === entry.index));
