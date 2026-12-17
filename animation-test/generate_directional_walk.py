@@ -1,4 +1,4 @@
-"""Build the four additional eight-frame walk sheets from the original poses."""
+"""Build eight-frame walk and run sheets from the front, rear and diagonal poses."""
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw
@@ -6,6 +6,8 @@ from PIL import Image, ImageChops, ImageDraw
 ART = Path(__file__).resolve().parent.parent / "assets/image/kahraman"
 ARM_STEPS = (1, 2, 1, 0, -1, -2, -1, 0)
 BODY_BOB = (0, -1, -2, -1, 0, -1, -2, -1)
+RUN_ARMS = (2, 3, 2, 0, -2, -3, -2, 0)
+RUN_BOB = (0, -1, -2, -3, 0, -1, -2, -3)
 
 # Left and right of the source image, followed by its two boots and crown.
 POSES = {
@@ -46,14 +48,14 @@ def mask_for(size, polygon):
     return mask
 
 
-def make_sheet(source, polygons, diagonal):
+def make_sheet(source, polygons, diagonal, running=False):
     blank = Image.new("RGBA", source.size)
     masks = [mask_for(source.size, polygon) for polygon in polygons]
     remaining = Image.new("L", source.size, 255)
     for index, mask in enumerate(masks):
         # Keep the innermost pixels at each seam to join moving art to the body.
         x0, y0, x1, y1 = mask.getbbox()
-        seam = y0 + (10 if index == 4 else 6)
+        seam = y0 + (10 if index == 4 else 7 if running else 6)
         cut = mask_for(source.size, [(x0, seam), (x1, seam), (x1, y1), (x0, y1)])
         if index == 4:
             cut = ImageChops.invert(cut)
@@ -61,13 +63,15 @@ def make_sheet(source, polygons, diagonal):
     body = Image.composite(source, blank, remaining)
     parts = [Image.composite(source, blank, mask) for mask in masks]
     boot_clearance = [source.height - 1 - part.getbbox()[3] for part in parts[2:4]]
-    sheet = Image.new("RGBA", (source.width * len(ARM_STEPS), source.height))
-    for i, (step, bob) in enumerate(zip(ARM_STEPS, BODY_BOB)):
+    arm_steps, body_bob = (RUN_ARMS, RUN_BOB) if running else (ARM_STEPS, BODY_BOB)
+    sheet = Image.new("RGBA", (source.width * len(arm_steps), source.height))
+    for i, (step, bob) in enumerate(zip(arm_steps, body_bob)):
         phase = (i - 2) % len(ARM_STEPS)
-        stride = ARM_STEPS[phase] if diagonal else 0
+        stride = arm_steps[phase] if diagonal else 0
+        boot_step = step * 2 if running else step
         frame = blank.copy()
-        frame.alpha_composite(parts[2], (-stride, min(bob + step, boot_clearance[0])))
-        frame.alpha_composite(parts[3], (stride, min(bob - step, boot_clearance[1])))
+        frame.alpha_composite(parts[2], (-stride, min(bob + boot_step, boot_clearance[0])))
+        frame.alpha_composite(parts[3], (stride, min(bob - boot_step, boot_clearance[1])))
         frame.alpha_composite(body, (0, bob))
         frame.alpha_composite(parts[0], (0, bob - step))
         frame.alpha_composite(parts[1], (0, bob + step))
@@ -80,5 +84,7 @@ def make_sheet(source, polygons, diagonal):
 if __name__ == "__main__":
     for pose, polygons in POSES.items():
         with Image.open(ART / f"kah01{pose}.png") as image:
-            sheet = make_sheet(image.convert("RGBA"), polygons, pose in ("b", "d"))
-        sheet.save(ART / f"kah01-walk-{pose}.png")
+            source = image.convert("RGBA")
+        for action in ("walk", "run"):
+            sheet = make_sheet(source, polygons, pose in ("b", "d"), running=action == "run")
+            sheet.save(ART / f"kah01-{action}-{pose}.png")

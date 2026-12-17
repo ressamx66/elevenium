@@ -15,6 +15,8 @@
   const prompt = document.getElementById("prompt");
   const keys = new Set();
   const movementKeys = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"];
+  const sprintKeys = ["ShiftLeft", "ShiftRight"];
+  const sprintMultiplier = 1.6;
   const player = { ...maps.taif.spawn, facing: 6, ...world.position, radius: 14, speed: 130 };
   // Same 45-degree sectors and horizontal mirroring as Elewar.
   const poses = [["c", false], ["b", false], ["a", false], ["b", true],
@@ -26,9 +28,15 @@
   }));
   const walkFrames = 8;
   const walkFps = 12;
+  const runFps = 18;
   const walkSheets = Object.fromEntries(Object.keys(sprites).map(letter => {
     const image = new Image();
     image.src = "../../../assets/image/kahraman/kah01-walk-" + (letter === "c" ? "east" : letter) + ".png";
+    return [letter, image];
+  }));
+  const runSheets = Object.fromEntries(["a", "b", "d", "e"].map(letter => {
+    const image = new Image();
+    image.src = "../../../assets/image/kahraman/kah01-run-" + letter + ".png";
     return [letter, image];
   }));
   // The side views use different hands from the same rig when mirrored.
@@ -39,8 +47,11 @@
   // Pixel offsets used by animation-test/generate_directional_walk.py.
   const walkArmSteps = [1, 2, 1, 0, -1, -2, -1, 0];
   const walkBodyBob = [0, -1, -2, -1, 0, -1, -2, -1];
-  let walkTime = 0;
+  const runArmSteps = [2, 3, 2, 0, -2, -3, -2, 0];
+  const runBodyBob = [0, -1, -2, -3, 0, -1, -2, -3];
+  let gaitFrame = 0;
   let walking = false;
+  let running = false;
   // Right shoulder, grip and arm outline in the unmirrored sprite's pixels.
   const sideArm = [[21, 70], [33, 70], [39, 78], [37, 93], [25, 96], [20, 86]];
   const rightArms = [
@@ -57,7 +68,7 @@
   const contactPhase = .52;
   const equipment = {
     axe: { height: 38, grip: [40, 220], axis: [56, -165], mirror: -1, swingMs: settings.swingMs },
-    sword: { height: 49, grip: [36, 43], axis: [48, 237], mirror: 1, swingMs: 340 }
+    sword: { height: 49, grip: [36, 43], axis: [48, 237], mirror: 1, mirrorWest: -1, swingMs: 340 }
   };
   for (const [kind, tool] of Object.entries(equipment)) {
     tool.image = new Image();
@@ -153,6 +164,7 @@
 
   function update(dt) {
     walking = false;
+    running = false;
     if (modalOpen() || changing) return;
     const axis = (a, b) => Number(keys.has(a) || keys.has(b));
     const x = axis("KeyD", "ArrowRight") - axis("KeyA", "ArrowLeft");
@@ -161,12 +173,15 @@
       const beforeX = player.x;
       const beforeY = player.y;
       player.facing = (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
-      const step = player.speed * dt / Math.hypot(x, y);
+      const sprinting = sprintKeys.some(key => keys.has(key));
+      const speed = player.speed * (sprinting ? sprintMultiplier : 1);
+      const step = speed * dt / Math.hypot(x, y);
       if (x && !blocked(player.x + x * step, player.y)) {
         player.x += x * step;
       }
       if (!blocked(player.x, player.y + y * step)) player.y += y * step;
       walking = player.x !== beforeX || player.y !== beforeY;
+      running = walking && sprinting;
     }
     const ease = 1 - Math.exp(-8 * dt);
     camera.x += (clamp(player.x - canvas.width / 2, city.width - canvas.width) - camera.x) * ease;
@@ -261,7 +276,8 @@
     const facing = swinging ? swingFacing : player.facing;
     const [letter, flip] = poses[facing];
     const image = sprites[letter];
-    const sheet = walkSheets[letter];
+    const runSheet = running ? runSheets[letter] : null;
+    const sheet = runSheet?.complete && runSheet.naturalWidth ? runSheet : walkSheets[letter];
     ctx.save();
     ctx.translate(player.x, player.y);
     ctx.fillStyle = "#37261755";
@@ -271,13 +287,21 @@
     const height = 48;
     if (walking && !swinging && sheet.complete && image.naturalWidth &&
         sheet.naturalWidth === image.naturalWidth * walkFrames && sheet.naturalHeight === image.naturalHeight) {
-      const index = Math.floor(walkTime * walkFps) % walkFrames;
+      const index = Math.floor(gaitFrame) % walkFrames;
       const frameWidth = image.naturalWidth;
       const frameHeight = image.naturalHeight;
       const width = height * frameWidth / frameHeight;
+      if (running) {
+        // Lean into travel around the feet. Apply to both the character and the grip.
+        const direction = facing * Math.PI / 4;
+        if (letter === "c") ctx.translate(0, runBodyBob[index] * .7);
+        ctx.translate(0, 20);
+        ctx.transform(1, 0, -.13 * Math.cos(direction), 1 - .06 * Math.sin(direction), 0, 0);
+        ctx.translate(0, -20);
+      }
       if (tool) {
-        const grip = walkingGrip(facing, flip, index, frameWidth, frameHeight);
-        drawHeldItem(tool, ...grip, facing * Math.PI / 4 + .18);
+        const grip = walkingGrip(facing, flip, index, frameWidth, frameHeight, sheet === runSheet);
+        drawHeldItem(tool, ...grip, facing * Math.PI / 4 + .18, facing);
       }
       ctx.scale(flip ? -1 : 1, 1);
       ctx.drawImage(sheet, index * frameWidth, 0, frameWidth, frameHeight,
@@ -294,14 +318,16 @@
     ctx.restore();
   }
 
-  function walkingGrip(facing, flip, index, width, height) {
+  function walkingGrip(facing, flip, index, width, height, runFrame) {
     if (facing === 0) return eastWalkGrips[index];
     if (facing === 4) return westWalkGrips[index];
     const [x, y] = rightArms[facing].grip;
     const scale = 48 / height;
-    const armOffset = walkArmSteps[index] * (x < width / 2 ? -1 : 1);
+    const armSteps = runFrame ? runArmSteps : walkArmSteps;
+    const bodyBob = runFrame ? runBodyBob : walkBodyBob;
+    const armOffset = armSteps[index] * (x < width / 2 ? -1 : 1);
     return [(x - width / 2) * scale * (flip ? -1 : 1),
-      (y + walkBodyBob[index] + armOffset - height / 2) * scale];
+      (y + bodyBob[index] + armOffset - height / 2) * scale];
   }
 
   function attack(now) {
@@ -426,7 +452,7 @@
     };
 
     if (phase === null) {
-      drawHeldItem(tool, gx, gy, angle);
+      drawHeldItem(tool, gx, gy, angle, facing);
       drawSprite(image);
       return;
     }
@@ -448,7 +474,7 @@
       ctx.lineCap = "round";
       ctx.stroke();
     }
-    drawHeldItem(tool, gx, gy, itemAngle);
+    drawHeldItem(tool, gx, gy, itemAngle, facing);
     if (hidden) {
       // The west-facing right arm is occluded in the original sprite.
       const [sourceX, sourceY] = rightArms[0].shoulder;
@@ -466,8 +492,10 @@
     }
   }
 
-  function drawHeldItem({ image, grip: [gripX, gripY], axis: [dx, dy], height, mirror }, x, y, angle) {
+  function drawHeldItem(tool, x, y, angle, facing) {
+    const { image, grip: [gripX, gripY], axis: [dx, dy], height } = tool;
     if (!image.complete || !image.naturalWidth) return;
+    const mirror = facing === 4 ? tool.mirrorWest ?? tool.mirror : tool.mirror;
     const scale = height / image.naturalHeight;
     const shaftAngle = Math.atan2(dy, mirror * dx);
     ctx.save();
@@ -560,7 +588,7 @@
   window.addEventListener("keydown", event => {
     if (event.code === "KeyI" && !event.repeat) toggleBag();
     if (/^Digit[1-8]$/.test(event.code) && !modalOpen()) harvest.select(Number(event.code.at(-1)) - 1);
-    if (movementKeys.includes(event.code) && !modalOpen() && !changing) {
+    if ((movementKeys.includes(event.code) || sprintKeys.includes(event.code)) && !modalOpen() && !changing) {
       event.preventDefault();
       keys.add(event.code);
     }
@@ -603,8 +631,8 @@
     }
     draw(now);
     const swinging = selectedKind() === swingKind && now - swungAt < (equipment[swingKind]?.swingMs ?? 0);
-    walkTime = walking && !swinging
-      ? (walkTime + dt) % (walkFrames / walkFps)
+    gaitFrame = walking && !swinging
+      ? (gaitFrame + dt * (running ? runFps : walkFps)) % walkFrames
       : 0;
     requestAnimationFrame(frame);
   }
