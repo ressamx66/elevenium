@@ -78,6 +78,7 @@
   const swordImpact = oneShotSound("kilic_isabet", .6);
   const playerDamage = oneShotSound("karakter_hasar", .58);
   const dirhemPickup = oneShotSound("dirhem_toplama", .46);
+  const sandBurst = oneShotSound("kum_dagilma", .52);
   const equipment = {
     axe: { height: 38, grip: [40, 220], axis: [56, -165], mirror: -1, swingMs: settings.swingMs },
     sword: { height: 49, grip: [36, 43], axis: [48, 237], mirror: 1, mirrorWest: -1, swingMs: 340 }
@@ -446,6 +447,7 @@
         };
       });
       enemyDeath = { at: now, drop, grains };
+      playOneShot(sandBurst);
       dirhemDrops.push(drop);
       save();
     }
