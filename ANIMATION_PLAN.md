@@ -27,4 +27,6 @@ Her uygulamada sekiz yönü, duruştan harekete geçişi, eylem bitişini, ekipm
 
 İlk uygulamada ahşap kazma envantere ve sağ el çizimine eklendi. Eylem zamanlamaları ve ekipman çizim ayarları ayrı tablolarda tutuluyor. Kazma kırsalda taş ve maden toplar. Ürün, kaynak dayanıklılığı ve toplama sesi temas işaretinde güncellenir. Balta ve kazma aynı 500 ms hasat sınırını paylaşır.
 
+Ahşap yay germe pozunu sekiz yönde çizer. Bırakış işareti oku oluşturur. Okun ilerlemesi ve çarpışması, atış animasyonundan ayrı güncellenir.
+
 Harici animasyon servisi, API, MCP veya üçüncü taraf animasyon yazılımı kullanılmaz. Ayrı bir editör kurulmaz.

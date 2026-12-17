@@ -77,6 +77,7 @@
       harvest: true, arc: chopArc
     },
     sword: { duration: 340, cooldown: 340, releasePhase: .23, contactPhase: .43, trailEnd: .72, arc: swordArc },
+    bow: { duration: 520, cooldown: 600, releasePhase: .72 },
     pickaxe: {
       duration: 320, cooldown: settings.interval, contactPhase: .58, windup: -1.22, followThrough: .32,
       repeat: true, harvest: true, arc: chopArc
@@ -84,6 +85,10 @@
   };
   const swordReach = 46;
   const swordHalfArc = Math.PI / 4;
+  const arrows = [];
+  const arrowSpeed = 420;
+  const arrowRange = 355;
+  const arrowLength = 23;
   const swordWhoosh = oneShotSound("kilic_savurma", .55);
   const swordImpact = oneShotSound("kilic_isabet", .6);
   const playerDamage = oneShotSound("karakter_hasar", .58);
@@ -92,9 +97,11 @@
   const equipment = {
     axe: { height: 38, grip: [40, 220], axis: [56, -165], mirror: -1 },
     sword: { height: 49, grip: [36, 43], axis: [48, 237], mirror: 1, mirrorWest: -1 },
-    pickaxe: { height: 37, grip: [32, 104], axis: [26, -83], mirror: 1 }
+    pickaxe: { height: 37, grip: [32, 104], axis: [26, -83], mirror: 1 },
+    bow: { draw: drawBow }
   };
   for (const [kind, tool] of Object.entries(equipment)) {
+    if (tool.draw) continue;
     tool.image = new Image();
     tool.image.src = assetRoot + harvest.items[kind].icon;
   }
@@ -123,6 +130,7 @@
   let swungAt = -Infinity;
   let swingKind = null;
   let swingAngle = null;
+  let bowTarget = null;
   let swingFacing = 0;
   let swingEffectPending = false;
   let swordHitPending = false;
@@ -168,9 +176,11 @@
     held = false;
     nextSwing = null;
     swingAngle = null;
+    bowTarget = null;
     swingKind = null;
     swingEffectPending = false;
     swordHitPending = false;
+    arrows.length = 0;
     swungAt = -Infinity;
     enemy.attackAt = 0;
     enemy.alerted = false;
@@ -416,7 +426,8 @@
       if (clip.harvest) {
         if (world.map === "rural") strikeResource(now, kind);
       } else if (swingAge < clip.duration) {
-        playOneShot(swordWhoosh);
+        if (kind === "bow") looseArrow();
+        else playOneShot(swordWhoosh);
       }
     }
     if (swordHitPending && swingAge >= clip.duration * clip.contactPhase) {
@@ -442,6 +453,7 @@
       ? Math.atan2(pointer.y + camera.y - player.y, pointer.x + camera.x - player.x)
       : player.facing * Math.PI / 4;
     swingFacing = (Math.round(swingAngle / (Math.PI / 4)) + 8) % 8;
+    bowTarget = kind === "bow" && pointer ? { x: pointer.x + camera.x, y: pointer.y + camera.y } : null;
     player.facing = swingFacing;
     swingEffectPending = clip.harvest || clip.releasePhase !== undefined;
     swordHitPending = kind === "sword";
@@ -457,6 +469,10 @@
     const offset = Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle)));
     const targetSpread = Math.asin(Math.min(enemy.radius / Math.max(distance, 1), 1));
     if (offset > swordHalfArc + targetSpread) return;
+    damageEnemy(now);
+  }
+
+  function damageEnemy(now) {
     enemy.hp--;
     enemy.hitAt = now;
     playOneShot(swordImpact);
@@ -477,6 +493,75 @@
       playOneShot(sandBurst);
       dirhemDrops.push(drop);
       save();
+    }
+  }
+
+  function bowOrigin(facing, angle) {
+    const [letter, flip] = poses[facing];
+    const image = sprites[letter];
+    const [gx, gy] = rightArms[facing].grip;
+    // Keep the launch point consistent even before the character art loads.
+    const width = image.naturalWidth || 72;
+    const height = image.naturalHeight || 103;
+    return {
+      x: (gx - width / 2) * (flip ? -1 : 1) * 48 / height + Math.cos(angle) * 16,
+      y: (gy - height / 2) * 48 / height + Math.sin(angle) * 16
+    };
+  }
+
+  function bowAim() {
+    const origin = bowOrigin(swingFacing, swingAngle);
+    let angle = swingAngle;
+    if (bowTarget) {
+      const x = bowTarget.x - player.x - origin.x;
+      const y = bowTarget.y - player.y - origin.y;
+      if (x * Math.cos(swingAngle) + y * Math.sin(swingAngle) > 1) angle = Math.atan2(y, x);
+    }
+    return { ...origin, angle };
+  }
+
+  function looseArrow() {
+    const origin = bowAim();
+    const dx = Math.cos(origin.angle);
+    const dy = Math.sin(origin.angle);
+    const tip = arrowLength - bowStringX(1);
+    arrows.push({
+      x: player.x + origin.x + dx * tip, y: player.y + origin.y + dy * tip,
+      dx, dy, angle: origin.angle, remaining: arrowRange
+    });
+  }
+
+  function arrowContact(arrow, x, y, r) {
+    const dx = x - arrow.x;
+    const dy = y - arrow.y;
+    const along = dx * arrow.dx + dy * arrow.dy;
+    const across = dx * arrow.dy - dy * arrow.dx;
+    if (Math.abs(across) > r) return Infinity;
+    const halfChord = Math.sqrt(r * r - across * across);
+    if (along + halfChord < 0) return Infinity;
+    return Math.max(0, along - halfChord);
+  }
+
+  function updateArrows(dt, now) {
+    if (modalOpen() || changing || document.hidden) return;
+    for (let i = arrows.length - 1; i >= 0; i--) {
+      const arrow = arrows[i];
+      const step = Math.min(arrow.remaining, arrowSpeed * dt);
+      let obstacle = Infinity;
+      for (const node of resources()) {
+        if (active(node)) obstacle = Math.min(obstacle, arrowContact(arrow, node.x, node.y, radius(node)));
+      }
+      const target = enemyVisible() ? arrowContact(arrow, enemy.x, enemy.y, enemy.radius) : Infinity;
+      if (target <= step && target < obstacle) {
+        damageEnemy(now);
+        arrows.splice(i, 1);
+        continue;
+      }
+      arrow.x += arrow.dx * step;
+      arrow.y += arrow.dy * step;
+      arrow.remaining -= step;
+      if (obstacle <= step || arrow.remaining <= 0 ||
+          arrow.x < 0 || arrow.y < 0 || arrow.x > city.width || arrow.y > city.height) arrows.splice(i, 1);
     }
   }
 
@@ -681,6 +766,10 @@
   }
 
   function drawArmedPlayer(image, facing, flip, kind, phase) {
+    if (kind === "bow" && phase !== null) {
+      drawBowPlayer(image, facing, flip, phase);
+      return;
+    }
     const tool = equipment[kind];
     const clip = actionClips[kind];
     const { shoulder, grip, hidden } = rightArms[facing];
@@ -742,6 +831,10 @@
   }
 
   function drawHeldItem(tool, x, y, angle, facing) {
+    if (tool.draw) {
+      tool.draw(x, y, angle);
+      return;
+    }
     const { image, grip: [gripX, gripY], axis: [dx, dy], height } = tool;
     if (!image.complete || !image.naturalWidth) return;
     const mirror = facing === 4 ? tool.mirrorWest ?? tool.mirror : tool.mirror;
@@ -752,6 +845,100 @@
     ctx.rotate(angle - shaftAngle);
     ctx.scale(mirror * scale, scale);
     ctx.drawImage(image, -gripX, -gripY);
+    ctx.restore();
+  }
+
+  function bowStringX(pull) {
+    return 4 + pull * 12;
+  }
+
+  function drawBow(x, y, angle, pull = 0, nocked = false) {
+    const stringX = -bowStringX(pull);
+    const tipX = -4 - pull * 2;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(tipX, -13);
+    ctx.lineTo(stringX, 0);
+    ctx.lineTo(tipX, 13);
+    ctx.strokeStyle = "#edddaf";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(tipX, -13);
+    ctx.quadraticCurveTo(5, -6, 0, 0);
+    ctx.quadraticCurveTo(5, 6, tipX, 13);
+    ctx.strokeStyle = "#52321e";
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+    ctx.strokeStyle = "#bf8852";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    if (nocked) drawArrow(arrowLength + stringX, 0, 0);
+    ctx.restore();
+  }
+
+  function drawBowPlayer(image, facing, flip, phase) {
+    const { releasePhase } = actionClips.bow;
+    const nocked = phase < releasePhase;
+    const progress = clamp(phase / releasePhase, 1);
+    const pull = nocked ? progress * progress * (3 - 2 * progress) : 0;
+    const { x, y, angle } = bowAim();
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+    const scale = 48 / image.naturalHeight;
+    const [gx, gy] = rightArms[facing].grip;
+    const handX = (gx - image.naturalWidth / 2) * scale * (flip ? -1 : 1);
+    const handY = (gy - image.naturalHeight / 2) * scale;
+
+    ctx.save();
+    ctx.scale(flip ? -1 : 1, 1);
+    const width = image.naturalWidth * scale;
+    ctx.drawImage(image, -width / 2, -24, width, 48);
+    ctx.restore();
+
+    // The bow hand holds steady while the string hand pulls toward the body.
+    const stringX = x - dx * bowStringX(pull);
+    const stringY = y - dy * bowStringX(pull);
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#634733";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(handX, handY);
+    ctx.lineTo(x, y);
+    ctx.moveTo(handX - dy * 4, handY + dx * 4);
+    ctx.lineTo(stringX, stringY);
+    ctx.stroke();
+    drawBow(x, y, angle, pull, nocked);
+    ctx.fillStyle = "#d4a172";
+    for (const [hx, hy] of [[x, y], [stringX, stringY]]) {
+      ctx.beginPath();
+      ctx.arc(hx, hy, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawArrow(x, y, angle) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.strokeStyle = "#6e4727";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-arrowLength, 0);
+    ctx.lineTo(0, 0);
+    ctx.stroke();
+    ctx.fillStyle = "#d9d6c9";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-5, -2.5);
+    ctx.lineTo(-5, 2.5);
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
   }
 
@@ -899,6 +1086,7 @@
     for (const node of nodes) if (node.y <= player.y) drawResource(node, now);
     if (showEnemy && enemy.y <= player.y) drawEnemy(now);
     drawPlayer(now);
+    for (const arrow of arrows) drawArrow(arrow.x, arrow.y, arrow.angle);
     if (showEnemy && enemy.y > player.y) drawEnemy(now);
     for (const node of nodes) if (node.y > player.y) drawResource(node, now);
     ctx.restore();
@@ -1009,6 +1197,7 @@
     refillEnemy(now);
     attack(now);
     updateEnemy(dt, now);
+    updateArrows(dt, now);
     if (!notice.hidden && now >= noticeUntil) notice.hidden = true;
     if (!changing && now - previousMapSave >= 1000) {
       previousMapSave = now;

@@ -8,6 +8,7 @@
     axe: { name: "Ağaç balta", grams: 1000, icon: "alet/balta1-agac.png" },
     sword: { name: "Demir kılıç", grams: 1200, icon: "silah/sword-demir_01.png" },
     pickaxe: { name: "Ahşap kazma", grams: 1000, icon: "alet/kazma_1-agac.png" },
+    bow: { name: "Ahşap yay", grams: 800, icon: "silah/yay-ahsap.png" },
     wood: { name: "Odun", grams: 1000, icon: "kaynak/odun.png" },
     food: { name: "Berry", grams: 100, icon: "kaynak/berry.png" },
     stone: { name: "Taş", grams: 1000, icon: "kaynak/stone.png" },
@@ -274,6 +275,7 @@
   function render() {
     grantStarterItem("sword", "starterSwordGranted");
     grantStarterItem("pickaxe", "starterPickaxeGranted");
+    grantStarterItem("bow", "starterBowGranted");
     for (const { slot, image, count, entry } of controls) {
       const stack = getStack(entry);
       slot.draggable = Boolean(stack);
