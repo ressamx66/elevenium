@@ -405,7 +405,7 @@
     const gripX = 40;
     const gripY = 220;
     const scale = 38 / axe.naturalHeight;
-    const sign = facing < 4 ? -1 : 1;
+    const sign = facing < 4 ? 1 : -1;
     const shaftAngle = Math.atan2(55 - gripY, sign * (96 - gripX));
     ctx.save();
     ctx.translate(x, y);
