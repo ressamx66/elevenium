@@ -11,7 +11,6 @@
   button { margin-top: 1rem; padding: .45rem .7rem; }
 </style>
 <h1>Sağ yön yürüme denemesi</h1>
-<p>Bu sayfayı tek başına değil, <code>animation-test</code> klasör yapısıyla birlikte aç. Gerekli PNG dosyaları bu klasörün altındadır.</p>
 <div class="samples">
   <figure><figcaption>Mevcut poz</figcaption><canvas width="172" height="180" data-idle></canvas></figure>
   <figure><figcaption>Oyun ölçeği · 48 px</figcaption><canvas width="172" height="180"></canvas></figure>
@@ -65,6 +64,6 @@
     document.body.dataset.ready = "true";
     requestAnimationFrame(render);
   }).catch(() => {
-    status.textContent = "Görseller bulunamadı. GitHub'dan animation-test klasörünün tamamını indirip preview.html dosyasını klasörün içinden aç.";
+    status.textContent = "Görseller bulunamadı. Çevrimdışı önizleme için GitHub deposunun tamamını ZIP olarak indirip animation-test/preview.html dosyasını aç.";
   });
 </script>

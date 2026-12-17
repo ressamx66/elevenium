@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 
-from PIL import Image, ImageDraw, ImageEnhance
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parent / "assets/image/kahraman/kah01c.png"
@@ -28,6 +28,23 @@ MASKS = {
     "boot": [(28, 94), (46, 93), (48, 96), (48, 102), (27, 102)],
 }
 
+# Each tip overlaps its stationary root. Only the outer tip is cut from the head
+# so the moving artwork does not leave a fixed copy of the silhouette behind.
+HAIR_TIPS = {
+    "hair_back": (
+        [(0, 12), (17, 12), (23, 21), (16, 29), (0, 31)],
+        [(0, 12), (13, 12), (16, 20), (11, 26), (0, 28)],
+    ),
+    "hair_crown": (
+        [(13, 0), (32, 0), (34, 14), (20, 22), (13, 19)],
+        [(13, 0), (32, 0), (32, 10), (15, 17)],
+    ),
+    "hair_front": (
+        [(32, 0), (54, 0), (54, 13), (43, 16), (30, 14)],
+        [(32, 0), (54, 0), (54, 9), (41, 11), (31, 12)],
+    ),
+}
+
 # name, parent, pivot in source pixels, source part, artwork offset, darkening
 LAYERS = [
     ("root", None, ORIGIN, None, (0, 0), 1),
@@ -48,11 +65,15 @@ LAYERS = [
     ("near_forearm", "near_upper_arm", (29, 83), "forearm", (0, 0), 1),
     ("near_hand", "near_forearm", (29, 88), "hand", (0, 0), 1),
     ("head", "torso", (39, 65), "head", (0, 0), 1),
+    ("hair_back", "head", (17, 24), "hair_back", (0, 0), 1),
+    ("hair_crown", "head", (24, 16), "hair_crown", (0, 0), 1),
+    ("hair_front", "head", (42, 13), "hair_front", (0, 0), 1),
 ]
 DRAW_ORDER = [
     "far_thigh", "far_shin", "far_boot", "far_shoulder", "far_upper_arm",
     "far_forearm", "far_hand", "near_thigh", "near_shin", "near_boot",
     "torso", "near_shoulder", "near_upper_arm", "near_forearm", "near_hand", "head",
+    "hair_back", "hair_crown", "hair_front",
 ]
 
 
@@ -61,10 +82,18 @@ def json_write(path, data):
 
 
 def make_parts(source):
-    parts = {}
-    for name, polygon in MASKS.items():
+    def polygon_mask(polygon):
         mask = Image.new("1", source.size)
         ImageDraw.Draw(mask).polygon(polygon, fill=1)
+        return mask
+
+    masks = {name: polygon_mask(polygon) for name, polygon in MASKS.items()}
+    for name, (artwork, tip) in HAIR_TIPS.items():
+        masks[name] = polygon_mask(artwork)
+        masks["head"] = ImageChops.logical_and(masks["head"], ImageChops.invert(polygon_mask(tip)))
+
+    parts = {}
+    for name, mask in masks.items():
         part = Image.composite(source, Image.new("RGBA", source.size), mask)
         box = part.getbbox()
         parts[name] = (part.crop(box), box)
@@ -97,6 +126,10 @@ def make_rig(source):
     angles = {
         "torso": [1, 1, 0, -1, -1, -1, 0, 1],
         "head": [-1.5, -.8, .3, 1.3, 1.5, .8, -.3, -1.3],
+        # The tufts follow the head and lag the footfall by different amounts.
+        "hair_back": [-4, -8, -3, 5, 4, 8, 3, -5],
+        "hair_crown": [5, -3, -7, -3, -5, 3, 7, 3],
+        "hair_front": [3, 5, -2, -6, -3, -5, 2, 6],
         "near_thigh": near_thigh,
         "near_shin": near_knee,
         "near_boot": near_ankle,

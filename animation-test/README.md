@@ -4,12 +4,12 @@
 
 ## İlk deneme
 
-- [Canvas önizlemesi](preview.html) mevcut pozu, 48 px oyun görünümünü ve büyütülmüş döngüyü gösterir. `preview.html` dosyasını tek başına indirme. `animation-test` klasörünü GitHub'dan ZIP olarak indir, klasör yapısını koru ve HTML dosyasını kendi klasörünün içinden aç.
+- [Canvas önizlemesi](preview.html) mevcut pozu, 48 px oyun görünümünü ve büyütülmüş döngüyü gösterir. Çevrimdışı açmak için GitHub deposunun tamamını ZIP olarak indirip klasör yapısını koru. HTML dosyası hem `animation-test/output/` hem de `assets/image/` içindeki PNG'leri okur.
 - [Hareketli PNG](output/walk-east-preview.png), [576 × 103 sprite sheet](output/walk-east-sheet.png) ve [kare bilgileri](output/walk-east.json) hazır. Sekiz ayrı şeffaf PNG aynı çıktı klasöründe. Kareler 72 × 103 px, döngü 12 kare/saniye ve yaklaşık 0,67 saniye.
-- [OpenBone projesi](walk-east.obone) 18 kemik ve 16 görsel katman içerir. [Üretim betiği](generate_walk.py), kesim maskelerini, eklem merkezlerini, katman sırasını ve animasyon anahtarlarını tutar. [Ara rig](walk-east.spine.json) değişim formatıdır.
+- [OpenBone projesi](walk-east.obone) 21 kemik ve 19 görsel katman içerir. [Üretim betiği](generate_walk.py), kesim maskelerini, eklem merkezlerini, katman sırasını ve animasyon anahtarlarını tutar. [Ara rig](walk-east.spine.json) değişim formatıdır.
 - Oyun sekiz yönü beş PNG ve üç yatay yansımayla çiziyor. Sağ yön, açı dilimi 0 ve yansıtılmamış `kah01c.png`. Kervancı'daki mevcut çizim, kare dizisi yerine yön başına tek duruş çiziyor.
 
-Baş, yüz ve saç aynı parçadan korunuyor. Omuz ve kollar adımlara karşı salınıyor, gövde hafifçe yükselip alçalıyor, diz ve ayaklar ayrı hareket ediyor. Görünmeyen arka kol ve ayak orijinal PNG'den çıkarılamadığı için görünen parçalar kopyalanıp hafif gölgelendirildi. Çizimde ayakların büyük bölümü gövdenin altında olduğu için 48 px ölçekte adım hareketi ince kalıyor. Bu ilk denemede ayak sabitleme/IK kullanılmadı. Eklem maskeleri ve anahtar pozları bu görsele göre ayarlandı.
+Yüz baş katmanında duruyor. Başa bağlı üç ayrı saç ucu adım ritmini farklı gecikmelerle takip ediyor. Omuz ve kollar adımlara karşı salınıyor, gövde hafifçe yükselip alçalıyor, diz ve ayaklar ayrı hareket ediyor. Görünmeyen arka kol ve ayak orijinal PNG'den çıkarılamadığı için görünen parçalar kopyalanıp hafif gölgelendirildi. Çizimde ayakların büyük bölümü gövdenin altında olduğu için 48 px ölçekte adım hareketi ince kalıyor. Bu ilk denemede ayak sabitleme/IK kullanılmadı. Eklem maskeleri ve anahtar pozları bu görsele göre ayarlandı.
 
 ## Araç değerlendirmesi
 

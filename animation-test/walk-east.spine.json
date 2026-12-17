@@ -111,6 +111,24 @@
       "x": 0,
       "y": 21,
       "parent": "torso"
+    },
+    {
+      "name": "hair_back",
+      "x": -22,
+      "y": 41,
+      "parent": "head"
+    },
+    {
+      "name": "hair_crown",
+      "x": -15,
+      "y": 49,
+      "parent": "head"
+    },
+    {
+      "name": "hair_front",
+      "x": 3,
+      "y": 52,
+      "parent": "head"
     }
   ],
   "slots": [
@@ -193,6 +211,21 @@
       "name": "head",
       "bone": "head",
       "attachment": "head"
+    },
+    {
+      "name": "hair_back",
+      "bone": "hair_back",
+      "attachment": "hair_back"
+    },
+    {
+      "name": "hair_crown",
+      "bone": "hair_crown",
+      "attachment": "hair_crown"
+    },
+    {
+      "name": "hair_front",
+      "bone": "hair_front",
+      "attachment": "hair_front"
     }
   ],
   "skins": {
@@ -324,6 +357,30 @@
           "width": 68,
           "height": 69
         }
+      },
+      "hair_back": {
+        "hair_back": {
+          "x": -3.5,
+          "y": 2.0,
+          "width": 21,
+          "height": 18
+        }
+      },
+      "hair_crown": {
+        "hair_crown": {
+          "x": 0.0,
+          "y": 2.5,
+          "width": 22,
+          "height": 19
+        }
+      },
+      "hair_front": {
+        "hair_front": {
+          "x": 0.5,
+          "y": 2.0,
+          "width": 25,
+          "height": 12
+        }
       }
     }
   },
@@ -407,6 +464,126 @@
             {
               "time": 0.6666666666666666,
               "angle": -1.5
+            }
+          ]
+        },
+        "hair_back": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": -4
+            },
+            {
+              "time": 0.08333333333333333,
+              "angle": -8
+            },
+            {
+              "time": 0.16666666666666666,
+              "angle": -3
+            },
+            {
+              "time": 0.25,
+              "angle": 5
+            },
+            {
+              "time": 0.3333333333333333,
+              "angle": 4
+            },
+            {
+              "time": 0.4166666666666667,
+              "angle": 8
+            },
+            {
+              "time": 0.5,
+              "angle": 3
+            },
+            {
+              "time": 0.5833333333333334,
+              "angle": -5
+            },
+            {
+              "time": 0.6666666666666666,
+              "angle": -4
+            }
+          ]
+        },
+        "hair_crown": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": 5
+            },
+            {
+              "time": 0.08333333333333333,
+              "angle": -3
+            },
+            {
+              "time": 0.16666666666666666,
+              "angle": -7
+            },
+            {
+              "time": 0.25,
+              "angle": -3
+            },
+            {
+              "time": 0.3333333333333333,
+              "angle": -5
+            },
+            {
+              "time": 0.4166666666666667,
+              "angle": 3
+            },
+            {
+              "time": 0.5,
+              "angle": 7
+            },
+            {
+              "time": 0.5833333333333334,
+              "angle": 3
+            },
+            {
+              "time": 0.6666666666666666,
+              "angle": 5
+            }
+          ]
+        },
+        "hair_front": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": 3
+            },
+            {
+              "time": 0.08333333333333333,
+              "angle": 5
+            },
+            {
+              "time": 0.16666666666666666,
+              "angle": -2
+            },
+            {
+              "time": 0.25,
+              "angle": -6
+            },
+            {
+              "time": 0.3333333333333333,
+              "angle": -3
+            },
+            {
+              "time": 0.4166666666666667,
+              "angle": -5
+            },
+            {
+              "time": 0.5,
+              "angle": 2
+            },
+            {
+              "time": 0.5833333333333334,
+              "angle": 6
+            },
+            {
+              "time": 0.6666666666666666,
+              "angle": 3
             }
           ]
         },
