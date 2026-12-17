@@ -24,6 +24,10 @@
     image.src = "../../../assets/image/kahraman/kah01" + letter + ".png";
     return [letter, image];
   }));
+  const eastWalk = { image: new Image(), width: 72, height: 103, frames: 8, fps: 12 };
+  eastWalk.image.src = "../../../assets/image/kahraman/kah01-walk-east.png";
+  let eastWalkTime = 0;
+  let walkingEast = false;
   const palms = [[-2, 14], [-7.5, 14], [-12.5, 11], [-11, 7], [-8, 8], [-7, -5], [11, 10], [5, 14]];
   const axe = new Image();
   axe.src = assetRoot + harvest.items.axe.icon;
@@ -110,6 +114,7 @@
   }
 
   function update(dt) {
+    walkingEast = false;
     if (modalOpen() || changing) return;
     const axis = (a, b) => Number(keys.has(a) || keys.has(b));
     const x = axis("KeyD", "ArrowRight") - axis("KeyA", "ArrowLeft");
@@ -117,7 +122,10 @@
     if (x || y) {
       player.facing = (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
       const step = player.speed * dt / Math.hypot(x, y);
-      if (!blocked(player.x + x * step, player.y)) player.x += x * step;
+      if (x && !blocked(player.x + x * step, player.y)) {
+        player.x += x * step;
+        walkingEast = player.facing === 0 && step > 0;
+      }
       if (!blocked(player.x, player.y + y * step)) player.y += y * step;
     }
     const ease = 1 - Math.exp(-8 * dt);
@@ -206,7 +214,7 @@
     ctx.strokeRect(center - 46, y + h + 4, 92, 68);
   }
 
-  function drawPlayer() {
+  function drawPlayer(now) {
     const [letter, flip] = poses[player.facing];
     const image = sprites[letter];
     ctx.save();
@@ -215,8 +223,15 @@
     ctx.beginPath();
     ctx.ellipse(1, 15, 16, 7, 0, 0, Math.PI * 2);
     ctx.fill();
-    if (image.complete && image.naturalWidth) {
-      const height = 48;
+    const height = 48;
+    if (walkingEast && player.facing === 0 && now - swungAt >= settings.swingMs &&
+        eastWalk.image.complete && eastWalk.image.naturalWidth === eastWalk.width * eastWalk.frames &&
+        eastWalk.image.naturalHeight === eastWalk.height) {
+      const index = Math.floor(eastWalkTime * eastWalk.fps);
+      const width = height * eastWalk.width / eastWalk.height;
+      ctx.drawImage(eastWalk.image, index * eastWalk.width, 0, eastWalk.width, eastWalk.height,
+        -width / 2, -height / 2, width, height);
+    } else if (image.complete && image.naturalWidth) {
       const width = height * image.naturalWidth / image.naturalHeight;
       ctx.scale(flip ? -1 : 1, 1);
       ctx.drawImage(image, -width / 2, -height / 2, width, height);
@@ -325,7 +340,7 @@
     const nodes = resources().filter(active).sort((a, b) => a.y - b.y);
     for (const node of nodes) if (node.y <= player.y) drawResource(node, now);
     drawAxe(now);
-    drawPlayer();
+    drawPlayer(now);
     for (const node of nodes) if (node.y > player.y) drawResource(node, now);
     ctx.restore();
   }
@@ -389,7 +404,8 @@
   harvest.refill(Date.now(), canRefill);
   let previous = performance.now();
   function frame(now) {
-    update(Math.min(0.05, (now - previous) / 1000));
+    const dt = Math.min(0.05, (now - previous) / 1000);
+    update(dt);
     previous = now;
     attack(now);
     if (!notice.hidden && now >= noticeUntil) notice.hidden = true;
@@ -399,6 +415,9 @@
       storePosition();
     }
     draw(now);
+    eastWalkTime = walkingEast && player.facing === 0 && now - swungAt >= settings.swingMs
+      ? (eastWalkTime + dt) % (eastWalk.frames / eastWalk.fps)
+      : 0;
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
