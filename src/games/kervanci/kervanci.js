@@ -250,7 +250,7 @@
         eastWalk.image.naturalHeight === eastWalk.height) {
       const index = Math.floor(eastWalkTime * eastWalk.fps);
       const width = height * eastWalk.width / eastWalk.height;
-      if (axeSelected()) drawAxe(...eastWalkGrips[index], .18, 0);
+      if (axeSelected()) drawAxe(...eastWalkGrips[index], .18);
       ctx.drawImage(eastWalk.image, index * eastWalk.width, 0, eastWalk.width, eastWalk.height,
         -width / 2, -height / 2, width, height);
     } else if (image.complete && image.naturalWidth) {
@@ -368,7 +368,7 @@
     };
 
     if (phase === null) {
-      drawAxe(gx, gy, angle, facing);
+      drawAxe(gx, gy, angle);
       drawSprite(image);
       return;
     }
@@ -381,7 +381,7 @@
     ctx.translate(sx, sy);
     ctx.rotate(armRotation);
     ctx.translate(-sx, -sy);
-    drawAxe(gx, gy, angle - armRotation - arc * .14, facing);
+    drawAxe(gx, gy, angle - armRotation - arc * .14);
     if (hidden) {
       // The west-facing right arm is occluded in the original sprite.
       const [sourceX, sourceY] = rightArms[0].shoulder;
@@ -399,18 +399,18 @@
     }
   }
 
-  function drawAxe(x, y, angle, facing) {
+  function drawAxe(x, y, angle) {
     if (!axe.complete || !axe.naturalWidth) return;
-    // Rotate the shaft around its grip, reflecting across the shaft when needed.
+    // Mirror the artwork in tool space, then align the shaft with the swing.
+    // Character facing changes the aim, never which side of the shaft has the blade.
     const gripX = 40;
     const gripY = 220;
     const scale = 38 / axe.naturalHeight;
-    const sign = facing < 4 ? 1 : -1;
-    const shaftAngle = Math.atan2(55 - gripY, sign * (96 - gripX));
+    const shaftAngle = Math.atan2(55 - gripY, gripX - 96);
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle - shaftAngle);
-    ctx.scale(sign * scale, scale);
+    ctx.scale(-scale, scale);
     ctx.drawImage(axe, -gripX, -gripY);
     ctx.restore();
   }
