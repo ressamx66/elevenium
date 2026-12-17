@@ -1,0 +1,9 @@
+{
+  "name": "kervanci-animation-test",
+  "private": true,
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@openbone/mcp": "0.4.20",
+    "openbone": "0.4.20"
+  }
+}

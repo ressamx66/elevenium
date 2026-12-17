@@ -1,0 +1,1712 @@
+{
+  "format": "openbone",
+  "version": 1,
+  "name": "walk-east.spine",
+  "width": 72,
+  "height": 103,
+  "originX": 36,
+  "originY": 88,
+  "background": "transparent",
+  "fps": 12,
+  "images": [
+    {
+      "id": "img_l0r7i10",
+      "name": "far_thigh",
+      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAAPCAYAAAACsSQRAAACQ0lEQVR4nKWTu24UMRSGP9sz3tnsbiIFGoREg5AoSMMLIHgEHoKKd+ANEA1PgOgRFIhLFSFBQUIXLhIiSEBIoiTD7mQ2s2Ofgzy5NdCAK9vH5/N/zm/Df44r50dqjhfP7tzUjZ2Se4/e8v5nTeEdo8IzKHL6vZzFhTl+7R9QlhOGcxmWyGQawKT50VCTMRoMWLp4jiKHns9RlFmIiLFU9Yy6bvDeIziwPRbnh5yd759CfDFgNOpz9dI5Bj6n75MKT+YyVBRV6Pc8/cJT5CnusMYgKFkCLN+7rcYIUh1QWEsvd12wbYUYBYmCGxTkzhFFiCrMorB/0DCu27qD4DKMVWZNg2IQgYhQ+Jx8Lt1oydMZtJs3bWRzr5JJ05bTWTjTlWMzT12WjPfGrG+WTNuIsw7rLM4cyRZBAGMsxjpwLt31IuV3SkQD39e/8fHLD56vbdBGZegMJiWrYNUgBjorVTHWJtpuG+ThCaTZn2Cc4/WnTT5vV/QHBdaarqFitFPgUmJMJEPTBqnq6V0ReXMK2d1hu9xnbXucTlP4w1apHgI6DVEwzhBaZW9Srcya8BjY7iAPbt3QVysfefLuK1UrLAwLnDGYI9mmyxcO2sCsDTJtQhg3zcsAG8fPI7v/dJUPWxV1iMwP+/R8hiiEoOAElWTlNAFSU20UsSrqgfIYYnJnNc9SCTne2c7GmCiq+Mx2vXDOYJNb1tKGKJt71XLdxusnkL99rKULZzXPHJk9sjemVyvJXlld33L//GOvXT6vf9r/DVw2JDV4B8o1AAAAAElFTkSuQmCC",
+      "width": 17,
+      "height": 15
+    },
+    {
+      "id": "img_o5c4c11",
+      "name": "far_shin",
+      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAALCAYAAACZIGYHAAABvklEQVR4nJWSPW4UQRCFX1X1/LFjDOIUwA1IkbgBJ0C+ARkXQCJAZGQcAgIERCREiAQsQAJjAtB6DV6WWe/OTHcVql6DEHJCJT1Bv6/ee9OEU+bBzlV7t/cFj3e/Yn++xvntCeoiQIjAIDARiAkwIBHA/wKe3tkxEsGL91N8mHUoygBmgqlBVRE1IZkiJkU0w3oYNfwNeHL7hvXfv2E2X2J3tgCEUZebK2YGzV8EJAUJIY6Go5/dyz+QR7eu2/TjHt58muLhq310o2K7rXMEMgMxg7JesR4jhjHqqo9x0ffPyAE3r12y+XLA68+HeHvQ4TgmnG0bTKoyb/YegjBMFcv1ygEgYoxJY9eP96gUGIy8I/iqIniEAqW41JDUPAvKwBBmiBCYBcyMMSadHnXPw4WtM1n8u3HCSdtMKDJUsot8MuVyNRnMFFRWOO6Hi6EqJGf18aVMHsA9GKoioMm/Nu/xerPYoU1Z593LvpkESqa2UbI78BBuX4RRiSCcANypu5hUAVt1mUGrYdRCsAyL9XjXCFegdvlcW7eliD8LuMNJXYBp04kfbdugbQpoSg7Aakg4+NHdd4/Vaa/2f+YXIPXNza0jL10AAAAASUVORK5CYII=",
+      "width": 17,
+      "height": 11
+    },
+    {
+      "id": "img_m1p2w12",
+      "name": "far_boot",
+      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAJCAYAAAAywQxIAAABkElEQVR4nK2RPWocQRCFX1V198zsjH6QsBdsDAaDE2VODI59AZ/AR5AiHUCnUOZLKHMg0CGc2OBINv7X7Gp2pOntKtGzXhD4J9KDpqCp/l7Va+CONPFymqt7uLsVYepUE0AEJgIxgQBw7mCCJ4J3Aie8qkxQVWgymCmIRc9/zb8t2v6eM7OPlaMnySSzRqmNHGSswVB4h8o7SL4be1agbFCFcpyju67qi7YP3M77g7jU75RMTaGWYeN0BDKDY0YhAkcrE8kbqKEuHKabJXZqj9JBvaC7Buaui/GtzuzlJMhrI7yA2t52UzZBhDOg8IK69GAywAy5NE2FpvLQlNAPEf2Q8LW9PAbQ/V5yjCwAmDrG8/tbzdFuXTz1Qpzz8pIz5HEyEUFVeDADQ1xiMcTlh8+zN+ezq0MAF2vgbbkAPNisi1fbk2K/cvwoeGYhA3P+rlXMyYA+pi+ffnYHP/rlCYDFerJ/KUe5seHc4xD4WRloj8FTMGJKeH8Vh7Nhkd5dAm02WD/6H/BvBrnfbp0/dAP6mZQ/Vm7IsgAAAABJRU5ErkJggg==",
+      "width": 20,
+      "height": 9
+    },
+    {
+      "id": "img_h72md13",
+      "name": "near_thigh",
+      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAAPCAYAAAACsSQRAAACYUlEQVR4nKWTv24VRxSHvzMzu3vvXl8bBwklTRBIqRBFmlCl4AUi5SHyDKmSKnVeIEWkSFGKNIgGCWiwI0ERiFxEspEQAgwksa9z/7F3/80ZNGPZFIgGRppd7Wj1ze98ZwY+cHxx8UyQk4+nP30Tnv57yLc/3+HBswVl4TgzLBiXBaNhzrmP1jhaVBweTtlYyzB4ZlUH4jAnkGAyNtbHXLn0KWUuDIucQKDpelQM82XNclkzGAzwOLADzm2u8/Hm6A2kKMdsboz48vJ5xkXGaBBTDMhcRtCABqEcxFQFZZEzKhxGBCVEJEyu/RCMKNpXlMYwzB2eQNt6eq9477HjktxZvNe01vSeeVUzXTZVguAyxASaVY0iqIJH047j3GGNIbcZQsAIrNqe/cO5zlbNdFl3Z1M5NitYTCYcHRyxtz/hVdNjrcM6izP2OLZ6NICIxViHWKseuZUyxIfXnsd7j9jZfcLvfz6h8YF1K4gIXhUb3wImqg6KGBNpR23nfz2F1Itpot/cecbfL2esjUuskWOhEtD4ozH4kKLEcnS2rH703t87haz++4cXkzn3X/wfYzIssqRKQ3QPgiSZYoWuUw6m8/vNqr0OHCTI3e++Dje2dvjlj4fMOuXseokzgoSQYkcfvfdUbUfddvqq7vrpqr7dwsuT4+G+/22bv57PWHY+nZNBkSWBXa8QjoUuqoqm7RAxxns1qpoD0xOIFM6GPLOpnYUzqY1RJiFQxO5Yg03TYoyh7b3uH8y2Fk1/9RTyrot15bNPQpG5VFpM430gaPRidXv3uX3vG/vV5xei57fGa463KRgeO2AQAAAAAElFTkSuQmCC",
+      "width": 17,
+      "height": 15
+    },
+    {
+      "id": "img_oboko14",
+      "name": "near_shin",
+      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAALCAYAAACZIGYHAAABz0lEQVR4nJWSz2oUQRDGf9XdM707G3f9i88gXj35GB58Bl9ByDMonvTsQcRHEE/BkyRIDmKMXkI2MSSEZJPs7OzMdJd0R0QkFwuKOhT11fd9VcIVsbb6SDe3dni7vsP2cc2dm2OqssCK5DQpjUFVCQLmX4C9d6tqrOP95i5ffs7wvsAaQaMSY6QLgfC79qrUyy66vwGmb57q4vCA/eMzNvZPEGsZ+iL3okYUEIQ+RMQKXRc5Oj3b+APy4+UT3f26xfq3Ka8/bjPrIrfGFc4IoooYk2X0IVC3HU3bxXnT9aeL5oMkgGePH+jxecOn7wd83ptx0QVuTEZcG3gk6UcorCXGwHlds2w7RAxtH/tZs3whAyeKSqaKCGVhqXyJd2lUs35U8c7irMHmtNnYtg9xejRbc3evr+Th7LhNii/dFmsoEqizFM7iC5elJTYhKBojMii4WCzvuWFpM+VL88BIwpR8vqF3jMoCJ5L2AIpqpLSGUTVEjJjzRTVyEjRqXp2sSywEYsQ5y8A5igyqGDGZxXhQMKl8Zjdv2lg65u6kbp+r8FCj3r89rla8s8aKZeAd42GJFc2epDKejJiMSkK6UNNSL/v0Dq8SR3/V1/5P/AKAJNSNveodjQAAAABJRU5ErkJggg==",
+      "width": 17,
+      "height": 11
+    },
+    {
+      "id": "img_0ey2m15",
+      "name": "near_boot",
+      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAJCAYAAAAywQxIAAABnUlEQVR4nK2RPW4UQRCFv+q/mdnxzmKMtcgICYRE4swJEjEX4AQcAUccgFOQcQkyAiTOgEgIDAQIsL3yenbXntntLtRrrWSJn4jXKlXS/b2q1/CfNCzcu9zd/ds7S0nRxRRBBJPLCgIYQKzBixCcxTtL4R3OCClFYlQ0JcTa9Pl4etx2s12nSY8G3jyImlkZA0nBSOYLqkpVOOrgcSLZE1BUE8Ea6kGFGDHtxaA+OZ0FM5nOD/tlPJGoaX0ybD2dICnhraF0Di/ZRLEZmhJN6bmzPWC3KagcKTjmF9C68657G8/0ybCwz1R4rEn3bzWDrcJZY8VSFo6mClhRUCW3ZlQzqgMxRhaXPYtuxbfT81fA/GpH1pEFYBwsj/Zujl6Om+ph4cTkvAprCN4gSXHOUpcBY6Hrl7SXy9WHr5PXR5PFC+BsA7wuV8LedlM93dmqntfe3C2DMdYo1oi5+i7SSpV5H398+dkefp/1b4DFZrK/KUc5vOH9vbK0B1Uh+xYzxrJcrfi06Lv3Xbv6OIVpNtg8+hfwTwb5vl6r3/QLUVSZdR66NdUAAAAASUVORK5CYII=",
+      "width": 20,
+      "height": 9
+    },
+    {
+      "id": "img_4ar9y16",
+      "name": "torso",
+      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACYAAAAbCAYAAAAQ2f3dAAAGuUlEQVR4nM2Xy48cVxXGf/feenV197ztyViJFRuSEIgiYWFBUBZIsEMmiL+AVWAViTUblggB4i9gF5AICAhyFniBUMQjMgkQ23GMsWzssWc8j55+VdfrPtC9Y1vmEUDxWOEsulS3b5367nl85yv4P7ETx4+4++/FBwHikx953CkpcNZiHVjnaFtNrVsu3tgOmKJuGn87Eu5rK3MdqR1MqoaqMbTa4hABeawEsYReGnN4LueRhYy1uQ5HFjKWM0XmBEiI4ogruyU/f3sTE8eIux4EKCGQUoar1gbn7/1fgnA/KSv2itJGQvxMO/fFyDj39EovpZtElI1mIU8olKYxjqYxGGcx1qGNY9bWbE0qzt+ESErSSJLHKjybJYo4kuGFrU+Fc1hj8PnxLzf+KgVKSCIlEX6fNhR1zXRW0bQtxoKSclsbIyLh3MLSXJc8UahIM60a209jmaUqRMvhMMbh/ItcWEBbGyLaNJayNUzqFgs02u92KKWIIkUkBMqDCFHbj56948Q5aLUOaUwiydpSj1HhQeoNvyFS0nUWe12phKFuLW1r5OpSzkI3pm30HWjh3Fgbzh1OGwAaS1lrytZSaUtrYFI2jKuWutX/WsT7J0UKQaJkSGUsBZkSLPcSGm0ZTZvtUGPT2p7I0sTVVcneuODQYs6zx1cZFwV1E5HGAqkETaOJlMKfv7WWqmqYVQ2RihGzBmMt892Mo4f7VK1lOK2ojQ0AfQ15EHPdDk8cPcSsrHj36g7GWNJYIpylk0Yh1S4SmzQQeXS+Q8Zlw6hsOfGxVZq6RQlFnkkW52OasiXpRSRS0MlimsZRNRnDomZnWJAt5qhJzaTSzHVzltKUeb9PmxBVX0vWWdIo4lAe8+ixwyzkHS5fu00awdpKn2NHD3Pp5iUtpdgJEfM/tTFsTSuKRrO5uc1XvvA8jz22xO/eeodxMaU7n5PGmlTFvsDoZCmdTkycKK5sjzl77hbpco9mc0RZtfQXOyRZglC+WyXOd7jb7/KdwZSjawt8+UvPc/qXv2XtUJ/Pf+7jnH3nFj84c34srRjeA7Y3qRhOy/DwC59+lueeWiOf75KfeJLLN9bp9QXCWk5948w/lMz6j190J6WkLM/y7o0BWZYwmFQs9nvkSYyKZKgpF+13oRSSNO6yvrXLJ6xmdaHDh48tsbLS5+LVm75W11WSDGnbfWBn/3JDLC90XSYcT632aWcF9LqcfOn7/5GAx4MCKzSf+dQT/PnKb9grNNN6n2p8N3pQoVGspw6HlT6lMBjN2NrdResW4wRvnLvO6dcvWe3ctSyOx1VV7QPz1rTG7haNOvXNn/zPDP7RF18Wr7x00vXX1hgMK3Ynjc8cQkrvLxCq8ERiHcYanHWUjQkkfuXaLZIILl/d5vXz59gYVNo5Lk4mk8L7lndfMikqxfuwLMs5d/EWm8NZqNU8S4ikCPxkjKE1jlobKmvZKxoG42no7I3tEVk35+yFG/xtc+QP42niIlB5v/ci9n7t1Ld+Lb762SfdYNqETl7s52G9rAxSEWhEa0tlWopixvFH51hZ7HH+0m0Gk4bNYU2WRVYP7GvAn+76vRexB7Hr2wWzxjDfy+jnKW3bUrUtZVljhaOsa3Rb8syxBZ57Zo00hs1hyZXbM6I0o6r1GPDAzt31+cAR8/ba2zdFopSLw8yM92emT2sahYiVs5LHVxd5+kPLXN8Y8caF2wgh6XRSJrPabu1V3wPe4j47EGDefBcOhgW21iFq3U5CkvQYTCv2JnUg2OubQ0azFkTEXL/D1qDQ25PZd7S1p33guc8OJJXe8kTQSZMwV/0YskIynlZMpxVZlmF8DFTG4cU5HlnsYrSxO5Py1UaH2vor/2QHAuynX3/B9dOYbpbSzzPiKA7UYJ0gz3z0UvI0oZtGYYD7GTCt2im4398BFdj+wFOZS0knifDqy2s4Px89Vah+ThKpMKz9mqeN8cxPmXpW1eZ0nmTnaz3b/Xc+DwSYDZLIi0EbItNPIi/4SLzywAVl4UXo+s7Yjsp6aJE/ShP1ixb5Bz+qHxqwS+u7FLUm72UoLxClCqrV6zc/BYRQSBUhlPIrZxzih9rNLkyn7L2XzwMB9sqvLlAbx5zaF5GeIry2N+FTwKtVGwAixKBpzcvGNH+sKqb7svEhAruwMaLXz4OuC0UvXJDa/rvAeA0thE+lHU1n3zXG+IKf/DefDwzsSDd2pVN0PJ37egu6KwjwUPBek7WtZXs4frMum1eBIJ0fOrBRa1mey8Pg9l9GPmWeErQxvHl14wP5bg22ttx/zzp5EPs7b1+dQsr6YLwAAAAASUVORK5CYII=",
+      "width": 38,
+      "height": 27
+    },
+    {
+      "id": "img_2ia9z17",
+      "name": "far_shoulder",
+      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABUAAAANCAYAAABGkiVgAAACt0lEQVR4nFWT229cNRjEf/5sn8tudrvZXFoaCBKqQCAqUN/hmUf+Wf4G3lEVCWhKqyZV2SbddG/n4hvyWdHCg/1ZPkfjmdGMKoz+ZT6yP41LK50PRKBxAR8TzgViSqQEKU/Ih7xjRLBaURk9rKtVo4YPgFEpzabjmsoKug/sehfHVktRaPJfGSrEAZU8MnJICR8iziUykV3vqYyk1scB2IikejKqRIj0PuJ9lPm0YlIbvPPDy3uOipTCMPcLQoh0LtD5RB8ir+/aPdPGpSeFtcn1Hetty+G04tHZnG3T4KzGGhBRgxValwhqsKbvHW0X0dqgWkeMiS8fTNIfb9bKZGQtirvOsek8X30xx/cerQRdCJMDjesC01pjRVEWZpDd+4J10/N+01JOKmTn2PVZCQygfQgsdz2tC9zeLvn5h++4fzrl6e9/sW0bqrFQmIDVBnyinFnK0mCMcH235eLyhqN7Nf52wzdnh2kAXe961k1HIvLj40c8Pj+mOqioOOfVYkE9UqgYyRbfO5jw4OEJ45Gma7Z8rYSuu+Dl3yuKwvL0armXH5WK2mgpVOJ8PsK3DYwqPjm9z8G4xPkdTddidMHDz8+ITuH7HdtVk7PBk28/48/r31i3/5G/3DR33sfZyaSWcY6SEmxZE6VkflLjuzXb7Y7xZIryAdc2xJB91zx79orR8RGrdc/Lm80+UnlbvFsdGeH9p4fzaV1qlLEkMUhRIlawRcXsZDywaBcvUN6jSYPcoqy4fHHD7WYfJwD50AJRz08nJUZAGQ1Kk0IguCypQI+OkXJKihqikEJuAdR1zfXbLVfL9mOj/j2UVi5mY/t9zrXKVYgRkgMfCc6BfYcionJdI6gEMT+YDG+WH1n+D7S25nld2khCFLLvuvfDVDjaxdUedLjTpJQtEJQofr18+4FlxvoHslJtYIllzVcAAAAASUVORK5CYII=",
+      "width": 21,
+      "height": 13
+    },
+    {
+      "id": "img_zzjew18",
+      "name": "far_upper_arm",
+      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAANCAYAAABPeYUaAAACGklEQVR4nKWSOW5UQRRFz6uqP3W3G7ux2+1BWGSIAIiIQKSESCwCsQQk9sAmCMjYBCIkQkiAbCwxqjE0snr8NaH6v80GqApKNd177tOT0VYvTs7nXDvY5MHdm+wO+7x9/4nZckGZKXLjybQBFymKjKIwGKN4+vyNsB7SLbNoreXR/dvcu3FE2SsZn034PB5TdQQJAevgUm+D0f4O3Y5mtZjhRPHwyctGyGijySVyZdDBLRfQKdkb7tLrFlg3Z7FaYnTO/tEBwQqunjM7XxDxFyAo50IY9Cq6uUZEkRUVZB0GO3tcHgzZ6m8zGh0iLmCXU3xdo0VzevyNZ4/vxIakruvp4dagXxUaMRlRGVReoDJFlpds7nQbt+X4FHEOTSTPM/Ki5Pj0rCUxSk6GGwVGgRgNoone423CzdGdbVTRJwYNQRF9JCWpqoqvP2f0Cx1Nkal3m93sFgKiFCEEiBZcwFsL2W+EgMRIDCARQjKIhh+TJSsXMFVmTqoiC0SUoIjpsXPNKliW4y+tSHOmiTFFUogSprVl5aOY2oXXWgRCwg/EECEJJVsgJjISgkAi9SmyR6f+aO5Araz9UHtPSB+9X4utmyiCNFOlHaI1SrfF73U7XL+627wzYvk1XTqCDwTvknX7oVFp65Tq0Z5EROlGbENHXrz62DbbFObfJ/M/tfeD0tZNFCQ5pwRtZ1+srWhyzlj51T/i9dX/jb/PP/FhRlMdmQAAAABJRU5ErkJggg==",
+      "width": 17,
+      "height": 13
+    },
+    {
+      "id": "img_8gbjs19",
+      "name": "far_forearm",
+      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAYAAABr5z2BAAAB5UlEQVR4nIWSz2pTQRTGf2dmbpvEhmgrtCIuoit1oSCuBF26dqMg+BAu+gBu3IlP0Y0bfQLduRCEgoJQJWCoCcbGxOT2mnvv/JGZBCm48IOZM3M433e+OYx0mnrv/s3uw9vXLtLsbNLqbIEIKnhQhqyzheD5PeoTFjkES1lVDMdz9t58wjQz02uuZ56AEhQhBIK1KQo1i9FhEpCU04Rg0ShECXlVYyrr32oR8A7wBB8gikQHQPAx+uQKpfBOgzg0IN5jyro+qJzDR5JzK6ElJKSd5IyA6Ng7w3rPxqkWV7rbGKkZ5wuLdx7vbGy5IqWAKIWk58RMQJROQm0duH5pB5NDMZwU08q5zUZdJfuIWjqItk/EpSAYyShdSUMpYmX9sT/ePZocU5cLnLPLLrFSVuR4Vgq0SUt0RlWWcTJEgTDIq5f7X0bWWUtZzFFaUMYgyhBEg16RlUabNYrZL2aTGf3RLAlEzPcHkxdF5SmPc/LpT7y3KK0Ro0FliRxE4bxj8PWQDwdDXr/v/RWw36fl095o7vGBfPyDo28D8vkkDVVW1rO1jKqYp/u7zyN643w57BXWr+60nzy4dXn3/Nl2nAKiBbPWpLN9jqzR4u7j5yfr/8UGnL5wpvXq3o2ue/boTvoF/8MfZv7nnTpzMi0AAAAASUVORK5CYII=",
+      "width": 16,
+      "height": 12
+    },
+    {
+      "id": "img_w13xk1a",
+      "name": "far_hand",
+      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAALCAYAAACgR9dcAAABoElEQVR4nHWRz2oUQRCHf1Xd02PWZOJGwSwEA+IpXgURPHvz5LP4CHrxJbwJXjzqM3iQiKISoyFrssvOzu7Mzp/dzExPt/RkWTXED6qphvqqmyoCoB7t9YZPHtzZCoIAG9e3ARIgWDARHOfnMmGAyaIsEpei/tyfPI3iAnV5hqbRIBYg4raYXAOXMwNCtkHCQ1WWrWwHefVm/zDUjdYo5xlYEFhKEEtYEoBYiiwgpMI8nSGN01Z2ZPuD+PW8MiiLHHkyhTEaLARICoC9VrTEaEyDwfEJPh0MV7IeJeXzn2FmYCzyyRjR6QB5FgPWgJbf9ZSHap619/ffw5WMVOvDdx9+vDgazYwBYKoFsvEIk9NfqM9ykDUopiHKeIpoVuBblP4ZpGMduNbtdl7eu33z8cO9W7y96YMJEOpKO8QkmuJrP8Tbj30cJYt/ZYfvi/vC4tXO5tru3Z0u94IOpCTMigpfTiY4GOdYaIONq2sX1XOUUs98T9a+4EYJWMVkPReCbceX9u+1X0pvK6jJGmncBJb7HsbFf+svZffG+uqli/wG+/Kwo1aRcx4AAAAASUVORK5CYII=",
+      "width": 15,
+      "height": 11
+    },
+    {
+      "id": "img_osebj1b",
+      "name": "near_shoulder",
+      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABUAAAANCAYAAABGkiVgAAAC4UlEQVR4nGWTW2skRRSAv7r0fa4J2TFkg3thXUFYNKCo+OCjT/oz/IX6D2QfFhR32TWYTRCTDWOiyWRmerq7qqtKemajgi+nDlTx1TlV3xFprL+b9JOvhlksK9PiBJRNi3EBYxwueIKHEAIBuqSLaClJtCSPFEWsOfprKdYbgBYhjLYGBXmsULplWRvfTyKZJoruVIdyLqyhvuMFaL3Hth5jPJV1LBpLEatQmq4k0EqGbNwrpBKOxnqsdXKylTMqIqxp32I7msB7t16FEBu481RNS2U9des5uSw3lS4bf5AmcWjqiut5yc4458mDCfOypDGaJBJIJTCmRSuFRGC9p64Nq9qgVYRYGZz3fHRvHH767VrojqykYF4ZbirLwQcTTGNRQpGnkvEwwlSWuKeJpSBLI4wJ1CZlVjb8OStJxzlq0bCou85gDW2c42JZU5qW6fSSb7/+gv39LZ7++Ip5uaQY5iRRS6Ki7kHJ0oQsi4hixfHlnGcvzkm2e5jpDZ88vBPW0OtFzWxZEYLnm8+f8NnjXfJhQX7wHkenZ/T6AuG7jwlsj8a8e3+PQV9TLed8LCVV9YzD0yvSNObp0cWmfSeE15GWqQg8nvSxqxJ6Bffu7jMcZBi7oFytiHTK/fcf4IzA1EvmVyVetHz56SN+Pv6B6/I/7V/eLGfGutHeqJCDRCOEIskLnMx5Z6+HWc2YzxcMxmOEdZhyiW8tSipePv+V/u4uV7Oaw/PZRqkunE6vtmMlbh7emQyKTCOjGC9jVJoiY0WSFOzsDdZ6rc4OkdYiCKRJQprmvPjlnOlsdes+8jaJlDi5O86IFIhIg1CEtsWtXU3Q/V1Utk3wCrwktJ2o0Ov1OH4z5+ii/HeibpMsVq92BsmHnddCKrzvZtMQrEcYA/Efnf4IH/BOIALrC0OI+P2t9P+DFkl00stiTwhSCEnwgeDs2ghBw+rs9QZqLQRF8BaNXA/G98/f/FNlx/obg610beTUZYkAAAAASUVORK5CYII=",
+      "width": 21,
+      "height": 13
+    },
+    {
+      "id": "img_x8gfu1c",
+      "name": "near_upper_arm",
+      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAANCAYAAABPeYUaAAACN0lEQVR4nKWSy2oUQRSGv1NV3T0911xIJjH3BIwgiIggis8QwYWv4KOIG9c+hQtX7tzpToRAIl6iaBQ0GHKZ6Zm+1ZHuib6Ap6BOUdT5z8dfR9b6U/rr+Jybm3M83LnLysoMr9/scTYc0IosUVAQ2QAKT9yIiOOAILQ8ePxSuAh3Mhih6rl35xq3txdp9lo0b1zmw7dD2h1BvCfLlNmpadY2luh2HKPBGZ+fbevG/ae1kHOBoyHKdr9Dngyh3WJ9eYVeNybLzxkmCYFrsHFlkzITsvGAs+MhXoq/IJgsL32/16IbOUQsUbMFYZeFpXUW5leYm7nE6toWknuy4SnleIw1lv3dA1482tGaJB2ng635frcVO0wQ4k2IbTQwoSWKWswtdQElOXyHyXMEpRFFNBpNdvd/TEgCKwfL0zGBBQkciEWLgjKrcCNcZxEbz6LegjdooVBAu93m0/czZpuBuji0e3Pd6LoIiLF470EzNPdIlkH4E8EjXvGlIErdQDXg69GQJCtxrSg4aMehR9WIGNQrWub1jwkpyeHHiUieg1rU5zgMxgon44xR4cWlefnKGgO+RNSjvtJTqIgqN3xZbVCh1qQWjMEBUpYTT0Zp+j7NC0rv8WUxEaM2vUaXaompnmJcZX6EmoBet8Otq6uTYZOU36dJRll6fJHXIpPSOtU+ierFjUWsw1jHtFOePH87GbYTSL4cDU7SvJgp0jGoomLqEqndvsiY+myMEEiIL5J/w3bR7//iD2RP+IG7PvoiAAAAAElFTkSuQmCC",
+      "width": 17,
+      "height": 13
+    },
+    {
+      "id": "img_b80dk1d",
+      "name": "near_forearm",
+      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAYAAABr5z2BAAACAUlEQVR4nIWSv2sUQRTHP29m9laTi15+oMEiBgQLo6VooY1YCDba+h/YmCpga2Plv2GjiFYWNoJCLCxEMcWJnsHEJHi5ZC8/bnezu/Nk54IIFn6LmeHx3ud95/Fkqhk9vnf93J1bV84zOnmSsalpEMGoR2xEY2IawbO/2sYP+qAFaZaxvLHNo2fvcaNx1GkebXhUjYhBvaJVgdYAcgarXwNAigLUor7AYTBWSLIDXF5Ui9YY8BWiHvU1S8F7aqmv6iO4wli8t2AMDpCqwqV5/iUvSirv8VU5BKGhWMIlBGeqGOdQiUPu8WNjXJqbwUlOrz84oKo8viwCIBQNaxFjEdXDiEWsw1jHuFOuXjiNS2Cw3N1L8qKcKPMMVFExIV1q23J4Y8LbGCGSBr4cMGJMHaV4115fWOvukKf7lOVB6FB3xgztI3boxEbgIiRqkKdZPVpqgHaS7PmbTytlWRakuwnGGkwUIab+swVrQ6Fah41idns9trpbtFd7AVBr922n+2Qv86Q7Cf3NDXxVYF00BNkGWIcaS+VLvre/sfhhmaevl/4Ayh+b6cPPK9u+3oNk4ydrnQ797V+gFRK6R8Rxgyw4dLz6uMLSen847EPFl2fHH8zfvLhw5lTL1MsiVoiONJmcmSUeaTJxY/7v/H/VgtbZE2Mv7l6bq17evz1chv/oN8Yh7t8NBpkrAAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 12
+    },
+    {
+      "id": "img_m15v11e",
+      "name": "near_hand",
+      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAALCAYAAACgR9dcAAABsklEQVR4nHWSS2tTQRiGn29mTnKSWkxTCeqitVDEhbi07t246S/wH7j3J+jGPyEiCG7cu/OCgijFC4VYm0rSpGnut3pOci4j5wSilvrwzWLge+Z7mRkBMne3No7u3blRLBaLrFxax4pGYVEiMK85AqIEJTHeqI0Cgvflo/uN9oipd0IYzlDaIEqDEkQUiE73oh0wDuJkmHp+KtvKwH/x+kstDMMAbzxAaYVyHESZNAVap5LVBu1kGXe79Nq9VE4Yv6m0n0/8JM6AYadJHAVo48wP0RnQBqs0URxyUN7n3c7PhRxWO97Db7V+bGPLoFmnUakw7LfARkg61SGbzeCnyQwvP9cWMr3Z7MfTV18f7Va7cQzE/gn9epWj/T2mv4YoGzE6PsRrNWl0R3xq9P9cZEIBCqXS8uPb19e2t29eVWurebSAcfOI1rQbx3wsH/Lk7Xd2O5N/5YRcztkylmebF5bWb22W1JXiORyj6I59Puw12akPmQQRK+eXTqtzXNd9kM9mgpyjI9eIdbWy2WQZbZdzGfvXs5/NxsXVQOLIRHEEknwM4aA1/G//mVy7XFhMOs1vxkizb0FoyUEAAAAASUVORK5CYII=",
+      "width": 15,
+      "height": 11
+    },
+    {
+      "id": "img_3s3pa1f",
+      "name": "head",
+      "src": "data:image/png;base64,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",
+      "width": 68,
+      "height": 69
+    }
+  ],
+  "skeleton": {
+    "bones": [
+      {
+        "id": "bone_kj30c02",
+        "name": "root",
+        "parent": null,
+        "length": 0,
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_qri0p03",
+        "name": "pelvis",
+        "parent": "bone_kj30c02",
+        "length": 0,
+        "x": 3,
+        "y": 2,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_xg9wv04",
+        "name": "far_thigh",
+        "parent": "bone_qri0p03",
+        "length": 0,
+        "x": 6,
+        "y": 1,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_vy3cv05",
+        "name": "far_shin",
+        "parent": "bone_xg9wv04",
+        "length": 0,
+        "x": 0,
+        "y": -7,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_uss2p06",
+        "name": "far_boot",
+        "parent": "bone_vy3cv05",
+        "length": 0,
+        "x": 0,
+        "y": -4,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_txhze07",
+        "name": "near_thigh",
+        "parent": "bone_qri0p03",
+        "length": 0,
+        "x": -1,
+        "y": 1,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_q648v08",
+        "name": "near_shin",
+        "parent": "bone_txhze07",
+        "length": 0,
+        "x": 0,
+        "y": -7,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_ra0us09",
+        "name": "near_boot",
+        "parent": "bone_q648v08",
+        "length": 0,
+        "x": 0,
+        "y": -5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_7r7t70a",
+        "name": "torso",
+        "parent": "bone_qri0p03",
+        "length": 0,
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_g7bnr0b",
+        "name": "far_shoulder",
+        "parent": "bone_7r7t70a",
+        "length": 0,
+        "x": 9,
+        "y": 13,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_niab70c",
+        "name": "far_upper_arm",
+        "parent": "bone_g7bnr0b",
+        "length": 0,
+        "x": 1,
+        "y": -3,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_7y1hp0d",
+        "name": "far_forearm",
+        "parent": "bone_niab70c",
+        "length": 0,
+        "x": 1,
+        "y": -7,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_gmyjp0e",
+        "name": "far_hand",
+        "parent": "bone_7y1hp0d",
+        "length": 0,
+        "x": 0,
+        "y": -4,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_m56zg0f",
+        "name": "near_shoulder",
+        "parent": "bone_7r7t70a",
+        "length": 0,
+        "x": -10,
+        "y": 14,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_acthh0g",
+        "name": "near_upper_arm",
+        "parent": "bone_m56zg0f",
+        "length": 0,
+        "x": 0,
+        "y": -4,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_o8zjr0h",
+        "name": "near_forearm",
+        "parent": "bone_acthh0g",
+        "length": 0,
+        "x": 0,
+        "y": -7,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_tlore0i",
+        "name": "near_hand",
+        "parent": "bone_o8zjr0h",
+        "length": 0,
+        "x": 0,
+        "y": -5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_sdlf10j",
+        "name": "head",
+        "parent": "bone_7r7t70a",
+        "length": 0,
+        "x": 0,
+        "y": 21,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      }
+    ],
+    "slots": [
+      {
+        "id": "slot_whle80k",
+        "name": "far_thigh",
+        "bone": "bone_xg9wv04",
+        "color": "#ffffff",
+        "attachment": "far_thigh",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_ufc520l",
+        "name": "far_shin",
+        "bone": "bone_vy3cv05",
+        "color": "#ffffff",
+        "attachment": "far_shin",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_wmeb00m",
+        "name": "far_boot",
+        "bone": "bone_uss2p06",
+        "color": "#ffffff",
+        "attachment": "far_boot",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_rdfp10n",
+        "name": "far_shoulder",
+        "bone": "bone_g7bnr0b",
+        "color": "#ffffff",
+        "attachment": "far_shoulder",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_26jat0o",
+        "name": "far_upper_arm",
+        "bone": "bone_niab70c",
+        "color": "#ffffff",
+        "attachment": "far_upper_arm",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_hidik0p",
+        "name": "far_forearm",
+        "bone": "bone_7y1hp0d",
+        "color": "#ffffff",
+        "attachment": "far_forearm",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_8i63l0q",
+        "name": "far_hand",
+        "bone": "bone_gmyjp0e",
+        "color": "#ffffff",
+        "attachment": "far_hand",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_ilgrj0r",
+        "name": "near_thigh",
+        "bone": "bone_txhze07",
+        "color": "#ffffff",
+        "attachment": "near_thigh",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_1nogr0s",
+        "name": "near_shin",
+        "bone": "bone_q648v08",
+        "color": "#ffffff",
+        "attachment": "near_shin",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_1ixp00t",
+        "name": "near_boot",
+        "bone": "bone_ra0us09",
+        "color": "#ffffff",
+        "attachment": "near_boot",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_aa9290u",
+        "name": "torso",
+        "bone": "bone_7r7t70a",
+        "color": "#ffffff",
+        "attachment": "torso",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_cu6ym0v",
+        "name": "near_shoulder",
+        "bone": "bone_m56zg0f",
+        "color": "#ffffff",
+        "attachment": "near_shoulder",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_qkdfo0w",
+        "name": "near_upper_arm",
+        "bone": "bone_acthh0g",
+        "color": "#ffffff",
+        "attachment": "near_upper_arm",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_9nhu90x",
+        "name": "near_forearm",
+        "bone": "bone_o8zjr0h",
+        "color": "#ffffff",
+        "attachment": "near_forearm",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_072ex0y",
+        "name": "near_hand",
+        "bone": "bone_tlore0i",
+        "color": "#ffffff",
+        "attachment": "near_hand",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_4ysct0z",
+        "name": "head",
+        "bone": "bone_sdlf10j",
+        "color": "#ffffff",
+        "attachment": "head",
+        "blend": "normal"
+      }
+    ],
+    "skins": [
+      {
+        "id": "skin_default",
+        "name": "default",
+        "attachments": {
+          "slot_whle80k": {
+            "far_thigh": {
+              "type": "region",
+              "name": "far_thigh",
+              "image": "img_l0r7i10",
+              "x": 2.5,
+              "y": -2.5,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 17,
+              "height": 15,
+              "color": "#ffffff"
+            }
+          },
+          "slot_ufc520l": {
+            "far_shin": {
+              "type": "region",
+              "name": "far_shin",
+              "image": "img_o5c4c11",
+              "x": -0.5,
+              "y": -0.5,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 17,
+              "height": 11,
+              "color": "#ffffff"
+            }
+          },
+          "slot_wmeb00m": {
+            "far_boot": {
+              "type": "region",
+              "name": "far_boot",
+              "image": "img_m1p2w12",
+              "x": -1,
+              "y": -0.5,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 20,
+              "height": 9,
+              "color": "#ffffff"
+            }
+          },
+          "slot_ilgrj0r": {
+            "near_thigh": {
+              "type": "region",
+              "name": "near_thigh",
+              "image": "img_h72md13",
+              "x": 3.5,
+              "y": -3.5,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 17,
+              "height": 15,
+              "color": "#ffffff"
+            }
+          },
+          "slot_1nogr0s": {
+            "near_shin": {
+              "type": "region",
+              "name": "near_shin",
+              "image": "img_oboko14",
+              "x": 0.5,
+              "y": -1.5,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 17,
+              "height": 11,
+              "color": "#ffffff"
+            }
+          },
+          "slot_1ixp00t": {
+            "near_boot": {
+              "type": "region",
+              "name": "near_boot",
+              "image": "img_0ey2m15",
+              "x": 0,
+              "y": -0.5,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 20,
+              "height": 9,
+              "color": "#ffffff"
+            }
+          },
+          "slot_aa9290u": {
+            "torso": {
+              "type": "region",
+              "name": "torso",
+              "image": "img_4ar9y16",
+              "x": 0,
+              "y": 6.5,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 38,
+              "height": 27,
+              "color": "#ffffff"
+            }
+          },
+          "slot_rdfp10n": {
+            "far_shoulder": {
+              "type": "region",
+              "name": "far_shoulder",
+              "image": "img_2ia9z17",
+              "x": 5.5,
+              "y": 0.5,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 21,
+              "height": 13,
+              "color": "#ffffff"
+            }
+          },
+          "slot_26jat0o": {
+            "far_upper_arm": {
+              "type": "region",
+              "name": "far_upper_arm",
+              "image": "img_zzjew18",
+              "x": 3.5,
+              "y": -2.5,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 17,
+              "height": 13,
+              "color": "#ffffff"
+            }
+          },
+          "slot_hidik0p": {
+            "far_forearm": {
+              "type": "region",
+              "name": "far_forearm",
+              "image": "img_8gbjs19",
+              "x": 2,
+              "y": -1,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 16,
+              "height": 12,
+              "color": "#ffffff"
+            }
+          },
+          "slot_8i63l0q": {
+            "far_hand": {
+              "type": "region",
+              "name": "far_hand",
+              "image": "img_w13xk1a",
+              "x": 1.5,
+              "y": -1.5,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 15,
+              "height": 11,
+              "color": "#ffffff"
+            }
+          },
+          "slot_cu6ym0v": {
+            "near_shoulder": {
+              "type": "region",
+              "name": "near_shoulder",
+              "image": "img_osebj1b",
+              "x": 1.5,
+              "y": -3.5,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 21,
+              "height": 13,
+              "color": "#ffffff"
+            }
+          },
+          "slot_qkdfo0w": {
+            "near_upper_arm": {
+              "type": "region",
+              "name": "near_upper_arm",
+              "image": "img_x8gfu1c",
+              "x": 1.5,
+              "y": -4.5,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 17,
+              "height": 13,
+              "color": "#ffffff"
+            }
+          },
+          "slot_9nhu90x": {
+            "near_forearm": {
+              "type": "region",
+              "name": "near_forearm",
+              "image": "img_b80dk1d",
+              "x": 1,
+              "y": -3,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 16,
+              "height": 12,
+              "color": "#ffffff"
+            }
+          },
+          "slot_072ex0y": {
+            "near_hand": {
+              "type": "region",
+              "name": "near_hand",
+              "image": "img_m15v11e",
+              "x": 0.5,
+              "y": -2.5,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 15,
+              "height": 11,
+              "color": "#ffffff"
+            }
+          },
+          "slot_4ysct0z": {
+            "head": {
+              "type": "region",
+              "name": "head",
+              "image": "img_3s3pa1f",
+              "x": -3,
+              "y": 26.5,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 68,
+              "height": 69,
+              "color": "#ffffff"
+            }
+          }
+        }
+      }
+    ],
+    "ik": [],
+    "transform": [],
+    "path": [],
+    "physics": []
+  },
+  "events": [],
+  "animations": [
+    {
+      "id": "anim_uo9d01g",
+      "name": "walk_east",
+      "duration": 0,
+      "timelines": [
+        {
+          "target": "bone",
+          "id": "bone_7r7t70a",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": 1,
+              "curve": "linear"
+            },
+            {
+              "time": 0.0833,
+              "value": 1,
+              "curve": "linear"
+            },
+            {
+              "time": 0.1667,
+              "value": 0,
+              "curve": "linear"
+            },
+            {
+              "time": 0.25,
+              "value": -1,
+              "curve": "linear"
+            },
+            {
+              "time": 0.3333,
+              "value": -1,
+              "curve": "linear"
+            },
+            {
+              "time": 0.4167,
+              "value": -1,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": 0,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5833,
+              "value": 1,
+              "curve": "linear"
+            },
+            {
+              "time": 0.6667,
+              "value": 1,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_sdlf10j",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": -1.5,
+              "curve": "linear"
+            },
+            {
+              "time": 0.0833,
+              "value": -0.8,
+              "curve": "linear"
+            },
+            {
+              "time": 0.1667,
+              "value": 0.3,
+              "curve": "linear"
+            },
+            {
+              "time": 0.25,
+              "value": 1.3,
+              "curve": "linear"
+            },
+            {
+              "time": 0.3333,
+              "value": 1.5,
+              "curve": "linear"
+            },
+            {
+              "time": 0.4167,
+              "value": 0.8,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": -0.3,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5833,
+              "value": -1.3,
+              "curve": "linear"
+            },
+            {
+              "time": 0.6667,
+              "value": -1.5,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_txhze07",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": 24,
+              "curve": "linear"
+            },
+            {
+              "time": 0.0833,
+              "value": 11,
+              "curve": "linear"
+            },
+            {
+              "time": 0.1667,
+              "value": -6,
+              "curve": "linear"
+            },
+            {
+              "time": 0.25,
+              "value": -26,
+              "curve": "linear"
+            },
+            {
+              "time": 0.3333,
+              "value": -27,
+              "curve": "linear"
+            },
+            {
+              "time": 0.4167,
+              "value": -12,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": 8,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5833,
+              "value": 24,
+              "curve": "linear"
+            },
+            {
+              "time": 0.6667,
+              "value": 24,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_q648v08",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": -5,
+              "curve": "linear"
+            },
+            {
+              "time": 0.0833,
+              "value": -7,
+              "curve": "linear"
+            },
+            {
+              "time": 0.1667,
+              "value": -9,
+              "curve": "linear"
+            },
+            {
+              "time": 0.25,
+              "value": -6,
+              "curve": "linear"
+            },
+            {
+              "time": 0.3333,
+              "value": -4,
+              "curve": "linear"
+            },
+            {
+              "time": 0.4167,
+              "value": -28,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": -39,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5833,
+              "value": -20,
+              "curve": "linear"
+            },
+            {
+              "time": 0.6667,
+              "value": -5,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_ra0us09",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": -11,
+              "curve": "linear"
+            },
+            {
+              "time": 0.0833,
+              "value": -2,
+              "curve": "linear"
+            },
+            {
+              "time": 0.1667,
+              "value": 6,
+              "curve": "linear"
+            },
+            {
+              "time": 0.25,
+              "value": 12,
+              "curve": "linear"
+            },
+            {
+              "time": 0.3333,
+              "value": 9,
+              "curve": "linear"
+            },
+            {
+              "time": 0.4167,
+              "value": 19,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": 21,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5833,
+              "value": 4,
+              "curve": "linear"
+            },
+            {
+              "time": 0.6667,
+              "value": -11,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_m56zg0f",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": -2.24,
+              "curve": "linear"
+            },
+            {
+              "time": 0.0833,
+              "value": -1.44,
+              "curve": "linear"
+            },
+            {
+              "time": 0.1667,
+              "value": 0,
+              "curve": "linear"
+            },
+            {
+              "time": 0.25,
+              "value": 1.44,
+              "curve": "linear"
+            },
+            {
+              "time": 0.3333,
+              "value": 2.24,
+              "curve": "linear"
+            },
+            {
+              "time": 0.4167,
+              "value": 1.44,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": 0,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5833,
+              "value": -1.44,
+              "curve": "linear"
+            },
+            {
+              "time": 0.6667,
+              "value": -2.24,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_acthh0g",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": -14,
+              "curve": "linear"
+            },
+            {
+              "time": 0.0833,
+              "value": -9,
+              "curve": "linear"
+            },
+            {
+              "time": 0.1667,
+              "value": 0,
+              "curve": "linear"
+            },
+            {
+              "time": 0.25,
+              "value": 9,
+              "curve": "linear"
+            },
+            {
+              "time": 0.3333,
+              "value": 14,
+              "curve": "linear"
+            },
+            {
+              "time": 0.4167,
+              "value": 9,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": 0,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5833,
+              "value": -9,
+              "curve": "linear"
+            },
+            {
+              "time": 0.6667,
+              "value": -14,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_o8zjr0h",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": 2,
+              "curve": "linear"
+            },
+            {
+              "time": 0.0833,
+              "value": 3,
+              "curve": "linear"
+            },
+            {
+              "time": 0.1667,
+              "value": 6,
+              "curve": "linear"
+            },
+            {
+              "time": 0.25,
+              "value": 10,
+              "curve": "linear"
+            },
+            {
+              "time": 0.3333,
+              "value": 11,
+              "curve": "linear"
+            },
+            {
+              "time": 0.4167,
+              "value": 9,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": 6,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5833,
+              "value": 3,
+              "curve": "linear"
+            },
+            {
+              "time": 0.6667,
+              "value": 2,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_tlore0i",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": 1,
+              "curve": "linear"
+            },
+            {
+              "time": 0.0833,
+              "value": 0,
+              "curve": "linear"
+            },
+            {
+              "time": 0.1667,
+              "value": -2,
+              "curve": "linear"
+            },
+            {
+              "time": 0.25,
+              "value": -3,
+              "curve": "linear"
+            },
+            {
+              "time": 0.3333,
+              "value": -2,
+              "curve": "linear"
+            },
+            {
+              "time": 0.4167,
+              "value": 0,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": 1,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5833,
+              "value": 2,
+              "curve": "linear"
+            },
+            {
+              "time": 0.6667,
+              "value": 1,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_xg9wv04",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": -27,
+              "curve": "linear"
+            },
+            {
+              "time": 0.0833,
+              "value": -12,
+              "curve": "linear"
+            },
+            {
+              "time": 0.1667,
+              "value": 8,
+              "curve": "linear"
+            },
+            {
+              "time": 0.25,
+              "value": 24,
+              "curve": "linear"
+            },
+            {
+              "time": 0.3333,
+              "value": 24,
+              "curve": "linear"
+            },
+            {
+              "time": 0.4167,
+              "value": 11,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": -6,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5833,
+              "value": -26,
+              "curve": "linear"
+            },
+            {
+              "time": 0.6667,
+              "value": -27,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_vy3cv05",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": -4,
+              "curve": "linear"
+            },
+            {
+              "time": 0.0833,
+              "value": -28,
+              "curve": "linear"
+            },
+            {
+              "time": 0.1667,
+              "value": -39,
+              "curve": "linear"
+            },
+            {
+              "time": 0.25,
+              "value": -20,
+              "curve": "linear"
+            },
+            {
+              "time": 0.3333,
+              "value": -5,
+              "curve": "linear"
+            },
+            {
+              "time": 0.4167,
+              "value": -7,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": -9,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5833,
+              "value": -6,
+              "curve": "linear"
+            },
+            {
+              "time": 0.6667,
+              "value": -4,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_uss2p06",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": 9,
+              "curve": "linear"
+            },
+            {
+              "time": 0.0833,
+              "value": 19,
+              "curve": "linear"
+            },
+            {
+              "time": 0.1667,
+              "value": 21,
+              "curve": "linear"
+            },
+            {
+              "time": 0.25,
+              "value": 4,
+              "curve": "linear"
+            },
+            {
+              "time": 0.3333,
+              "value": -11,
+              "curve": "linear"
+            },
+            {
+              "time": 0.4167,
+              "value": -2,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": 6,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5833,
+              "value": 12,
+              "curve": "linear"
+            },
+            {
+              "time": 0.6667,
+              "value": 9,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_g7bnr0b",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": 2.24,
+              "curve": "linear"
+            },
+            {
+              "time": 0.0833,
+              "value": 1.44,
+              "curve": "linear"
+            },
+            {
+              "time": 0.1667,
+              "value": 0,
+              "curve": "linear"
+            },
+            {
+              "time": 0.25,
+              "value": -1.44,
+              "curve": "linear"
+            },
+            {
+              "time": 0.3333,
+              "value": -2.24,
+              "curve": "linear"
+            },
+            {
+              "time": 0.4167,
+              "value": -1.44,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": 0,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5833,
+              "value": 1.44,
+              "curve": "linear"
+            },
+            {
+              "time": 0.6667,
+              "value": 2.24,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_niab70c",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": 14,
+              "curve": "linear"
+            },
+            {
+              "time": 0.0833,
+              "value": 9,
+              "curve": "linear"
+            },
+            {
+              "time": 0.1667,
+              "value": 0,
+              "curve": "linear"
+            },
+            {
+              "time": 0.25,
+              "value": -9,
+              "curve": "linear"
+            },
+            {
+              "time": 0.3333,
+              "value": -14,
+              "curve": "linear"
+            },
+            {
+              "time": 0.4167,
+              "value": -9,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": 0,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5833,
+              "value": 9,
+              "curve": "linear"
+            },
+            {
+              "time": 0.6667,
+              "value": 14,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_7y1hp0d",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": 11,
+              "curve": "linear"
+            },
+            {
+              "time": 0.0833,
+              "value": 9,
+              "curve": "linear"
+            },
+            {
+              "time": 0.1667,
+              "value": 6,
+              "curve": "linear"
+            },
+            {
+              "time": 0.25,
+              "value": 3,
+              "curve": "linear"
+            },
+            {
+              "time": 0.3333,
+              "value": 2,
+              "curve": "linear"
+            },
+            {
+              "time": 0.4167,
+              "value": 3,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": 6,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5833,
+              "value": 10,
+              "curve": "linear"
+            },
+            {
+              "time": 0.6667,
+              "value": 11,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_gmyjp0e",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": -2,
+              "curve": "linear"
+            },
+            {
+              "time": 0.0833,
+              "value": 0,
+              "curve": "linear"
+            },
+            {
+              "time": 0.1667,
+              "value": 1,
+              "curve": "linear"
+            },
+            {
+              "time": 0.25,
+              "value": 2,
+              "curve": "linear"
+            },
+            {
+              "time": 0.3333,
+              "value": 1,
+              "curve": "linear"
+            },
+            {
+              "time": 0.4167,
+              "value": 0,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": -2,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5833,
+              "value": -3,
+              "curve": "linear"
+            },
+            {
+              "time": 0.6667,
+              "value": -2,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_qri0p03",
+          "property": "x",
+          "keys": [
+            {
+              "time": 0,
+              "value": 3,
+              "curve": "linear"
+            },
+            {
+              "time": 0.0833,
+              "value": 3,
+              "curve": "linear"
+            },
+            {
+              "time": 0.1667,
+              "value": 3,
+              "curve": "linear"
+            },
+            {
+              "time": 0.25,
+              "value": 3,
+              "curve": "linear"
+            },
+            {
+              "time": 0.3333,
+              "value": 3,
+              "curve": "linear"
+            },
+            {
+              "time": 0.4167,
+              "value": 3,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": 3,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5833,
+              "value": 3,
+              "curve": "linear"
+            },
+            {
+              "time": 0.6667,
+              "value": 3,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_qri0p03",
+          "property": "y",
+          "keys": [
+            {
+              "time": 0,
+              "value": 2,
+              "curve": "linear"
+            },
+            {
+              "time": 0.0833,
+              "value": 3,
+              "curve": "linear"
+            },
+            {
+              "time": 0.1667,
+              "value": 4,
+              "curve": "linear"
+            },
+            {
+              "time": 0.25,
+              "value": 3,
+              "curve": "linear"
+            },
+            {
+              "time": 0.3333,
+              "value": 2,
+              "curve": "linear"
+            },
+            {
+              "time": 0.4167,
+              "value": 3,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": 4,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5833,
+              "value": 3,
+              "curve": "linear"
+            },
+            {
+              "time": 0.6667,
+              "value": 2,
+              "curve": "linear"
+            }
+          ]
+        }
+      ],
+      "events": []
+    }
+  ],
+  "stateMachines": [],
+  "scripts": []
+}

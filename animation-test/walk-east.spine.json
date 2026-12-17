@@ -1,0 +1,1016 @@
+{
+  "skeleton": {
+    "spine": "3.8.99",
+    "name": "Kervanci east walk",
+    "fps": 12
+  },
+  "bones": [
+    {
+      "name": "root",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "pelvis",
+      "x": 3,
+      "y": 2,
+      "parent": "root"
+    },
+    {
+      "name": "far_thigh",
+      "x": 6,
+      "y": 1,
+      "parent": "pelvis"
+    },
+    {
+      "name": "far_shin",
+      "x": 0,
+      "y": -7,
+      "parent": "far_thigh"
+    },
+    {
+      "name": "far_boot",
+      "x": 0,
+      "y": -4,
+      "parent": "far_shin"
+    },
+    {
+      "name": "near_thigh",
+      "x": -1,
+      "y": 1,
+      "parent": "pelvis"
+    },
+    {
+      "name": "near_shin",
+      "x": 0,
+      "y": -7,
+      "parent": "near_thigh"
+    },
+    {
+      "name": "near_boot",
+      "x": 0,
+      "y": -5,
+      "parent": "near_shin"
+    },
+    {
+      "name": "torso",
+      "x": 0,
+      "y": 0,
+      "parent": "pelvis"
+    },
+    {
+      "name": "far_shoulder",
+      "x": 9,
+      "y": 13,
+      "parent": "torso"
+    },
+    {
+      "name": "far_upper_arm",
+      "x": 1,
+      "y": -3,
+      "parent": "far_shoulder"
+    },
+    {
+      "name": "far_forearm",
+      "x": 1,
+      "y": -7,
+      "parent": "far_upper_arm"
+    },
+    {
+      "name": "far_hand",
+      "x": 0,
+      "y": -4,
+      "parent": "far_forearm"
+    },
+    {
+      "name": "near_shoulder",
+      "x": -10,
+      "y": 14,
+      "parent": "torso"
+    },
+    {
+      "name": "near_upper_arm",
+      "x": 0,
+      "y": -4,
+      "parent": "near_shoulder"
+    },
+    {
+      "name": "near_forearm",
+      "x": 0,
+      "y": -7,
+      "parent": "near_upper_arm"
+    },
+    {
+      "name": "near_hand",
+      "x": 0,
+      "y": -5,
+      "parent": "near_forearm"
+    },
+    {
+      "name": "head",
+      "x": 0,
+      "y": 21,
+      "parent": "torso"
+    }
+  ],
+  "slots": [
+    {
+      "name": "far_thigh",
+      "bone": "far_thigh",
+      "attachment": "far_thigh"
+    },
+    {
+      "name": "far_shin",
+      "bone": "far_shin",
+      "attachment": "far_shin"
+    },
+    {
+      "name": "far_boot",
+      "bone": "far_boot",
+      "attachment": "far_boot"
+    },
+    {
+      "name": "far_shoulder",
+      "bone": "far_shoulder",
+      "attachment": "far_shoulder"
+    },
+    {
+      "name": "far_upper_arm",
+      "bone": "far_upper_arm",
+      "attachment": "far_upper_arm"
+    },
+    {
+      "name": "far_forearm",
+      "bone": "far_forearm",
+      "attachment": "far_forearm"
+    },
+    {
+      "name": "far_hand",
+      "bone": "far_hand",
+      "attachment": "far_hand"
+    },
+    {
+      "name": "near_thigh",
+      "bone": "near_thigh",
+      "attachment": "near_thigh"
+    },
+    {
+      "name": "near_shin",
+      "bone": "near_shin",
+      "attachment": "near_shin"
+    },
+    {
+      "name": "near_boot",
+      "bone": "near_boot",
+      "attachment": "near_boot"
+    },
+    {
+      "name": "torso",
+      "bone": "torso",
+      "attachment": "torso"
+    },
+    {
+      "name": "near_shoulder",
+      "bone": "near_shoulder",
+      "attachment": "near_shoulder"
+    },
+    {
+      "name": "near_upper_arm",
+      "bone": "near_upper_arm",
+      "attachment": "near_upper_arm"
+    },
+    {
+      "name": "near_forearm",
+      "bone": "near_forearm",
+      "attachment": "near_forearm"
+    },
+    {
+      "name": "near_hand",
+      "bone": "near_hand",
+      "attachment": "near_hand"
+    },
+    {
+      "name": "head",
+      "bone": "head",
+      "attachment": "head"
+    }
+  ],
+  "skins": {
+    "default": {
+      "far_thigh": {
+        "far_thigh": {
+          "x": 2.5,
+          "y": -2.5,
+          "width": 17,
+          "height": 15
+        }
+      },
+      "far_shin": {
+        "far_shin": {
+          "x": -0.5,
+          "y": -0.5,
+          "width": 17,
+          "height": 11
+        }
+      },
+      "far_boot": {
+        "far_boot": {
+          "x": -1.0,
+          "y": -0.5,
+          "width": 20,
+          "height": 9
+        }
+      },
+      "near_thigh": {
+        "near_thigh": {
+          "x": 3.5,
+          "y": -3.5,
+          "width": 17,
+          "height": 15
+        }
+      },
+      "near_shin": {
+        "near_shin": {
+          "x": 0.5,
+          "y": -1.5,
+          "width": 17,
+          "height": 11
+        }
+      },
+      "near_boot": {
+        "near_boot": {
+          "x": 0.0,
+          "y": -0.5,
+          "width": 20,
+          "height": 9
+        }
+      },
+      "torso": {
+        "torso": {
+          "x": 0.0,
+          "y": 6.5,
+          "width": 38,
+          "height": 27
+        }
+      },
+      "far_shoulder": {
+        "far_shoulder": {
+          "x": 5.5,
+          "y": 0.5,
+          "width": 21,
+          "height": 13
+        }
+      },
+      "far_upper_arm": {
+        "far_upper_arm": {
+          "x": 3.5,
+          "y": -2.5,
+          "width": 17,
+          "height": 13
+        }
+      },
+      "far_forearm": {
+        "far_forearm": {
+          "x": 2.0,
+          "y": -1.0,
+          "width": 16,
+          "height": 12
+        }
+      },
+      "far_hand": {
+        "far_hand": {
+          "x": 1.5,
+          "y": -1.5,
+          "width": 15,
+          "height": 11
+        }
+      },
+      "near_shoulder": {
+        "near_shoulder": {
+          "x": 1.5,
+          "y": -3.5,
+          "width": 21,
+          "height": 13
+        }
+      },
+      "near_upper_arm": {
+        "near_upper_arm": {
+          "x": 1.5,
+          "y": -4.5,
+          "width": 17,
+          "height": 13
+        }
+      },
+      "near_forearm": {
+        "near_forearm": {
+          "x": 1.0,
+          "y": -3.0,
+          "width": 16,
+          "height": 12
+        }
+      },
+      "near_hand": {
+        "near_hand": {
+          "x": 0.5,
+          "y": -2.5,
+          "width": 15,
+          "height": 11
+        }
+      },
+      "head": {
+        "head": {
+          "x": -3.0,
+          "y": 26.5,
+          "width": 68,
+          "height": 69
+        }
+      }
+    }
+  },
+  "animations": {
+    "walk_east": {
+      "bones": {
+        "torso": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": 1
+            },
+            {
+              "time": 0.08333333333333333,
+              "angle": 1
+            },
+            {
+              "time": 0.16666666666666666,
+              "angle": 0
+            },
+            {
+              "time": 0.25,
+              "angle": -1
+            },
+            {
+              "time": 0.3333333333333333,
+              "angle": -1
+            },
+            {
+              "time": 0.4166666666666667,
+              "angle": -1
+            },
+            {
+              "time": 0.5,
+              "angle": 0
+            },
+            {
+              "time": 0.5833333333333334,
+              "angle": 1
+            },
+            {
+              "time": 0.6666666666666666,
+              "angle": 1
+            }
+          ]
+        },
+        "head": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": -1.5
+            },
+            {
+              "time": 0.08333333333333333,
+              "angle": -0.8
+            },
+            {
+              "time": 0.16666666666666666,
+              "angle": 0.3
+            },
+            {
+              "time": 0.25,
+              "angle": 1.3
+            },
+            {
+              "time": 0.3333333333333333,
+              "angle": 1.5
+            },
+            {
+              "time": 0.4166666666666667,
+              "angle": 0.8
+            },
+            {
+              "time": 0.5,
+              "angle": -0.3
+            },
+            {
+              "time": 0.5833333333333334,
+              "angle": -1.3
+            },
+            {
+              "time": 0.6666666666666666,
+              "angle": -1.5
+            }
+          ]
+        },
+        "near_thigh": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": 24
+            },
+            {
+              "time": 0.08333333333333333,
+              "angle": 11
+            },
+            {
+              "time": 0.16666666666666666,
+              "angle": -6
+            },
+            {
+              "time": 0.25,
+              "angle": -26
+            },
+            {
+              "time": 0.3333333333333333,
+              "angle": -27
+            },
+            {
+              "time": 0.4166666666666667,
+              "angle": -12
+            },
+            {
+              "time": 0.5,
+              "angle": 8
+            },
+            {
+              "time": 0.5833333333333334,
+              "angle": 24
+            },
+            {
+              "time": 0.6666666666666666,
+              "angle": 24
+            }
+          ]
+        },
+        "near_shin": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": -5
+            },
+            {
+              "time": 0.08333333333333333,
+              "angle": -7
+            },
+            {
+              "time": 0.16666666666666666,
+              "angle": -9
+            },
+            {
+              "time": 0.25,
+              "angle": -6
+            },
+            {
+              "time": 0.3333333333333333,
+              "angle": -4
+            },
+            {
+              "time": 0.4166666666666667,
+              "angle": -28
+            },
+            {
+              "time": 0.5,
+              "angle": -39
+            },
+            {
+              "time": 0.5833333333333334,
+              "angle": -20
+            },
+            {
+              "time": 0.6666666666666666,
+              "angle": -5
+            }
+          ]
+        },
+        "near_boot": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": -11
+            },
+            {
+              "time": 0.08333333333333333,
+              "angle": -2
+            },
+            {
+              "time": 0.16666666666666666,
+              "angle": 6
+            },
+            {
+              "time": 0.25,
+              "angle": 12
+            },
+            {
+              "time": 0.3333333333333333,
+              "angle": 9
+            },
+            {
+              "time": 0.4166666666666667,
+              "angle": 19
+            },
+            {
+              "time": 0.5,
+              "angle": 21
+            },
+            {
+              "time": 0.5833333333333334,
+              "angle": 4
+            },
+            {
+              "time": 0.6666666666666666,
+              "angle": -11
+            }
+          ]
+        },
+        "near_shoulder": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": -2.24
+            },
+            {
+              "time": 0.08333333333333333,
+              "angle": -1.44
+            },
+            {
+              "time": 0.16666666666666666,
+              "angle": 0.0
+            },
+            {
+              "time": 0.25,
+              "angle": 1.44
+            },
+            {
+              "time": 0.3333333333333333,
+              "angle": 2.24
+            },
+            {
+              "time": 0.4166666666666667,
+              "angle": 1.44
+            },
+            {
+              "time": 0.5,
+              "angle": 0.0
+            },
+            {
+              "time": 0.5833333333333334,
+              "angle": -1.44
+            },
+            {
+              "time": 0.6666666666666666,
+              "angle": -2.24
+            }
+          ]
+        },
+        "near_upper_arm": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": -14
+            },
+            {
+              "time": 0.08333333333333333,
+              "angle": -9
+            },
+            {
+              "time": 0.16666666666666666,
+              "angle": 0
+            },
+            {
+              "time": 0.25,
+              "angle": 9
+            },
+            {
+              "time": 0.3333333333333333,
+              "angle": 14
+            },
+            {
+              "time": 0.4166666666666667,
+              "angle": 9
+            },
+            {
+              "time": 0.5,
+              "angle": 0
+            },
+            {
+              "time": 0.5833333333333334,
+              "angle": -9
+            },
+            {
+              "time": 0.6666666666666666,
+              "angle": -14
+            }
+          ]
+        },
+        "near_forearm": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": 2
+            },
+            {
+              "time": 0.08333333333333333,
+              "angle": 3
+            },
+            {
+              "time": 0.16666666666666666,
+              "angle": 6
+            },
+            {
+              "time": 0.25,
+              "angle": 10
+            },
+            {
+              "time": 0.3333333333333333,
+              "angle": 11
+            },
+            {
+              "time": 0.4166666666666667,
+              "angle": 9
+            },
+            {
+              "time": 0.5,
+              "angle": 6
+            },
+            {
+              "time": 0.5833333333333334,
+              "angle": 3
+            },
+            {
+              "time": 0.6666666666666666,
+              "angle": 2
+            }
+          ]
+        },
+        "near_hand": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": 1
+            },
+            {
+              "time": 0.08333333333333333,
+              "angle": 0
+            },
+            {
+              "time": 0.16666666666666666,
+              "angle": -2
+            },
+            {
+              "time": 0.25,
+              "angle": -3
+            },
+            {
+              "time": 0.3333333333333333,
+              "angle": -2
+            },
+            {
+              "time": 0.4166666666666667,
+              "angle": 0
+            },
+            {
+              "time": 0.5,
+              "angle": 1
+            },
+            {
+              "time": 0.5833333333333334,
+              "angle": 2
+            },
+            {
+              "time": 0.6666666666666666,
+              "angle": 1
+            }
+          ]
+        },
+        "far_thigh": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": -27
+            },
+            {
+              "time": 0.08333333333333333,
+              "angle": -12
+            },
+            {
+              "time": 0.16666666666666666,
+              "angle": 8
+            },
+            {
+              "time": 0.25,
+              "angle": 24
+            },
+            {
+              "time": 0.3333333333333333,
+              "angle": 24
+            },
+            {
+              "time": 0.4166666666666667,
+              "angle": 11
+            },
+            {
+              "time": 0.5,
+              "angle": -6
+            },
+            {
+              "time": 0.5833333333333334,
+              "angle": -26
+            },
+            {
+              "time": 0.6666666666666666,
+              "angle": -27
+            }
+          ]
+        },
+        "far_shin": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": -4
+            },
+            {
+              "time": 0.08333333333333333,
+              "angle": -28
+            },
+            {
+              "time": 0.16666666666666666,
+              "angle": -39
+            },
+            {
+              "time": 0.25,
+              "angle": -20
+            },
+            {
+              "time": 0.3333333333333333,
+              "angle": -5
+            },
+            {
+              "time": 0.4166666666666667,
+              "angle": -7
+            },
+            {
+              "time": 0.5,
+              "angle": -9
+            },
+            {
+              "time": 0.5833333333333334,
+              "angle": -6
+            },
+            {
+              "time": 0.6666666666666666,
+              "angle": -4
+            }
+          ]
+        },
+        "far_boot": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": 9
+            },
+            {
+              "time": 0.08333333333333333,
+              "angle": 19
+            },
+            {
+              "time": 0.16666666666666666,
+              "angle": 21
+            },
+            {
+              "time": 0.25,
+              "angle": 4
+            },
+            {
+              "time": 0.3333333333333333,
+              "angle": -11
+            },
+            {
+              "time": 0.4166666666666667,
+              "angle": -2
+            },
+            {
+              "time": 0.5,
+              "angle": 6
+            },
+            {
+              "time": 0.5833333333333334,
+              "angle": 12
+            },
+            {
+              "time": 0.6666666666666666,
+              "angle": 9
+            }
+          ]
+        },
+        "far_shoulder": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": 2.24
+            },
+            {
+              "time": 0.08333333333333333,
+              "angle": 1.44
+            },
+            {
+              "time": 0.16666666666666666,
+              "angle": 0.0
+            },
+            {
+              "time": 0.25,
+              "angle": -1.44
+            },
+            {
+              "time": 0.3333333333333333,
+              "angle": -2.24
+            },
+            {
+              "time": 0.4166666666666667,
+              "angle": -1.44
+            },
+            {
+              "time": 0.5,
+              "angle": 0.0
+            },
+            {
+              "time": 0.5833333333333334,
+              "angle": 1.44
+            },
+            {
+              "time": 0.6666666666666666,
+              "angle": 2.24
+            }
+          ]
+        },
+        "far_upper_arm": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": 14
+            },
+            {
+              "time": 0.08333333333333333,
+              "angle": 9
+            },
+            {
+              "time": 0.16666666666666666,
+              "angle": 0
+            },
+            {
+              "time": 0.25,
+              "angle": -9
+            },
+            {
+              "time": 0.3333333333333333,
+              "angle": -14
+            },
+            {
+              "time": 0.4166666666666667,
+              "angle": -9
+            },
+            {
+              "time": 0.5,
+              "angle": 0
+            },
+            {
+              "time": 0.5833333333333334,
+              "angle": 9
+            },
+            {
+              "time": 0.6666666666666666,
+              "angle": 14
+            }
+          ]
+        },
+        "far_forearm": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": 11
+            },
+            {
+              "time": 0.08333333333333333,
+              "angle": 9
+            },
+            {
+              "time": 0.16666666666666666,
+              "angle": 6
+            },
+            {
+              "time": 0.25,
+              "angle": 3
+            },
+            {
+              "time": 0.3333333333333333,
+              "angle": 2
+            },
+            {
+              "time": 0.4166666666666667,
+              "angle": 3
+            },
+            {
+              "time": 0.5,
+              "angle": 6
+            },
+            {
+              "time": 0.5833333333333334,
+              "angle": 10
+            },
+            {
+              "time": 0.6666666666666666,
+              "angle": 11
+            }
+          ]
+        },
+        "far_hand": {
+          "rotate": [
+            {
+              "time": 0.0,
+              "angle": -2
+            },
+            {
+              "time": 0.08333333333333333,
+              "angle": 0
+            },
+            {
+              "time": 0.16666666666666666,
+              "angle": 1
+            },
+            {
+              "time": 0.25,
+              "angle": 2
+            },
+            {
+              "time": 0.3333333333333333,
+              "angle": 1
+            },
+            {
+              "time": 0.4166666666666667,
+              "angle": 0
+            },
+            {
+              "time": 0.5,
+              "angle": -2
+            },
+            {
+              "time": 0.5833333333333334,
+              "angle": -3
+            },
+            {
+              "time": 0.6666666666666666,
+              "angle": -2
+            }
+          ]
+        },
+        "pelvis": {
+          "translate": [
+            {
+              "time": 0.0,
+              "y": 0
+            },
+            {
+              "time": 0.08333333333333333,
+              "y": 1
+            },
+            {
+              "time": 0.16666666666666666,
+              "y": 2
+            },
+            {
+              "time": 0.25,
+              "y": 1
+            },
+            {
+              "time": 0.3333333333333333,
+              "y": 0
+            },
+            {
+              "time": 0.4166666666666667,
+              "y": 1
+            },
+            {
+              "time": 0.5,
+              "y": 2
+            },
+            {
+              "time": 0.5833333333333334,
+              "y": 1
+            },
+            {
+              "time": 0.6666666666666666,
+              "y": 0
+            }
+          ]
+        }
+      }
+    }
+  }
+}
