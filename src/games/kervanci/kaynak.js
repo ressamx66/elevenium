@@ -9,37 +9,62 @@
     sword: { name: "Demir kılıç", grams: 1200, icon: "silah/sword-demir_01.png" },
     pickaxe: { name: "Ahşap kazma", grams: 1000, icon: "alet/kazma_1-agac.png" },
     wood: { name: "Odun", grams: 1000, icon: "kaynak/odun.png" },
-    food: { name: "Berry", grams: 100, icon: "kaynak/berry.png" }
+    food: { name: "Berry", grams: 100, icon: "kaynak/berry.png" },
+    stone: { name: "Taş", grams: 1000, icon: "kaynak/stone.png" },
+    copper: { name: "Bakır cevheri", grams: 1000, icon: "kaynak/bakir.png" },
+    iron: { name: "Demir cevheri", grams: 1000, icon: "kaynak/demir.png" },
+    gold: { name: "Altın cevheri", grams: 1000, icon: "kaynak/gold.png" },
+    diamond: { name: "Elmas", grams: 250, icon: "kaynak/dia.png" }
   };
   const kinds = {
-    wood: { count: 40, max: 10, image: "kaynak/k-agac.png", w: 56, h: 57, sound: "topla_agac.mp3" },
-    food: { count: 12, max: 5, image: "kaynak/k-berry.png", w: 64, h: 34, sound: "topla_berry.mp3" },
-    stone: { count: 8, image: "kaynak/k-stone.png", w: 62, h: 41 }
+    wood: { tool: "axe", count: 40, max: 10, image: "kaynak/k-agac.png", w: 56, h: 57, sound: "topla_agac.mp3" },
+    food: { tool: "axe", count: 12, max: 5, image: "kaynak/k-berry.png", w: 64, h: 34, sound: "topla_berry.mp3" },
+    stone: { tool: "pickaxe", count: 8, max: 8, image: "kaynak/k-stone.png", w: 62, h: 41, sound: "topla_tas.mp3" },
+    copper: { tool: "pickaxe", count: 5, max: 8, image: "kaynak/k-bakir1.png", w: 52, h: 46, sound: "topla_tas.mp3" },
+    iron: { tool: "pickaxe", count: 4, max: 8, image: "kaynak/k-demir1.png", w: 52, h: 48, sound: "topla_demir.mp3" },
+    gold: { tool: "pickaxe", count: 3, max: 8, image: "kaynak/k-gold1.png", w: 55, h: 45, sound: "topla_tas.mp3" },
+    diamond: { tool: "pickaxe", count: 2, max: 8, image: "kaynak/k-dia1.png", w: 50, h: 45, sound: "topla_elmas.mp3" }
   };
   const slots = length => Array(length).fill(null);
   const world = state.world ||= { map: "taif", position: null, quick: slots(8), bag: slots(15), selected: 0 };
+  const rural = window.KervanciMaps.rural;
   if (!world.nodes) {
     world.quick[0] = { kind: "axe", count: 1 };
-    world.nodes = populate(window.KervanciMaps.rural);
+    world.nodes = [];
+    populate(rural, world.nodes, Object.keys(kinds));
     save();
+  } else {
+    // Keep old saves' resource positions, damage and respawn timers.
+    const dormantRocks = world.nodes.filter(node => node.kind === "stone" && node.hp === null);
+    for (const rock of dormantRocks) rock.hp = kinds.stone.max;
+    const present = new Set(world.nodes.map(node => node.kind));
+    const missingOres = Object.keys(kinds).filter(kind => isOre(kind) && !present.has(kind));
+    populate(rural, world.nodes, missingOres);
+    if (dormantRocks.length || missingOres.length) save();
   }
 
-  function populate(map) {
+  function isOre(kind) {
+    return kinds[kind].tool === "pickaxe" && kind !== "stone";
+  }
+
+  function populate(map, nodes, spawnKinds) {
     let seed = 721;
     const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
-    const nodes = [];
-    for (const [kind, def] of Object.entries(kinds)) {
+    const savedPosition = world.map === "rural" ? world.position : null;
+    for (const kind of spawnKinds) {
+      const def = kinds[kind];
       for (let i = 0; i < def.count; i++) {
         let x, y;
         do {
           x = 80 + random() * (map.width - 160);
           y = 80 + random() * (map.height - 160);
         } while (nodes.some(n => Math.hypot(x - n.x, y - n.y) < 76) ||
-          Math.hypot(x - (map.exit.x - 90), y - map.exit.y) < 170);
-        nodes.push({ kind, x, y, hp: def.max ?? null, respawnAt: 0 });
+          Math.hypot(x - (map.exit.x - 90), y - map.exit.y) < 170 ||
+          (isOre(kind) && (Math.hypot(x - map.enemySpawn.x, y - map.enemySpawn.y) < 65 ||
+            (savedPosition && Math.hypot(x - savedPosition.x, y - savedPosition.y) < 45))));
+        nodes.push({ kind, x, y, hp: def.max, respawnAt: 0 });
       }
     }
-    return nodes;
   }
 
   const allSlots = () => [...world.quick, ...world.bag];
@@ -81,9 +106,9 @@
   const groupSlots = group => group === "depot" ? depot?.items : world[group];
   const getStack = entry => groupSlots(entry.group)?.[entry.index];
 
-  function collect(node, now) {
+  function collect(node, now, tool) {
     const def = kinds[node.kind];
-    if (!def.max || node.hp <= 0 || now - (world.lastHit || 0) < settings.interval) return false;
+    if (def.tool !== tool || !(node.hp > 0) || now - (world.lastHit || 0) < settings.interval) return false;
     world.lastHit = now;
     if (weight() + items[node.kind].grams > settings.capacityGrams) return "full";
     const groups = [world.quick, world.bag];

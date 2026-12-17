@@ -77,7 +77,10 @@
       harvest: true, arc: chopArc
     },
     sword: { duration: 340, cooldown: 340, releasePhase: .23, contactPhase: .43, trailEnd: .72, arc: swordArc },
-    pickaxe: { duration: 320, cooldown: 420, contactPhase: .58, windup: -1.22, followThrough: .32, arc: chopArc }
+    pickaxe: {
+      duration: 320, cooldown: settings.interval, contactPhase: .58, windup: -1.22, followThrough: .32,
+      repeat: true, harvest: true, arc: chopArc
+    }
   };
   const swordReach = 46;
   const swordHalfArc = Math.PI / 4;
@@ -411,7 +414,7 @@
     if (swingEffectPending && swingAge >= effectAt) {
       swingEffectPending = false;
       if (clip.harvest) {
-        strikeResource(now);
+        if (world.map === "rural") strikeResource(now, kind);
       } else if (swingAge < clip.duration) {
         playOneShot(swordWhoosh);
       }
@@ -425,7 +428,14 @@
       nextSwing = null;
       return;
     }
-    nextSwing = clip.repeat && held ? now + clip.cooldown : null;
+    if (clip.harvest && world.map === "rural") {
+      const waitForContact = (world.lastHit || 0) + settings.interval - Date.now() - Math.ceil(effectAt);
+      if (waitForContact > 0) {
+        nextSwing = now + waitForContact;
+        return;
+      }
+    }
+    nextSwing = clip.repeat && held && world.map === "rural" ? now + clip.cooldown : null;
     swungAt = now;
     swingKind = kind;
     swingAngle = pointer
@@ -597,7 +607,7 @@
   }
 
   // Keep closest-point blade contact limited to a single target.
-  function strikeResource(now) {
+  function strikeResource(now, tool) {
     const dx = Math.cos(swingAngle);
     const dy = Math.sin(swingAngle);
     let target;
@@ -614,7 +624,7 @@
       target = node;
     }
     if (!target) return;
-    const result = harvest.collect(target, Date.now());
+    const result = harvest.collect(target, Date.now(), tool);
     if (result === "full") {
       notice.textContent = "Taşıma kapasiten dolu";
       notice.hidden = false;
