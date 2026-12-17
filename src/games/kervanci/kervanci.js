@@ -428,7 +428,7 @@
       if (clip.harvest) {
         if (world.map === "rural") strikeResource(now, kind);
       } else if (swingAge < clip.duration) {
-        if (kind === "bow") looseArrow();
+        if (kind === "bow") looseArrow(now);
         else playOneShot(swordWhoosh);
       }
     }
@@ -522,7 +522,11 @@
     return { ...origin, angle };
   }
 
-  function looseArrow() {
+  function looseArrow(now) {
+    if (!harvest.consume({ arrow: 1 })) {
+      showNoArrows(now);
+      return;
+    }
     const origin = bowAim();
     const dx = Math.cos(origin.angle);
     const dy = Math.sin(origin.angle);
@@ -531,7 +535,15 @@
       x: player.x + origin.x + dx * tip, y: player.y + origin.y + dy * tip,
       dx, dy, angle: origin.angle, remaining: arrowRange
     });
+    save();
+    harvest.render();
     playOneShot(bowRelease);
+  }
+
+  function showNoArrows(now) {
+    notice.textContent = "Ok kalmadı";
+    notice.hidden = false;
+    noticeUntil = now + 1400;
   }
 
   function arrowContact(arrow, x, y, r) {
@@ -1115,11 +1127,15 @@
     const kind = selectedKind();
     const clip = actionClips[kind];
     if (event.button !== 0 || !canUseClip(clip)) return;
+    const now = performance.now();
+    if (kind === "bow" && harvest.count("arrow") === 0) {
+      showNoArrows(now);
+      return;
+    }
     aim(event);
     held = true;
     if (nextSwing !== null && queuedKind === kind) return;
     queuedKind = kind;
-    const now = performance.now();
     const readyAt = swungAt + (actionClips[swingKind]?.cooldown ?? 0);
     nextSwing = Math.max(now + (clip.startDelay ?? 0), readyAt);
   });

@@ -9,6 +9,7 @@
     sword: { name: "Demir kılıç", grams: 1200, icon: "silah/sword-demir_01.png" },
     pickaxe: { name: "Ahşap kazma", grams: 1000, icon: "alet/kazma_1-agac.png" },
     bow: { name: "Ahşap yay", grams: 800, icon: "silah/yay-ahsap.png" },
+    arrow: { name: "Ahşap ok", grams: 30, icon: "silah/ok-ahsap.png" },
     wood: { name: "Odun", grams: 1000, icon: "kaynak/odun.png" },
     food: { name: "Berry", grams: 100, icon: "kaynak/berry.png" },
     stone: { name: "Taş", grams: 1000, icon: "kaynak/stone.png" },
@@ -73,14 +74,14 @@
   const weight = () => stackWeight(allSlots());
   const count = kind => allSlots().reduce((total, stack) => total + (stack?.kind === kind ? stack.count : 0), 0);
 
-  function grantStarterItem(kind, grantedKey) {
+  function grantStarterItem(kind, grantedKey, amount = 1) {
     if (world[grantedKey]) return;
     if (!count(kind)) {
-      if (weight() + items[kind].grams > settings.capacityGrams) return;
+      if (weight() + items[kind].grams * amount > settings.capacityGrams) return;
       const group = world.quick.includes(null) ? world.quick : world.bag;
       const index = group.indexOf(null);
       if (index < 0) return;
-      group[index] = { kind, count: 1 };
+      group[index] = { kind, count: amount };
     }
     world[grantedKey] = true;
     save();
@@ -276,6 +277,7 @@
     grantStarterItem("sword", "starterSwordGranted");
     grantStarterItem("pickaxe", "starterPickaxeGranted");
     grantStarterItem("bow", "starterBowGranted");
+    grantStarterItem("arrow", "starterArrowsGranted", 20);
     for (const { slot, image, count, entry } of controls) {
       const stack = getStack(entry);
       slot.draggable = Boolean(stack);
