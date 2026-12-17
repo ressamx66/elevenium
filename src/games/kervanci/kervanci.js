@@ -11,6 +11,7 @@
   const dialog = document.getElementById("place-dialog");
   const carpenterCrafting = document.getElementById("carpenter-crafting");
   const craftArrowsButton = document.getElementById("craft-arrows");
+  const craftSpearButton = document.getElementById("craft-spear");
   const carpenterFeedback = document.getElementById("carpenter-feedback");
   const mosque = window.KervanciCami;
   const inn = window.KervanciHanci;
@@ -79,8 +80,9 @@
       map: "rural", repeat: true, contactPhase: .52, windup: -.94, followThrough: .48,
       harvest: true, arc: chopArc
     },
-    sword: { duration: 340, cooldown: 340, releasePhase: .23, contactPhase: .43, trailEnd: .72, arc: swordArc },
+    sword: { duration: 340, cooldown: 340, releasePhase: .23, contactPhase: .43, trailEnd: .72, arc: swordArc, attack: strikeEnemy },
     bow: { duration: 520, cooldown: 600, releasePhase: .72 },
+    spear: { duration: 390, cooldown: 500, contactPhase: .52, attack: thrustEnemy },
     pickaxe: {
       duration: 320, cooldown: settings.interval, contactPhase: .58, windup: -1.22, followThrough: .32,
       repeat: true, harvest: true, arc: chopArc
@@ -103,6 +105,7 @@
   const equipment = {
     axe: { height: 38, grip: [40, 220], axis: [56, -165], mirror: -1 },
     sword: { height: 49, grip: [36, 43], axis: [48, 237], mirror: 1, mirrorWest: -1 },
+    spear: { height: 64, grip: [14, 104], axis: [0, -100], mirror: 1 },
     pickaxe: { height: 37, grip: [32, 104], axis: [26, -83], mirror: 1 },
     bow: { draw: drawBow }
   };
@@ -136,10 +139,10 @@
   let swungAt = -Infinity;
   let swingKind = null;
   let swingAngle = null;
-  let bowTarget = null;
+  let aimTarget = null;
   let swingFacing = 0;
   let swingEffectPending = false;
-  let swordHitPending = false;
+  let meleeHitPending = false;
   let pointer = null;
   let previousMapSave = 0;
   let noticeUntil = 0;
@@ -182,10 +185,10 @@
     held = false;
     nextSwing = null;
     swingAngle = null;
-    bowTarget = null;
+    aimTarget = null;
     swingKind = null;
     swingEffectPending = false;
-    swordHitPending = false;
+    meleeHitPending = false;
     arrows.length = 0;
     swungAt = -Infinity;
     enemy.attackAt = 0;
@@ -418,12 +421,12 @@
     if (!canUseClip(clip)) {
       nextSwing = null;
       swingEffectPending = false;
-      swordHitPending = false;
+      meleeHitPending = false;
       return;
     }
     if (kind !== swingKind) {
       swingEffectPending = false;
-      swordHitPending = false;
+      meleeHitPending = false;
     }
     const swingAge = now - swungAt;
     const effectAt = clip.duration * (clip.releasePhase ?? clip.contactPhase);
@@ -436,9 +439,9 @@
         else playOneShot(swordWhoosh);
       }
     }
-    if (swordHitPending && swingAge >= clip.duration * clip.contactPhase) {
-      swordHitPending = false;
-      if (swingAge < clip.duration) strikeEnemy(now);
+    if (meleeHitPending && swingAge >= clip.duration * clip.contactPhase) {
+      meleeHitPending = false;
+      if (swingAge < clip.duration) clip.attack(now);
     }
     if (nextSwing === null || now < nextSwing) return;
     if (queuedKind !== kind) {
@@ -459,10 +462,11 @@
       ? Math.atan2(pointer.y + camera.y - player.y, pointer.x + camera.x - player.x)
       : player.facing * Math.PI / 4;
     swingFacing = (Math.round(swingAngle / (Math.PI / 4)) + 8) % 8;
-    bowTarget = kind === "bow" && pointer ? { x: pointer.x + camera.x, y: pointer.y + camera.y } : null;
+    aimTarget = (kind === "bow" || kind === "spear") && pointer
+      ? { x: pointer.x + camera.x, y: pointer.y + camera.y } : null;
     player.facing = swingFacing;
     swingEffectPending = clip.harvest || clip.releasePhase !== undefined;
-    swordHitPending = kind === "sword";
+    meleeHitPending = Boolean(clip.attack);
   }
 
   function strikeEnemy(now) {
@@ -476,6 +480,16 @@
     const targetSpread = Math.asin(Math.min(enemy.radius / Math.max(distance, 1), 1));
     if (offset > swordHalfArc + targetSpread) return;
     damageEnemy(now, swordImpact);
+  }
+
+  function thrustEnemy(now) {
+    if (!enemyVisible()) return;
+    const { x, y, angle } = spearPose(actionClips.spear.contactPhase);
+    const ray = { x: player.x + x, y: player.y + y, dx: Math.cos(angle), dy: Math.sin(angle) };
+    const spear = equipment.spear;
+    const reach = Math.hypot(...spear.axis) * spear.height / (spear.image.naturalHeight || 160);
+    const hit = rayContact(ray, enemy.x, enemy.y, enemy.radius);
+    if (hit <= reach && hit < firstResourceContact(ray)) damageEnemy(now, swordImpact);
   }
 
   function damageEnemy(now, impactSound) {
@@ -502,28 +516,33 @@
     }
   }
 
-  function bowOrigin(facing, angle) {
+  function handAnchor(facing) {
     const [letter, flip] = poses[facing];
     const image = sprites[letter];
     const [gx, gy] = rightArms[facing].grip;
-    // Keep the launch point consistent even before the character art loads.
+    // Keep the aim point consistent even before the character art loads.
     const width = image.naturalWidth || 72;
     const height = image.naturalHeight || 103;
     return {
-      x: (gx - width / 2) * (flip ? -1 : 1) * 48 / height + Math.cos(angle) * 16,
-      y: (gy - height / 2) * 48 / height + Math.sin(angle) * 16
+      x: (gx - width / 2) * (flip ? -1 : 1) * 48 / height,
+      y: (gy - height / 2) * 48 / height
     };
   }
 
   function bowAim() {
-    const origin = bowOrigin(swingFacing, swingAngle);
+    const { x, y } = handAnchor(swingFacing);
+    const origin = { x: x + Math.cos(swingAngle) * 16, y: y + Math.sin(swingAngle) * 16 };
+    return { ...origin, angle: aimFromOrigin(origin) };
+  }
+
+  function aimFromOrigin(origin) {
     let angle = swingAngle;
-    if (bowTarget) {
-      const x = bowTarget.x - player.x - origin.x;
-      const y = bowTarget.y - player.y - origin.y;
+    if (aimTarget) {
+      const x = aimTarget.x - player.x - origin.x;
+      const y = aimTarget.y - player.y - origin.y;
       if (x * Math.cos(swingAngle) + y * Math.sin(swingAngle) > 1) angle = Math.atan2(y, x);
     }
-    return { ...origin, angle };
+    return angle;
   }
 
   function looseArrow(now) {
@@ -550,15 +569,23 @@
     noticeUntil = now + 1400;
   }
 
-  function arrowContact(arrow, x, y, r) {
-    const dx = x - arrow.x;
-    const dy = y - arrow.y;
-    const along = dx * arrow.dx + dy * arrow.dy;
-    const across = dx * arrow.dy - dy * arrow.dx;
+  function rayContact(ray, x, y, r) {
+    const dx = x - ray.x;
+    const dy = y - ray.y;
+    const along = dx * ray.dx + dy * ray.dy;
+    const across = dx * ray.dy - dy * ray.dx;
     if (Math.abs(across) > r) return Infinity;
     const halfChord = Math.sqrt(r * r - across * across);
     if (along + halfChord < 0) return Infinity;
     return Math.max(0, along - halfChord);
+  }
+
+  function firstResourceContact(ray) {
+    let contact = Infinity;
+    for (const node of resources()) {
+      if (active(node)) contact = Math.min(contact, rayContact(ray, node.x, node.y, radius(node)));
+    }
+    return contact;
   }
 
   function updateArrows(dt, now) {
@@ -566,11 +593,8 @@
     for (let i = arrows.length - 1; i >= 0; i--) {
       const arrow = arrows[i];
       const step = Math.min(arrow.remaining, arrowSpeed * dt);
-      let obstacle = Infinity;
-      for (const node of resources()) {
-        if (active(node)) obstacle = Math.min(obstacle, arrowContact(arrow, node.x, node.y, radius(node)));
-      }
-      const target = enemyVisible() ? arrowContact(arrow, enemy.x, enemy.y, enemy.radius) : Infinity;
+      const obstacle = firstResourceContact(arrow);
+      const target = enemyVisible() ? rayContact(arrow, enemy.x, enemy.y, enemy.radius) : Infinity;
       if (target <= step && target < obstacle) {
         arrows.splice(i, 1);
         damageEnemy(now, arrowImpact);
@@ -789,6 +813,10 @@
       drawBowPlayer(image, facing, flip, phase);
       return;
     }
+    if (kind === "spear" && phase !== null) {
+      drawSpearPlayer(image, facing, flip, phase);
+      return;
+    }
     const tool = equipment[kind];
     const clip = actionClips[kind];
     const { shoulder, grip, hidden } = rightArms[facing];
@@ -847,6 +875,55 @@
       ctx.translate(-sx, -sy);
       drawSprite(layers.arm);
     }
+  }
+
+  function spearPose(phase) {
+    const { contactPhase } = actionClips.spear;
+    const origin = handAnchor(swingFacing);
+    const angle = aimFromOrigin(origin);
+    const windupEnd = .24;
+    let extension;
+    if (phase < windupEnd) extension = -6 * Math.sin(phase / windupEnd * Math.PI / 2);
+    else if (phase <= contactPhase) {
+      const t = (phase - windupEnd) / (contactPhase - windupEnd);
+      extension = -6 + 21 * t * t;
+    } else {
+      const t = (phase - contactPhase) / (1 - contactPhase);
+      extension = 15 * (1 - t) ** 2;
+    }
+    return { x: origin.x + Math.cos(angle) * extension, y: origin.y + Math.sin(angle) * extension, angle };
+  }
+
+  function drawSpearPlayer(image, facing, flip, phase) {
+    const { shoulder, hidden } = rightArms[facing];
+    const scale = 48 / image.naturalHeight;
+    const sign = flip ? -1 : 1;
+    const [sx, sy] = [(shoulder[0] - image.naturalWidth / 2) * scale * sign, shoulder[1] * scale - 24];
+    const { x, y, angle } = spearPose(phase);
+    const layers = hidden ? null : splitArm(image, facing);
+    const armBehind = facing >= 5 || hidden;
+    const drawArm = () => {
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#765139";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      drawHeldItem(equipment.spear, x, y, angle, facing);
+      ctx.fillStyle = "#d4a172";
+      ctx.beginPath();
+      ctx.arc(x, y, 2.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+    if (armBehind) drawArm();
+    ctx.save();
+    ctx.scale(sign * scale, scale);
+    ctx.drawImage(layers?.body ?? image, -image.naturalWidth / 2, -image.naturalHeight / 2);
+    ctx.restore();
+    if (!armBehind) drawArm();
   }
 
   function drawHeldItem(tool, x, y, angle, facing) {
@@ -1147,24 +1224,28 @@
   window.addEventListener("pointercancel", () => { held = false; nextSwing = null; });
 
   function updateCarpenter() {
-    const { wood, arrows } = harvest.arrowRecipe;
-    document.getElementById("arrow-recipe").textContent = wood + " odun → " + arrows + " ahşap ok";
+    const { arrow, spear } = harvest.recipes;
+    document.getElementById("arrow-recipe").textContent = arrow.wood + " odun → " + arrow.amount + " ahşap ok";
+    document.getElementById("spear-recipe").textContent = spear.wood + " odun → " + spear.amount + " ahşap mızrak";
     document.getElementById("carpenter-counts").textContent =
       "Envanterde " + harvest.count("wood") + " odun ve " + harvest.count("arrow") + " ok var.";
-    craftArrowsButton.textContent = arrows + " ok üret";
+    craftArrowsButton.textContent = arrow.amount + " ok üret";
+    craftSpearButton.textContent = "Mızrak üret";
   }
 
-  craftArrowsButton.addEventListener("click", () => {
+  function craftAtCarpenter(kind) {
     if (!dialog.open || carpenterCrafting.hidden) return;
-    const result = harvest.craftArrows();
+    const result = harvest.craftAtCarpenter(kind);
     if (result === "ok") playOneShot(woodCraft);
     updateCarpenter();
     carpenterFeedback.textContent = {
-      ok: harvest.arrowRecipe.arrows + " ok envantere eklendi.",
-      wood: "Ok üretmek için yeterli odun yok.",
-      full: "Oklar için envanterde yeterli yer veya taşıma kapasitesi yok."
+      ok: harvest.recipes[kind].amount + " " + harvest.items[kind].name.toLocaleLowerCase("tr-TR") + " envantere eklendi.",
+      wood: "Üretmek için yeterli odun yok.",
+      full: "Envanterde yeterli yer veya taşıma kapasitesi yok."
     }[result];
-  });
+  }
+  craftArrowsButton.addEventListener("click", () => craftAtCarpenter("arrow"));
+  craftSpearButton.addEventListener("click", () => craftAtCarpenter("spear"));
 
   window.addEventListener("keydown", event => {
     if (event.code === "KeyI" && !event.repeat) toggleBag();

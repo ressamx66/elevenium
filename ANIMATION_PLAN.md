@@ -29,4 +29,6 @@ Her uygulamada sekiz yönü, duruştan harekete geçişi, eylem bitişini, ekipm
 
 Ahşap yay germe pozunu sekiz yönde çizer. Bırakış işareti oku oluşturur. Okun ilerlemesi ve çarpışması, atış animasyonundan ayrı güncellenir.
 
+Ahşap mızrak marangozda üretilir. Saplama temasında çizimdeki tutuş noktası ve mızrak uzunluğu, isabet hesabında da kullanılır.
+
 Harici animasyon servisi, API, MCP veya üçüncü taraf animasyon yazılımı kullanılmaz. Ayrı bir editör kurulmaz.

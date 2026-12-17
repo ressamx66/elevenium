@@ -10,6 +10,7 @@
     pickaxe: { name: "Ahşap kazma", grams: 1000, icon: "alet/kazma_1-agac.png" },
     bow: { name: "Ahşap yay", grams: 800, icon: "silah/yay-ahsap.png" },
     arrow: { name: "Ahşap ok", grams: 30, icon: "silah/ok-ahsap.png" },
+    spear: { name: "Ahşap mızrak", grams: 1100, icon: "silah/mizrak-ahsap.png" },
     wood: { name: "Odun", grams: 1000, icon: "kaynak/odun.png" },
     food: { name: "Berry", grams: 100, icon: "kaynak/berry.png" },
     stone: { name: "Taş", grams: 1000, icon: "kaynak/stone.png" },
@@ -73,7 +74,10 @@
   const stackWeight = stacks => stacks.reduce((sum, stack) => sum + (stack ? items[stack.kind].grams * stack.count : 0), 0);
   const weight = () => stackWeight(allSlots());
   const count = kind => allSlots().reduce((total, stack) => total + (stack?.kind === kind ? stack.count : 0), 0);
-  const arrowRecipe = { wood: 1, arrows: 5 };
+  const recipes = {
+    arrow: { wood: 1, amount: 5 },
+    spear: { wood: 3, amount: 1 }
+  };
 
   function grantStarterItem(kind, grantedKey, amount = 1) {
     if (world[grantedKey]) return;
@@ -109,22 +113,24 @@
     }
   }
 
-  function craftArrows() {
-    if (count("wood") < arrowRecipe.wood) return "wood";
+  function craftAtCarpenter(kind) {
+    const recipe = recipes[kind];
+    if (!recipe) return null;
+    if (count("wood") < recipe.wood) return "wood";
     // Stage both sides of the recipe before modifying the actual inventory.
     const groups = [world.quick, world.bag].map(group => group.map(stack => stack && { ...stack }));
-    removeItems(groups, { wood: arrowRecipe.wood });
+    removeItems(groups, { wood: recipe.wood });
     const remainingWeight = stackWeight(groups.flat());
-    if (remainingWeight + items.arrow.grams * arrowRecipe.arrows > settings.capacityGrams) return "full";
+    if (remainingWeight + items[kind].grams * recipe.amount > settings.capacityGrams) return "full";
 
-    let remaining = arrowRecipe.arrows;
+    let remaining = recipe.amount;
     for (const useEmpty of [false, true]) {
       for (const group of groups) {
         for (let i = 0; i < group.length && remaining; i++) {
           const slot = group[i];
-          if (useEmpty ? slot !== null : slot?.kind !== "arrow") continue;
+          if (useEmpty ? slot !== null : slot?.kind !== kind) continue;
           const added = Math.min(remaining, settings.stack - (slot?.count ?? 0));
-          group[i] = { kind: "arrow", count: (slot?.count ?? 0) + added };
+          group[i] = { kind, count: (slot?.count ?? 0) + added };
           remaining -= added;
         }
       }
@@ -334,5 +340,5 @@
   render();
   window.KervanciKaynak = { settings, items, kinds, world, assetRoot, collect, refill, weight,
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
-    arrowRecipe, craftArrows };
+    recipes, craftAtCarpenter };
 })();

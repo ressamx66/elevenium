@@ -8,10 +8,10 @@
   <script defer src="taif.js?v=sand-enemy"></script>
   <script defer src="ibadet.js"></script>
   <script defer src="cami.js?v=enemy-chase"></script>
-  <script defer src="kaynak.js?v=arrow-crafting"></script>
+  <script defer src="kaynak.js?v=wood-spear"></script>
   <script defer src="han.js"></script>
   <script defer src="hanci.js"></script>
-  <script defer src="kervanci.js?v=carpenter-sound"></script>
+  <script defer src="kervanci.js?v=wood-spear"></script>
 </head>
 <body>
   <main>
@@ -44,10 +44,12 @@
   <dialog id="place-dialog" aria-labelledby="place-name" aria-describedby="place-description">
     <h2 id="place-name"></h2>
     <p id="place-description"></p>
-    <section id="carpenter-crafting" aria-label="Ok üretimi" hidden>
-      <p id="arrow-recipe"></p>
+    <section id="carpenter-crafting" aria-label="Marangoz üretimi" hidden>
       <p id="carpenter-counts"></p>
+      <p id="arrow-recipe"></p>
       <button id="craft-arrows" type="button"></button>
+      <p id="spear-recipe"></p>
+      <button id="craft-spear" type="button"></button>
       <p id="carpenter-feedback" role="status"></p>
     </section>
     <form method="dialog"><button>Kapat <kbd>Esc</kbd></button></form>
