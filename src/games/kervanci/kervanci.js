@@ -4,7 +4,9 @@
   const city = window.KERVANCI_TAIF;
   const canvas = document.querySelector("canvas");
   const ctx = canvas.getContext("2d");
-  const dialog = document.querySelector("dialog");
+  const dialog = document.getElementById("place-dialog");
+  const mosque = window.KervanciCami;
+  const modalOpen = () => dialog.open || mosque.isOpen();
   const prompt = document.getElementById("prompt");
   const keys = new Set();
   const movementKeys = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"];
@@ -40,7 +42,7 @@
   }
 
   function update(dt) {
-    if (dialog.open) return;
+    if (modalOpen()) return;
     const axis = (a, b) => Number(keys.has(a) || keys.has(b));
     const x = axis("KeyD", "ArrowRight") - axis("KeyA", "ArrowLeft");
     const y = axis("KeyS", "ArrowDown") - axis("KeyW", "ArrowUp");
@@ -171,12 +173,16 @@
   }
 
   window.addEventListener("keydown", event => {
-    if (movementKeys.includes(event.code) && !dialog.open) {
+    if (movementKeys.includes(event.code) && !modalOpen()) {
       event.preventDefault();
       keys.add(event.code);
     }
-    if (event.code === "KeyE" && nearby && !dialog.open && !event.repeat) {
+    if (event.code === "KeyE" && nearby && !modalOpen() && !event.repeat) {
       keys.clear();
+      if (nearby.id === "mosque") {
+        mosque.open();
+        return;
+      }
       document.getElementById("place-name").textContent = nearby.name;
       document.getElementById("place-description").textContent = nearby.description;
       dialog.showModal();

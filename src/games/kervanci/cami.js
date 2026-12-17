@@ -1,0 +1,217 @@
+"use strict";
+
+(() => {
+  const { settings, attributes, prayers, create } = window.KervanciIbadet;
+  const book = create({
+    getItem: key => localStorage.getItem(key),
+    setItem: (key, value) => localStorage.setItem(key, value)
+  });
+  const { state } = book;
+  const dialog = document.getElementById("mosque-dialog");
+  const content = document.getElementById("mosque-content");
+  const title = document.getElementById("mosque-title");
+  const stats = document.getElementById("stats");
+  const statRows = {};
+  let selected = 0;
+  let started = false;
+  let timer = null;
+  let rewardTimer = null;
+
+  function element(tag, label, parent, className) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (label) node.textContent = label;
+    parent.append(node);
+    return node;
+  }
+
+  function button(label, parent, action) {
+    const node = element("button", label, parent);
+    node.type = "button";
+    node.addEventListener("click", action);
+    return node;
+  }
+
+  for (const [key, [name, icon, color]] of Object.entries(attributes)) {
+    const row = element("div", "", stats, "stat");
+    row.style.setProperty("--stat-color", color);
+    element("span", icon + " " + name, row);
+    const value = element("strong", "", row);
+    const meter = element("progress", "", row);
+    meter.setAttribute("aria-label", name);
+    statRows[key] = { row, value, meter };
+  }
+  document.getElementById("dirhem").textContent = state.dirhem + " dirhem";
+
+  function renderStats(increased) {
+    for (const [key, stat] of Object.entries(state.stats)) {
+      const { row, value, meter } = statRows[key];
+      value.textContent = stat.current + "/" + stat.max;
+      meter.max = stat.max;
+      meter.value = stat.current;
+      if (key === increased) row.animate(
+        [{ transform: "translateY(-4px)", filter: "brightness(1.65)" }, { transform: "none" }],
+        { duration: 650 }
+      );
+    }
+  }
+
+  function renderClock() {
+    const hh = String(Math.floor(state.minute / 60)).padStart(2, "0");
+    const mm = String(Math.floor(state.minute % 60)).padStart(2, "0");
+    document.getElementById("game-clock").textContent = "Gün " + state.day + " · " + hh + ":" + mm;
+    const current = book.current();
+    const notice = document.getElementById("prayer-notice");
+    const message = current < 0 ? "Sabah vakti bekleniyor" : prayers[current].name + " vakti girdi";
+    if (notice.textContent !== message) notice.textContent = message;
+  }
+
+  function cancelRun() {
+    clearTimeout(timer);
+    clearTimeout(rewardTimer);
+    timer = rewardTimer = null;
+    started = false;
+  }
+
+  function showReward(index) {
+    if (!dialog.open) return;
+    const bonus = index === "bonus";
+    if (bonus ? !book.bonusReady() : !book.pending(index)) return;
+    title.textContent = bonus ? "Günün beş vaktini tamamladın." : prayers[index].name + " duası";
+    content.replaceChildren();
+    const choices = element("div", "", content, "prayer-list");
+    const day = state.day;
+    const options = bonus ? ["energy", "thirst", "health", "strength", "hunger"] : [prayers[index].stat];
+    for (const stat of options) {
+      button(bonus ? attributes[stat][3] : prayers[index].dua, choices, () => {
+        if (state.day !== day) return;
+        const before = state.stats[stat].max;
+        if (!book.claim(index, stat)) return;
+        renderStats(state.stats[stat].max > before ? stat : undefined);
+        const announcement = state.stats[stat].max > before
+          ? attributes[stat][0] + " kapasitesi +1"
+          : attributes[stat][0] + " kapasitesi üst sınırda.";
+        if (!bonus && book.bonusReady()) {
+          showReward("bonus");
+        } else {
+          renderMosque();
+        }
+        element("p", announcement, content, "reward-message").setAttribute("role", "status");
+      });
+    }
+    button("Namazlara dön", content, renderMosque);
+  }
+
+  function runPart(part, node) {
+    if (timer !== null || !started || book.current() !== selected) return;
+    const day = state.day;
+    const index = selected;
+    node.disabled = true;
+    node.classList.add("filling");
+    node.style.setProperty("--fill-duration", settings.sectionMs + "ms");
+    timer = setTimeout(() => {
+      timer = null;
+      if (!dialog.open || !book.finishPart(day, index, part)) {
+        cancelRun();
+        if (dialog.open) renderMosque();
+        return;
+      }
+      if (!book.complete(index)) {
+        renderMosque();
+        return;
+      }
+      started = false;
+      rewardTimer = setTimeout(() => {
+        rewardTimer = null;
+        if (dialog.open && state.day === day && selected === index) showReward(index);
+      }, 2000);
+      renderMosque();
+      const message = element("p", "Namazını tamamladın. Allah kabul etsin.", content, "reward-message");
+      message.setAttribute("role", "status");
+    }, settings.sectionMs);
+  }
+
+  function renderMosque() {
+    title.textContent = "Cami";
+    content.replaceChildren();
+    const tabs = element("div", "", content, "prayer-tabs");
+    const current = book.current();
+    prayers.forEach((prayer, index) => {
+      let status = "Vakti gelmedi";
+      if (book.complete(index)) status = "Tamamlandı";
+      else if (index === current) status = "Vakti girdi";
+      else if (index < current) status = "Vakti geçti";
+      const tab = button(prayer.name + " · " + status, tabs, () => {
+        cancelRun();
+        selected = index;
+        renderMosque();
+      });
+      tab.style.setProperty("--prayer-color", prayer.color);
+      tab.setAttribute("aria-pressed", String(index === selected));
+      tab.disabled = timer !== null || rewardTimer !== null;
+    });
+
+    const prayer = prayers[selected];
+    element("h3", prayer.name, content);
+    const list = element("div", "", content, "prayer-list");
+    prayer.parts.forEach((label, index) => {
+      const done = index < state.daily.progress[selected];
+      const part = button((done ? "✓ " : "") + label, list, () => runPart(index, part));
+      part.disabled = done || !started || selected !== current || index !== state.daily.progress[selected] || timer !== null;
+      part.classList.toggle("done", done);
+    });
+    if (!started && current === selected && !book.complete(selected)) {
+      button(state.daily.progress[selected] ? "Namaza devam et" : "Namazı başlat", content, () => {
+        started = true;
+        renderMosque();
+      });
+    }
+    if (book.pending(selected) && rewardTimer === null) button("Duayı aç", content, () => showReward(selected));
+    const completed = prayers.filter((_, index) => book.complete(index)).length;
+    element("h3", "Günlük ibadet · " + completed + "/5", content);
+    const tracker = element("ul", "", content, "prayer-tracker");
+    prayers.forEach(({ name }, i) => element("li", (book.complete(i) ? "✓ " : "○ ") + name, tracker, book.complete(i) ? "done" : ""));
+    if (book.bonusReady()) button("Beş vakit bonusu kullanılabilir", content, () => showReward("bonus"));
+    else element("p", state.daily.bonus ? "Beş vakit bonusu alındı." : "Beş vakit bonusu kilitli.", content);
+  }
+
+  window.KervanciCami = {
+    isOpen: () => dialog.open,
+    open() {
+      selected = Math.max(0, book.current());
+      renderMosque();
+      dialog.showModal();
+    }
+  };
+  dialog.addEventListener("close", cancelRun);
+
+  function advance(minutes) {
+    const oldDay = state.day;
+    const oldPrayer = book.current();
+    book.advance(minutes);
+    renderClock();
+    if (dialog.open && (oldDay !== state.day || (started && oldPrayer !== book.current()))) {
+      cancelRun();
+      renderMosque();
+    } else if (dialog.open && title.textContent === "Cami" && oldPrayer !== book.current() && rewardTimer === null) {
+      renderMosque();
+    }
+    book.save();
+  }
+
+  let lastTick = performance.now();
+  setInterval(() => {
+    const now = performance.now();
+    advance((now - lastTick) * 60 / (settings.secondsPerHour * 1000));
+    lastTick = now;
+  }, 1000);
+  window.addEventListener("pagehide", book.save);
+  if (new URLSearchParams(location.search).get("dev") === "1") {
+    window.kervanciDev = { advanceMinutes(minutes) {
+      if (!Number.isFinite(minutes) || minutes < 0) throw new RangeError("Pozitif dakika girin.");
+      advance(minutes);
+    } };
+  }
+  renderClock();
+  renderStats();
+})();

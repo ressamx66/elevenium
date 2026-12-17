@@ -1,0 +1,72 @@
+"use strict";
+
+(() => {
+  const settings = { secondsPerHour: 60, capacityLimit: 200, startingMinute: 360, sectionMs: 2000 };
+  const attributes = {
+    hunger: ["Açlık", "◈", "#ae784b", "Açlığa dayanma kapasitemi artır."],
+    thirst: ["Susuzluk", "◆", "#67b5eb", "Susuzluğa dayanma kapasitemi artır."],
+    energy: ["Enerji", "ϟ", "#f5d365", "Enerji kapasitemi artır."],
+    health: ["Sağlık", "♥", "#ec777a", "Sağlık kapasitemi artır."],
+    strength: ["Güç", "✦", "#c59ae6", "Güç kapasitemi artır."]
+  };
+  const prayers = [
+    { name: "Sabah", hour: 5, color: "#a6d9f2", parts: ["2 rekât sünnet", "2 rekât farz"], stat: "energy", dua: "Allah’ım, enerjimi artır." },
+    { name: "Öğle", hour: 12, color: "#f1ce77", parts: ["4 rekât ön sünnet", "4 rekât farz", "2 rekât son sünnet"], stat: "thirst", dua: "Allah’ım, susuzluğa dayanma gücümü artır." },
+    { name: "İkindi", hour: 15, color: "#a8d49e", parts: ["4 rekât sünnet", "4 rekât farz"], stat: "health", dua: "Allah’ım, sağlığımı artır." },
+    { name: "Akşam", hour: 18, color: "#ffb278", parts: ["3 rekât farz", "2 rekât sünnet"], stat: "strength", dua: "Allah’ım, gücümü artır." },
+    { name: "Yatsı", hour: 20, color: "#d6b1ef", parts: ["4 rekât sünnet", "4 rekât farz", "2 rekât son sünnet", "3 rekât vitir (vacip)"], stat: "hunger", dua: "Allah’ım, açlığa dayanma gücümü artır." }
+  ];
+  const daily = () => ({ progress: prayers.map(() => 0), rewards: prayers.map(() => false), bonus: false });
+  const initial = () => ({
+    day: 1, minute: settings.startingMinute, dirhem: 25, daily: daily(),
+    stats: Object.fromEntries(Object.keys(attributes).map(key => [key, { current: 50, max: 50 }]))
+  });
+
+  function create(storage) {
+    const key = "kervanci.taif.v1";
+    let state = initial();
+    try {
+      const saved = JSON.parse(storage.getItem(key));
+      if (saved && saved.stats && saved.daily && Number.isFinite(saved.minute)) state = saved;
+    } catch {}
+    function save() {
+      try { storage.setItem(key, JSON.stringify(state)); } catch {}
+    }
+    function advance(minutes) {
+      state.minute += minutes;
+      if (state.minute >= 1440) {
+        state.day += Math.floor(state.minute / 1440);
+        state.minute %= 1440;
+        state.daily = daily();
+      }
+    }
+    function current() {
+      return prayers.findLastIndex(prayer => state.minute >= prayer.hour * 60);
+    }
+    const complete = index => state.daily.progress[index] === prayers[index].parts.length;
+    const pending = index => complete(index) && !state.daily.rewards[index];
+    const bonusReady = () => !state.daily.bonus && prayers.every((_, i) => complete(i) && state.daily.rewards[i]);
+    function finishPart(day, index, part) {
+      if (day !== state.day || index !== current() || complete(index) || part !== state.daily.progress[index]) return false;
+      state.daily.progress[index]++;
+      save();
+      return true;
+    }
+    function claim(index, stat) {
+      if (!Object.hasOwn(attributes, stat)) return false;
+      if (index === "bonus") {
+        if (!bonusReady()) return false;
+        state.daily.bonus = true;
+      } else {
+        if (!pending(index) || prayers[index].stat !== stat) return false;
+        state.daily.rewards[index] = true;
+      }
+      state.stats[stat].max = Math.min(settings.capacityLimit, state.stats[stat].max + 1);
+      save();
+      return true;
+    }
+    return { state, save, advance, current, complete, pending, bonusReady, finishPart, claim };
+  }
+
+  window.KervanciIbadet = { settings, attributes, prayers, create };
+})();

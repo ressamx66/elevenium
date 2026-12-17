@@ -40,3 +40,58 @@ dialog h2 { margin: 0; }
 dialog p { line-height: 1.55; }
 button { padding: .55rem .8rem; border: 1px solid #bf9563; border-radius: 5px; background: #513722; cursor: pointer; }
 kbd { margin-inline-start: .35rem; color: #f1bd79; }
+
+.status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem 1rem;
+  margin-bottom: .7rem;
+  font-size: .85rem;
+}
+#stats { display: flex; flex: 1 1 34rem; flex-wrap: wrap; gap: .55rem; }
+.stat {
+  display: grid;
+  flex: 1 1 6.3rem;
+  grid-template-columns: 1fr auto;
+  gap: .2rem;
+  padding: .4rem .5rem;
+  background: #302219;
+  border-radius: 5px;
+}
+.stat span { color: var(--stat-color); }
+.stat progress { grid-column: 1 / -1; width: 100%; height: .55rem; accent-color: var(--stat-color); }
+#dirhem, #prayer-notice { color: #f1bd79; }
+#game-clock { font-variant-numeric: tabular-nums; }
+#mosque-dialog {
+  width: min(660px, calc(100% - 2rem));
+  background: #173229;
+  color: #faf0d7;
+  border-color: #c9a862;
+}
+#mosque-dialog button { background: #273f32; border-color: #a88d60; color: inherit; }
+#mosque-dialog button:disabled { cursor: default; opacity: .62; }
+#mosque-content { margin-block: .8rem; }
+.prayer-tabs, .prayer-tracker { display: flex; flex-wrap: wrap; gap: .45rem; }
+#mosque-dialog .prayer-tabs button { color: var(--prayer-color); border-color: var(--prayer-color); }
+#mosque-dialog .prayer-tabs button[aria-pressed="true"] { background: #3b5140; }
+.prayer-list { display: grid; gap: .45rem; margin-bottom: .75rem; }
+.prayer-list button { text-align: start; }
+.prayer-list .filling {
+  background-image: linear-gradient(#a58a4d80, #a58a4d80);
+  background-repeat: no-repeat;
+  animation: prayer-fill var(--fill-duration) linear forwards;
+}
+@keyframes prayer-fill {
+  from { background-size: 0% 100%; }
+  to { background-size: 100% 100%; }
+}
+#mosque-dialog .done { color: #c0ebac; opacity: 1; }
+#mosque-dialog button.done { background: #285641; }
+.prayer-tracker { padding: 0; list-style: none; }
+.prayer-tracker li { padding: .25rem .45rem; background: #1e4234; border-radius: 4px; }
+.reward-message { color: #f7d990; animation: reward-in .5s ease-out; }
+@keyframes reward-in {
+  from { opacity: .35; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
