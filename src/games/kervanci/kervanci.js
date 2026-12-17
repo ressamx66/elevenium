@@ -91,6 +91,7 @@
   const arrowLength = 23;
   const swordWhoosh = oneShotSound("kilic_savurma", .55);
   const bowRelease = oneShotSound("yay_atis", .5);
+  const arrowImpact = oneShotSound("ok_isabet", .55);
   const swordImpact = oneShotSound("kilic_isabet", .6);
   const playerDamage = oneShotSound("karakter_hasar", .58);
   const dirhemPickup = oneShotSound("dirhem_toplama", .46);
@@ -470,13 +471,13 @@
     const offset = Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle)));
     const targetSpread = Math.asin(Math.min(enemy.radius / Math.max(distance, 1), 1));
     if (offset > swordHalfArc + targetSpread) return;
-    damageEnemy(now);
+    damageEnemy(now, swordImpact);
   }
 
-  function damageEnemy(now) {
+  function damageEnemy(now, impactSound) {
     enemy.hp--;
     enemy.hitAt = now;
-    playOneShot(swordImpact);
+    playOneShot(impactSound);
     if (enemy.hp === 0) {
       enemy.respawnAt = now + 12000;
       enemy.attackAt = 0;
@@ -555,8 +556,8 @@
       }
       const target = enemyVisible() ? arrowContact(arrow, enemy.x, enemy.y, enemy.radius) : Infinity;
       if (target <= step && target < obstacle) {
-        damageEnemy(now);
         arrows.splice(i, 1);
+        damageEnemy(now, arrowImpact);
         continue;
       }
       arrow.x += arrow.dx * step;
