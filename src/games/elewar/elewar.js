@@ -2406,6 +2406,7 @@
 
   const INV_SLOT_KINDS = ["", "wood", "stone", "food", "copper", "iron", "gold", "diamond"];
   const BAG_MAX_STACK = 100;
+  let activeDrag = null;
 
   function toggleBag(force) {
     const show = force == null ? bagModalEl.hidden : force;
@@ -2442,6 +2443,23 @@
     return moved;
   }
 
+  function moveBagSlot(fromIndex, toIndex) {
+    if (fromIndex === toIndex) return;
+    const from = state.bagSlots[fromIndex];
+    const to = state.bagSlots[toIndex];
+    if (!from || !from.kind || !to) return;
+    if (!to.kind) {
+      state.bagSlots[toIndex] = from;
+      state.bagSlots[fromIndex] = { kind: "", count: 0 };
+      return;
+    }
+    if (to.kind !== from.kind) return;
+    const moved = Math.min(from.count, BAG_MAX_STACK - to.count);
+    to.count += moved;
+    from.count -= moved;
+    if (from.count <= 0) state.bagSlots[fromIndex] = { kind: "", count: 0 };
+  }
+
   function renderBag() {
     if (!bagGridEl) return;
     bagGridEl.innerHTML = "";
@@ -2452,9 +2470,11 @@
       el.draggable = Boolean(slot.kind);
       el.addEventListener("dragstart", function (e) {
         if (!slot.kind) { e.preventDefault(); return; }
+        activeDrag = { type: "bag", index: index };
         e.dataTransfer.setData("text/bag-index", String(index));
         e.dataTransfer.effectAllowed = "move";
       });
+      el.addEventListener("dragend", function () { activeDrag = null; });
       el.addEventListener("click", function (e) {
         if (!e.shiftKey || !slot.kind) return;
         transferBagToInventory(index, Math.ceil(slot.count / 2));
@@ -2469,7 +2489,16 @@
       el.addEventListener("drop", function (e) {
         e.preventDefault();
         el.classList.remove("is-over");
-        const kind = e.dataTransfer.getData("text/resource-kind");
+        const rawBagIndex = e.dataTransfer.getData("text/bag-index");
+        if (rawBagIndex !== "" || (activeDrag && activeDrag.type === "bag")) {
+          const fromIndex = Number(rawBagIndex === "" ? activeDrag.index : rawBagIndex);
+          moveBagSlot(fromIndex, index);
+          activeDrag = null;
+          renderBag();
+          return;
+        }
+        const kind = e.dataTransfer.getData("text/resource-kind") ||
+          (activeDrag && activeDrag.type === "inventory" ? activeDrag.kind : "");
         if (!kind) return;
         transferInventoryToBag(kind, state.inventory[kind] || 0);
         renderInventory();
@@ -2498,15 +2527,18 @@
       }
       e.dataTransfer.setData("text/resource-kind", kind);
       e.dataTransfer.effectAllowed = "move";
+      activeDrag = { type: "inventory", kind: kind };
     });
+    slot.addEventListener("dragend", function () { activeDrag = null; });
     slot.addEventListener("dragover", function (e) {
-      if (e.dataTransfer.types.includes("text/bag-index")) e.preventDefault();
+      if (e.dataTransfer.types.includes("text/bag-index") ||
+          (activeDrag && activeDrag.type === "bag")) e.preventDefault();
     });
     slot.addEventListener("drop", function (e) {
       const rawIndex = e.dataTransfer.getData("text/bag-index");
-      if (rawIndex === "") return;
+      if (rawIndex === "" && (!activeDrag || activeDrag.type !== "bag")) return;
       e.preventDefault();
-      const index = Number(rawIndex);
+      const index = Number(rawIndex === "" ? activeDrag.index : rawIndex);
       const bagSlot = state.bagSlots[index];
       if (!bagSlot || bagSlot.kind !== slot.dataset.kind) return;
       transferBagToInventory(index, bagSlot.count);
