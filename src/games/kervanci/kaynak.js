@@ -356,8 +356,8 @@
       if (stack) image.src = assetRoot + items[stack.kind].icon;
       slot.title = stack
         ? items[stack.kind].name + " · Adet: " + stack.count
-          + " · Birim ağırlık: " + formatWeight(items[stack.kind].grams)
-          + " · Toplam ağırlık: " + formatWeight(items[stack.kind].grams * stack.count)
+          + "\nBirim ağırlık: " + formatWeight(items[stack.kind].grams)
+          + "\nToplam ağırlık: " + formatWeight(items[stack.kind].grams * stack.count)
         : "Boş yuva";
       slot.setAttribute("aria-label", (entry.index + 1) + ". yuva · " + slot.title);
       count.textContent = stack?.count || "";
