@@ -70,6 +70,10 @@
   ];
   const armLayers = new Map();
   const contactPhase = .52;
+  const swordReleasePhase = .23;
+  const swordWhoosh = new Audio("../../../assets/sounds/kilic_savurma.wav");
+  swordWhoosh.preload = "auto";
+  swordWhoosh.volume = .55;
   const equipment = {
     axe: { height: 38, grip: [40, 220], axis: [56, -165], mirror: -1, swingMs: settings.swingMs },
     sword: { height: 49, grip: [36, 43], axis: [48, 237], mirror: 1, mirrorWest: -1, swingMs: 340 }
@@ -104,7 +108,7 @@
   let swingKind = null;
   let swingAngle = null;
   let swingFacing = 0;
-  let impactPending = false;
+  let swingEffectPending = false;
   let pointer = null;
   let previousMapSave = 0;
   let noticeUntil = 0;
@@ -135,7 +139,7 @@
     nextSwing = null;
     swingAngle = null;
     swingKind = null;
-    impactPending = false;
+    swingEffectPending = false;
     swungAt = -Infinity;
     notice.hidden = true;
     fade.classList.add("dark");
@@ -339,13 +343,19 @@
     const canHarvest = kind === "axe" && world.map === "rural";
     if ((!canHarvest && kind !== "sword") || modalOpen() || changing) {
       nextSwing = null;
-      impactPending = false;
+      swingEffectPending = false;
       return;
     }
-    if (!canHarvest) impactPending = false;
-    if (impactPending && now - swungAt >= settings.swingMs * contactPhase) {
-      impactPending = false;
-      strikeResource(now);
+    if (kind !== swingKind) swingEffectPending = false;
+    const effectAt = canHarvest ? settings.swingMs * contactPhase : equipment.sword.swingMs * swordReleasePhase;
+    if (swingEffectPending && now - swungAt >= effectAt) {
+      swingEffectPending = false;
+      if (canHarvest) {
+        strikeResource(now);
+      } else if (now - swungAt < equipment.sword.swingMs) {
+        swordWhoosh.currentTime = 0;
+        swordWhoosh.play().catch(() => {});
+      }
     }
     if (nextSwing === null || now < nextSwing) return;
     if (queuedKind !== kind) {
@@ -360,7 +370,7 @@
       : player.facing * Math.PI / 4;
     swingFacing = (Math.round(swingAngle / (Math.PI / 4)) + 8) % 8;
     player.facing = swingFacing;
-    impactPending = canHarvest;
+    swingEffectPending = true;
   }
 
   // Keep closest-point blade contact limited to a single target.
@@ -426,8 +436,8 @@
 
   function swordArc(phase) {
     const ease = t => t * t * (3 - 2 * t);
-    if (phase < .23) return -1.18 * ease(phase / .23);
-    if (phase < .64) return -1.18 + 2.42 * ease((phase - .23) / .41);
+    if (phase < swordReleasePhase) return -1.18 * ease(phase / swordReleasePhase);
+    if (phase < .64) return -1.18 + 2.42 * ease((phase - swordReleasePhase) / (.64 - swordReleasePhase));
     return 1.24 * (1 - ease((phase - .64) / .36));
   }
 
@@ -470,10 +480,10 @@
     ctx.rotate(armRotation);
     ctx.translate(-sx, -sy);
     const itemAngle = angle - armRotation - arc * .14;
-    if (kind === "sword" && phase > .23 && phase < .72) {
+    if (kind === "sword" && phase > swordReleasePhase && phase < .72) {
       ctx.beginPath();
       ctx.arc(gx, gy, 39, itemAngle - .66, itemAngle);
-      ctx.strokeStyle = "rgba(255, 245, 214, " + .65 * Math.sin(Math.PI * (phase - .23) / .49) + ")";
+      ctx.strokeStyle = "rgba(255, 245, 214, " + .65 * Math.sin(Math.PI * (phase - swordReleasePhase) / (.72 - swordReleasePhase)) + ")";
       ctx.lineWidth = 2;
       ctx.lineCap = "round";
       ctx.stroke();
