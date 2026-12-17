@@ -345,8 +345,8 @@
   }
   function moveBagView(parent) {
     drag = null;
-    if (parent) parent.append(bagWeight, bagCapacity, modalQuick, bagSlots);
-    else bag.querySelector("form").before(bagWeight, bagCapacity, modalQuick, bagSlots);
+    if (parent) parent.append(bagWeight, bagCapacity, modalQuick, bagSlots, trash);
+    else bag.querySelector("form").before(bagWeight, bagCapacity, modalQuick, bagSlots, trash);
   }
   function render() {
     grantStarterItem("sword", "starterSwordGranted");
