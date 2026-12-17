@@ -71,6 +71,9 @@
   const armLayers = new Map();
   const contactPhase = .52;
   const swordReleasePhase = .23;
+  const swordHitPhase = .43;
+  const swordReach = 46;
+  const swordHalfArc = Math.PI / 4;
   const swordWhoosh = new Audio("../../../assets/sounds/kilic_savurma.wav");
   swordWhoosh.preload = "auto";
   swordWhoosh.volume = .55;
@@ -109,6 +112,7 @@
   let swingAngle = null;
   let swingFacing = 0;
   let swingEffectPending = false;
+  let swordHitPending = false;
   let pointer = null;
   let previousMapSave = 0;
   let noticeUntil = 0;
@@ -117,6 +121,8 @@
   const fade = document.getElementById("map-fade");
   const notice = document.getElementById("harvest-notice");
   const resources = () => world.map === "rural" ? world.nodes : [];
+  const enemy = { ...maps.rural.enemySpawn, maxHp: 3, hp: 3, radius: 15, hitAt: -Infinity, respawnAt: 0 };
+  const enemyVisible = () => world.map === "rural" && enemy.hp > 0;
   const selectedKind = () => world.quick[world.selected]?.kind;
   const active = node => node.hp !== 0;
   const radius = node => Math.min(kinds[node.kind].w, kinds[node.kind].h) * .32;
@@ -140,6 +146,7 @@
     swingAngle = null;
     swingKind = null;
     swingEffectPending = false;
+    swordHitPending = false;
     swungAt = -Infinity;
     notice.hidden = true;
     fade.classList.add("dark");
@@ -163,6 +170,7 @@
     const r = player.radius;
     if (x < r || y < r || x > city.width - r || y > city.height - r) return true;
     if (resources().some(node => active(node) && Math.hypot(x - node.x, y - node.y) < r + radius(node))) return true;
+    if (enemyVisible() && Math.hypot(x - enemy.x, y - enemy.y) < r + enemy.radius) return true;
     return world.map === "taif" && citySolids.some(box => {
       const dx = x - box.x - clamp(x - box.x, box.w);
       const dy = y - box.y - clamp(y - box.y, box.h);
@@ -344,18 +352,27 @@
     if ((!canHarvest && kind !== "sword") || modalOpen() || changing) {
       nextSwing = null;
       swingEffectPending = false;
+      swordHitPending = false;
       return;
     }
-    if (kind !== swingKind) swingEffectPending = false;
+    if (kind !== swingKind) {
+      swingEffectPending = false;
+      swordHitPending = false;
+    }
+    const swingAge = now - swungAt;
     const effectAt = canHarvest ? settings.swingMs * contactPhase : equipment.sword.swingMs * swordReleasePhase;
-    if (swingEffectPending && now - swungAt >= effectAt) {
+    if (swingEffectPending && swingAge >= effectAt) {
       swingEffectPending = false;
       if (canHarvest) {
         strikeResource(now);
-      } else if (now - swungAt < equipment.sword.swingMs) {
+      } else if (swingAge < equipment.sword.swingMs) {
         swordWhoosh.currentTime = 0;
         swordWhoosh.play().catch(() => {});
       }
+    }
+    if (swordHitPending && swingAge >= equipment.sword.swingMs * swordHitPhase) {
+      swordHitPending = false;
+      if (swingAge < equipment.sword.swingMs) strikeEnemy(now);
     }
     if (nextSwing === null || now < nextSwing) return;
     if (queuedKind !== kind) {
@@ -371,6 +388,28 @@
     swingFacing = (Math.round(swingAngle / (Math.PI / 4)) + 8) % 8;
     player.facing = swingFacing;
     swingEffectPending = true;
+    swordHitPending = kind === "sword";
+  }
+
+  function strikeEnemy(now) {
+    if (!enemyVisible()) return;
+    const dx = enemy.x - player.x;
+    const dy = enemy.y - player.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance > swordReach + enemy.radius) return;
+    const angle = Math.atan2(dy, dx) - swingAngle;
+    const offset = Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle)));
+    const targetSpread = Math.asin(Math.min(enemy.radius / Math.max(distance, 1), 1));
+    if (offset > swordHalfArc + targetSpread) return;
+    enemy.hp--;
+    enemy.hitAt = now;
+    if (enemy.hp === 0) enemy.respawnAt = now + 12000;
+  }
+
+  function refillEnemy(now) {
+    if (world.map !== "rural" || enemy.hp || now < enemy.respawnAt) return;
+    if (Math.hypot(player.x - enemy.x, player.y - enemy.y) < player.radius + enemy.radius) return;
+    enemy.hp = enemy.maxHp;
   }
 
   // Keep closest-point blade contact limited to a single target.
@@ -532,12 +571,43 @@
     const image = resourceArt[node.kind].image;
     if (image.complete && image.naturalWidth) ctx.drawImage(image, x - def.w / 2, node.y - def.h / 2, def.w, def.h);
     if (node.hp === null || node.hp >= def.max) return;
-    const ratio = node.hp / def.max;
-    const top = node.y - def.h / 2 - 9;
+    drawHealthBar(x, node.y - def.h / 2 - 9, node.hp / def.max);
+  }
+
+  function drawHealthBar(x, top, ratio) {
     ctx.fillStyle = "#302219";
     ctx.fillRect(x - 18, top, 36, 5);
     ctx.fillStyle = ratio > .6 ? "#7cbb53" : ratio > .3 ? "#efcb63" : "#d95a4e";
     ctx.fillRect(x - 17, top + 1, 34 * ratio, 3);
+  }
+
+  function drawEnemy(now) {
+    const age = Math.max(0, now - enemy.hitAt);
+    const hit = Math.max(0, 1 - age / 150);
+    const x = enemy.x + (hit ? Math.sin(age * .1) * hit * 3 : 0);
+    const y = enemy.y - 8 + Math.sin(now * .004) * 1.4;
+    ctx.save();
+    ctx.fillStyle = "#50362560";
+    ctx.beginPath();
+    ctx.ellipse(enemy.x, enemy.y + 6, 16, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x - 16, y + 3);
+    ctx.quadraticCurveTo(x - 17, y - 7, x - 9, y - 10);
+    ctx.quadraticCurveTo(x, y - 16, x + 9, y - 10);
+    ctx.quadraticCurveTo(x + 17, y - 7, x + 16, y + 3);
+    ctx.quadraticCurveTo(x + 15, y + 11, x, y + 10);
+    ctx.quadraticCurveTo(x - 15, y + 11, x - 16, y + 3);
+    ctx.fillStyle = hit ? "#ecc8a0" : "#a26046";
+    ctx.strokeStyle = "#543121";
+    ctx.lineWidth = 2;
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#452a21";
+    ctx.fillRect(x - 7, y - 1, 4, 4);
+    ctx.fillRect(x + 3, y - 1, 4, 4);
+    if (enemy.hp < enemy.maxHp) drawHealthBar(enemy.x, y - 21, enemy.hp / enemy.maxHp);
+    ctx.restore();
   }
 
   function draw(now) {
@@ -563,7 +633,9 @@
     city.places.forEach(drawPlace);
     const nodes = resources().filter(active).sort((a, b) => a.y - b.y);
     for (const node of nodes) if (node.y <= player.y) drawResource(node, now);
+    if (enemyVisible() && enemy.y <= player.y) drawEnemy(now);
     drawPlayer(now);
+    if (enemyVisible() && enemy.y > player.y) drawEnemy(now);
     for (const node of nodes) if (node.y > player.y) drawResource(node, now);
     ctx.restore();
   }
@@ -668,6 +740,7 @@
     update(dt);
     updateFootsteps();
     previous = now;
+    refillEnemy(now);
     attack(now);
     if (!notice.hidden && now >= noticeUntil) notice.hidden = true;
     if (now - previousMapSave >= 1000) {

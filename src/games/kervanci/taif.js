@@ -37,6 +37,7 @@ window.KervanciMaps = {
   rural: {
     name: "Taif Kırsalı", width: 1920, height: 1440, walls: [], places: [],
     exit: { x: 1800, y: 700, name: "Taif", to: "taif", spawn: { x: 246, y: 700 }, facing: 0 },
+    enemySpawn: { x: 1610, y: 738 },
     paths: [{ points: [[1920, 700], [1640, 700], [1420, 750], [1130, 795], [810, 740], [480, 820], [0, 830]], width: 65 }]
   }
 };
