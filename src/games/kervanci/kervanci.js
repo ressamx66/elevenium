@@ -126,12 +126,15 @@
   const resources = () => world.map === "rural" ? world.nodes : [];
   const enemyHome = maps.rural.enemySpawn;
   const enemyStats = { hp: 3, speed: 94, sight: 156, leash: 260, reach: 37, windup: 420, recover: 1100, damage: 5, reward: 3 };
+  const deathFx = { duration: 560, collapse: 240, coinRelease: 165, coinFlight: 240 };
+  const sandColors = ["#885739", "#b67b51", "#d9ac72", "#e8c590"];
   const enemy = {
     ...enemyHome, hp: enemyStats.hp, radius: 15, hitAt: -Infinity, respawnAt: 0,
     alerted: false, returning: false, attackAt: 0, attackAngle: 0, readyAt: 0
   };
   let playerHitAt = -Infinity;
   const enemyVisible = () => world.map === "rural" && enemy.hp > 0;
+  let enemyDeath = null;
   const selectedKind = () => world.quick[world.selected]?.kind;
   const active = node => node.hp !== 0;
   const radius = node => Math.min(kinds[node.kind].w, kinds[node.kind].h) * .32;
@@ -432,7 +435,18 @@
     if (enemy.hp === 0) {
       enemy.respawnAt = now + 12000;
       enemy.attackAt = 0;
-      dirhemDrops.push({ x: enemy.x, y: enemy.y, amount: enemyStats.reward });
+      const drop = { x: enemy.x, y: enemy.y, amount: enemyStats.reward };
+      const grains = Array.from({ length: 22 }, (_, index) => {
+        const angle = index * Math.PI * 2 / 22 + Math.random() * .3;
+        const distance = 10 + Math.random() * 20;
+        return {
+          dx: Math.cos(angle) * distance, dy: Math.sin(angle) * distance * .55,
+          size: 1 + Math.random() * 2, lift: 5 + Math.random() * 12,
+          color: sandColors[index % sandColors.length]
+        };
+      });
+      enemyDeath = { at: now, drop, grains };
+      dirhemDrops.push(drop);
       save();
     }
   }
@@ -442,6 +456,7 @@
     let amount = 0;
     for (let i = dirhemDrops.length - 1; i >= 0; i--) {
       const drop = dirhemDrops[i];
+      if (drop === enemyDeath?.drop && now - enemyDeath.at < deathFx.coinRelease + deathFx.coinFlight) continue;
       if (Math.hypot(drop.x - player.x, drop.y - player.y) > player.radius + 4) continue;
       amount += drop.amount;
       dirhemDrops.splice(i, 1);
@@ -732,11 +747,23 @@
   }
 
   function drawEnemy(now) {
+    const deathAge = !enemy.hp && enemyDeath ? now - enemyDeath.at : null;
+    if (deathAge !== null && deathAge >= deathFx.collapse) {
+      drawSandBurst(deathAge);
+      return;
+    }
     const age = Math.max(0, now - enemy.hitAt);
     const hit = Math.max(0, 1 - age / 150);
     const x = enemy.x + (hit ? Math.sin(age * .1) * hit * 3 : 0);
     const y = enemy.y - 8 + Math.sin(now * .004) * 1.4;
     ctx.save();
+    if (deathAge !== null) {
+      const collapse = clamp(deathAge / deathFx.collapse, 1);
+      ctx.globalAlpha = 1 - collapse;
+      ctx.translate(enemy.x, enemy.y + 5);
+      ctx.scale(1 + collapse * .35, 1 - collapse * .85);
+      ctx.translate(-enemy.x, -enemy.y - 5);
+    }
     if (enemy.attackAt > now) {
       ctx.beginPath();
       ctx.moveTo(enemy.x, enemy.y);
@@ -767,26 +794,49 @@
     ctx.fillStyle = "#452a21";
     ctx.fillRect(x - 7, y - 1, 4, 4);
     ctx.fillRect(x + 3, y - 1, 4, 4);
-    if (enemy.hp < enemyStats.hp) drawHealthBar(enemy.x, y - 21, enemy.hp / enemyStats.hp);
+    if (enemy.hp > 0 && enemy.hp < enemyStats.hp) drawHealthBar(enemy.x, y - 21, enemy.hp / enemyStats.hp);
+    ctx.restore();
+    if (deathAge !== null) drawSandBurst(deathAge);
+  }
+
+  function drawSandBurst(age) {
+    const { drop, grains } = enemyDeath;
+    const t = clamp(age / deathFx.duration, 1);
+    const spread = 1 - (1 - t) ** 2;
+    ctx.save();
+    ctx.globalAlpha = (1 - t) ** 1.3;
+    for (const grain of grains) {
+      const x = drop.x + grain.dx * spread;
+      const y = drop.y + grain.dy * spread - grain.lift * 4 * t * (1 - t);
+      ctx.fillStyle = grain.color;
+      ctx.fillRect(x, y, grain.size, grain.size);
+    }
     ctx.restore();
   }
 
-  function drawDirhemDrop({ x, y }) {
+  function drawDirhemDrop(drop, now) {
+    const { x, y } = drop;
+    const elapsed = drop === enemyDeath?.drop ? now - enemyDeath.at - deathFx.coinRelease : deathFx.coinFlight;
+    if (elapsed < 0) return;
+    const t = clamp(elapsed / deathFx.coinFlight, 1);
+    const rise = 7 * (1 - t) + 12 * Math.sin(Math.PI * t);
     ctx.save();
     ctx.fillStyle = "#51382955";
     ctx.beginPath();
     ctx.ellipse(x, y + 4, 11, 5, 0, 0, Math.PI * 2);
     ctx.fill();
     for (const [dx, dy] of [[-5, 1], [5, 2], [0, -4]]) {
+      const coinX = x + dx * t;
+      const coinY = y + dy * t - rise;
       ctx.beginPath();
-      ctx.ellipse(x + dx, y + dy, 5, 3.5, -.18, 0, Math.PI * 2);
+      ctx.ellipse(coinX, coinY, 5, 3.5, -.18, 0, Math.PI * 2);
       ctx.fillStyle = "#ece9d8";
       ctx.strokeStyle = "#62564b";
       ctx.lineWidth = 1;
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = "#aca795";
-      ctx.fillRect(x + dx - 2, y + dy, 4, 1);
+      ctx.fillRect(coinX - 2, coinY, 4, 1);
     }
     ctx.restore();
   }
@@ -812,12 +862,13 @@
     ctx.fillText(city.exit.name, city.exit.x + 22, city.exit.y - 26);
     city.walls.forEach(drawWall);
     city.places.forEach(drawPlace);
-    if (world.map === "rural") dirhemDrops.forEach(drawDirhemDrop);
+    if (world.map === "rural") dirhemDrops.forEach(drop => drawDirhemDrop(drop, now));
     const nodes = resources().filter(active).sort((a, b) => a.y - b.y);
+    const showEnemy = enemyVisible() || (world.map === "rural" && enemyDeath);
     for (const node of nodes) if (node.y <= player.y) drawResource(node, now);
-    if (enemyVisible() && enemy.y <= player.y) drawEnemy(now);
+    if (showEnemy && enemy.y <= player.y) drawEnemy(now);
     drawPlayer(now);
-    if (enemyVisible() && enemy.y > player.y) drawEnemy(now);
+    if (showEnemy && enemy.y > player.y) drawEnemy(now);
     for (const node of nodes) if (node.y > player.y) drawResource(node, now);
     ctx.restore();
   }
@@ -919,6 +970,7 @@
   let previous = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, (now - previous) / 1000);
+    if (enemyDeath && now - enemyDeath.at >= deathFx.duration) enemyDeath = null;
     update(dt);
     collectDirhems(now);
     updateFootsteps();
