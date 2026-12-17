@@ -16,6 +16,7 @@
   const mosque = window.KervanciCami;
   const inn = window.KervanciHanci;
   const modalOpen = () => dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
+  const playerBusy = () => modalOpen() || changing || drinkStartedAt !== null;
   const prompt = document.getElementById("prompt");
   const keys = new Set();
   const movementKeys = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"];
@@ -94,6 +95,7 @@
       repeat: true, harvest: true, arc: chopArc
     }
   };
+  const drinkClip = { duration: 1250, liftEnd: .36, sipEnd: .71, facing: 2 };
   const swordReach = 46;
   const swordHalfArc = Math.PI / 4;
   const arrows = [];
@@ -143,6 +145,7 @@
   let changing = false;
   let held = false;
   let nextSwing = null;
+  let drinkStartedAt = null;
   let queuedKind = null;
   let swungAt = -Infinity;
   let swingKind = null;
@@ -189,6 +192,7 @@
 
   function changeMap(exit) {
     changing = true;
+    drinkStartedAt = null;
     keys.clear();
     held = false;
     nextSwing = null;
@@ -244,7 +248,7 @@
   function update(dt) {
     walking = false;
     running = false;
-    if (modalOpen() || changing) return;
+    if (playerBusy()) return;
     const axis = (a, b) => Number(keys.has(a) || keys.has(b));
     const x = axis("KeyD", "ArrowRight") - axis("KeyA", "ArrowLeft");
     const y = axis("KeyS", "ArrowDown") - axis("KeyW", "ArrowUp");
@@ -266,13 +270,23 @@
     camera.x += (clamp(player.x - canvas.width / 2, city.width - canvas.width) - camera.x) * ease;
     camera.y += (clamp(player.y - canvas.height / 2, city.height - canvas.height) - camera.y) * ease;
     const nearExit = Math.hypot(player.x - city.exit.x, player.y - city.exit.y) <= 66;
-    const place = nearExit ? city.exit : city.places.find(p => Math.abs(player.x - (p.x + p.w / 2)) <= 46 &&
-      player.y >= p.y + p.h && player.y <= p.y + p.h + 72);
+    const place = nearExit ? city.exit : city.places.find(placeIsNear);
     if (place !== nearby) {
       nearby = place;
       prompt.hidden = !place;
-      prompt.textContent = place ? place.name + (place.to ? " · E - Geçiş" : " · E - Etkileşim") : "";
+      prompt.textContent = place ? place.name + (place.to ? " · E - Geçiş" :
+        place.id === "well" ? " · E - Su iç" : " · E - Etkileşim") : "";
     }
+  }
+
+  function placeIsNear(place) {
+    if (place.id === "well") {
+      const x = player.x - clamp(player.x - place.x, place.w) - place.x;
+      const y = player.y - clamp(player.y - place.y, place.h) - place.y;
+      return Math.hypot(x, y) <= 42;
+    }
+    return Math.abs(player.x - (place.x + place.w / 2)) <= 46 &&
+      player.y >= place.y + place.h && player.y <= place.y + place.h + 72;
   }
 
   function terrain() {
@@ -370,7 +384,9 @@
       ctx.stroke();
     }
     const height = 48;
-    if (walking && !swinging && sheet.complete && image.naturalWidth &&
+    if (drinkStartedAt !== null && image.complete && image.naturalWidth) {
+      drawDrinkingPlayer(image, (now - drinkStartedAt) / drinkClip.duration);
+    } else if (walking && !swinging && sheet.complete && image.naturalWidth &&
         sheet.naturalWidth === image.naturalWidth * walkFrames && sheet.naturalHeight === image.naturalHeight) {
       const index = Math.floor(gaitFrame) % walkFrames;
       const frameWidth = image.naturalWidth;
@@ -403,6 +419,32 @@
     ctx.restore();
   }
 
+  function startDrinking(now) {
+    drinkStartedAt = now;
+    player.facing = drinkClip.facing;
+    held = false;
+    walking = false;
+    nextSwing = null;
+    swingKind = null;
+    swingEffectPending = false;
+    meleeHitPending = false;
+    stopFootsteps();
+    notice.textContent = "Su içiyorsun…";
+    notice.hidden = false;
+    noticeUntil = now + drinkClip.duration;
+  }
+
+  function finishDrinking(now) {
+    if (drinkStartedAt === null || now - drinkStartedAt < drinkClip.duration) return;
+    drinkStartedAt = null;
+    state.stats.thirst.current = state.stats.thirst.max;
+    storePosition();
+    window.dispatchEvent(new CustomEvent("kervanci-stat-change", { detail: "thirst" }));
+    notice.textContent = "Susuzluk göstergen doldu.";
+    notice.hidden = false;
+    noticeUntil = now + 1500;
+  }
+
   function walkingGrip(facing, flip, index, width, height, runFrame) {
     if (facing === 0) return eastWalkGrips[index];
     if (facing === 4) return westWalkGrips[index];
@@ -420,7 +462,7 @@
   }
 
   function canUseClip(clip) {
-    return clip && (!clip.map || world.map === clip.map) && !modalOpen() && !changing;
+    return clip && (!clip.map || world.map === clip.map) && !playerBusy();
   }
 
   function attack(now) {
@@ -684,7 +726,7 @@
     } else {
       save();
     }
-    window.dispatchEvent(new Event("kervanci-health"));
+    window.dispatchEvent(new Event("kervanci-stat-change"));
   }
 
   function oneShotSound(name, volume) {
@@ -950,6 +992,42 @@
     ctx.restore();
   }
 
+  function drawDrinkingPlayer(image, phase) {
+    const { facing, liftEnd, sipEnd } = drinkClip;
+    const scale = 48 / image.naturalHeight;
+    const { shoulder } = rightArms[facing];
+    const { x: hx, y: hy } = handAnchor(facing);
+    const sx = (shoulder[0] - image.naturalWidth / 2) * scale;
+    const sy = shoulder[1] * scale - 24;
+    const lift = clamp(Math.min(phase / liftEnd, (1 - phase) / (1 - sipEnd)), 1);
+    const eased = lift * lift * (3 - 2 * lift);
+    const x = hx + (-1 - hx) * eased;
+    const y = hy + (7 - hy) * eased;
+    const body = splitArm(image, facing).body;
+    ctx.drawImage(body, -image.naturalWidth * scale / 2, -24, image.naturalWidth * scale, 48);
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#765139";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    ctx.translate(x + 1.7, y - 1);
+    ctx.rotate(-.48 * eased);
+    ctx.fillStyle = "#705036";
+    ctx.fillRect(-3, -5, 7, 7);
+    ctx.fillStyle = "#c18d50";
+    ctx.fillRect(-2, -4, 5, 5);
+    ctx.fillStyle = phase < sipEnd ? "#75c8de" : "#61452e";
+    ctx.fillRect(-2, -4, 5, 1.7);
+    ctx.fillStyle = "#d4a172";
+    ctx.beginPath();
+    ctx.arc(-2.6, .7, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   function bowStringX(pull) {
     return 4 + pull * 12;
   }
@@ -1196,7 +1274,7 @@
 
   function toggleBag() {
     if (bag.open) return bag.close();
-    if (modalOpen() || changing) return;
+    if (playerBusy()) return;
     keys.clear();
     held = false;
     nextSwing = null;
@@ -1255,12 +1333,12 @@
 
   window.addEventListener("keydown", event => {
     if (event.code === "KeyI" && !event.repeat) toggleBag();
-    if (/^Digit[1-8]$/.test(event.code) && !modalOpen()) harvest.select(Number(event.code.at(-1)) - 1);
-    if ((movementKeys.includes(event.code) || sprintKeys.includes(event.code)) && !modalOpen() && !changing) {
+    if (/^Digit[1-8]$/.test(event.code) && !playerBusy()) harvest.select(Number(event.code.at(-1)) - 1);
+    if ((movementKeys.includes(event.code) || sprintKeys.includes(event.code)) && !playerBusy()) {
       event.preventDefault();
       keys.add(event.code);
     }
-    if (event.code === "KeyE" && nearby && !modalOpen() && !changing && !event.repeat) {
+    if (event.code === "KeyE" && nearby && !playerBusy() && !event.repeat) {
       keys.clear();
       if (nearby.to) {
         changeMap(nearby);
@@ -1272,6 +1350,10 @@
       }
       if (nearby.id === "inn") {
         inn.open();
+        return;
+      }
+      if (nearby.id === "well") {
+        startDrinking(performance.now());
         return;
       }
       document.getElementById("place-name").textContent = nearby.name;
@@ -1325,6 +1407,7 @@
   function frame(now) {
     const dt = Math.min(0.05, (now - previous) / 1000);
     if (enemyDeath && now - enemyDeath.at >= deathFx.duration) enemyDeath = null;
+    finishDrinking(now);
     update(dt);
     collectDirhems(now);
     updateFootsteps();

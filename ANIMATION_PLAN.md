@@ -31,4 +31,6 @@ Ahşap yay germe pozunu sekiz yönde çizer. Bırakış işareti oku oluşturur.
 
 Ahşap mızrak marangozda üretilir. Saplama temasında çizimdeki tutuş noktası ve mızrak uzunluğu, isabet hesabında da kullanılır.
 
+Taif kuyusu için bardak kaldırma, yudum ve indirme aşamaları tanımlıdır. Susuzluk değeri ve arayüz, içme tamamlanınca güncellenir.
+
 Harici animasyon servisi, API, MCP veya üçüncü taraf animasyon yazılımı kullanılmaz. Ayrı bir editör kurulmaz.

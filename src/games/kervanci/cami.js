@@ -56,7 +56,7 @@
       );
     }
   }
-  window.addEventListener("kervanci-health", () => renderStats());
+  window.addEventListener("kervanci-stat-change", event => renderStats(event.detail));
 
   function renderClock() {
     const hh = String(Math.floor(state.minute / 60)).padStart(2, "0");
