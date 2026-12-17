@@ -6,6 +6,7 @@
   const assetRoot = "../../../assets/image/";
   const items = {
     axe: { name: "Ağaç balta", grams: 1000, icon: "alet/balta1-agac.png" },
+    sword: { name: "Demir kılıç", grams: 1200, icon: "silah/sword-demir_01.png" },
     wood: { name: "Odun", grams: 1000, icon: "kaynak/odun.png" },
     food: { name: "Berry", grams: 100, icon: "kaynak/berry.png" }
   };
@@ -44,6 +45,19 @@
   const stackWeight = stacks => stacks.reduce((sum, stack) => sum + (stack ? items[stack.kind].grams * stack.count : 0), 0);
   const weight = () => stackWeight(allSlots());
   const count = kind => allSlots().reduce((total, stack) => total + (stack?.kind === kind ? stack.count : 0), 0);
+
+  function grantStarterSword() {
+    if (world.starterSwordGranted) return;
+    if (!count("sword")) {
+      if (weight() + items.sword.grams > settings.capacityGrams) return;
+      const group = world.quick.includes(null) ? world.quick : world.bag;
+      const index = group.indexOf(null);
+      if (index < 0) return;
+      group[index] = { kind: "sword", count: 1 };
+    }
+    world.starterSwordGranted = true;
+    save();
+  }
 
   function consume(needs) {
     if (Object.entries(needs).some(([kind, amount]) => count(kind) < amount)) return false;
@@ -232,6 +246,7 @@
     else bag.querySelector("form").before(bagWeight, bagCapacity, modalQuick, bagSlots);
   }
   function render() {
+    grantStarterSword();
     for (const { slot, image, count, entry } of controls) {
       const stack = getStack(entry);
       slot.draggable = Boolean(stack);

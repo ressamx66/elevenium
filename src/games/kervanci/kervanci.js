@@ -45,8 +45,14 @@
   ];
   const armLayers = new Map();
   const contactPhase = .52;
-  const axe = new Image();
-  axe.src = assetRoot + harvest.items.axe.icon;
+  const equipment = {
+    axe: { height: 38, grip: [40, 220], axis: [56, -165], mirror: -1, swingMs: settings.swingMs },
+    sword: { height: 49, grip: [36, 43], axis: [48, 237], mirror: 1, swingMs: 340 }
+  };
+  for (const [kind, tool] of Object.entries(equipment)) {
+    tool.image = new Image();
+    tool.image.src = assetRoot + harvest.items[kind].icon;
+  }
   const resourceArt = Object.fromEntries(Object.entries(kinds).map(([kind, def]) => {
     const image = new Image();
     image.src = assetRoot + def.image;
@@ -68,7 +74,9 @@
   let changing = false;
   let held = false;
   let nextSwing = null;
+  let queuedKind = null;
   let swungAt = -Infinity;
+  let swingKind = null;
   let swingAngle = null;
   let swingFacing = 0;
   let impactPending = false;
@@ -80,7 +88,7 @@
   const fade = document.getElementById("map-fade");
   const notice = document.getElementById("harvest-notice");
   const resources = () => world.map === "rural" ? world.nodes : [];
-  const axeSelected = () => world.quick[world.selected]?.kind === "axe";
+  const selectedKind = () => world.quick[world.selected]?.kind;
   const active = node => node.hp !== 0;
   const radius = node => Math.min(kinds[node.kind].w, kinds[node.kind].h) * .32;
   const canRefill = node => world.map !== "rural" ||
@@ -101,6 +109,7 @@
     held = false;
     nextSwing = null;
     swingAngle = null;
+    swingKind = null;
     impactPending = false;
     swungAt = -Infinity;
     notice.hidden = true;
@@ -234,7 +243,9 @@
   }
 
   function drawPlayer(now) {
-    const swinging = axeSelected() && now - swungAt < settings.swingMs;
+    const kind = selectedKind();
+    const tool = equipment[kind];
+    const swinging = tool && kind === swingKind && now - swungAt < tool.swingMs;
     const facing = swinging ? swingFacing : player.facing;
     const [letter, flip] = poses[facing];
     const image = sprites[letter];
@@ -250,12 +261,12 @@
         eastWalk.image.naturalHeight === eastWalk.height) {
       const index = Math.floor(eastWalkTime * eastWalk.fps);
       const width = height * eastWalk.width / eastWalk.height;
-      if (axeSelected()) drawAxe(...eastWalkGrips[index], .18);
+      if (tool) drawHeldItem(tool, ...eastWalkGrips[index], .18);
       ctx.drawImage(eastWalk.image, index * eastWalk.width, 0, eastWalk.width, eastWalk.height,
         -width / 2, -height / 2, width, height);
     } else if (image.complete && image.naturalWidth) {
-      if (axeSelected()) {
-        drawArmedPlayer(image, facing, flip, swinging ? (now - swungAt) / settings.swingMs : null);
+      if (tool) {
+        drawArmedPlayer(image, facing, flip, kind, swinging ? (now - swungAt) / tool.swingMs : null);
       } else {
         const width = height * image.naturalWidth / image.naturalHeight;
         ctx.scale(flip ? -1 : 1, 1);
@@ -266,24 +277,32 @@
   }
 
   function attack(now) {
-    if (!axeSelected() || modalOpen() || changing || world.map !== "rural") {
+    const kind = selectedKind();
+    const canHarvest = kind === "axe" && world.map === "rural";
+    if ((!canHarvest && kind !== "sword") || modalOpen() || changing) {
       nextSwing = null;
       impactPending = false;
       return;
     }
+    if (!canHarvest) impactPending = false;
     if (impactPending && now - swungAt >= settings.swingMs * contactPhase) {
       impactPending = false;
       strikeResource(now);
     }
     if (nextSwing === null || now < nextSwing) return;
-    nextSwing = held ? now + settings.interval : null;
+    if (queuedKind !== kind) {
+      nextSwing = null;
+      return;
+    }
+    nextSwing = canHarvest && held ? now + settings.interval : null;
     swungAt = now;
+    swingKind = kind;
     swingAngle = pointer
       ? Math.atan2(pointer.y + camera.y - player.y, pointer.x + camera.x - player.x)
       : player.facing * Math.PI / 4;
     swingFacing = (Math.round(swingAngle / (Math.PI / 4)) + 8) % 8;
     player.facing = swingFacing;
-    impactPending = true;
+    impactPending = canHarvest;
   }
 
   // Keep closest-point blade contact limited to a single target.
@@ -347,7 +366,15 @@
     return layers;
   }
 
-  function drawArmedPlayer(image, facing, flip, phase) {
+  function swordArc(phase) {
+    const ease = t => t * t * (3 - 2 * t);
+    if (phase < .23) return -1.18 * ease(phase / .23);
+    if (phase < .64) return -1.18 + 2.42 * ease((phase - .23) / .41);
+    return 1.24 * (1 - ease((phase - .64) / .36));
+  }
+
+  function drawArmedPlayer(image, facing, flip, kind, phase) {
+    const tool = equipment[kind];
     const { shoulder, grip, hidden } = rightArms[facing];
     const sign = flip ? -1 : 1;
     const scale = 48 / image.naturalHeight;
@@ -355,9 +382,12 @@
     const [sx, sy] = px(shoulder);
     const [gx, gy] = px(grip);
     const restingAngle = facing * Math.PI / 4;
-    const arc = phase === null ? 0 : phase < contactPhase
-      ? Math.sin(Math.PI * phase / contactPhase) * -.94
-      : Math.sin(Math.PI * (phase - contactPhase) / (1 - contactPhase)) * .48;
+    let arc = 0;
+    if (phase !== null) {
+      arc = kind === "sword" ? swordArc(phase) : phase < contactPhase
+        ? Math.sin(Math.PI * phase / contactPhase) * -.94
+        : Math.sin(Math.PI * (phase - contactPhase) / (1 - contactPhase)) * .48;
+    }
     const armRotation = arc * .72;
     const angle = phase === null ? restingAngle + .18 : swingAngle + arc;
     const drawSprite = art => {
@@ -368,7 +398,7 @@
     };
 
     if (phase === null) {
-      drawAxe(gx, gy, angle);
+      drawHeldItem(tool, gx, gy, angle);
       drawSprite(image);
       return;
     }
@@ -381,7 +411,16 @@
     ctx.translate(sx, sy);
     ctx.rotate(armRotation);
     ctx.translate(-sx, -sy);
-    drawAxe(gx, gy, angle - armRotation - arc * .14);
+    const itemAngle = angle - armRotation - arc * .14;
+    if (kind === "sword" && phase > .23 && phase < .72) {
+      ctx.beginPath();
+      ctx.arc(gx, gy, 39, itemAngle - .66, itemAngle);
+      ctx.strokeStyle = "rgba(255, 245, 214, " + .65 * Math.sin(Math.PI * (phase - .23) / .49) + ")";
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+      ctx.stroke();
+    }
+    drawHeldItem(tool, gx, gy, itemAngle);
     if (hidden) {
       // The west-facing right arm is occluded in the original sprite.
       const [sourceX, sourceY] = rightArms[0].shoulder;
@@ -399,19 +438,15 @@
     }
   }
 
-  function drawAxe(x, y, angle) {
-    if (!axe.complete || !axe.naturalWidth) return;
-    // Mirror the artwork in tool space, then align the shaft with the swing.
-    // Character facing changes the aim, never which side of the shaft has the blade.
-    const gripX = 40;
-    const gripY = 220;
-    const scale = 38 / axe.naturalHeight;
-    const shaftAngle = Math.atan2(55 - gripY, gripX - 96);
+  function drawHeldItem({ image, grip: [gripX, gripY], axis: [dx, dy], height, mirror }, x, y, angle) {
+    if (!image.complete || !image.naturalWidth) return;
+    const scale = height / image.naturalHeight;
+    const shaftAngle = Math.atan2(dy, mirror * dx);
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle - shaftAngle);
-    ctx.scale(-scale, scale);
-    ctx.drawImage(axe, -gripX, -gripY);
+    ctx.scale(mirror * scale, scale);
+    ctx.drawImage(image, -gripX, -gripY);
     ctx.restore();
   }
 
@@ -480,10 +515,16 @@
   }
   canvas.addEventListener("pointermove", aim);
   canvas.addEventListener("pointerdown", event => {
-    if (event.button !== 0 || modalOpen() || changing || !axeSelected() || world.map !== "rural") return;
+    const kind = selectedKind();
+    const canHarvest = kind === "axe" && world.map === "rural";
+    if (event.button !== 0 || modalOpen() || changing || (!canHarvest && kind !== "sword")) return;
     aim(event);
     held = true;
-    if (nextSwing === null) nextSwing = Math.max(performance.now() + settings.interval, swungAt + settings.interval);
+    if (nextSwing !== null && queuedKind === kind) return;
+    queuedKind = kind;
+    const now = performance.now();
+    const readyAt = swungAt + (swingKind === "axe" ? settings.interval : equipment.sword.swingMs);
+    nextSwing = Math.max(now + (canHarvest ? settings.interval : 0), readyAt);
   });
   window.addEventListener("pointerup", () => { held = false; });
   window.addEventListener("pointercancel", () => { held = false; nextSwing = null; });
@@ -533,7 +574,8 @@
       storePosition();
     }
     draw(now);
-    eastWalkTime = walkingEast && player.facing === 0 && now - swungAt >= settings.swingMs
+    const swinging = selectedKind() === swingKind && now - swungAt < (equipment[swingKind]?.swingMs ?? 0);
+    eastWalkTime = walkingEast && player.facing === 0 && !swinging
       ? (eastWalkTime + dt) % (eastWalk.frames / eastWalk.fps)
       : 0;
     requestAnimationFrame(frame);
