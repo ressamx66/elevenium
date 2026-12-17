@@ -96,6 +96,7 @@
     }
   };
   const drinkClip = { duration: 1250, liftEnd: .36, sipEnd: .71, facing: 2 };
+  let drinkSipPlayed = false;
   const swordReach = 46;
   const swordHalfArc = Math.PI / 4;
   const arrows = [];
@@ -112,6 +113,7 @@
   const dirhemPickup = oneShotSound("dirhem_toplama", .46);
   const woodCraft = oneShotSound("ahsap_isleme", .53);
   const sandBurst = oneShotSound("kum_dagilma", .52);
+  const drinkSip = oneShotSound("su_yudum", .5);
   const equipment = {
     axe: { height: 38, grip: [40, 220], axis: [56, -165], mirror: -1 },
     sword: { height: 49, grip: [36, 43], axis: [48, 237], mirror: 1, mirrorWest: -1 },
@@ -421,6 +423,7 @@
 
   function startDrinking(now) {
     drinkStartedAt = now;
+    drinkSipPlayed = false;
     player.facing = drinkClip.facing;
     held = false;
     walking = false;
@@ -435,7 +438,13 @@
   }
 
   function finishDrinking(now) {
-    if (drinkStartedAt === null || now - drinkStartedAt < drinkClip.duration) return;
+    if (drinkStartedAt === null) return;
+    const elapsed = now - drinkStartedAt;
+    if (!drinkSipPlayed && elapsed >= drinkClip.duration * drinkClip.sipEnd) {
+      drinkSipPlayed = true;
+      playOneShot(drinkSip);
+    }
+    if (elapsed < drinkClip.duration) return;
     drinkStartedAt = null;
     state.stats.thirst.current = state.stats.thirst.max;
     storePosition();
