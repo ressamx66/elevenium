@@ -9,6 +9,9 @@
   const canvas = document.querySelector("canvas");
   const ctx = canvas.getContext("2d");
   const dialog = document.getElementById("place-dialog");
+  const carpenterCrafting = document.getElementById("carpenter-crafting");
+  const craftArrowsButton = document.getElementById("craft-arrows");
+  const carpenterFeedback = document.getElementById("carpenter-feedback");
   const mosque = window.KervanciCami;
   const inn = window.KervanciHanci;
   const modalOpen = () => dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
@@ -1142,6 +1145,25 @@
   window.addEventListener("pointerup", () => { held = false; });
   window.addEventListener("pointercancel", () => { held = false; nextSwing = null; });
 
+  function updateCarpenter() {
+    const { wood, arrows } = harvest.arrowRecipe;
+    document.getElementById("arrow-recipe").textContent = wood + " odun → " + arrows + " ahşap ok";
+    document.getElementById("carpenter-counts").textContent =
+      "Envanterde " + harvest.count("wood") + " odun ve " + harvest.count("arrow") + " ok var.";
+    craftArrowsButton.textContent = arrows + " ok üret";
+  }
+
+  craftArrowsButton.addEventListener("click", () => {
+    if (!dialog.open || carpenterCrafting.hidden) return;
+    const result = harvest.craftArrows();
+    updateCarpenter();
+    carpenterFeedback.textContent = {
+      ok: harvest.arrowRecipe.arrows + " ok envantere eklendi.",
+      wood: "Ok üretmek için yeterli odun yok.",
+      full: "Oklar için envanterde yeterli yer veya taşıma kapasitesi yok."
+    }[result];
+  });
+
   window.addEventListener("keydown", event => {
     if (event.code === "KeyI" && !event.repeat) toggleBag();
     if (/^Digit[1-8]$/.test(event.code) && !modalOpen()) harvest.select(Number(event.code.at(-1)) - 1);
@@ -1165,6 +1187,11 @@
       }
       document.getElementById("place-name").textContent = nearby.name;
       document.getElementById("place-description").textContent = nearby.description;
+      carpenterCrafting.hidden = nearby.id !== "carpenter";
+      if (!carpenterCrafting.hidden) {
+        carpenterFeedback.textContent = "";
+        updateCarpenter();
+      }
       dialog.showModal();
     }
   });

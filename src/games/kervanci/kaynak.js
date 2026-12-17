@@ -73,6 +73,7 @@
   const stackWeight = stacks => stacks.reduce((sum, stack) => sum + (stack ? items[stack.kind].grams * stack.count : 0), 0);
   const weight = () => stackWeight(allSlots());
   const count = kind => allSlots().reduce((total, stack) => total + (stack?.kind === kind ? stack.count : 0), 0);
+  const arrowRecipe = { wood: 1, arrows: 5 };
 
   function grantStarterItem(kind, grantedKey, amount = 1) {
     if (world[grantedKey]) return;
@@ -89,9 +90,14 @@
 
   function consume(needs) {
     if (Object.entries(needs).some(([kind, amount]) => count(kind) < amount)) return false;
+    removeItems([world.quick, world.bag], needs);
+    return true;
+  }
+
+  function removeItems(groups, needs) {
     for (const [kind, required] of Object.entries(needs)) {
       let remaining = required;
-      for (const group of [world.quick, world.bag]) {
+      for (const group of groups) {
         for (let i = 0; remaining && i < group.length; i++) {
           if (group[i]?.kind !== kind) continue;
           const removed = Math.min(group[i].count, remaining);
@@ -101,7 +107,35 @@
         }
       }
     }
-    return true;
+  }
+
+  function craftArrows() {
+    if (count("wood") < arrowRecipe.wood) return "wood";
+    // Stage both sides of the recipe before modifying the actual inventory.
+    const groups = [world.quick, world.bag].map(group => group.map(stack => stack && { ...stack }));
+    removeItems(groups, { wood: arrowRecipe.wood });
+    const remainingWeight = stackWeight(groups.flat());
+    if (remainingWeight + items.arrow.grams * arrowRecipe.arrows > settings.capacityGrams) return "full";
+
+    let remaining = arrowRecipe.arrows;
+    for (const useEmpty of [false, true]) {
+      for (const group of groups) {
+        for (let i = 0; i < group.length && remaining; i++) {
+          const slot = group[i];
+          if (useEmpty ? slot !== null : slot?.kind !== "arrow") continue;
+          const added = Math.min(remaining, settings.stack - (slot?.count ?? 0));
+          group[i] = { kind: "arrow", count: (slot?.count ?? 0) + added };
+          remaining -= added;
+        }
+      }
+    }
+    if (remaining) return "full";
+
+    world.quick.splice(0, world.quick.length, ...groups[0]);
+    world.bag.splice(0, world.bag.length, ...groups[1]);
+    save();
+    render();
+    return "ok";
   }
 
   let depot = null;
@@ -299,5 +333,6 @@
   bag.addEventListener("close", () => { drag = null; });
   render();
   window.KervanciKaynak = { settings, items, kinds, world, assetRoot, collect, refill, weight,
-    transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView };
+    transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
+    arrowRecipe, craftArrows };
 })();
