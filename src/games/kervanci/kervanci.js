@@ -74,9 +74,10 @@
   const swordHitPhase = .43;
   const swordReach = 46;
   const swordHalfArc = Math.PI / 4;
-  const swordWhoosh = combatSound("kilic_savurma", .55);
-  const swordImpact = combatSound("kilic_isabet", .6);
-  const playerDamage = combatSound("karakter_hasar", .58);
+  const swordWhoosh = oneShotSound("kilic_savurma", .55);
+  const swordImpact = oneShotSound("kilic_isabet", .6);
+  const playerDamage = oneShotSound("karakter_hasar", .58);
+  const dirhemPickup = oneShotSound("dirhem_toplama", .46);
   const equipment = {
     axe: { height: 38, grip: [40, 220], axis: [56, -165], mirror: -1, swingMs: settings.swingMs },
     sword: { height: 49, grip: [36, 43], axis: [48, 237], mirror: 1, mirrorWest: -1, swingMs: 340 }
@@ -391,7 +392,7 @@
       if (canHarvest) {
         strikeResource(now);
       } else if (swingAge < equipment.sword.swingMs) {
-        playCombatSound(swordWhoosh);
+        playOneShot(swordWhoosh);
       }
     }
     if (swordHitPending && swingAge >= equipment.sword.swingMs * swordHitPhase) {
@@ -427,7 +428,7 @@
     if (offset > swordHalfArc + targetSpread) return;
     enemy.hp--;
     enemy.hitAt = now;
-    playCombatSound(swordImpact);
+    playOneShot(swordImpact);
     if (enemy.hp === 0) {
       enemy.respawnAt = now + 12000;
       enemy.attackAt = 0;
@@ -447,6 +448,7 @@
     }
     if (!amount) return;
     state.dirhem += amount;
+    playOneShot(dirhemPickup);
     dirhemLabel.textContent = state.dirhem + " dirhem";
     notice.textContent = "+" + amount + " dirhem";
     notice.hidden = false;
@@ -496,7 +498,7 @@
     const health = state.stats.health;
     health.current = Math.max(0, health.current - enemyStats.damage);
     playerHitAt = now;
-    playCombatSound(playerDamage);
+    playOneShot(playerDamage);
     if (health.current === 0) {
       health.current = health.max;
       changeMap({ to: "taif", spawn: maps.taif.spawn, facing: 6, message: "Kum yaratığı seni devirdi. Taif’e döndün." });
@@ -506,14 +508,14 @@
     window.dispatchEvent(new Event("kervanci-health"));
   }
 
-  function combatSound(name, volume) {
+  function oneShotSound(name, volume) {
     const audio = new Audio("../../../assets/sounds/" + name + ".wav");
     audio.preload = "auto";
     audio.volume = volume;
     return audio;
   }
 
-  function playCombatSound(audio) {
+  function playOneShot(audio) {
     audio.currentTime = 0;
     audio.play().catch(() => {});
   }
