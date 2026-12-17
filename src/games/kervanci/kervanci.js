@@ -80,9 +80,15 @@
       map: "rural", repeat: true, contactPhase: .52, windup: -.94, followThrough: .48,
       harvest: true, arc: chopArc
     },
-    sword: { duration: 340, cooldown: 340, releasePhase: .23, contactPhase: .43, trailEnd: .72, arc: swordArc, attack: strikeEnemy },
-    bow: { duration: 520, cooldown: 600, releasePhase: .72 },
-    spear: { duration: 390, cooldown: 500, contactPhase: .52, attack: thrustEnemy },
+    sword: {
+      duration: 340, cooldown: 340, releasePhase: .23, contactPhase: .43, trailEnd: .72,
+      arc: swordArc, release: () => playOneShot(swordWhoosh), attack: strikeEnemy
+    },
+    bow: { duration: 520, cooldown: 600, releasePhase: .72, release: looseArrow },
+    spear: {
+      duration: 390, cooldown: 500, releasePhase: .24, contactPhase: .52,
+      release: () => playOneShot(spearThrust), attack: thrustEnemy
+    },
     pickaxe: {
       duration: 320, cooldown: settings.interval, contactPhase: .58, windup: -1.22, followThrough: .32,
       repeat: true, harvest: true, arc: chopArc
@@ -95,6 +101,7 @@
   const arrowRange = 355;
   const arrowLength = 23;
   const swordWhoosh = oneShotSound("kilic_savurma", .55);
+  const spearThrust = oneShotSound("mizrak_saplama", .54);
   const bowRelease = oneShotSound("yay_atis", .5);
   const arrowImpact = oneShotSound("ok_isabet", .55);
   const swordImpact = oneShotSound("kilic_isabet", .6);
@@ -435,8 +442,7 @@
       if (clip.harvest) {
         if (world.map === "rural") strikeResource(now, kind);
       } else if (swingAge < clip.duration) {
-        if (kind === "bow") looseArrow(now);
-        else playOneShot(swordWhoosh);
+        clip.release(now);
       }
     }
     if (meleeHitPending && swingAge >= clip.duration * clip.contactPhase) {
@@ -465,7 +471,7 @@
     aimTarget = (kind === "bow" || kind === "spear") && pointer
       ? { x: pointer.x + camera.x, y: pointer.y + camera.y } : null;
     player.facing = swingFacing;
-    swingEffectPending = clip.harvest || clip.releasePhase !== undefined;
+    swingEffectPending = clip.harvest || Boolean(clip.release);
     meleeHitPending = Boolean(clip.attack);
   }
 
@@ -878,10 +884,9 @@
   }
 
   function spearPose(phase) {
-    const { contactPhase } = actionClips.spear;
+    const { contactPhase, releasePhase: windupEnd } = actionClips.spear;
     const origin = handAnchor(swingFacing);
     const angle = aimFromOrigin(origin);
-    const windupEnd = .24;
     let extension;
     if (phase < windupEnd) extension = -6 * Math.sin(phase / windupEnd * Math.PI / 2);
     else if (phase <= contactPhase) {
