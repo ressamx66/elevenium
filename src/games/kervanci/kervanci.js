@@ -98,6 +98,7 @@
   const swordImpact = oneShotSound("kilic_isabet", .6);
   const playerDamage = oneShotSound("karakter_hasar", .58);
   const dirhemPickup = oneShotSound("dirhem_toplama", .46);
+  const woodCraft = oneShotSound("ahsap_isleme", .53);
   const sandBurst = oneShotSound("kum_dagilma", .52);
   const equipment = {
     axe: { height: 38, grip: [40, 220], axis: [56, -165], mirror: -1 },
@@ -1156,6 +1157,7 @@
   craftArrowsButton.addEventListener("click", () => {
     if (!dialog.open || carpenterCrafting.hidden) return;
     const result = harvest.craftArrows();
+    if (result === "ok") playOneShot(woodCraft);
     updateCarpenter();
     carpenterFeedback.textContent = {
       ok: harvest.arrowRecipe.arrows + " ok envantere eklendi.",
