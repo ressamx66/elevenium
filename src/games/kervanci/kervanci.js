@@ -26,9 +26,25 @@
   }));
   const eastWalk = { image: new Image(), width: 72, height: 103, frames: 8, fps: 12 };
   eastWalk.image.src = "../../../assets/image/kahraman/kah01-walk-east.png";
+  // Grip positions sampled from the right-hand bone in the eight walking frames.
+  const eastWalkGrips = [[-4.1, 15.6], [-3.6, 15.2], [-2.7, 14.6], [-1.8, 14.8],
+    [-1.4, 15.1], [-1.9, 14.8], [-2.7, 14.6], [-3.6, 15.2]];
   let eastWalkTime = 0;
   let walkingEast = false;
-  const palms = [[-2, 14], [-7.5, 14], [-12.5, 11], [-11, 7], [-8, 8], [-7, -5], [11, 10], [5, 14]];
+  // Right shoulder, grip and arm outline in the unmirrored sprite's pixels.
+  const sideArm = [[21, 70], [33, 70], [39, 78], [37, 93], [25, 96], [20, 86]];
+  const rightArms = [
+    { shoulder: [29, 73], grip: [30, 85], outline: sideArm },
+    { shoulder: [22, 67], grip: [21, 80], outline: [[12, 65], [26, 66], [32, 75], [29, 90], [15, 94], [10, 81]] },
+    { shoulder: [21, 62], grip: [13, 73], outline: [[13, 61], [26, 63], [24, 75], [17, 86], [7, 83], [5, 71]] },
+    { shoulder: [62, 58], grip: [65, 68], outline: [[59, 58], [70, 58], [73, 73], [64, 77], [59, 69]] },
+    { shoulder: [55, 68], grip: [62, 72], hidden: true },
+    { shoulder: [26, 67], grip: [21, 74], outline: [[15, 65], [28, 65], [29, 76], [24, 83], [14, 81]] },
+    { shoulder: [55, 65], grip: [60, 75], outline: [[50, 62], [63, 62], [68, 74], [64, 84], [53, 82]] },
+    { shoulder: [47, 71], grip: [47, 82], outline: [[40, 69], [53, 69], [58, 83], [53, 95], [41, 94], [36, 83]] }
+  ];
+  const armLayers = new Map();
+  const contactPhase = .52;
   const axe = new Image();
   axe.src = assetRoot + harvest.items.axe.icon;
   const resourceArt = Object.fromEntries(Object.entries(kinds).map(([kind, def]) => {
@@ -54,6 +70,8 @@
   let nextSwing = null;
   let swungAt = -Infinity;
   let swingAngle = null;
+  let swingFacing = 0;
+  let impactPending = false;
   let pointer = null;
   let previousMapSave = 0;
   let noticeUntil = 0;
@@ -83,6 +101,7 @@
     held = false;
     nextSwing = null;
     swingAngle = null;
+    impactPending = false;
     swungAt = -Infinity;
     notice.hidden = true;
     fade.classList.add("dark");
@@ -215,7 +234,9 @@
   }
 
   function drawPlayer(now) {
-    const [letter, flip] = poses[player.facing];
+    const swinging = axeSelected() && now - swungAt < settings.swingMs;
+    const facing = swinging ? swingFacing : player.facing;
+    const [letter, flip] = poses[facing];
     const image = sprites[letter];
     ctx.save();
     ctx.translate(player.x, player.y);
@@ -224,26 +245,35 @@
     ctx.ellipse(1, 15, 16, 7, 0, 0, Math.PI * 2);
     ctx.fill();
     const height = 48;
-    if (walkingEast && player.facing === 0 && now - swungAt >= settings.swingMs &&
+    if (walkingEast && facing === 0 && !swinging &&
         eastWalk.image.complete && eastWalk.image.naturalWidth === eastWalk.width * eastWalk.frames &&
         eastWalk.image.naturalHeight === eastWalk.height) {
       const index = Math.floor(eastWalkTime * eastWalk.fps);
       const width = height * eastWalk.width / eastWalk.height;
+      if (axeSelected()) drawAxe(...eastWalkGrips[index], .18, false);
       ctx.drawImage(eastWalk.image, index * eastWalk.width, 0, eastWalk.width, eastWalk.height,
         -width / 2, -height / 2, width, height);
     } else if (image.complete && image.naturalWidth) {
-      const width = height * image.naturalWidth / image.naturalHeight;
-      ctx.scale(flip ? -1 : 1, 1);
-      ctx.drawImage(image, -width / 2, -height / 2, width, height);
+      if (axeSelected()) {
+        drawArmedPlayer(image, facing, flip, swinging ? (now - swungAt) / settings.swingMs : null);
+      } else {
+        const width = height * image.naturalWidth / image.naturalHeight;
+        ctx.scale(flip ? -1 : 1, 1);
+        ctx.drawImage(image, -width / 2, -height / 2, width, height);
+      }
     }
     ctx.restore();
   }
 
-  // Elewar's half-sine swing and closest-point blade contact, limited to one target.
   function attack(now) {
     if (!axeSelected() || modalOpen() || changing || world.map !== "rural") {
       nextSwing = null;
+      impactPending = false;
       return;
+    }
+    if (impactPending && now - swungAt >= settings.swingMs * contactPhase) {
+      impactPending = false;
+      strikeResource(now);
     }
     if (nextSwing === null || now < nextSwing) return;
     nextSwing = held ? now + settings.interval : null;
@@ -251,7 +281,13 @@
     swingAngle = pointer
       ? Math.atan2(pointer.y + camera.y - player.y, pointer.x + camera.x - player.x)
       : player.facing * Math.PI / 4;
-    player.facing = (Math.round(swingAngle / (Math.PI / 4)) + 8) % 8;
+    swingFacing = (Math.round(swingAngle / (Math.PI / 4)) + 8) % 8;
+    player.facing = swingFacing;
+    impactPending = true;
+  }
+
+  // Keep closest-point blade contact limited to a single target.
+  function strikeResource(now) {
     const dx = Math.cos(swingAngle);
     const dy = Math.sin(swingAngle);
     let target;
@@ -281,18 +317,102 @@
     }
   }
 
-  function drawAxe(now) {
-    if (!axeSelected() || !axe.complete || !axe.naturalWidth) return;
-    const [x, y] = palms[player.facing];
-    const progress = clamp((now - swungAt) / settings.swingMs, 1);
-    const angle = (progress < 1 && swingAngle !== null ? swingAngle : player.facing * Math.PI / 4) +
-      Math.sin(progress * Math.PI) * .6;
-    const height = 38;
-    const width = height * axe.naturalWidth / axe.naturalHeight;
+  function splitArm(image, facing) {
+    if (armLayers.has(facing)) return armLayers.get(facing);
+    const { outline, shoulder } = rightArms[facing];
+    const layer = () => {
+      const surface = document.createElement("canvas");
+      surface.width = image.naturalWidth;
+      surface.height = image.naturalHeight;
+      return surface;
+    };
+    const arm = layer();
+    const body = layer();
+    const armCtx = arm.getContext("2d");
+    armCtx.beginPath();
+    outline.forEach(([x, y], index) => index ? armCtx.lineTo(x, y) : armCtx.moveTo(x, y));
+    armCtx.closePath();
+    armCtx.clip();
+    armCtx.drawImage(image, 0, 0);
+    const bodyCtx = body.getContext("2d");
+    bodyCtx.drawImage(image, 0, 0);
+    // Keep the sleeve root underneath the rotating arm to cover the joint.
+    bodyCtx.beginPath();
+    bodyCtx.rect(0, shoulder[1] + 4, body.width, body.height);
+    bodyCtx.clip();
+    bodyCtx.globalCompositeOperation = "destination-out";
+    bodyCtx.drawImage(arm, 0, 0);
+    const layers = { arm, body };
+    armLayers.set(facing, layers);
+    return layers;
+  }
+
+  function drawArmedPlayer(image, facing, flip, phase) {
+    const { shoulder, grip, hidden } = rightArms[facing];
+    const sign = flip ? -1 : 1;
+    const scale = 48 / image.naturalHeight;
+    const px = ([x, y]) => [(x - image.naturalWidth / 2) * scale * sign, (y - image.naturalHeight / 2) * scale];
+    const [sx, sy] = px(shoulder);
+    const [gx, gy] = px(grip);
+    const restingAngle = facing * Math.PI / 4;
+    const reverseBlade = facing >= 4;
+    const arc = phase === null ? 0 : phase < contactPhase
+      ? Math.sin(Math.PI * phase / contactPhase) * -.94
+      : Math.sin(Math.PI * (phase - contactPhase) / (1 - contactPhase)) * .48;
+    const armRotation = arc * .72;
+    const angle = phase === null ? restingAngle + .18 : swingAngle + arc;
+    const drawSprite = art => {
+      ctx.save();
+      ctx.scale(sign * scale, scale);
+      ctx.drawImage(art, -image.naturalWidth / 2, -image.naturalHeight / 2);
+      ctx.restore();
+    };
+
+    if (phase === null) {
+      drawAxe(gx, gy, angle, reverseBlade);
+      drawSprite(image);
+      return;
+    }
+
+    const layers = hidden ? null : splitArm(image, facing);
+    ctx.translate(0, 16);
+    ctx.rotate(arc * .14);
+    ctx.translate(0, -16);
     ctx.save();
-    ctx.translate(player.x + x, player.y + y);
-    ctx.rotate(angle + Math.PI / 2 - .36);
-    ctx.drawImage(axe, -width * .22, -height * .77, width, height);
+    ctx.translate(sx, sy);
+    ctx.rotate(armRotation);
+    ctx.translate(-sx, -sy);
+    drawAxe(gx, gy, angle - armRotation - arc * .14, reverseBlade);
+    if (hidden) {
+      // The west-facing right arm is occluded in the original sprite.
+      const [sourceX, sourceY] = rightArms[0].shoulder;
+      ctx.translate(sx, sy);
+      ctx.scale(sign * scale, scale);
+      ctx.drawImage(splitArm(image, 0).arm, -sourceX, -sourceY);
+    }
+    ctx.restore();
+    drawSprite(layers?.body ?? image);
+    if (layers) {
+      ctx.translate(sx, sy);
+      ctx.rotate(armRotation);
+      ctx.translate(-sx, -sy);
+      drawSprite(layers.arm);
+    }
+  }
+
+  function drawAxe(x, y, angle, reverseBlade) {
+    if (!axe.complete || !axe.naturalWidth) return;
+    // Rotate the shaft around its grip, reflecting across the shaft when needed.
+    const gripX = 40;
+    const gripY = 220;
+    const scale = 38 / axe.naturalHeight;
+    const sign = reverseBlade ? -1 : 1;
+    const shaftAngle = Math.atan2(55 - gripY, sign * (96 - gripX));
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle - shaftAngle);
+    ctx.scale(sign * scale, scale);
+    ctx.drawImage(axe, -gripX, -gripY);
     ctx.restore();
   }
 
@@ -339,7 +459,6 @@
     city.places.forEach(drawPlace);
     const nodes = resources().filter(active).sort((a, b) => a.y - b.y);
     for (const node of nodes) if (node.y <= player.y) drawResource(node, now);
-    drawAxe(now);
     drawPlayer(now);
     for (const node of nodes) if (node.y > player.y) drawResource(node, now);
     ctx.restore();

@@ -2,7 +2,7 @@
 
 (() => {
   const { state, save } = window.KervanciSave;
-  const settings = { capacityGrams: 50000, stack: 100, interval: 500, respawnMs: 60000, reach: 42, swingMs: 180, shakeMs: 220 };
+  const settings = { capacityGrams: 50000, stack: 100, interval: 500, respawnMs: 60000, reach: 42, swingMs: 260, shakeMs: 220 };
   const assetRoot = "../../../assets/image/";
   const items = {
     axe: { name: "Ağaç balta", grams: 1000, icon: "alet/balta1-agac.png" },
