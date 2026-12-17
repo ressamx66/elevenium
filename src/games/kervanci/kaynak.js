@@ -100,7 +100,8 @@
 
   // The Elewar slot rules: merge matching stacks, cap at 100, and round splits down.
   function transfer(source, target, half) {
-    if (source.group === "depot" || target.group === "depot") return false;
+    if ((source.group === "depot" || target.group === "depot") &&
+        (!depot?.visible() || source.group !== target.group)) return false;
     if (source.group === target.group && source.index === target.index) return false;
     const from = getStack(source);
     const to = getStack(target);
@@ -171,10 +172,13 @@
       slot.type = "button";
       slot.className = "item-slot";
       image.alt = "";
+      image.draggable = false;
       slot.append(image, count);
       parent.append(slot);
       slot.addEventListener("click", event => {
-        if (event.shiftKey && (bag.open || depot?.visible()) && group !== "depot") {
+        if (event.shiftKey && depot?.visible()) {
+          depot.split(entry);
+        } else if (event.shiftKey && bag.open && group !== "depot") {
           const stack = world[group][index];
           if (!stack) return;
           const other = group === "quick" ? "bag" : "quick";
@@ -193,14 +197,19 @@
         event.dataTransfer.effectAllowed = "move";
       });
       slot.addEventListener("dragend", () => { drag = null; });
-      slot.addEventListener("dragover", event => { if (drag) event.preventDefault(); });
+      slot.addEventListener("dragover", event => {
+        if (!drag) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+      });
       slot.addEventListener("drop", event => {
         if (!drag) return;
         event.preventDefault();
-        if (drag.group === "depot" || entry.group === "depot") {
-          if (drag.group !== entry.group || drag.index !== entry.index) depot.choose(drag, entry);
+        const half = drag.half || event.shiftKey;
+        if ((drag.group === "depot") !== (entry.group === "depot")) {
+          depot.drop(drag, entry, half);
         } else {
-          transfer(drag, entry, drag.half || event.shiftKey);
+          transfer(drag, entry, half);
         }
         drag = null;
       });

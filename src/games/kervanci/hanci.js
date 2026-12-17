@@ -9,6 +9,8 @@
   const depot = get("depot-panel");
   const confirm = get("rental-confirm");
   const quantityBox = get("depot-transfer");
+  const chooseAmount = get("depot-choose-amount");
+  const transferError = "Aktarım yapılamadı. Miktarı, hedef yuvayı, ağırlığı ve kira süresini kontrol et.";
   let tab = "jobs";
   let lastJobView = "";
   let lastTrackerView = "";
@@ -129,20 +131,57 @@
     add(confirm, "button", "Vazgeç", () => { confirm.hidden = true; });
   }
 
+  function moveStack(source, target, amount, kind) {
+    const ok = inventory.transferDepot(source, target, amount, kind);
+    if (ok) {
+      quantityBox.hidden = true;
+      feedback(amount + " " + inventory.items[kind].name + " aktarıldı.");
+    } else {
+      feedback(transferError);
+    }
+  }
+
+  function dropStack(source, target, half) {
+    if (!visible()) return;
+    const stack = inventory.getStack(source);
+    if (!stack) return;
+    if (chooseAmount.checked && !half) {
+      chooseQuantity(source, target);
+      return;
+    }
+    quantityBox.hidden = true;
+    const destination = inventory.getStack(target);
+    const room = inventory.settings.stack - (destination?.count || 0);
+    const amount = half ? Math.floor(stack.count / 2) : Math.min(stack.count, room);
+    moveStack(source, target, amount, stack.kind);
+  }
+
+  function splitStack(source) {
+    const stack = inventory.getStack(source);
+    if (!stack) return;
+    quantityBox.hidden = true;
+    const amount = Math.floor(stack.count / 2);
+    if (!amount) {
+      feedback("Yığını bölmek için en az 2 adet gerekli.");
+      return;
+    }
+    const group = source.group === "depot" ? "bag" : "depot";
+    const slots = group === "depot" ? inn.storage.items : inventory.world.bag;
+    const matching = slots.findIndex(slot => slot?.kind === stack.kind && slot.count + amount <= inventory.settings.stack);
+    const index = matching >= 0 ? matching : slots.indexOf(null);
+    if (index < 0) {
+      feedback("Hedefte yığının yarısı için yeterli alan yok.");
+      return;
+    }
+    moveStack(source, { group, index }, amount, stack.kind);
+  }
+
   function chooseQuantity(source, target) {
     if (!visible()) return;
     const stack = inventory.getStack(source);
     if (!stack) return;
     const { kind, count } = stack;
-    function move(amount) {
-      const ok = inventory.transferDepot(source, target, amount, kind);
-      if (ok) {
-        quantityBox.hidden = true;
-        feedback(amount + " " + inventory.items[kind].name + " aktarıldı.");
-      } else {
-        feedback("Aktarım yapılamadı. Miktarı, hedef yuvayı, ağırlığı ve kira süresini kontrol et.");
-      }
-    }
+    const move = amount => moveStack(source, target, amount, kind);
     quantityBox.replaceChildren();
     quantityBox.hidden = false;
     add(quantityBox, "p", inventory.items[kind].name + " · Aktarılacak miktarı seç");
@@ -191,8 +230,9 @@
   }
   inventory.connectDepot({
     items: inn.storage.items, visible, capacity: () => inn.storage.capacityGrams,
-    rented: inn.rented, choose: chooseQuantity, changed: renderDepot
+    rented: inn.rented, drop: dropStack, split: splitStack, changed: renderDepot
   }, get("depot-slots"));
+  chooseAmount.addEventListener("change", () => { quantityBox.hidden = true; });
   dialog.addEventListener("close", () => {
     confirm.hidden = quantityBox.hidden = true;
     inventory.moveBagView(null);
