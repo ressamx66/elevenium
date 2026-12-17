@@ -90,6 +90,7 @@
   const arrowRange = 355;
   const arrowLength = 23;
   const swordWhoosh = oneShotSound("kilic_savurma", .55);
+  const bowRelease = oneShotSound("yay_atis", .5);
   const swordImpact = oneShotSound("kilic_isabet", .6);
   const playerDamage = oneShotSound("karakter_hasar", .58);
   const dirhemPickup = oneShotSound("dirhem_toplama", .46);
@@ -529,6 +530,7 @@
       x: player.x + origin.x + dx * tip, y: player.y + origin.y + dy * tip,
       dx, dy, angle: origin.angle, remaining: arrowRange
     });
+    playOneShot(bowRelease);
   }
 
   function arrowContact(arrow, x, y, r) {
