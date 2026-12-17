@@ -4,7 +4,7 @@
   const maps = window.KervanciMaps;
   const harvest = window.KervanciKaynak;
   const { world, settings, kinds, assetRoot, bag } = harvest;
-  const { save } = window.KervanciSave;
+  const { state, save } = window.KervanciSave;
   let city = maps[world.map];
   const canvas = document.querySelector("canvas");
   const ctx = canvas.getContext("2d");
@@ -121,7 +121,13 @@
   const fade = document.getElementById("map-fade");
   const notice = document.getElementById("harvest-notice");
   const resources = () => world.map === "rural" ? world.nodes : [];
-  const enemy = { ...maps.rural.enemySpawn, maxHp: 3, hp: 3, radius: 15, hitAt: -Infinity, respawnAt: 0 };
+  const enemyHome = maps.rural.enemySpawn;
+  const enemyStats = { hp: 3, speed: 94, sight: 156, leash: 260, reach: 37, windup: 420, recover: 1100, damage: 5 };
+  const enemy = {
+    ...enemyHome, hp: enemyStats.hp, radius: 15, hitAt: -Infinity, respawnAt: 0,
+    alerted: false, returning: false, attackAt: 0, attackAngle: 0, readyAt: 0
+  };
+  let playerHitAt = -Infinity;
   const enemyVisible = () => world.map === "rural" && enemy.hp > 0;
   const selectedKind = () => world.quick[world.selected]?.kind;
   const active = node => node.hp !== 0;
@@ -148,6 +154,9 @@
     swingEffectPending = false;
     swordHitPending = false;
     swungAt = -Infinity;
+    enemy.attackAt = 0;
+    enemy.alerted = false;
+    enemy.returning = true;
     notice.hidden = true;
     fade.classList.add("dark");
     setTimeout(() => {
@@ -161,6 +170,11 @@
       updateRegion();
       nearby = null;
       prompt.hidden = true;
+      if (exit.message) {
+        notice.textContent = exit.message;
+        notice.hidden = false;
+        noticeUntil = performance.now() + 3000;
+      }
       fade.classList.remove("dark");
       changing = false;
     }, 180);
@@ -169,13 +183,17 @@
   function blocked(x, y) {
     const r = player.radius;
     if (x < r || y < r || x > city.width - r || y > city.height - r) return true;
-    if (resources().some(node => active(node) && Math.hypot(x - node.x, y - node.y) < r + radius(node))) return true;
+    if (resourceBlocks(x, y, r)) return true;
     if (enemyVisible() && Math.hypot(x - enemy.x, y - enemy.y) < r + enemy.radius) return true;
     return world.map === "taif" && citySolids.some(box => {
       const dx = x - box.x - clamp(x - box.x, box.w);
       const dy = y - box.y - clamp(y - box.y, box.h);
       return dx * dx + dy * dy < r * r;
     });
+  }
+
+  function resourceBlocks(x, y, r) {
+    return resources().some(node => active(node) && Math.hypot(x - node.x, y - node.y) < r + radius(node));
   }
 
   function update(dt) {
@@ -300,6 +318,11 @@
     ctx.beginPath();
     ctx.ellipse(1, 15, 16, 7, 0, 0, Math.PI * 2);
     ctx.fill();
+    if (now - playerHitAt < 210) {
+      ctx.strokeStyle = "#c84135";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
     const height = 48;
     if (walking && !swinging && sheet.complete && image.naturalWidth &&
         sheet.naturalWidth === image.naturalWidth * walkFrames && sheet.naturalHeight === image.naturalHeight) {
@@ -403,13 +426,103 @@
     if (offset > swordHalfArc + targetSpread) return;
     enemy.hp--;
     enemy.hitAt = now;
-    if (enemy.hp === 0) enemy.respawnAt = now + 12000;
+    if (enemy.hp === 0) {
+      enemy.respawnAt = now + 12000;
+      enemy.attackAt = 0;
+    }
   }
 
   function refillEnemy(now) {
     if (world.map !== "rural" || enemy.hp || now < enemy.respawnAt) return;
-    if (Math.hypot(player.x - enemy.x, player.y - enemy.y) < player.radius + enemy.radius) return;
-    enemy.hp = enemy.maxHp;
+    if (Math.hypot(player.x - enemyHome.x, player.y - enemyHome.y) < player.radius + enemy.radius) return;
+    Object.assign(enemy, enemyHome, {
+      hp: enemyStats.hp, hitAt: -Infinity, alerted: false, returning: false, attackAt: 0, readyAt: 0
+    });
+  }
+
+  function enemyCanSeePlayer(distance) {
+    if (distance > enemyStats.sight) return false;
+    if (distance === 0) return true;
+    const dx = (player.x - enemy.x) / distance;
+    const dy = (player.y - enemy.y) / distance;
+    return !resources().some(node => {
+      if (!active(node)) return false;
+      const along = clamp((node.x - enemy.x) * dx + (node.y - enemy.y) * dy, distance);
+      return Math.hypot(node.x - enemy.x - along * dx, node.y - enemy.y - along * dy) < radius(node);
+    });
+  }
+
+  function moveEnemy(target, dt, stopAt) {
+    const dx = target.x - enemy.x;
+    const dy = target.y - enemy.y;
+    const distance = Math.hypot(dx, dy);
+    const step = Math.min(enemyStats.speed * dt, distance - stopAt);
+    if (step <= 0) return;
+    const heading = Math.atan2(dy, dx);
+    for (const turn of [0, .7, -.7, 1.3, -1.3]) {
+      const x = enemy.x + Math.cos(heading + turn) * step;
+      const y = enemy.y + Math.sin(heading + turn) * step;
+      if (resourceBlocks(x, y, enemy.radius) ||
+          Math.hypot(x - player.x, y - player.y) < enemy.radius + player.radius - .001) continue;
+      enemy.x = x;
+      enemy.y = y;
+      break;
+    }
+  }
+
+  function enemyHitPlayer(now) {
+    const health = state.stats.health;
+    health.current = Math.max(0, health.current - enemyStats.damage);
+    playerHitAt = now;
+    if (health.current === 0) {
+      health.current = health.max;
+      changeMap({ to: "taif", spawn: maps.taif.spawn, facing: 6, message: "Kum yaratığı seni devirdi. Taif’e döndün." });
+    } else {
+      save();
+    }
+    window.dispatchEvent(new Event("kervanci-health"));
+  }
+
+  function updateEnemy(dt, now) {
+    if (!enemyVisible() || changing) return;
+    if (modalOpen() || document.hidden) {
+      enemy.attackAt = 0;
+      enemy.readyAt = now + enemyStats.windup;
+      return;
+    }
+
+    const distance = Math.hypot(player.x - enemy.x, player.y - enemy.y);
+    if (enemy.alerted && Math.hypot(player.x - enemyHome.x, player.y - enemyHome.y) > enemyStats.leash) {
+      enemy.alerted = false;
+      enemy.returning = true;
+      enemy.attackAt = 0;
+    }
+    if (enemy.returning) {
+      if (Math.hypot(enemy.x - enemyHome.x, enemy.y - enemyHome.y) <= 1) {
+        enemy.returning = false;
+      } else {
+        moveEnemy(enemyHome, dt, 0);
+      }
+      return;
+    }
+    if (!enemy.alerted) enemy.alerted = enemyCanSeePlayer(distance);
+    if (!enemy.alerted) return;
+
+    const heading = Math.atan2(player.y - enemy.y, player.x - enemy.x);
+    if (enemy.attackAt) {
+      if (now < enemy.attackAt) return;
+      enemy.attackAt = 0;
+      enemy.readyAt = now + enemyStats.recover;
+      if (distance <= enemyStats.reach && Math.cos(heading - enemy.attackAngle) >= Math.SQRT1_2 &&
+          enemyCanSeePlayer(distance)) enemyHitPlayer(now);
+      return;
+    }
+    if (distance <= enemyStats.reach && now >= enemy.readyAt) {
+      enemy.attackAt = now + enemyStats.windup;
+      enemy.attackAngle = heading;
+      return;
+    }
+    moveEnemy(player, dt, enemy.radius + player.radius);
   }
 
   // Keep closest-point blade contact limited to a single target.
@@ -587,6 +700,17 @@
     const x = enemy.x + (hit ? Math.sin(age * .1) * hit * 3 : 0);
     const y = enemy.y - 8 + Math.sin(now * .004) * 1.4;
     ctx.save();
+    if (enemy.attackAt > now) {
+      ctx.beginPath();
+      ctx.moveTo(enemy.x, enemy.y);
+      ctx.arc(enemy.x, enemy.y, enemyStats.reach, enemy.attackAngle - Math.PI / 4, enemy.attackAngle + Math.PI / 4);
+      ctx.closePath();
+      ctx.fillStyle = "#b33b3655";
+      ctx.strokeStyle = "#b33b36";
+      ctx.lineWidth = 1;
+      ctx.fill();
+      ctx.stroke();
+    }
     ctx.fillStyle = "#50362560";
     ctx.beginPath();
     ctx.ellipse(enemy.x, enemy.y + 6, 16, 6, 0, 0, Math.PI * 2);
@@ -606,7 +730,7 @@
     ctx.fillStyle = "#452a21";
     ctx.fillRect(x - 7, y - 1, 4, 4);
     ctx.fillRect(x + 3, y - 1, 4, 4);
-    if (enemy.hp < enemy.maxHp) drawHealthBar(enemy.x, y - 21, enemy.hp / enemy.maxHp);
+    if (enemy.hp < enemyStats.hp) drawHealthBar(enemy.x, y - 21, enemy.hp / enemyStats.hp);
     ctx.restore();
   }
 
@@ -742,8 +866,9 @@
     previous = now;
     refillEnemy(now);
     attack(now);
+    updateEnemy(dt, now);
     if (!notice.hidden && now >= noticeUntil) notice.hidden = true;
-    if (now - previousMapSave >= 1000) {
+    if (!changing && now - previousMapSave >= 1000) {
       previousMapSave = now;
       harvest.refill(Date.now(), canRefill);
       storePosition();
