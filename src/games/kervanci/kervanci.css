@@ -150,3 +150,39 @@ kbd { margin-inline-start: .35rem; color: #f1bd79; }
 .item-slot img { width: 100%; height: 100%; object-fit: contain; }
 .item-slot > * { pointer-events: none; }
 .item-slot span { position: absolute; inset: auto 4px 0 auto; color: #fff6e1; text-shadow: 0 1px 3px #150d08; }
+
+#inn-dialog {
+  width: min(900px, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  background: #36251a;
+  border-color: #c5a26c;
+}
+#inn-dialog h3 { margin: .65rem 0 .3rem; font-family: Georgia, serif; color: #f6dbad; }
+#inn-dialog p { margin: .35rem 0; }
+#inn-dialog nav, #rental-plans { display: flex; flex-wrap: wrap; gap: .4rem; margin-block: .8rem; }
+#inn-nav button[aria-pressed="true"] { border-color: #ffd583; background: #694a2c; }
+#inn-feedback { color: #ffda92; }
+#inn-feedback:not(:empty) { padding: .4rem .6rem; border-inline-start: 2px solid #c5a26c; }
+#inn-panel:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .5rem; }
+.inn-job, #rental-confirm, #depot-transfer {
+  border: 1px solid #866746;
+  border-radius: 6px;
+  padding: .65rem;
+  background: #2b1d14;
+}
+#rental-confirm button, #depot-transfer button, #depot-transfer input { margin: .2rem .3rem .2rem 0; }
+#depot-transfer input { width: 8rem; padding: .5rem; }
+.storage-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-block: .65rem; }
+.storage-columns section { min-width: 0; padding: .6rem; border: 1px solid #866746; border-radius: 6px; }
+.storage-columns progress { width: 100%; accent-color: #d7ad74; }
+.storage-columns .slots { margin-block: .45rem; }
+#inn-dialog [hidden], #job-tracker[hidden] { display: none; }
+#depot-slots { max-height: 15rem; overflow: auto; }
+#inn-dialog form { margin-top: .75rem; }
+#job-tracker { margin-block: .7rem; padding: .5rem .65rem; border: 1px solid #866746; border-radius: 6px; }
+#job-tracker summary { cursor: pointer; color: #f6dbad; }
+#job-tracker ul { margin: .45rem 0; padding-inline-start: 1.2rem; }
+@media (max-width: 640px) {
+  .storage-columns { grid-template-columns: 1fr; }
+}

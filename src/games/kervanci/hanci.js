@@ -1,0 +1,208 @@
+"use strict";
+
+(() => {
+  const inn = window.KervanciHan;
+  const inventory = window.KervanciKaynak;
+  const get = id => document.getElementById(id);
+  const dialog = get("inn-dialog");
+  const panel = get("inn-panel");
+  const depot = get("depot-panel");
+  const confirm = get("rental-confirm");
+  const quantityBox = get("depot-transfer");
+  let tab = "jobs";
+  let lastJobView = "";
+  let lastTrackerView = "";
+  const visible = () => dialog.open && tab === "depot";
+  const statuses = { available: "Kabul edilebilir", active: "Devam ediyor", ready: "Teslime hazır",
+    completed: "Tamamlandı", cooldown: "Yenileniyor" };
+
+  function add(parent, tag, label, action) {
+    const node = document.createElement(tag);
+    if (label) node.textContent = label;
+    if (action) {
+      node.type = "button";
+      node.addEventListener("click", action);
+    }
+    parent.append(node);
+    return node;
+  }
+
+  const feedback = text => { get("inn-feedback").textContent = text; };
+  const kg = grams => (grams / 1000).toLocaleString("tr-TR");
+  function funds() {
+    get("dirhem").textContent = inn.state.dirhem + " dirhem";
+  }
+  function duration(value) {
+    const minutes = Math.max(0, Math.ceil(value));
+    return [Math.floor(minutes / 1440) + " gün", Math.floor(minutes % 1440 / 60) + " sa",
+      minutes % 60 + " dk"].join(" ");
+  }
+  function stamp(value) {
+    const h = String(Math.floor(value % 1440 / 60)).padStart(2, "0");
+    const m = String(Math.floor(value % 60)).padStart(2, "0");
+    return "Gün " + (Math.floor(value / 1440) + 1) + " · " + h + ":" + m;
+  }
+
+  function requirements(job, progress) {
+    return Object.entries(job.needs).map(([kind, need]) => {
+      const amount = progress ? Math.min(need, inventory.count(kind)) + "/" + need : need;
+      return amount + " " + inventory.items[kind].name;
+    }).join(" · ");
+  }
+
+  function renderJobs() {
+    const entries = inn.jobs.map(job => ({ job, status: inn.status(job), progress: requirements(job, true) }));
+    const active = entries.filter(entry => entry.status === "active" || entry.status === "ready");
+    const tracker = get("job-tracker");
+    tracker.hidden = !active.length;
+    const trackerView = active.map(({ job, progress }) => job.name + " · " + progress);
+    const trackerSignature = trackerView.join("\n");
+    if (trackerSignature !== lastTrackerView) {
+      lastTrackerView = trackerSignature;
+      const tracked = get("tracked-jobs");
+      tracked.replaceChildren();
+      for (const label of trackerView) add(tracked, "li", label);
+    }
+    if (!dialog.open || tab !== "jobs") return;
+    const signature = JSON.stringify(entries);
+    if (signature === lastJobView) return;
+    lastJobView = signature;
+    panel.replaceChildren();
+    for (const { job, status, progress } of entries) {
+      const card = add(panel, "article", "", null);
+      card.className = "inn-job";
+      add(card, "h3", job.name);
+      add(card, "p", requirements(job, false) + " · Ödül " + job.reward + " dirhem");
+      add(card, "p", statuses[status] + (status === "active" || status === "ready" ? " · " + progress : ""));
+      if (status === "available") add(card, "button", "Kabul et", () => {
+        if (inn.accept(job.id)) feedback(job.name + " kabul edildi.");
+        renderJobs();
+      });
+      if (status === "active" || status === "ready") {
+        const deliver = add(card, "button", "Teslim et", () => {
+          feedback(inn.deliver(job.id) ? job.reward + " dirhem kazandın." : "Teslimat için çantandaki kaynaklar yetersiz.");
+          funds();
+          renderJobs();
+        });
+        deliver.disabled = status !== "ready";
+      }
+    }
+  }
+
+  function renderDepot() {
+    const { storage } = inn;
+    const plan = inn.plans.find(option => option.id === storage.plan);
+    const summary = get("rental-summary");
+    summary.textContent = plan
+      ? plan.name + " · Kira " + plan.price + " dirhem · Başlangıç " + stamp(storage.startsAt) + " · " +
+        (inn.rented() ? "Kalan " + duration(storage.endsAt - inn.time()) : "Kira bitti. Depodan eşya alabilirsin.")
+      : "Depoya eşya koymak için bir sandık veya oda kirala.";
+    get("depot-weight").textContent = kg(inn.storedWeight()) + " / " + kg(storage.capacityGrams) + " kg";
+    const meter = get("depot-capacity");
+    meter.max = storage.capacityGrams || 1;
+    meter.value = inn.storedWeight();
+    get("depot-slots").hidden = !plan;
+  }
+
+  function chooseRental(plan) {
+    if (!visible()) return;
+    confirm.hidden = false;
+    confirm.replaceChildren();
+    const current = inn.storage.plan;
+    const renewal = current === plan.id && inn.rented();
+    const message = plan.name + " · " + plan.price + " dirhem çekilecek. " +
+      (renewal ? "Kira süresine " + plan.days + " oyun günü eklenir." : "Yeni kira " + plan.days + " oyun günü sürer.");
+    add(confirm, "p", message);
+    const accept = add(confirm, "button", "Kirayı onayla", () => {
+      if (!visible()) return;
+      if (!inn.rent(plan.id)) {
+        feedback("Dirhem yetersiz veya depodaki yük seçilen kapasiteyi aşıyor.");
+        return;
+      }
+      confirm.hidden = true;
+      funds();
+      renderDepot();
+      feedback(plan.name + " kiralandı.");
+    });
+    accept.disabled = inn.state.dirhem < plan.price || inn.storedWeight() > plan.grams;
+    if (accept.disabled) add(confirm, "p", "Dirhem yetersiz veya depodaki yük seçilen kapasiteyi aşıyor.");
+    add(confirm, "button", "Vazgeç", () => { confirm.hidden = true; });
+  }
+
+  function chooseQuantity(source, target) {
+    if (!visible()) return;
+    const stack = inventory.getStack(source);
+    if (!stack) return;
+    const { kind, count } = stack;
+    function move(amount) {
+      const ok = inventory.transferDepot(source, target, amount, kind);
+      if (ok) {
+        quantityBox.hidden = true;
+        feedback(amount + " " + inventory.items[kind].name + " aktarıldı.");
+      } else {
+        feedback("Aktarım yapılamadı. Miktarı, hedef yuvayı, ağırlığı ve kira süresini kontrol et.");
+      }
+    }
+    quantityBox.replaceChildren();
+    quantityBox.hidden = false;
+    add(quantityBox, "p", inventory.items[kind].name + " · Aktarılacak miktarı seç");
+    for (const amount of [1, 5, 20]) {
+      add(quantityBox, "button", amount + " adet", () => move(amount)).disabled = amount > count;
+    }
+    add(quantityBox, "button", "Tümü", () => move(count));
+    const input = add(quantityBox, "input");
+    input.type = "number";
+    input.min = "1";
+    input.max = String(count);
+    input.step = "1";
+    input.placeholder = "Özel miktar";
+    input.setAttribute("aria-label", "Özel miktar");
+    add(quantityBox, "button", "Özel miktarı aktar", () => move(input.valueAsNumber));
+    add(quantityBox, "button", "Vazgeç", () => { quantityBox.hidden = true; });
+    quantityBox.scrollIntoView({ block: "nearest" });
+    quantityBox.querySelector("button").focus({ preventScroll: true });
+  }
+
+  const tabs = [
+    ["jobs", "İş İlanları"], ["depot", "Kiralık Depo"],
+    ["room", "Kiralık Oda"], ["meals", "Yemek ve İçecek"]
+  ];
+  const nav = get("inn-nav");
+  const tabButtons = new Map();
+  function setTab(next) {
+    tab = next;
+    for (const [id, button] of tabButtons) button.setAttribute("aria-pressed", String(id === tab));
+    confirm.hidden = quantityBox.hidden = true;
+    depot.hidden = next !== "depot";
+    panel.hidden = next === "depot";
+    inventory.moveBagView(next === "depot" ? get("inn-bag-view") : null);
+    feedback("");
+    lastJobView = "";
+    if (next === "jobs") renderJobs();
+    else if (next === "depot") renderDepot();
+    else {
+      panel.replaceChildren();
+      add(panel, "p", "Yakında");
+    }
+  }
+  for (const [id, name] of tabs) tabButtons.set(id, add(nav, "button", name, () => setTab(id)));
+  for (const plan of inn.plans) {
+    add(get("rental-plans"), "button", plan.name + " · " + kg(plan.grams) + " kg · " + plan.price + " dirhem", () => chooseRental(plan));
+  }
+  inventory.connectDepot({
+    items: inn.storage.items, visible, capacity: () => inn.storage.capacityGrams,
+    rented: inn.rented, choose: chooseQuantity, changed: renderDepot
+  }, get("depot-slots"));
+  dialog.addEventListener("close", () => {
+    confirm.hidden = quantityBox.hidden = true;
+    inventory.moveBagView(null);
+  });
+  window.addEventListener("kervanci-clock", () => {
+    renderJobs();
+    if (visible()) renderDepot();
+  });
+  window.addEventListener("kervanci-inventory", renderJobs);
+  window.KervanciHanci = { isOpen: () => dialog.open, open() { dialog.showModal(); setTab("jobs"); } };
+  funds();
+  renderJobs();
+})();

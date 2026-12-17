@@ -65,6 +65,7 @@
     const notice = document.getElementById("prayer-notice");
     const message = current < 0 ? "Sabah vakti bekleniyor" : prayers[current].name + " vakti girdi";
     if (notice.textContent !== message) notice.textContent = message;
+    window.dispatchEvent(new Event("kervanci-clock"));
   }
 
   function cancelRun() {

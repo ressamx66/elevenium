@@ -10,7 +10,8 @@
   const ctx = canvas.getContext("2d");
   const dialog = document.getElementById("place-dialog");
   const mosque = window.KervanciCami;
-  const modalOpen = () => dialog.open || mosque.isOpen() || bag.open;
+  const inn = window.KervanciHanci;
+  const modalOpen = () => dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
   const prompt = document.getElementById("prompt");
   const keys = new Set();
   const movementKeys = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"];
@@ -369,6 +370,10 @@
       }
       if (nearby.id === "mosque") {
         mosque.open();
+        return;
+      }
+      if (nearby.id === "inn") {
+        inn.open();
         return;
       }
       document.getElementById("place-name").textContent = nearby.name;

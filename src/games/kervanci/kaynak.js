@@ -41,7 +41,30 @@
   }
 
   const allSlots = () => [...world.quick, ...world.bag];
-  const weight = () => allSlots().reduce((sum, stack) => sum + (stack ? items[stack.kind].grams * stack.count : 0), 0);
+  const stackWeight = stacks => stacks.reduce((sum, stack) => sum + (stack ? items[stack.kind].grams * stack.count : 0), 0);
+  const weight = () => stackWeight(allSlots());
+  const count = kind => allSlots().reduce((total, stack) => total + (stack?.kind === kind ? stack.count : 0), 0);
+
+  function consume(needs) {
+    if (Object.entries(needs).some(([kind, amount]) => count(kind) < amount)) return false;
+    for (const [kind, required] of Object.entries(needs)) {
+      let remaining = required;
+      for (const group of [world.quick, world.bag]) {
+        for (let i = 0; remaining && i < group.length; i++) {
+          if (group[i]?.kind !== kind) continue;
+          const removed = Math.min(group[i].count, remaining);
+          group[i].count -= removed;
+          remaining -= removed;
+          if (!group[i].count) group[i] = null;
+        }
+      }
+    }
+    return true;
+  }
+
+  let depot = null;
+  const groupSlots = group => group === "depot" ? depot?.items : world[group];
+  const getStack = entry => groupSlots(entry.group)?.[entry.index];
 
   function collect(node, now) {
     const def = kinds[node.kind];
@@ -77,12 +100,13 @@
 
   // The Elewar slot rules: merge matching stacks, cap at 100, and round splits down.
   function transfer(source, target, half) {
+    if (source.group === "depot" || target.group === "depot") return false;
     if (source.group === target.group && source.index === target.index) return false;
-    const from = world[source.group][source.index];
-    const to = world[target.group][target.index];
+    const from = getStack(source);
+    const to = getStack(target);
     if (!from) return false;
-    const sourceSlots = world[source.group];
-    const targetSlots = world[target.group];
+    const sourceSlots = groupSlots(source.group);
+    const targetSlots = groupSlots(target.group);
     if (to && from.kind !== to.kind) {
       if (half) return false;
       sourceSlots[source.index] = to;
@@ -99,8 +123,33 @@
     return true;
   }
 
+  function transferDepot(source, target, quantity, expectedKind) {
+    if (!depot?.visible() || (source.group === target.group && source.index === target.index)) return false;
+    const from = getStack(source);
+    const to = getStack(target);
+    const sourceSlots = groupSlots(source.group);
+    const targetSlots = groupSlots(target.group);
+    if (!sourceSlots || !targetSlots || !Number.isInteger(target.index) || target.index < 0 ||
+        target.index >= targetSlots.length || !from || from.kind !== expectedKind ||
+        !Number.isInteger(quantity) || quantity < 1 || quantity > from.count ||
+        (to && to.kind !== from.kind) || (to?.count || 0) + quantity > settings.stack) return false;
+    const weightDelta = items[from.kind].grams * quantity;
+    if (target.group === "depot" && source.group !== "depot" &&
+        (!depot.rented() || stackWeight(depot.items) + weightDelta > depot.capacity())) return false;
+    if (source.group === "depot" && target.group !== "depot" &&
+        weight() + weightDelta > settings.capacityGrams) return false;
+    targetSlots[target.index] = { kind: from.kind, count: (to?.count || 0) + quantity };
+    from.count -= quantity;
+    if (!from.count) sourceSlots[source.index] = null;
+    save();
+    render();
+    return true;
+  }
+
   const bag = document.getElementById("bag-dialog");
   const bagSlots = document.getElementById("bag-slots");
+  const bagWeight = document.getElementById("bag-weight");
+  const bagCapacity = document.getElementById("bag-capacity");
   const modalQuick = document.createElement("div");
   modalQuick.className = "slots";
   modalQuick.setAttribute("aria-label", "Alt yuvalar");
@@ -114,7 +163,7 @@
   }
 
   function createSlots(parent, group) {
-    return world[group].map((_, index) => {
+    return groupSlots(group).map((_, index) => {
       const entry = { group, index };
       const slot = document.createElement("button");
       const image = document.createElement("img");
@@ -125,7 +174,7 @@
       slot.append(image, count);
       parent.append(slot);
       slot.addEventListener("click", event => {
-        if (event.shiftKey && bag.open) {
+        if (event.shiftKey && (bag.open || depot?.visible()) && group !== "depot") {
           const stack = world[group][index];
           if (!stack) return;
           const other = group === "quick" ? "bag" : "quick";
@@ -138,7 +187,7 @@
         }
       });
       slot.addEventListener("dragstart", event => {
-        if (!bag.open || !world[group][index]) return event.preventDefault();
+        if ((!bag.open && !depot?.visible()) || !getStack(entry)) return event.preventDefault();
         drag = { ...entry, half: event.shiftKey };
         event.dataTransfer.setData("text/plain", "Kervancı");
         event.dataTransfer.effectAllowed = "move";
@@ -148,7 +197,11 @@
       slot.addEventListener("drop", event => {
         if (!drag) return;
         event.preventDefault();
-        transfer(drag, entry, drag.half || event.shiftKey);
+        if (drag.group === "depot" || entry.group === "depot") {
+          if (drag.group !== entry.group || drag.index !== entry.index) depot.choose(drag, entry);
+        } else {
+          transfer(drag, entry, drag.half || event.shiftKey);
+        }
         drag = null;
       });
       return { slot, image, count, entry };
@@ -159,9 +212,19 @@
     ...createSlots(modalQuick, "quick"),
     ...createSlots(bagSlots, "bag")
   ];
+  function connectDepot(config, slotGrid) {
+    depot = config;
+    controls.push(...createSlots(slotGrid, "depot"));
+    render();
+  }
+  function moveBagView(parent) {
+    drag = null;
+    if (parent) parent.append(bagWeight, bagCapacity, modalQuick, bagSlots);
+    else bag.querySelector("form").before(bagWeight, bagCapacity, modalQuick, bagSlots);
+  }
   function render() {
     for (const { slot, image, count, entry } of controls) {
-      const stack = world[entry.group][entry.index];
+      const stack = getStack(entry);
       slot.draggable = Boolean(stack);
       image.hidden = !stack;
       if (stack) image.src = assetRoot + items[stack.kind].icon;
@@ -172,12 +235,14 @@
     }
     const grams = weight();
     const format = value => (value / 1000).toLocaleString("tr-TR");
-    document.getElementById("bag-weight").textContent = format(grams) + " / " + format(settings.capacityGrams) + " kg";
-    const meter = document.getElementById("bag-capacity");
-    meter.max = settings.capacityGrams;
-    meter.value = grams;
+    bagWeight.textContent = format(grams) + " / " + format(settings.capacityGrams) + " kg";
+    bagCapacity.max = settings.capacityGrams;
+    bagCapacity.value = grams;
+    depot?.changed();
+    window.dispatchEvent(new Event("kervanci-inventory"));
   }
   bag.addEventListener("close", () => { drag = null; });
   render();
-  window.KervanciKaynak = { settings, items, kinds, world, assetRoot, collect, refill, weight, transfer, bag, select };
+  window.KervanciKaynak = { settings, items, kinds, world, assetRoot, collect, refill, weight,
+    transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView };
 })();
