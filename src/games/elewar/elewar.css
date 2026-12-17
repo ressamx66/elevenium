@@ -1049,6 +1049,9 @@ body.bag-open .inventory-bar .inv-slot {
   background: rgba(216, 181, 90, 0.18);
 }
 
+.bag-slot, .inventory-bar [data-kind] { user-select: none; }
+.bag-slot > span, .inventory-bar [data-kind] > span { pointer-events: none; }
+
 .bag-slot .inv-icon {
   width: 32px;
   height: 32px;

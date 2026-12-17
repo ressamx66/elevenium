@@ -2415,9 +2415,9 @@
     if (show) renderBag();
   }
 
-  function transferInventoryToBag(kind, amount) {
+  function transferInventoryToBag(kind, amount, targets = state.bagSlots) {
     let remaining = Math.min(amount, state.inventory[kind] || 0);
-    for (const slot of state.bagSlots) {
+    for (const slot of targets) {
       if (remaining <= 0) break;
       if (slot.kind !== kind && slot.kind) continue;
       const moved = Math.min(remaining, BAG_MAX_STACK - (slot.count || 0));
@@ -2443,18 +2443,19 @@
     return moved;
   }
 
-  function moveBagSlot(fromIndex, toIndex) {
+  function dragAmount(count, event) {
+    return event.shiftKey || activeDrag?.half ? Math.floor(count / 2) : count;
+  }
+
+  function moveBagSlot(fromIndex, toIndex, amount) {
     if (fromIndex === toIndex) return;
     const from = state.bagSlots[fromIndex];
     const to = state.bagSlots[toIndex];
     if (!from || !from.kind || !to) return;
-    if (!to.kind) {
-      state.bagSlots[toIndex] = from;
-      state.bagSlots[fromIndex] = { kind: "", count: 0 };
-      return;
-    }
-    if (to.kind !== from.kind) return;
-    const moved = Math.min(from.count, BAG_MAX_STACK - to.count);
+    if (to.kind && to.kind !== from.kind) return;
+    const moved = Math.min(amount, from.count, BAG_MAX_STACK - to.count);
+    if (!moved) return;
+    to.kind = from.kind;
     to.count += moved;
     from.count -= moved;
     if (from.count <= 0) state.bagSlots[fromIndex] = { kind: "", count: 0 };
@@ -2470,14 +2471,14 @@
       el.draggable = Boolean(slot.kind);
       el.addEventListener("dragstart", function (e) {
         if (!slot.kind) { e.preventDefault(); return; }
-        activeDrag = { type: "bag", index: index };
+        activeDrag = { type: "bag", index: index, half: e.shiftKey };
         e.dataTransfer.setData("text/bag-index", String(index));
         e.dataTransfer.effectAllowed = "move";
       });
       el.addEventListener("dragend", function () { activeDrag = null; });
       el.addEventListener("click", function (e) {
         if (!e.shiftKey || !slot.kind) return;
-        transferBagToInventory(index, Math.ceil(slot.count / 2));
+        transferBagToInventory(index, Math.floor(slot.count / 2));
         renderInventory();
         renderBag();
       });
@@ -2492,7 +2493,7 @@
         const rawBagIndex = e.dataTransfer.getData("text/bag-index");
         if (rawBagIndex !== "" || (activeDrag && activeDrag.type === "bag")) {
           const fromIndex = Number(rawBagIndex === "" ? activeDrag.index : rawBagIndex);
-          moveBagSlot(fromIndex, index);
+          if (state.bagSlots[fromIndex]) moveBagSlot(fromIndex, index, dragAmount(state.bagSlots[fromIndex].count, e));
           activeDrag = null;
           renderBag();
           return;
@@ -2500,7 +2501,7 @@
         const kind = e.dataTransfer.getData("text/resource-kind") ||
           (activeDrag && activeDrag.type === "inventory" ? activeDrag.kind : "");
         if (!kind) return;
-        transferInventoryToBag(kind, state.inventory[kind] || 0);
+        transferInventoryToBag(kind, dragAmount(state.inventory[kind] || 0, e), [slot]);
         renderInventory();
         renderBag();
       });
@@ -2527,7 +2528,7 @@
       }
       e.dataTransfer.setData("text/resource-kind", kind);
       e.dataTransfer.effectAllowed = "move";
-      activeDrag = { type: "inventory", kind: kind };
+      activeDrag = { type: "inventory", kind: kind, half: e.shiftKey };
     });
     slot.addEventListener("dragend", function () { activeDrag = null; });
     slot.addEventListener("dragover", function (e) {
@@ -2541,14 +2542,15 @@
       const index = Number(rawIndex === "" ? activeDrag.index : rawIndex);
       const bagSlot = state.bagSlots[index];
       if (!bagSlot || bagSlot.kind !== slot.dataset.kind) return;
-      transferBagToInventory(index, bagSlot.count);
+      transferBagToInventory(index, dragAmount(bagSlot.count, e));
+      activeDrag = null;
       renderInventory();
       renderBag();
     });
     slot.addEventListener("click", function (e) {
       if (!e.shiftKey) return;
       const kind = slot.dataset.kind;
-      const moved = transferInventoryToBag(kind, Math.ceil((state.inventory[kind] || 0) / 2));
+      const moved = transferInventoryToBag(kind, Math.floor((state.inventory[kind] || 0) / 2));
       if (moved > 0) {
         renderInventory();
         renderBag();
@@ -2559,7 +2561,8 @@
   function renderInventory() {
     for (let i = 0; i < invCountEls.length; i += 1) {
       const key = INV_SLOT_KINDS[i];
-      invCountEls[i].textContent = key ? state.inventory[key] || 0 : "";
+      const label = key ? String(state.inventory[key] || 0) : "";
+      if (invCountEls[i].textContent !== label) invCountEls[i].textContent = label;
     }
     if (toolSlotEl) {
       const stoneTool = state.pickaxe === "stone";
