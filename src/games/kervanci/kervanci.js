@@ -250,7 +250,7 @@
         eastWalk.image.naturalHeight === eastWalk.height) {
       const index = Math.floor(eastWalkTime * eastWalk.fps);
       const width = height * eastWalk.width / eastWalk.height;
-      if (axeSelected()) drawAxe(...eastWalkGrips[index], .18, false);
+      if (axeSelected()) drawAxe(...eastWalkGrips[index], .18, 0);
       ctx.drawImage(eastWalk.image, index * eastWalk.width, 0, eastWalk.width, eastWalk.height,
         -width / 2, -height / 2, width, height);
     } else if (image.complete && image.naturalWidth) {
@@ -355,7 +355,6 @@
     const [sx, sy] = px(shoulder);
     const [gx, gy] = px(grip);
     const restingAngle = facing * Math.PI / 4;
-    const reverseBlade = facing >= 4;
     const arc = phase === null ? 0 : phase < contactPhase
       ? Math.sin(Math.PI * phase / contactPhase) * -.94
       : Math.sin(Math.PI * (phase - contactPhase) / (1 - contactPhase)) * .48;
@@ -369,7 +368,7 @@
     };
 
     if (phase === null) {
-      drawAxe(gx, gy, angle, reverseBlade);
+      drawAxe(gx, gy, angle, facing);
       drawSprite(image);
       return;
     }
@@ -382,7 +381,7 @@
     ctx.translate(sx, sy);
     ctx.rotate(armRotation);
     ctx.translate(-sx, -sy);
-    drawAxe(gx, gy, angle - armRotation - arc * .14, reverseBlade);
+    drawAxe(gx, gy, angle - armRotation - arc * .14, facing);
     if (hidden) {
       // The west-facing right arm is occluded in the original sprite.
       const [sourceX, sourceY] = rightArms[0].shoulder;
@@ -400,13 +399,13 @@
     }
   }
 
-  function drawAxe(x, y, angle, reverseBlade) {
+  function drawAxe(x, y, angle, facing) {
     if (!axe.complete || !axe.naturalWidth) return;
     // Rotate the shaft around its grip, reflecting across the shaft when needed.
     const gripX = 40;
     const gripY = 220;
     const scale = 38 / axe.naturalHeight;
-    const sign = reverseBlade ? -1 : 1;
+    const sign = facing < 4 ? -1 : 1;
     const shaftAngle = Math.atan2(55 - gripY, sign * (96 - gripX));
     ctx.save();
     ctx.translate(x, y);
