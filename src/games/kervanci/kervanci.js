@@ -102,6 +102,7 @@
   const arrowLength = 23;
   const swordWhoosh = oneShotSound("kilic_savurma", .55);
   const spearThrust = oneShotSound("mizrak_saplama", .54);
+  const spearImpact = oneShotSound("mizrak_isabet", .58);
   const bowRelease = oneShotSound("yay_atis", .5);
   const arrowImpact = oneShotSound("ok_isabet", .55);
   const swordImpact = oneShotSound("kilic_isabet", .6);
@@ -495,7 +496,7 @@
     const spear = equipment.spear;
     const reach = Math.hypot(...spear.axis) * spear.height / (spear.image.naturalHeight || 160);
     const hit = rayContact(ray, enemy.x, enemy.y, enemy.radius);
-    if (hit <= reach && hit < firstResourceContact(ray)) damageEnemy(now, swordImpact);
+    if (hit <= reach && hit < firstResourceContact(ray)) damageEnemy(now, spearImpact);
   }
 
   function damageEnemy(now, impactSound) {
