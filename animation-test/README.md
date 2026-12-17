@@ -4,7 +4,7 @@
 
 ## İlk deneme
 
-- [Canvas önizlemesi](preview.html) mevcut pozu, 48 px oyun görünümünü ve büyütülmüş döngüyü gösterir. Dosya doğrudan tarayıcıda açılabilir.
+- [Canvas önizlemesi](preview.html) mevcut pozu, 48 px oyun görünümünü ve büyütülmüş döngüyü gösterir. `preview.html` dosyasını tek başına indirme. `animation-test` klasörünü GitHub'dan ZIP olarak indir, klasör yapısını koru ve HTML dosyasını kendi klasörünün içinden aç.
 - [Hareketli PNG](output/walk-east-preview.png), [576 × 103 sprite sheet](output/walk-east-sheet.png) ve [kare bilgileri](output/walk-east.json) hazır. Sekiz ayrı şeffaf PNG aynı çıktı klasöründe. Kareler 72 × 103 px, döngü 12 kare/saniye ve yaklaşık 0,67 saniye.
 - [OpenBone projesi](walk-east.obone) 18 kemik ve 16 görsel katman içerir. [Üretim betiği](generate_walk.py), kesim maskelerini, eklem merkezlerini, katman sırasını ve animasyon anahtarlarını tutar. [Ara rig](walk-east.spine.json) değişim formatıdır.
 - Oyun sekiz yönü beş PNG ve üç yatay yansımayla çiziyor. Sağ yön, açı dilimi 0 ve yansıtılmamış `kah01c.png`. Kervancı'daki mevcut çizim, kare dizisi yerine yön başına tek duruş çiziyor.
