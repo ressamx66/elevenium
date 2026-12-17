@@ -74,9 +74,9 @@
   const swordHitPhase = .43;
   const swordReach = 46;
   const swordHalfArc = Math.PI / 4;
-  const swordWhoosh = new Audio("../../../assets/sounds/kilic_savurma.wav");
-  swordWhoosh.preload = "auto";
-  swordWhoosh.volume = .55;
+  const swordWhoosh = combatSound("kilic_savurma", .55);
+  const swordImpact = combatSound("kilic_isabet", .6);
+  const playerDamage = combatSound("karakter_hasar", .58);
   const equipment = {
     axe: { height: 38, grip: [40, 220], axis: [56, -165], mirror: -1, swingMs: settings.swingMs },
     sword: { height: 49, grip: [36, 43], axis: [48, 237], mirror: 1, mirrorWest: -1, swingMs: 340 }
@@ -389,8 +389,7 @@
       if (canHarvest) {
         strikeResource(now);
       } else if (swingAge < equipment.sword.swingMs) {
-        swordWhoosh.currentTime = 0;
-        swordWhoosh.play().catch(() => {});
+        playCombatSound(swordWhoosh);
       }
     }
     if (swordHitPending && swingAge >= equipment.sword.swingMs * swordHitPhase) {
@@ -426,6 +425,7 @@
     if (offset > swordHalfArc + targetSpread) return;
     enemy.hp--;
     enemy.hitAt = now;
+    playCombatSound(swordImpact);
     if (enemy.hp === 0) {
       enemy.respawnAt = now + 12000;
       enemy.attackAt = 0;
@@ -474,6 +474,7 @@
     const health = state.stats.health;
     health.current = Math.max(0, health.current - enemyStats.damage);
     playerHitAt = now;
+    playCombatSound(playerDamage);
     if (health.current === 0) {
       health.current = health.max;
       changeMap({ to: "taif", spawn: maps.taif.spawn, facing: 6, message: "Kum yaratığı seni devirdi. Taif’e döndün." });
@@ -481,6 +482,18 @@
       save();
     }
     window.dispatchEvent(new Event("kervanci-health"));
+  }
+
+  function combatSound(name, volume) {
+    const audio = new Audio("../../../assets/sounds/" + name + ".wav");
+    audio.preload = "auto";
+    audio.volume = volume;
+    return audio;
+  }
+
+  function playCombatSound(audio) {
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
   }
 
   function updateEnemy(dt, now) {
