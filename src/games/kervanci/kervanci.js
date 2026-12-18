@@ -15,6 +15,7 @@
   const carpenterFeedback = document.getElementById("carpenter-feedback");
   const blacksmithUpgrades = document.getElementById("blacksmith-upgrades");
   const animalMarket = document.getElementById("animal-market");
+  const buyCamelButton = document.getElementById("buy-camel");
   const buyDonkeyButton = document.getElementById("buy-donkey");
   const animalMarketFeedback = document.getElementById("animal-market-feedback");
   const mountSlotsBar = document.getElementById("mount-slots-bar");
@@ -63,13 +64,15 @@
     selectedMount = index;
     mounts.list[index].inventory ||= Array(8).fill(null);
     mounts.inventory = mounts.list[index].inventory;
-    document.getElementById("mount-title").textContent = "Binek " + (index + 1) + " · Eşek";
+    document.getElementById("mount-title").textContent = "Binek " + (index + 1) + " · " + mountSpecies(mounts.list[index]).name;
     mountPanel.hidden = false;
     bagDialog.classList.add("with-mount");
     renderMountInventory();
     if (!bagDialog.open) bagDialog.showModal();
   }
   const donkey = { name: "Eşek", price: 40, capacityGrams: 120000, icon: assetRoot + "hayvan/esek_3.png" };
+  const camel = { name: "Deve", price: 80, capacityGrams: donkey.capacityGrams, icon: assetRoot + "hayvan/deve_2.png" };
+  const mountSpecies = mount => mount?.type === "camel" ? camel : donkey;
   const riding = () => Number.isInteger(mounts.riding) && Boolean(mounts.list[mounts.riding]);
   const donkeyViews = [
     { width: 22, height: 70, seat: [.50,.34], front: true },
@@ -160,11 +163,40 @@
     image.src = assetRoot + "hayvan/esek_" + index + ".png";
     return image;
   });
+  const camelSprites = Array.from({ length: 8 }, (_, index) => {
+    const image = new Image();
+    image.src = assetRoot + "hayvan/deve_" + index + ".png";
+    return image;
+  });
+  const camelViews = [
+    [90, .50, .28], [81, .44, .30], [66, .43, .22], [73, .45, .22], [85, .50, .25]
+  ];
+  // Joint and hoof coordinates in the five base views. Left-facing
+  // sprites have their own artwork and use reflected coordinates.
+  const camelLegs = [
+    [[.30,.64,.22,.99,.11],[.68,.64,.72,.99,.11]],
+    [[.29,.60,.39,.99,.09],[.20,.66,.16,.93,.08],[.61,.57,.62,.82,.07],[.51,.57,.47,.77,.06]],
+    [[.16,.49,.15,.98,.07],[.22,.51,.27,.89,.06],[.58,.49,.57,.97,.06],[.65,.48,.65,.90,.055]],
+    [[.16,.53,.13,.82,.075],[.28,.53,.31,.78,.07],[.48,.62,.49,.99,.065],[.63,.62,.67,.94,.065]],
+    [[.34,.66,.31,.99,.085],[.64,.66,.66,.99,.085]]
+  ].map(legs => legs.map(([x,y,hoofX,hoofY,radius], phase) => [
+    [x,y], [0,2,1,3][phase],
+    [[x-radius,y],[x+radius,y],[hoofX+radius,hoofY+.025],[hoofX-radius,hoofY+.025]]
+  ]));
+  function mountView(mount, index) {
+    if (mountSpecies(mount) === donkey) return { image: donkeySprites[index], view: donkeyViews[index] };
+    const image = camelSprites[index];
+    const [height, seatX, seatY] = camelViews[Math.min(index, 8-index)];
+    return { image, view: {
+      width: height * image.naturalWidth / (image.naturalHeight || 1), height,
+      seat: [index > 4 ? 1-seatX : seatX, seatY], front: index < 2 || index === 7
+    }};
+  }
   const mountRideButton = document.createElement("button");
   mountRideButton.type = "button";
   mountPanel.prepend(mountRideButton);
   function updateRideButton() {
-    mountRideButton.textContent = riding() ? "Eşekten in" : "Bu eşeğe bin";
+    mountRideButton.textContent = riding() ? "Binekten in" : "Bu bineğe bin";
   }
   function toggleRide(index) {
     if ((!riding() && !mounts.list[index]) || changing || drinkStartedAt !== null) return;
@@ -196,16 +228,17 @@
     mountSlotsBar.replaceChildren();
     mounts.list.forEach((mount, index) => {
       const slot = document.createElement("div");
+      const species = mountSpecies(mount);
       slot.className = "mount-slot";
       slot.classList.toggle("is-ridden", Boolean(mount) && mounts.riding === index);
       slot.setAttribute("role", "button");
       slot.tabIndex = 0;
-      slot.setAttribute("aria-label", mount ? "Binek " + (index + 1) + " · Eşek" : "Boş binek yuvası " + (index + 1));
-      slot.title = mount ? "Eşek · Yük kapasitesi: 120 kg" : "Boş binek yuvası";
+      slot.setAttribute("aria-label", mount ? "Binek " + (index + 1) + " · " + species.name : "Boş binek yuvası " + (index + 1));
+      slot.title = mount ? species.name + " · Yük kapasitesi: 120 kg" : "Boş binek yuvası";
       if (mount) {
         const image = document.createElement("img");
-        image.src = donkey.icon;
-        image.alt = "Eşek";
+        image.src = species.icon;
+        image.alt = species.name;
         slot.append(image);
       }
       const label = document.createElement("span");
@@ -325,24 +358,26 @@
     });
   }
   function renderAnimalMarket() {
-    const donkeyCount = mounts.list.filter(Boolean).length;
-    const full = donkeyCount >= mounts.list.length;
+    const mountCount = mounts.list.filter(Boolean).length;
+    const full = mountCount >= mounts.list.length;
     buyDonkeyButton.disabled = full || state.dirhem < donkey.price;
     buyDonkeyButton.textContent = full ? "Binek yuvaları dolu" : donkey.price + " dirhem ile eşek satın al";
-    animalMarketFeedback.textContent = donkeyCount
-      ? donkeyCount + "/" + mounts.list.length + " eşek binek yuvasında."
-      : "Henüz eşek satın almadın.";
+    buyCamelButton.disabled = full || state.dirhem < camel.price;
+    buyCamelButton.textContent = full ? "Binek yuvaları dolu" : camel.price + " dirhem ile deve satın al";
+    animalMarketFeedback.textContent = mountCount
+      ? mountCount + "/" + mounts.list.length + " binek kayıtlı."
+      : "Henüz binek satın almadın.";
   }
-  function buyDonkey() {
+  function buyMount(type) {
+    const species = mountSpecies({ type });
     const slot = mounts.list.findIndex(mount => !mount);
     if (slot < 0) return;
-    if (state.dirhem < donkey.price) {
+    if (state.dirhem < species.price) {
       animalMarketFeedback.textContent = "Yeterli dirhemin yok.";
       return;
     }
-    state.dirhem -= donkey.price;
-    mounts.donkey = true;
-    mounts.list[slot] = { type: "donkey" };
+    state.dirhem -= species.price;
+    mounts.list[slot] = { type, inventory: Array(8).fill(null) };
     save();
     renderMount();
     renderAnimalMarket();
@@ -804,7 +839,7 @@
   }
 
   function splitDonkeyLegs(image, index) {
-    if (donkeyLayers.has(index)) return donkeyLayers.get(index);
+    if (donkeyLayers.has(image)) return donkeyLayers.get(image);
     const width = image.naturalWidth;
     const height = image.naturalHeight;
     const makeLayer = () => {
@@ -819,7 +854,8 @@
     bodyContext.globalCompositeOperation = "destination-out";
     const mirrored = index > 4;
     const orient = x => mirrored ? 1 - x : x;
-    const legs = donkeyLegs[mirrored ? 8 - index : index].map(([[x, y], phase, outline]) => {
+    const legDefinitions = image === camelSprites[index] ? camelLegs : donkeyLegs;
+    const legs = legDefinitions[mirrored ? 8 - index : index].map(([[x, y], phase, outline]) => {
       const leg = makeLayer();
       const legContext = leg.getContext("2d");
       legContext.beginPath();
@@ -834,7 +870,7 @@
       return { layer: leg, x: orient(x), y, phase };
     });
     const layers = { body, legs };
-    donkeyLayers.set(index, layers);
+    donkeyLayers.set(image, layers);
     return layers;
   }
 
@@ -876,15 +912,15 @@
         x: from.x + (to.x - from.x) * fraction,
         y: from.y + (to.y - from.y) * fraction,
         index: banditFacing(heading),
+        mount: animals[rank - 1],
         stride: distance / 7 + rank
       });
     }
     return followers;
   }
 
-  function drawCaravanDonkey({ x, y, index, stride }) {
-    const view = donkeyViews[index];
-    const image = donkeySprites[index];
+  function drawCaravanDonkey({ x, y, index, stride, mount }) {
+    const { view, image } = mountView(mount, index);
     if (!image.complete || !image.naturalWidth) return;
     ctx.save();
     ctx.translate(x, y);
@@ -922,8 +958,7 @@
 
   function drawMountedPlayer(now) {
     const index = (player.facing + 2) % 8;
-    const view = donkeyViews[index];
-    const animal = donkeySprites[index];
+    const { view, image: animal } = mountView(mounts.list[mounts.riding], index);
     const [letter, flip] = poses[player.facing];
     const rider = sprites[letter];
     if (!animal.complete || !animal.naturalWidth || !rider.complete || !rider.naturalWidth) return;
@@ -2191,7 +2226,8 @@
   }
   craftArrowsButton.addEventListener("click", () => craftAtCarpenter("arrow"));
   craftSpearButton.addEventListener("click", () => craftAtCarpenter("spear"));
-  buyDonkeyButton.addEventListener("click", buyDonkey);
+  buyDonkeyButton.addEventListener("click", () => buyMount("donkey"));
+  buyCamelButton.addEventListener("click", () => buyMount("camel"));
   bagDialog.addEventListener("close", () => {
     mountPanel.hidden = true;
     bagDialog.classList.remove("with-mount");
