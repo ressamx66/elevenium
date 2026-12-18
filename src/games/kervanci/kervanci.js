@@ -107,6 +107,50 @@
   ];
   const donkeyLayers = new Map();
   let donkeyStride = 0;
+  let hoofAudio = null;
+  let lastHoofPhase = -1;
+  const hoofVoices = new Set();
+
+  function stopHooves() {
+    for (const voice of hoofVoices) {
+      voice.stop();
+    }
+    hoofVoices.clear();
+    lastHoofPhase = -1;
+  }
+
+  function updateHooves() {
+    if (!riding() || !walking || document.hidden) {
+      stopHooves();
+      return;
+    }
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    hoofAudio ||= new AudioContextClass();
+    if (hoofAudio.state === "suspended") hoofAudio.resume().catch(() => {});
+    const phase = Math.floor(donkeyStride / (Math.PI / 2)) % 4;
+    if (phase === lastHoofPhase) return;
+    lastHoofPhase = phase;
+    const voice = hoofAudio.createOscillator();
+    const gain = hoofAudio.createGain();
+    const time = hoofAudio.currentTime;
+    voice.type = "triangle";
+    voice.frequency.setValueAtTime(phase % 2 ? 410 : 320, time);
+    voice.frequency.exponentialRampToValueAtTime(85, time + .045);
+    gain.gain.setValueAtTime(.001, time);
+    gain.gain.exponentialRampToValueAtTime(.14, time + .003);
+    gain.gain.exponentialRampToValueAtTime(.001, time + .065);
+    voice.connect(gain);
+    gain.connect(hoofAudio.destination);
+    hoofVoices.add(voice);
+    voice.onended = () => {
+      hoofVoices.delete(voice);
+      voice.disconnect();
+      gain.disconnect();
+    };
+    voice.start(time);
+    voice.stop(time + .07);
+  }
   const caravanSpacing = 66;
   const caravanTrail = [];
   const donkeySprites = donkeyViews.map((view, index) => {
@@ -2212,6 +2256,7 @@
     update(dt);
     collectDirhems(now);
     updateFootsteps();
+    updateHooves();
     previous = now;
     refillEnemy(now, enemy, enemyHome, enemyStats);
     refillEnemy(now, bandit, banditHome, banditStats);
