@@ -384,7 +384,9 @@
         image.src = assetRoot + harvest.items[stack.kind].icon;
         image.alt = harvest.items[stack.kind].name;
         image.draggable = false;
-        slot.append(image, document.createTextNode(harvest.items[stack.kind].liters ? " " + (stack.waterLiters || 0).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " L" : " × " + stack.count));
+        slot.append(image, document.createTextNode(harvest.items[stack.kind].liters
+          ? " " + (stack.waterLiters || 0).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "/" + harvest.items[stack.kind].liters + " L"
+          : " × " + stack.count));
       }
       slot.title = stack ? stack.kind + " · " + stack.count : "Boş yuva";
       slot.setAttribute("aria-label", (index + 1) + ". binek yuvası · " + slot.title);

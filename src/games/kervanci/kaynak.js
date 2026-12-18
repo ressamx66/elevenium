@@ -375,7 +375,9 @@
           + "\nToplam ağırlık: " + formatWeight(items[stack.kind].grams * stack.count)
         : "Boş yuva";
       slot.setAttribute("aria-label", (entry.index + 1) + ". yuva · " + slot.title);
-      count.textContent = stack && items[stack.kind].liters ? (stack.waterLiters || 0).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " L" : stack?.count || "";
+      count.textContent = stack && items[stack.kind].liters
+        ? (stack.waterLiters || 0).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "/" + items[stack.kind].liters + " L"
+        : stack?.count || "";
       if (entry.group === "quick") slot.setAttribute("aria-pressed", String(world.selected === entry.index));
     }
     const grams = weight();
