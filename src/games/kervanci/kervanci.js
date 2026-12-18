@@ -71,9 +71,9 @@
     renderMountInventory();
     if (!bagDialog.open) bagDialog.showModal();
   }
-  const donkey = { name: "Eşek", price: 40, capacityGrams: 120000, icon: assetRoot + "hayvan/esek_3.png" };
-  const camel = { name: "Deve", price: 80, capacityGrams: donkey.capacityGrams, icon: assetRoot + "hayvan/deve_2.png" };
-  const horse = { name: "At", price: 120, capacityGrams: donkey.capacityGrams, icon: "horse/at_2.png" };
+  const donkey = { name: "Eşek", price: 40, resale: 30, capacityGrams: 120000, icon: assetRoot + "hayvan/esek_3.png" };
+  const camel = { name: "Deve", price: 80, resale: 60, capacityGrams: donkey.capacityGrams, icon: assetRoot + "hayvan/deve_2.png" };
+  const horse = { name: "At", price: 120, resale: 90, capacityGrams: donkey.capacityGrams, icon: "horse/at_2.png" };
   const speciesByType = { donkey, camel, horse };
   const mountSpecies = mount => speciesByType[mount?.type] ?? donkey;
   const riding = () => Number.isInteger(mounts.riding) && Boolean(mounts.list[mounts.riding]);
@@ -379,7 +379,53 @@
       mountSlots.append(slot);
     });
   }
+  const mountSaleList = document.getElementById("mount-sale-list");
+  animalMarket.querySelectorAll("[data-resale]").forEach(label => {
+    label.textContent = "Geri satış fiyatı " + speciesByType[label.dataset.resale].resale + " dirhem";
+  });
+
+  function mountSaleBlock(mount, index) {
+    if (mounts.riding === index) return "Satmak için önce binekten in.";
+    if (mount.inventory?.some(Boolean)) return "Satmak için önce yükü boşalt.";
+    return "";
+  }
+
+  function sellMount(index) {
+    const mount = mounts.list[index];
+    if (!mount || mountSaleBlock(mount, index)) return;
+    const species = mountSpecies(mount);
+    mounts.list[index] = null;
+    mounts.donkey = mounts.list.some(animal => animal?.type === "donkey");
+    if (mounts.lastRidden === index) mounts.lastRidden = null;
+    if (selectedMount === index) {
+      mounts.inventory = Array(8).fill(null);
+      mountPanel.hidden = true;
+      bagDialog.classList.remove("with-mount");
+    }
+    state.dirhem += species.resale;
+    save();
+    renderMount();
+    renderAnimalMarket();
+    document.getElementById("dirhem").textContent = state.dirhem + " dirhem";
+    animalMarketFeedback.textContent = species.name + " satıldı. +" + species.resale + " dirhem.";
+  }
+
   function renderAnimalMarket() {
+    mountSaleList.replaceChildren();
+    mounts.list.forEach((mount, index) => {
+      if (!mount) return;
+      const species = mountSpecies(mount);
+      const row = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "Binek " + (index + 1) + " · " + species.name + " · " + species.resale + " dirheme sat";
+      const blocked = mountSaleBlock(mount, index);
+      button.disabled = Boolean(blocked);
+      button.addEventListener("click", () => sellMount(index));
+      row.append(button);
+      if (blocked) row.append(document.createTextNode(" " + blocked));
+      mountSaleList.append(row);
+    });
     const mountCount = mounts.list.filter(Boolean).length;
     const full = mountCount >= mounts.list.length;
     buyDonkeyButton.disabled = full || state.dirhem < donkey.price;

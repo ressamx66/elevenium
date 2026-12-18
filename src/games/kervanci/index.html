@@ -11,7 +11,7 @@
   <script defer src="kaynak.js?v=mount-slot-transfer"></script>
   <script defer src="han.js"></script>
   <script defer src="hanci.js"></script>
-  <script defer src="kervanci.js?v=horse-ride"></script>
+  <script defer src="kervanci.js?v=mount-sales"></script>
 </head>
 <body>
   <main>
@@ -85,6 +85,7 @@
       <h3>Eşek</h3>
       <p>Fiyat: <strong>40 dirhem</strong></p>
       <p>Yük taşıma kapasitesi: <strong>120 kg</strong></p>
+      <p data-resale="donkey"></p>
       <button id="buy-donkey" type="button">Eşek satın al</button>
       <p id="animal-market-feedback" role="status"></p>
       <article class="market-animal">
@@ -92,6 +93,7 @@
         <div>
           <h3>Deve</h3>
           <p>Yük taşıma kapasitesi <strong>120 kg</strong></p>
+          <p data-resale="camel"></p>
           <button id="buy-camel" type="button">80 dirhem ile deve satın al</button>
         </div>
       </article>
@@ -100,9 +102,12 @@
         <div>
           <h3>At</h3>
           <p>Yük taşıma kapasitesi <strong>120 kg</strong></p>
+          <p data-resale="horse"></p>
           <button id="buy-horse" type="button">120 dirhem ile at satın al</button>
         </div>
       </article>
+      <h3>Bineklerim</h3>
+      <ul id="mount-sale-list"></ul>
     </section>
     <form method="dialog"><button>Kapat <kbd>Esc</kbd></button></form>
   </dialog>
