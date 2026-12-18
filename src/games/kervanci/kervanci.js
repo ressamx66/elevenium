@@ -875,7 +875,11 @@
   }
 
   function waterCaravanAtWell() {
-    for (const stack of caravanWaterskins()) stack.waterLiters = harvest.items[stack.kind].liters;
+    const waterskins = [
+      ...(harvest.world.bag || []),
+      ...caravanWaterskins()
+    ].filter(stack => stack && harvest.items[stack.kind]?.liters);
+    for (const stack of waterskins) stack.waterLiters = harvest.items[stack.kind].liters;
     let units = 0;
     for (const mount of mounts.list) {
       if (!mount || !mount.travelSinceWater) continue;
