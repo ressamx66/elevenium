@@ -652,6 +652,15 @@
       if (!bandit.hp) {
         bandit.attackAt = 0;
         bandit.respawnAt = now + 20000;
+        for (let i = 0; i < 3; i++) {
+          const angle = i * Math.PI * 2 / 3;
+          dirhemDrops.push({
+            x: bandit.x + Math.cos(angle) * 12,
+            y: bandit.y + Math.sin(angle) * 8,
+            amount: 1
+          });
+        }
+        save();
       }
       return;
     }
