@@ -237,7 +237,8 @@
     if (x < r || y < r || x > city.width - r || y > city.height - r) return true;
     if (resourceBlocks(x, y, r)) return true;
     if (enemyVisible() && Math.hypot(x - enemy.x, y - enemy.y) < r + enemy.radius) return true;
-    return world.map === "taif" && citySolids.some(box => {
+    const solids = world.map === "taif" ? citySolids : city.places;
+    return solids.some(box => {
       const dx = x - box.x - clamp(x - box.x, box.w);
       const dy = y - box.y - clamp(y - box.y, box.h);
       return dx * dx + dy * dy < r * r;
@@ -272,8 +273,9 @@
     const ease = 1 - Math.exp(-8 * dt);
     camera.x += (clamp(player.x - canvas.width / 2, city.width - canvas.width) - camera.x) * ease;
     camera.y += (clamp(player.y - canvas.height / 2, city.height - canvas.height) - camera.y) * ease;
-    const nearExit = Math.hypot(player.x - city.exit.x, player.y - city.exit.y) <= 66;
-    const place = nearExit ? city.exit : city.places.find(placeIsNear);
+    const exit = [city.exit, city.eastExit].find(entry =>
+      entry && Math.hypot(player.x - entry.x, player.y - entry.y) <= 66);
+    const place = exit || city.places.find(placeIsNear);
     if (place !== nearby) {
       nearby = place;
       prompt.hidden = !place;
@@ -1262,6 +1264,8 @@
       ctx.fillText("Taif Kapısı", gate.x, gate.y + 56);
       gateTowers.forEach(drawWall);
       westTowers.forEach(drawWall);
+      ctx.fillStyle = "#473123";
+      ctx.fillText(city.eastExit.name, city.eastExit.x - 12, city.eastExit.y - 26);
     } else {
       drawWall({ x: city.exit.x - 16, y: city.exit.y - 65, w: 32, h: 28 });
       drawWall({ x: city.exit.x - 16, y: city.exit.y + 37, w: 32, h: 28 });

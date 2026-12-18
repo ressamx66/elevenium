@@ -10,14 +10,15 @@ window.KERVANCI_TAIF = {
     { x: 170, y: 142, w: 1580, h: 34 },
     { x: 170, y: 176, w: 34, h: 459 },
     { x: 170, y: 765, w: 34, h: 365 },
-    { x: 1716, y: 176, w: 34, h: 954 },
+    { x: 1716, y: 176, w: 34, h: 560 },
+    { x: 1716, y: 900, w: 34, h: 350 },
     { x: 170, y: 1250, w: 718, h: 34 },
     { x: 1032, y: 1250, w: 718, h: 34 }
   ],
   paths: [
     { points: [[960, 1280], [960, 920], [972, 420], [960, 230]], width: 106 },
     { points: [[290, 459], [600, 469], [970, 460], [1320, 452], [1610, 470]], width: 80 },
-    { points: [[300, 826], [565, 813], [960, 828], [1340, 830], [1580, 818]], width: 78 },
+    { points: [[300, 826], [565, 813], [960, 828], [1340, 830], [1760, 818]], width: 78 },
     { points: [[470, 1035], [820, 1045], [1120, 1045], [1395, 1045]], width: 74 }
   ],
   places: [
@@ -32,10 +33,46 @@ window.KERVANCI_TAIF = {
   ]
 };
 
+const houseTypes = [
+  { label: "Küçük ev", w: 132, h: 100, tint: "#a67d58", rent: 5, price: 45 },
+  { label: "Orta ev", w: 174, h: 122, tint: "#9b715b", rent: 10, price: 95 },
+  { label: "Büyük ev", w: 214, h: 146, tint: "#8c6853", rent: 18, price: 180 }
+];
+const homes = [
+  [330, 180, 0], [630, 180, 0], [960, 180, 0], [1290, 180, 0], [1590, 180, 0],
+  [460, 515, 0], [1460, 515, 1],
+  [330, 880, 1], [630, 880, 1], [960, 880, 1], [1290, 880, 2], [1590, 880, 2]
+].map(([center, y, type], index) => {
+  const house = houseTypes[type];
+  const id = "TE-" + String(index + 1).padStart(3, "0");
+  const owner = ({ 2: "Salim", 8: "Leyla", 11: "Harith" })[index];
+  const status = owner ? "Dolu" : "Boş";
+  return {
+    ...house, id, name: id + " · " + status, x: center - house.w / 2, y,
+    description: house.label + " · Sahibi: " + (owner || "Taif Belediyesi") +
+      " · 7 günlük kira: " + house.rent + " dirhem · Satış bedeli: " + house.price + " dirhem."
+  };
+});
+
 window.KervanciMaps = {
   taif: {
     ...window.KERVANCI_TAIF, name: "Taif",
+    eastExit: { x: 1733, y: 818, name: "Taif Evleri", to: "homes", spawn: { x: 280, y: 470 }, facing: 0 },
     exit: { x: 196, y: 700, name: "Taif Kırsalı", to: "rural", spawn: { x: 1710, y: 700 }, facing: 4 }
+  },
+  homes: {
+    name: "Taif Evleri", width: 1920, height: 1200, walls: [],
+    exit: { x: 196, y: 470, name: "Taif", to: "taif", spawn: { x: 1640, y: 818 }, facing: 4 },
+    paths: [
+      { points: [[180, 470], [1750, 470]], width: 74 },
+      { points: [[300, 335], [1630, 335]], width: 66 },
+      { points: [[300, 725], [1630, 725]], width: 74 },
+      { points: [[300, 1080], [1630, 1080]], width: 74 },
+      { points: [[280, 335], [280, 725], [180, 725], [180, 1080], [300, 1080]], width: 64 },
+      { points: [[1660, 335], [1740, 335], [1740, 1080], [1630, 1080]], width: 64 }
+    ],
+    places: [...homes, { id: "palace", name: "Saray", description: "Taif Evleri’nin merkezindeki saray.",
+      x: 800, y: 510, w: 320, h: 180, tint: "#b38d55" }]
   },
   rural: {
     name: "Taif Kırsalı", width: 1920, height: 1440, walls: [], places: [],
