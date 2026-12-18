@@ -26,6 +26,7 @@
   const mountSlots = document.getElementById("mount-slots");
   const mountCapacity = document.getElementById("mount-capacity");
   const mountWaterStatus = document.getElementById("mount-water-status");
+  const mountCaravanSpeed = document.getElementById("mount-caravan-speed");
   const homeActions = document.getElementById("home-actions");
   const homeStatus = document.getElementById("home-status");
   const homeRent = document.getElementById("home-rent");
@@ -56,7 +57,7 @@
   mountPanel.id = "mount-panel";
   const mountPicker = document.createElement("div");
   mountPicker.className = "slots";
-  mountPanel.append(mountPicker, document.getElementById("mount-title"), mountCapacity, mountWaterStatus, mountSlots);
+  mountPanel.append(mountPicker, document.getElementById("mount-title"), mountCapacity, mountCaravanSpeed, mountWaterStatus, mountSlots);
   mountPanel.hidden = true;
   bagDialog.append(mountPanel);
   mountDialog.remove();
@@ -359,7 +360,8 @@
     const waterLabel = document.createElement("span");
     waterLabel.textContent = "Su durumu · " + waterState + " · %" + Math.round(percentage);
     const speedLabel = document.createElement("strong");
-    speedLabel.textContent = "Kervan hızı " + caravanSpeedMultiplier().toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "×";
+    speedLabel.textContent = "Binek hızı " + species.speed.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "×";
+    mountCaravanSpeed.textContent = "Kervan ortalama hızı " + caravanSpeedMultiplier().toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "×";
     heading.append(waterLabel, speedLabel);
     const bar = document.createElement("progress");
     bar.max = 100;
@@ -881,7 +883,7 @@
       const beforeY = player.y;
       player.facing = (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
       const sprinting = sprintKeys.some(key => keys.has(key));
-      const speed = player.speed * (riding() ? 1.25 * caravanSpeedMultiplier() * caravanSpeedFactor : 1) * (sprinting ? sprintMultiplier : 1);
+      const speed = player.speed * (riding() ? 1.25 * mountSpecies(mounts.list[mounts.riding]).speed * caravanSpeedFactor : 1) * (sprinting ? sprintMultiplier : 1);
       const step = speed * dt / Math.hypot(x, y);
       if (x && !blocked(player.x + x * step, player.y)) {
         player.x += x * step;
