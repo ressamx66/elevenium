@@ -1153,7 +1153,7 @@
           dirhemDrops.push({
             x: bandit.x + Math.cos(angle) * 12,
             y: bandit.y + Math.sin(angle) * 8,
-            amount: 1
+            amount: 3
           });
         }
         save();
