@@ -70,14 +70,14 @@
   const donkey = { name: "Eşek", price: 40, capacityGrams: 120000, icon: assetRoot + "hayvan/esek_3.png" };
   const riding = () => Number.isInteger(mounts.riding) && Boolean(mounts.list[mounts.riding]);
   const donkeyViews = [
-    { width: 22, height: 70, seat: [.50,.39], front: true },
-    { width: 42, height: 65, seat: [.44,.42], front: true },
-    { width: 66, height: 61, seat: [.41,.33] },
-    { width: 54, height: 60, seat: [.45,.34] },
-    { width: 28, height: 64, seat: [.50,.30] },
-    { width: 54, height: 60, seat: [.55,.34] },
-    { width: 66, height: 61, seat: [.59,.33] },
-    { width: 42, height: 65, seat: [.56,.42], front: true }
+    { width: 22, height: 70, seat: [.50,.34], front: true },
+    { width: 42, height: 65, seat: [.44,.34], front: true },
+    { width: 66, height: 61, seat: [.43,.24] },
+    { width: 54, height: 60, seat: [.46,.24] },
+    { width: 28, height: 64, seat: [.50,.24] },
+    { width: 54, height: 60, seat: [.54,.24] },
+    { width: 66, height: 61, seat: [.57,.24] },
+    { width: 42, height: 65, seat: [.56,.34], front: true }
   ];
   // Visible legs in back, diagonal, profile, diagonal-front and front views.
   // Each entry is a joint, stride offset and outline in normalized image coordinates.
@@ -800,22 +800,27 @@
     ctx.fill();
     if (now - playerHitAt < 210) ctx.filter = "brightness(1.4)";
     // Feet are cropped into two seated legs, with the torso anchored to the saddle.
-    const drawLegs = () => {
+    const drawLegs = (profile = false) => {
       ctx.save();
       ctx.translate(seatX, seatY);
       ctx.scale(flip ? -1 : 1, 1);
       const split = Math.floor(rider.naturalHeight * .72);
       const half = Math.floor(rider.naturalWidth / 2);
-      ctx.drawImage(rider, 0, split, half, rider.naturalHeight - split,
-        -width * .55 - 3, -2, width * .5, 14);
-      ctx.drawImage(rider, half, split, rider.naturalWidth - half, rider.naturalHeight - split,
-        3, -2, width * .5, 14);
+      if (profile) {
+        ctx.drawImage(rider, 0, split, rider.naturalWidth, rider.naturalHeight - split,
+          -width * .24, -1, width * .48, 12);
+      } else {
+        ctx.drawImage(rider, 0, split, half, rider.naturalHeight - split,
+          -width * .5 - 1, -2, width * .5, 13);
+        ctx.drawImage(rider, half, split, rider.naturalWidth - half, rider.naturalHeight - split,
+          1, -2, width * .5, 13);
+      }
       ctx.restore();
     };
     if (view.front) drawLegs();
     if (walking) drawWalkingDonkey(animal, index, view, left, top, bob);
     else ctx.drawImage(animal, left, top, view.width, view.height);
-    if (!view.front) drawLegs();
+    if (!view.front) drawLegs(index !== 4);
     ctx.save();
     ctx.translate(seatX, seatY);
     ctx.rotate(riderSway * .025);
