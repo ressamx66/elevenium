@@ -929,6 +929,7 @@
     }
     const given = needed - remaining;
     mount.travelSinceWater = Math.max(0, hours - given * species.waterHours / species.waterLiters);
+    harvest.render();
     renderMountInventory();
     renderMount();
     storePosition();
