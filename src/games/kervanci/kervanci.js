@@ -17,6 +17,7 @@
   const homeActions = document.getElementById("home-actions");
   const homeStatus = document.getElementById("home-status");
   const homeRent = document.getElementById("home-rent");
+  const homeRentDays = document.getElementById("home-rent-days");
   const homeBuy = document.getElementById("home-buy");
   const homeFeedback = document.getElementById("home-feedback");
   const mosque = window.KervanciCami;
@@ -44,17 +45,26 @@
   function renderHome(home) {
     const record = homeRecord(home);
     const occupied = Boolean(record.owner);
+    const remainingDays = record.endsAt === null ? 0 : Math.max(0, Math.ceil((record.endsAt - gameTime()) / 1440));
+    const realMinutes = remainingDays * 24 * 5;
+    const realText = realMinutes >= 1440 ? (realMinutes / 1440) + " gerçek gün" : (realMinutes / 60) + " gerçek saat";
     homeStatus.textContent = (occupied ? "Dolu · Sahibi: " + record.owner : "Boş · Sahibi: yok") +
-      " · Kira: " + home.rent + " · Satın alma: " + home.price + " dirhem";
+      (record.endsAt === null ? "" : " · Kalan: " + remainingDays + " oyun günü / " + realText) +
+      " · Kira: " + home.rent + " dirhem/gün · Satın alma: " + home.price + " dirhem";
     homeRent.hidden = homeBuy.hidden = occupied;
-    homeRent.textContent = home.rent + " dirhem ile 7 günlük kirala";
+    homeRentDays.hidden = occupied;
+    const selectedDays = Number(homeRentDays.value);
+    const selectedMinutes = selectedDays * 24 * 5;
+    const selectedReal = selectedMinutes >= 1440 ? (selectedMinutes / 1440) + " gerçek gün" : (selectedMinutes / 60) + " gerçek saat";
+    homeRent.textContent = home.rent * selectedDays + " dirhem ile " + selectedDays + " oyun günü kirala (" + selectedReal + ")";
     homeBuy.textContent = home.price + " dirhem ile satın al";
     homeFeedback.textContent = "";
   }
   function rentHome(home) {
+    const days = Number(homeRentDays.value);
     const record = homeRecord(home);
     if (record.owner || state.dirhem < home.rent) { homeFeedback.textContent = "Yeterli dirhemin yok."; return; }
-    state.dirhem -= home.rent; record.owner = "Oyuncu"; record.endsAt = gameTime() + 7 * 1440;
+    state.dirhem -= home.rent * days; record.owner = "Oyuncu"; record.endsAt = gameTime() + days * 1440;
     save(); renderHome(home); document.getElementById("dirhem").textContent = state.dirhem + " dirhem";
   }
   function buyHome(home) {
@@ -1386,6 +1396,7 @@
   craftSpearButton.addEventListener("click", () => craftAtCarpenter("spear"));
   homeRent.addEventListener("click", () => nearby && rentHome(nearby));
   homeBuy.addEventListener("click", () => nearby && buyHome(nearby));
+  homeRentDays.addEventListener("change", () => nearby && renderHome(nearby));
 
   window.addEventListener("keydown", event => {
     if (event.code === "KeyI" && !event.repeat) toggleBag();
