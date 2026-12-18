@@ -200,8 +200,10 @@
         slot.append(image);
       }
       const label = document.createElement("span");
-      label.textContent = mount ? "Eşek" : "Binek";
-      slot.append(label);
+      if (!mount) {
+        label.textContent = "Binek";
+        slot.append(label);
+      }
       if (mount) {
         const usedGrams = harvest.stackWeight(mount.inventory || []);
         const occupancy = document.createElement("div");
