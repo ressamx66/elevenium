@@ -25,6 +25,7 @@
   const bagDialog = document.getElementById("bag-dialog");
   const mountSlots = document.getElementById("mount-slots");
   const mountCapacity = document.getElementById("mount-capacity");
+  const mountWaterStatus = document.getElementById("mount-water-status");
   const homeActions = document.getElementById("home-actions");
   const homeStatus = document.getElementById("home-status");
   const homeRent = document.getElementById("home-rent");
@@ -343,6 +344,13 @@
     const species = mountSpecies(mounts.list[selectedMount]);
     const used = harvest.stackWeight(mounts.inventory) / 1000;
     mountCapacity.textContent = used.toLocaleString("tr-TR") + " / " + species.capacityGrams / 1000 + " kg";
+    const travelledHours = mounts.list[selectedMount]?.travelSinceWater || 0;
+    const remainingHours = Math.max(0, species.waterHours - travelledHours);
+    const remainingRealMinutes = remainingHours * 5;
+    const waterState = travelledHours >= species.waterHours ? "Susadı" : travelledHours >= species.waterHours * .8 ? "Su yaklaşıyor" : "Yeterli";
+    mountWaterStatus.textContent = "Su ihtiyacı " + species.water + " · kapasite " + species.waterUnits + " birim · durum " + waterState +
+      " · susamaya kalan " + remainingHours.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " oyun saati (" +
+      remainingRealMinutes.toLocaleString("tr-TR", { maximumFractionDigits: 0 }) + " gerçek dakika)";
     mountSlots.replaceChildren();
     mounts.inventory.forEach((stack, index) => {
       const slot = document.createElement("button");
