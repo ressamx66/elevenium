@@ -354,10 +354,7 @@
     const waterLabel = document.createElement("span");
     waterLabel.textContent = "Su durumu · " + waterState + " · %" + Math.round(percentage);
     const speedLabel = document.createElement("strong");
-    const ridden = riding() && mounts.riding === selectedMount;
-    const speedFactor = ridden ? caravanSpeedFactor * (running ? sprintMultiplier : 1) : 1;
-    const kilometersPerHour = 6 * species.speed * speedFactor;
-    speedLabel.textContent = "Hız " + kilometersPerHour.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " km/sa";
+    speedLabel.textContent = "Hız " + species.speed.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "×";
     heading.append(waterLabel, speedLabel);
     const bar = document.createElement("progress");
     bar.max = 100;
@@ -365,9 +362,9 @@
     bar.setAttribute("aria-label", "Susamaya kalan su seviyesi");
     bar.className = percentage <= 0 ? "water-empty" : percentage <= 20 ? "water-low" : "water-good";
     const details = document.createElement("small");
-    details.textContent = "Su ihtiyacı " + species.water + " · kapasite " + species.waterUnits + " birim · kalan " +
-      remainingHours.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " oyun saati (" +
-      remainingRealMinutes.toLocaleString("tr-TR", { maximumFractionDigits: 0 }) + " gerçek dakika)";
+    details.textContent = "Susamaya kalan " +
+      remainingRealMinutes.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) +
+      " gerçek dakika · Su ihtiyacı " + species.water + " · kapasite " + species.waterUnits + " birim";
     mountWaterStatus.replaceChildren(heading, bar, details);
     mountSlots.replaceChildren();
     mounts.inventory.forEach((stack, index) => {
