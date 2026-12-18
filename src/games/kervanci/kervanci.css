@@ -139,8 +139,8 @@ kbd { margin-inline-start: .35rem; color: #f1bd79; }
 .mount-slot span { position: absolute; inset: auto 0 1px; text-shadow: 0 1px 3px #160d08; }
 .mount-slots-bar { display: flex; gap: .25rem; flex-wrap: wrap; }
 #animal-market:not([hidden]) { display: grid; gap: .3rem; }
-.market-camel { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .65rem; border: 1px solid #8d6b4d; border-radius: .45rem; margin-bottom: .7rem; }
-.market-camel h3, .market-camel p { margin: 0; }
+.market-animal { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .65rem; border: 1px solid #8d6b4d; border-radius: .45rem; margin-bottom: .7rem; }
+.market-animal h3, .market-animal p { margin: 0; }
 #mount-dialog { width: min(480px, calc(100% - 2rem)); }
 #mount-dialog[open] { position: fixed; top: 1.5rem; left: calc(50% + 1rem); margin: 0; }
 #bag-dialog.with-mount { width: min(960px, calc(100% - 2rem)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1.5rem; }
@@ -150,7 +150,7 @@ kbd { margin-inline-start: .35rem; color: #f1bd79; }
 @media (max-width: 600px) { #bag-dialog.with-mount { display: block; } }
 #mount-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-block: .7rem; }
 #mount-slots .mount-item-slot { position: relative; width: 100%; aspect-ratio: 1; border: 1px solid #8d6b4d; border-radius: .45rem; background: #2b1e18; }
-#donkey-market-image, .market-camel img { width: 8rem; height: 6rem; object-fit: contain; background: #d1aa78; border-radius: .4rem; }
+#donkey-market-image, .market-animal img { width: 8rem; height: 6rem; object-fit: contain; background: #d1aa78; border-radius: .4rem; }
 #bag-dialog { width: min(480px, calc(100% - 2rem)); }
 #bag-dialog .slots { margin-block: .7rem; }
 #bag-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }

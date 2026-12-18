@@ -15,6 +15,7 @@
   const carpenterFeedback = document.getElementById("carpenter-feedback");
   const blacksmithUpgrades = document.getElementById("blacksmith-upgrades");
   const animalMarket = document.getElementById("animal-market");
+  const buyHorseButton = document.getElementById("buy-horse");
   const buyCamelButton = document.getElementById("buy-camel");
   const buyDonkeyButton = document.getElementById("buy-donkey");
   const animalMarketFeedback = document.getElementById("animal-market-feedback");
@@ -72,7 +73,9 @@
   }
   const donkey = { name: "Eşek", price: 40, capacityGrams: 120000, icon: assetRoot + "hayvan/esek_3.png" };
   const camel = { name: "Deve", price: 80, capacityGrams: donkey.capacityGrams, icon: assetRoot + "hayvan/deve_2.png" };
-  const mountSpecies = mount => mount?.type === "camel" ? camel : donkey;
+  const horse = { name: "At", price: 120, capacityGrams: donkey.capacityGrams, icon: "horse/at_2.png" };
+  const speciesByType = { donkey, camel, horse };
+  const mountSpecies = mount => speciesByType[mount?.type] ?? donkey;
   const riding = () => Number.isInteger(mounts.riding) && Boolean(mounts.list[mounts.riding]);
   const donkeyViews = [
     { width: 22, height: 70, seat: [.50,.34], front: true },
@@ -183,10 +186,29 @@
     [x,y], [0,2,1,3][phase],
     [[x-radius,y],[x+radius,y],[hoofX+radius,hoofY+.025],[hoofX-radius,hoofY+.025]]
   ]));
+  const horseSprites = Array.from({ length: 8 }, (_, index) => {
+    const image = new Image();
+    image.src = "horse/at_" + index + ".png";
+    return image;
+  });
+  const horseViews = [
+    [76, .50, .40], [72, .47, .39], [66, .47, .25], [72, .47, .25], [77, .50, .23]
+  ];
+  const horseLegs = [
+    [[.27,.66,.24,.99,.13],[.66,.66,.71,.99,.13]],
+    [[.18,.65,.12,.94,.08],[.30,.66,.30,.99,.08],[.52,.56,.54,.78,.07],[.65,.53,.67,.82,.07]],
+    [[.13,.56,.14,.96,.06],[.21,.57,.25,.89,.07],[.58,.53,.57,.99,.065],[.63,.54,.64,.92,.06]],
+    [[.16,.45,.15,.78,.065],[.27,.45,.33,.70,.06],[.52,.52,.52,.99,.07],[.66,.53,.68,.93,.07]],
+    [[.31,.65,.30,.99,.12],[.69,.65,.70,.99,.12]]
+  ].map(legs => legs.map(([x,y,hoofX,hoofY,radius], phase) => [
+    [x,y], [0,2,1,3][phase],
+    [[x-radius,y],[x+radius,y],[hoofX+radius,hoofY+.025],[hoofX-radius,hoofY+.025]]
+  ]));
   function mountView(mount, index) {
     if (mountSpecies(mount) === donkey) return { image: donkeySprites[index], view: donkeyViews[index] };
-    const image = camelSprites[index];
-    const [height, seatX, seatY] = camelViews[Math.min(index, 8-index)];
+    const isHorse = mountSpecies(mount) === horse;
+    const image = (isHorse ? horseSprites : camelSprites)[index];
+    const [height, seatX, seatY] = (isHorse ? horseViews : camelViews)[Math.min(index, 8-index)];
     return { image, view: {
       width: height * image.naturalWidth / (image.naturalHeight || 1), height,
       seat: [index > 4 ? 1-seatX : seatX, seatY], front: index < 2 || index === 7
@@ -362,6 +384,8 @@
     const full = mountCount >= mounts.list.length;
     buyDonkeyButton.disabled = full || state.dirhem < donkey.price;
     buyDonkeyButton.textContent = full ? "Binek yuvaları dolu" : donkey.price + " dirhem ile eşek satın al";
+    buyHorseButton.disabled = full || state.dirhem < horse.price;
+    buyHorseButton.textContent = full ? "Binek yuvaları dolu" : horse.price + " dirhem ile at satın al";
     buyCamelButton.disabled = full || state.dirhem < camel.price;
     buyCamelButton.textContent = full ? "Binek yuvaları dolu" : camel.price + " dirhem ile deve satın al";
     animalMarketFeedback.textContent = mountCount
@@ -854,7 +878,9 @@
     bodyContext.globalCompositeOperation = "destination-out";
     const mirrored = index > 4;
     const orient = x => mirrored ? 1 - x : x;
-    const legDefinitions = image === camelSprites[index] ? camelLegs : donkeyLegs;
+    let legDefinitions = donkeyLegs;
+    if (image === camelSprites[index]) legDefinitions = camelLegs;
+    if (image === horseSprites[index]) legDefinitions = horseLegs;
     const legs = legDefinitions[mirrored ? 8 - index : index].map(([[x, y], phase, outline]) => {
       const leg = makeLayer();
       const legContext = leg.getContext("2d");
@@ -2227,6 +2253,7 @@
   craftArrowsButton.addEventListener("click", () => craftAtCarpenter("arrow"));
   craftSpearButton.addEventListener("click", () => craftAtCarpenter("spear"));
   buyDonkeyButton.addEventListener("click", () => buyMount("donkey"));
+  buyHorseButton.addEventListener("click", () => buyMount("horse"));
   buyCamelButton.addEventListener("click", () => buyMount("camel"));
   bagDialog.addEventListener("close", () => {
     mountPanel.hidden = true;
