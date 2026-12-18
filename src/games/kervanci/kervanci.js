@@ -202,6 +202,22 @@
       const label = document.createElement("span");
       label.textContent = mount ? "Eşek" : "Binek";
       slot.append(label);
+      if (mount) {
+        const usedGrams = harvest.stackWeight(mount.inventory || []);
+        const occupancy = document.createElement("div");
+        occupancy.className = "mount-occupancy";
+        occupancy.setAttribute("role", "meter");
+        occupancy.setAttribute("aria-label", "Yük doluluğu");
+        occupancy.setAttribute("aria-valuemin", "0");
+        occupancy.setAttribute("aria-valuemax", String(donkey.capacityGrams));
+        occupancy.setAttribute("aria-valuenow", String(Math.min(usedGrams, donkey.capacityGrams)));
+        const fill = document.createElement("i");
+        fill.style.width = Math.min(100, usedGrams / donkey.capacityGrams * 100) + "%";
+        occupancy.title = (usedGrams / 1000).toLocaleString("tr-TR") + " / 120 kg";
+        occupancy.append(fill);
+        slot.append(occupancy);
+        slot.title = occupancy.title;
+      }
       slot.addEventListener("click", () => {
         if (!mount) return;
         selectMount(index);
