@@ -70,15 +70,43 @@
   const donkey = { name: "Eşek", price: 40, capacityGrams: 120000, icon: assetRoot + "hayvan/esek_3.png" };
   const riding = () => Number.isInteger(mounts.riding) && Boolean(mounts.list[mounts.riding]);
   const donkeyViews = [
-    { width: 29, height: 94, seat: [.50,.51], front: true },
-    { width: 55, height: 87, seat: [.47,.52], front: true },
-    { width: 88, height: 81, seat: [.45,.43] },
-    { width: 71, height: 79, seat: [.45,.43] },
-    { width: 37, height: 85, seat: [.50,.42] },
-    { width: 71, height: 79, seat: [.55,.43] },
-    { width: 88, height: 81, seat: [.55,.43], front: true },
-    { width: 55, height: 87, seat: [.53,.52], front: true }
+    { width: 22, height: 70, seat: [.50,.39], front: true },
+    { width: 42, height: 65, seat: [.44,.42], front: true },
+    { width: 66, height: 61, seat: [.41,.33] },
+    { width: 54, height: 60, seat: [.45,.34] },
+    { width: 28, height: 64, seat: [.50,.30] },
+    { width: 54, height: 60, seat: [.55,.34] },
+    { width: 66, height: 61, seat: [.59,.33] },
+    { width: 42, height: 65, seat: [.56,.42], front: true }
   ];
+  // Visible legs in back, diagonal, profile, diagonal-front and front views.
+  // Each entry is a joint, stride offset and outline in normalized image coordinates.
+  const donkeyLegs = [
+    [
+      [[.25,.66], 0, [[.10,.65],[.43,.65],[.46,.78],[.38,1],[.13,1],[.16,.82]]],
+      [[.73,.66], 2, [[.57,.65],[.89,.65],[.84,.82],[.94,1],[.65,1],[.56,.79]]]
+    ], [
+      [[.18,.71], 2, [[.11,.68],[.25,.68],[.23,.82],[.18,.97],[.04,.96],[.07,.81]]],
+      [[.52,.64], 3, [[.47,.64],[.56,.63],[.58,.80],[.54,.83],[.45,.80]]],
+      [[.24,.68], 0, [[.20,.66],[.36,.66],[.32,.77],[.26,.86],[.35,1],[.19,1],[.17,.86]]],
+      [[.64,.59], 1, [[.59,.58],[.72,.57],[.68,.73],[.76,.85],[.62,.87],[.59,.76]]]
+    ], [
+      [[.19,.62], 2, [[.16,.61],[.27,.61],[.24,.74],[.32,.89],[.24,.90],[.18,.81],[.15,.73]]],
+      [[.62,.64], 3, [[.59,.63],[.68,.62],[.66,.79],[.70,.93],[.62,.94],[.59,.80]]],
+      [[.12,.62], 0, [[.07,.60],[.17,.61],[.20,.66],[.16,.78],[.23,1],[.14,1],[.09,.86]]],
+      [[.56,.61], 1, [[.51,.62],[.62,.59],[.61,.73],[.59,.87],[.64,1],[.55,1],[.53,.87]]]
+    ], [
+      [[.27,.54], 2, [[.22,.54],[.31,.54],[.32,.63],[.39,.74],[.30,.75],[.26,.65]]],
+      [[.64,.60], 3, [[.60,.60],[.71,.59],[.70,.77],[.75,.93],[.63,.94],[.61,.78]]],
+      [[.15,.46], 0, [[.12,.45],[.22,.46],[.19,.66],[.21,.80],[.12,.82],[.10,.70]]],
+      [[.53,.60], 1, [[.47,.60],[.59,.59],[.59,.77],[.57,.89],[.61,1],[.50,1],[.47,.83]]]
+    ], [
+      [[.19,.66], 0, [[.11,.66],[.43,.66],[.39,.80],[.42,1],[.14,1],[.14,.80]]],
+      [[.79,.66], 2, [[.57,.66],[.89,.66],[.87,.81],[.93,1],[.64,1],[.65,.82]]]
+    ]
+  ];
+  const donkeyLayers = new Map();
+  let donkeyStride = 0;
   const donkeySprites = donkeyViews.map((view, index) => {
     const image = new Image();
     image.src = assetRoot + "hayvan/esek_" + index + ".png";
@@ -592,6 +620,9 @@
       }
       if (!blocked(player.x, player.y + y * step)) player.y += y * step;
       walking = player.x !== beforeX || player.y !== beforeY;
+      if (walking && riding()) {
+        donkeyStride = (donkeyStride + Math.hypot(player.x - beforeX, player.y - beforeY) / 7) % (Math.PI * 2);
+      }
       running = walking && sprinting;
     }
     const ease = 1 - Math.exp(-8 * dt);
@@ -692,6 +723,61 @@
     ctx.strokeRect(center - 46, y + h + 4, 92, 68);
   }
 
+  function splitDonkeyLegs(image, index) {
+    if (donkeyLayers.has(index)) return donkeyLayers.get(index);
+    const width = image.naturalWidth;
+    const height = image.naturalHeight;
+    const makeLayer = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      return canvas;
+    };
+    const body = makeLayer();
+    const bodyContext = body.getContext("2d");
+    bodyContext.drawImage(image, 0, 0);
+    bodyContext.globalCompositeOperation = "destination-out";
+    const mirrored = index > 4;
+    const orient = x => mirrored ? 1 - x : x;
+    const legs = donkeyLegs[mirrored ? 8 - index : index].map(([[x, y], phase, outline]) => {
+      const leg = makeLayer();
+      const legContext = leg.getContext("2d");
+      legContext.beginPath();
+      outline.forEach(([px, py], i) => {
+        if (i === 0) legContext.moveTo(orient(px) * width, py * height);
+        else legContext.lineTo(orient(px) * width, py * height);
+      });
+      legContext.closePath();
+      legContext.clip();
+      legContext.drawImage(image, 0, 0);
+      bodyContext.drawImage(leg, 0, 0);
+      return { layer: leg, x: orient(x), y, phase };
+    });
+    const layers = { body, legs };
+    donkeyLayers.set(index, layers);
+    return layers;
+  }
+
+  function drawWalkingDonkey(image, index, view, left, top, bob) {
+    const { body, legs } = splitDonkeyLegs(image, index);
+    const heading = Math.sin(index * Math.PI / 4);
+    for (const leg of legs) {
+      const cycle = donkeyStride + leg.phase * Math.PI / 2;
+      const swing = Math.cos(cycle);
+      const lift = Math.max(0, Math.sin(cycle));
+      const jointX = leg.x * view.width;
+      const jointY = leg.y * view.height;
+      ctx.save();
+      ctx.translate(left + jointX, top + jointY + bob);
+      ctx.rotate(-heading * swing * .24);
+      // Shorten the projected leg during its airborne phase.
+      ctx.scale(1, 1 - lift * .20 - bob / Math.max(12, view.height - jointY));
+      ctx.drawImage(leg.layer, -jointX, -jointY, view.width, view.height);
+      ctx.restore();
+    }
+    ctx.drawImage(body, left, top + bob, view.width, view.height);
+  }
+
   function drawMountedPlayer(now) {
     const index = (player.facing + 2) % 8;
     const view = donkeyViews[index];
@@ -701,8 +787,10 @@
     if (!animal.complete || !animal.naturalWidth || !rider.complete || !rider.naturalWidth) return;
     const left = -view.width / 2;
     const top = 14 - view.height;
-    const seatX = left + view.seat[0] * view.width;
-    const seatY = top + view.seat[1] * view.height;
+    const bob = walking ? -.7 + Math.cos(donkeyStride * 2) * .7 : 0;
+    const riderSway = walking ? Math.sin(donkeyStride) * 1.1 : 0;
+    const seatX = left + view.seat[0] * view.width + riderSway;
+    const seatY = top + view.seat[1] * view.height + bob;
     const width = 42 * rider.naturalWidth / rider.naturalHeight;
     ctx.save();
     ctx.translate(player.x, player.y);
@@ -724,11 +812,13 @@
         3, -2, width * .5, 14);
       ctx.restore();
     };
-    drawLegs();
-    ctx.drawImage(animal, left, top, view.width, view.height);
+    if (view.front) drawLegs();
+    if (walking) drawWalkingDonkey(animal, index, view, left, top, bob);
+    else ctx.drawImage(animal, left, top, view.width, view.height);
     if (!view.front) drawLegs();
     ctx.save();
     ctx.translate(seatX, seatY);
+    ctx.rotate(riderSway * .025);
     ctx.scale(flip ? -1 : 1, 1);
     const torsoHeight = Math.floor(rider.naturalHeight * .72);
     ctx.drawImage(rider, 0, 0, rider.naturalWidth, torsoHeight,
