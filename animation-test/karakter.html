@@ -38,11 +38,18 @@ footer{color:#b8c7c3;font-size:13px;flex-wrap:wrap}
 @media(max-width:880px){section{grid-template-columns:36% 1fr;gap:10px}aside{padding:8px}.choices{gap:6px}.row{gap:6px}}
 @media(max-width:735px){main{max-width:490px;padding:14px 8px}section{display:block;margin:12px 0}article{grid-template-rows:minmax(0,1fr);height:34vh;position:sticky;top:0;z-index:1;margin-bottom:8px}#hero{height:33vh;min-height:0}.row{min-height:54px;font-size:14px}.icon{width:26px}.dot,input[type=color]{width:20px;height:20px}label{gap:5px}select{padding:4px}button{font-size:13px;padding:8px}.choices{gap:6px}}
 @media(max-width:415px){.icon{display:none}}@media(max-width:355px){.choices{gap:4px}.dot,input[type=color]{width:17px;height:17px}}
+.viewer{display:flex;flex-direction:column;min-width:0}
+article{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+#hero{position:absolute;height:100%}
+.turn{justify-content:center;margin-top:10px;gap:16px}
+#facing{width:86px;text-align:center;font-weight:600}
+.turn button{font-size:21px;line-height:1;padding:8px 18px}
+@media(max-width:735px){.viewer{position:sticky;top:0;z-index:2;background:#152527;padding-bottom:6px}.turn{margin:0}article{flex:none;position:relative}#hero{height:33vh}}
 </style>
 <main>
 <header><div><small>✦ KERVANCI</small><h1>Karakter atölyesi</h1></div><button id="reset">Sıfırla</button></header>
 <section>
-<article>
+<div class="viewer"><article>
 <svg viewBox="0 0 360 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
 <defs>
 <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#203d45"/><stop offset=".48" stop-color="#b27c5b"/><stop offset=".76" stop-color="#ffcf88"/></linearGradient>
@@ -63,6 +70,7 @@ footer{color:#b8c7c3;font-size:13px;flex-wrap:wrap}
 </g></svg>
 <canvas id="hero" width="640" height="880" aria-label="Önden karakter önizlemesi"></canvas>
 </article>
+<nav class="turn" aria-label="Karakteri döndür"><button id="prev" aria-label="Önceki yön" title="Önceki yön (←)">←</button><output id="facing">Ön</output><button id="next" aria-label="Sonraki yön" title="Sonraki yön (→)">→</button></nav></div>
 <aside id="panel">Görseller hazırlanıyor…</aside>
 </section>
 <footer><span>Renkli halkadan kendi rengini seçebilirsin.</span><nav><button id="mix">Renkleri karıştır</button><button id="save">PNG indir ↓</button></nav></footer>
@@ -105,6 +113,130 @@ function layers(){
  const shoes=piece('M1049 1821 Q1059 1813 1071 1820 L1073 1853 1065 1875 Q1058 1887 1040 1880 Q1024 1873 1048 1846Z M1098 1820 Q1109 1813 1119 1820 L1122 1841 Q1148 1876 1124 1882 Q1100 1886 1096 1851Z',[1026,1813,118,74],[1019,385,148,64]);
  return {body,hair,pants,shirt,cape,lining,belt,cap,turban,shoes};
 }
+// Scan only the interior of each frame. Flood from the edges up to the ink
+// outlines, keeping the largest enclosed shapes (both shoes separately).
+const bands={
+ body:[39,455,169],pants:[500,680,163],shirt:[710,918,184],cape:[949,1231,179],
+ belt:[1317,1432,178],cap:[1496,1580,218],turban:[1621,1740,219],shoes:[1795,1907,179]
+};
+const centers={
+ body:[125,367,615,852,1093,1326,1560,1785],
+ pants:[144,376,620,856,1094,1324,1554,1778],
+ shirt:[142,371,614,856,1094,1325,1554,1775],
+ cape:[142,377,620,854,1090,1325,1556,1770],
+ belt:[120,354,610,852,1086,1322,1546,1774],
+ cap:[126,353,600,848,1096,1320,1546,1770],
+ turban:[130,357,600,850,1098,1324,1548,1770],
+ shoes:[124,365,600,854,1085,1322,1548,1770]
+};
+function cut(key,d){
+ const [top,end,limit]=bands[key],w=key==='cape'?216:key==='body'||key==='shirt'?196:key==='cap'?104:154;
+ const x=centers[key][d]-w/2,h=end-top;
+ const sheet=document.createElement('canvas');
+ sheet.width=w;sheet.height=h;
+ const c=sheet.getContext('2d');
+ c.drawImage(source,-x,-top);
+ const img=c.getImageData(0,0,w,h),a=img.data;
+ const mask=new Uint8Array(w*h),queue=new Int32Array(w*h);
+ for(let i=0;i<mask.length;i++)mask[i]=a[i*4+1]<limit?1:0;
+ function fill(start,background){
+   let head=0,n=0;
+   function add(i){
+     if(mask[i]===2||background&&mask[i])return;
+     mask[i]=2;queue[n++]=i;
+   }
+   add(start);
+   while(head<n){
+     const i=queue[head++];
+     if(i%w)add(i-1);
+     if(i%w<w-1)add(i+1);
+     if(i>=w)add(i-w);
+     if(i<w*(h-1))add(i+w);
+   }
+   return n;
+ }
+ for(let i=0;i<w*h;i++)if(i<w||i>=w*(h-1)||i%w===0||i%w===w-1)fill(i,true);
+ const groups=[];
+ for(let i=0;i<w*h;i++)if(mask[i]!==2){
+   const n=fill(i,false);
+   if(n>200)groups.push(queue.slice(0,n));
+ }
+ const keep=groups.sort((a,b)=>b.length-a.length).slice(0,key==='shoes'?2:1);
+ let l=w,r=0,t=h,b=0;
+ mask.fill(0);
+ for(const group of keep)for(const i of group){
+   mask[i]=1;
+   l=Math.min(l,i%w);r=Math.max(r,i%w);t=Math.min(t,Math.floor(i/w));b=Math.max(b,Math.floor(i/w));
+ }
+ for(let i=0;i<w*h;i++)if(!mask[i] || key==="body" && i>w*(h-85) && a[i*4+1]>130 && a[i*4]-a[i*4+2]<28)a[i*4+3]=0;
+ if(key==='shoes'&&d===0)for(let i=0;i<w*h;i++)if(Math.abs(i%w-w/2)<9)a[i*4+3]=0;
+ const layer=document.createElement('canvas');
+ layer.width=r-l+1;layer.height=b-t+1;
+ const out=layer.getContext('2d');
+ out.putImageData(img,-l,-t);
+ return {layer,original:out.getImageData(0,0,layer.width,layer.height),x:x+l,y:top+t};
+}
+
+// Placement relative to the centre line. Opposite views share fitting
+// coordinates but sample their own artwork from the sheet.
+const fits=[
+ {body:[-83,34,166,386],pants:[-57,228,114,165],shirt:[-88,141,176,193],belt:[-47,232,95,64],cape:[-103,136,206,260],cap:[-49,21,98,74],turban:[-51,18,102,104]},
+ {body:[-77,34,152,386],pants:[-57,226,106,175],shirt:[-81,136,158,202],belt:[-48,229,94,75],cape:[-99,135,187,257],cap:[-49,20,94,76],turban:[-52,18,100,103]},
+ {body:[-52,34,103,386],pants:[-50,228,91,165],shirt:[-58,138,100,194],belt:[-41,232,78,82],cape:[-80,139,122,259],cap:[-53,20,94,75],turban:[-58,21,104,107]},
+ {body:[-76,34,154,386],pants:[-54,226,114,171],shirt:[-81,136,163,200],belt:[-44,232,98,78],cape:[-103,132,199,264],cap:[-46,22,94,70],turban:[-50,19,101,105]}
+];
+const fringe=[
+ 'M0 0H165V76H0Z',
+ 'M0 0H152V32L122 40L108 64L95 58L99 78L83 91L47 99H0Z',
+ 'M0 0H103V38L82 32L62 39L58 32L49 45L46 70L38 59L28 62L28 77L36 83L17 99H0Z',
+ 'M0 0H154V37L112 32L117 40L95 33L77 36L70 65L58 59L49 68L56 80L36 94H0Z'
+];
+function view(d){
+ const index=Math.min(d,8-d),flip=d>4,fit=fits[index],result={};
+ function add(key,target,mask,base){
+   const p=base||cut(key,d);
+   const {width:w,height:h}=p.layer;
+   const layer=document.createElement('canvas');
+   layer.width=w;layer.height=h;
+   const c=layer.getContext('2d');
+   if(mask)c.clip(new Path2D(mask));
+   if(flip&&!base){c.translate(w,0);c.scale(-1,1)}
+   c.drawImage(p.layer,0,0);
+   const original=c.getImageData(0,0,w,h),a=original.data;
+   if(key==='hair')for(let i=0;i<a.length;i+=4)if(a[i+1]>99)a[i+3]=0;
+   if(key==='body')for(let i=0;i<a.length;i+=4){
+     const y=Math.floor(i/4/w);
+     if(y>h-81&&a[i+1]>148&&a[i]-a[i+2]<42)a[i+3]=0;
+   }
+   c.putImageData(original,0,0);
+   result[key]={layer,original,target};
+ }
+ for(const key of Object.keys(fit))add(key,fit[key]);
+ add('hair',fit.body,fringe[index],result.body);
+ add('shoes',[[-64,360,128,65],[-58,350,121,74],[-45,336,104,89],[-59,344,137,82]][index]);
+ if(index>=2){
+   result.lining=result.cape;
+   add('cape',fit.cape,index===2?
+    'M0 0H120V90L102 73L103 51Q35 87 37 132L42 262H0Z':
+    'M0 0H180V109L151 87Q120 77 110 52L109 97L97 91L94 60Q45 88 37 104L42 260H0Z',result.lining);
+ }
+ // A sleeve or bare forearm must sit in front of the sash.
+ result.arm=[
+   null,
+   'M34 190L58 205L83 289L48 312L27 257Z',
+   'M-61 180L-21 186L-23 222L-13 258L-5 279L-4 308L-37 308L-51 264Z',
+   'M-81 184L-45 184L-50 240L-46 268L-35 288L-41 315L-77 315Z'
+ ][index];
+ return result;
+}
+const views=[],directions=['Arka','Sağ arka','Sağ','Sağ ön','Ön','Sol ön','Sol','Sol arka'];
+let direction=4;
+function turn(step){
+ direction=(direction+step+8)%8;
+ parts=views[direction]??=view(direction);
+ document.querySelector('#facing').textContent=directions[direction];
+ render();
+}
 const names={hair:'Saç',shirt:'Gömlek',pants:'Pantolon',shoes:'Ayakkabı',belt:'Kuşak',cape:'Pelerin',hat:'Başlık'};
 const colors=['#f6eddb','#c78b43','#a44037','#317671','#365379','#56372a'];
 const defaults={hair:'#56372a',shirt:'#f6eddb',pants:'#365379',shoes:'#56372a',belt:'#c78b43',cape:'#a44037',hat:'#f6eddb'};
@@ -128,20 +260,34 @@ function render(){
  ctx.clearRect(933,22,320,440);
  function draw(key,setting=key){
    const p=parts[key];
+   if(!p)return;
    if(setting!=='body'){
      if(!settings[setting].on)return;
      tint(p,settings[setting].color,key==='hair');
    }
    ctx.drawImage(p.layer,...p.target);
  }
- draw('lining','cape');draw('body');draw('hair');draw('shoes');draw('pants');draw('shirt');draw('belt');draw('cape');draw(settings.hat.type,'hat');
+ if(direction!==4)ctx.setTransform(direction>4?-2:2,0,0,2,320,0);
+ draw('lining','cape');ctx.save();
+ if(settings.shoes.on&&direction!==4){
+   const stop=[377,372,369,372][Math.min(direction,8-direction)];
+   ctx.beginPath();ctx.rect(-160,0,320,stop);
+   ctx.clip();
+ }
+ draw('body');ctx.restore();draw('hair');draw('shoes');draw('pants');draw('shirt');draw('belt');
+ if(parts.arm){
+   ctx.save();ctx.clip(new Path2D(parts.arm));
+   if(settings.shirt.on)draw('shirt');else draw('body');
+   ctx.restore();
+ }
+ draw('cape');draw(settings.hat.type,'hat');
  for(const [key,s] of Object.entries(settings)){
    const row=document.getElementById(key);
    row.classList.toggle('off',!s.on);
    row.querySelector('[type=color]').value=s.color;
    row.querySelectorAll('.dot').forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.color===s.color));
    const icon=row.querySelector('canvas'),layer=parts[s.type||key].layer;
-   icon.width=layer.width; icon.height=layer.height;
+   icon.width=layer.width; icon.height=key==='hair'?Math.min(100,layer.height):layer.height;
    icon.getContext('2d').drawImage(layer,0,0);
  }
 }
@@ -179,14 +325,20 @@ function init(){
  render();
 }
 source.onload=()=>{
- parts=layers();init();
- document.querySelector('#reset').onclick=init;
+ views[4]=layers();parts=views[4];init();
+ document.querySelector('#prev').onclick=()=>turn(-1);
+ document.querySelector('#next').onclick=()=>turn(1);
+ document.addEventListener('keydown',e=>{
+   if(e.target.matches('input,select')||e.altKey||e.ctrlKey||e.metaKey)return;
+   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();turn(e.key==='ArrowRight'?1:-1)}
+ });
+ document.querySelector('#reset').onclick=()=>{direction=4;parts=views[4];document.querySelector('#facing').textContent='Ön';init()};
  document.querySelector('#mix').onclick=()=>{
   for(const s of Object.values(settings))if(s.on)s.color=colors[Math.floor(Math.random()*colors.length)];
   render();
  };
  document.querySelector('#save').onclick=()=>{
-  const link=document.createElement('a');link.download='kervanci-kahraman.png';link.href=hero.toDataURL();link.click();
+  const link=document.createElement('a');link.download='kervanci-kahraman-'+direction+'.png';link.href=hero.toDataURL();link.click();
  };
 };
 source.onerror=()=>panel.textContent='Karakter görseli yüklenemedi.';
