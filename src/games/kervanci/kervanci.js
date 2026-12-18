@@ -29,7 +29,9 @@
   const homeFeedback = document.getElementById("home-feedback");
   const mosque = window.KervanciCami;
   const inn = window.KervanciHanci;
-  const modalOpen = () => dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
+  const characterEditor = document.getElementById("character-editor");
+  const characterEditorFrame = document.getElementById("character-editor-frame");
+  const modalOpen = () => characterEditor.open || dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
   const playerBusy = () => modalOpen() || changing || drinkStartedAt !== null;
   const prompt = document.getElementById("prompt");
   const keys = new Set();
@@ -2171,7 +2173,26 @@
   homeRent.addEventListener("click", () => nearby && rentHome(nearby));
   homeRentDays.addEventListener("change", () => nearby && renderHome(nearby));
 
+  document.getElementById("open-character-editor").addEventListener("click", () => {
+    if (playerBusy()) return;
+    keys.clear();
+    characterEditor.showModal();
+    if (!characterEditorFrame.hasAttribute("src")) {
+      characterEditorFrame.src = characterEditorFrame.dataset.src;
+    }
+  });
+
+  characterEditorFrame.addEventListener("load", () => {
+    characterEditorFrame.contentDocument?.addEventListener("keydown", event => {
+      if (event.key === "Escape" && characterEditor.open && !event.defaultPrevented) {
+        event.preventDefault();
+        characterEditor.close();
+      }
+    });
+  });
+
   window.addEventListener("keydown", event => {
+    if (characterEditor.open) return;
     if (event.code === "KeyI" && !event.repeat) toggleBag();
     if (/^Digit[1-8]$/.test(event.code) && !playerBusy()) harvest.select(Number(event.code.at(-1)) - 1);
     if ((movementKeys.includes(event.code) || sprintKeys.includes(event.code)) && !playerBusy()) {
