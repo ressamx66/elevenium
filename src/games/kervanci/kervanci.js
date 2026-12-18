@@ -348,9 +348,19 @@
     const remainingHours = Math.max(0, species.waterHours - travelledHours);
     const remainingRealMinutes = remainingHours * 5;
     const waterState = travelledHours >= species.waterHours ? "Susadı" : travelledHours >= species.waterHours * .8 ? "Su yaklaşıyor" : "Yeterli";
-    mountWaterStatus.textContent = "Su ihtiyacı " + species.water + " · kapasite " + species.waterUnits + " birim · durum " + waterState +
-      " · susamaya kalan " + remainingHours.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " oyun saati (" +
+    const percentage = Math.max(0, Math.min(100, remainingHours / species.waterHours * 100));
+    const heading = document.createElement("div");
+    heading.textContent = "Su durumu · " + waterState + " · %" + Math.round(percentage);
+    const bar = document.createElement("progress");
+    bar.max = 100;
+    bar.value = percentage;
+    bar.setAttribute("aria-label", "Susamaya kalan su seviyesi");
+    bar.className = percentage <= 0 ? "water-empty" : percentage <= 20 ? "water-low" : "water-good";
+    const details = document.createElement("small");
+    details.textContent = "Su ihtiyacı " + species.water + " · kapasite " + species.waterUnits + " birim · kalan " +
+      remainingHours.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " oyun saati (" +
       remainingRealMinutes.toLocaleString("tr-TR", { maximumFractionDigits: 0 }) + " gerçek dakika)";
+    mountWaterStatus.replaceChildren(heading, bar, details);
     mountSlots.replaceChildren();
     mounts.inventory.forEach((stack, index) => {
       const slot = document.createElement("button");
