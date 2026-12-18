@@ -69,6 +69,7 @@
   }
   const donkey = { name: "Eşek", price: 40, capacityGrams: 120000, icon: assetRoot + "hayvan/esek_3.png" };
   function renderMount() {
+    mountPicker.replaceChildren();
     bagMountPicker.replaceChildren();
     mountSlotsBar.replaceChildren();
     mounts.list.forEach((mount, index) => {
@@ -96,7 +97,44 @@
         selector.type = "button";
         selector.textContent = "Binek " + (index + 1);
         selector.addEventListener("click", () => selectMount(index));
+        selector.title = "Yükü bu bineğe sürükle. Shift ile yarısını aktar.";
+        selector.addEventListener("dragover", event => {
+          if (!window.__kervanciMountDrag) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "move";
+        });
+        selector.addEventListener("drop", event => {
+          event.preventDefault();
+          const source = window.__kervanciMountDrag;
+          const from = mounts.list[source?.mountIndex]?.inventory;
+          if (!from || source.mountIndex === index) return;
+          const stack = from[source.index];
+          if (!stack) return;
+          const amount = source.half || event.shiftKey ? Math.floor(stack.count / 2) : stack.count;
+          const target = mount.inventory ||= Array(8).fill(null);
+          const destination = target.findIndex(item => item?.kind === stack.kind && item.count + amount <= harvest.settings.stack);
+          const targetSlot = destination >= 0 ? destination : target.indexOf(null);
+          const fits = harvest.stackWeight(target) + harvest.items[stack.kind].grams * amount <= donkey.capacityGrams;
+          if (amount && fits && targetSlot >= 0) {
+            target[targetSlot] = { kind: stack.kind, count: (target[targetSlot]?.count || 0) + amount };
+            stack.count -= amount;
+            if (!stack.count) from[source.index] = null;
+            save();
+            renderMountInventory();
+          }
+          window.__kervanciMountDrag = null;
+        });
         bagMountPicker.append(selector);
+        const rightSelector = selector.cloneNode(true);
+        rightSelector.addEventListener("click", () => selectMount(index));
+        rightSelector.addEventListener("dragover", event => {
+          if (window.__kervanciMountDrag) event.preventDefault();
+        });
+        rightSelector.addEventListener("drop", event => {
+          event.preventDefault();
+          selector.dispatchEvent(new DragEvent("drop", { shiftKey: event.shiftKey }));
+        });
+        mountPicker.append(rightSelector);
       }
       mountSlotsBar.append(slot);
     });
@@ -124,7 +162,7 @@
         event.dataTransfer.setData("text/plain", "Kervancı");
         event.dataTransfer.effectAllowed = "move";
         slot.dataset.dragHalf = String(event.shiftKey);
-        window.__kervanciMountDrag = { group: "mount", index, half: event.shiftKey };
+        window.__kervanciMountDrag = { group: "mount", mountIndex: selectedMount, index, half: event.shiftKey };
       });
       slot.addEventListener("dragend", () => { window.__kervanciMountDrag = null; });
       slot.addEventListener("dragover", event => {
