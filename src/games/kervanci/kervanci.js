@@ -68,6 +68,43 @@
     if (!bagDialog.open) bagDialog.showModal();
   }
   const donkey = { name: "Eşek", price: 40, capacityGrams: 120000, icon: assetRoot + "hayvan/esek_3.png" };
+  const riding = () => Number.isInteger(mounts.riding) && Boolean(mounts.list[mounts.riding]);
+  const donkeyViews = [
+    { width: 29, height: 94, seat: [.50,.51], front: true },
+    { width: 55, height: 87, seat: [.47,.52], front: true },
+    { width: 88, height: 81, seat: [.45,.43] },
+    { width: 71, height: 79, seat: [.45,.43] },
+    { width: 37, height: 85, seat: [.50,.42] },
+    { width: 71, height: 79, seat: [.55,.43] },
+    { width: 88, height: 81, seat: [.55,.43], front: true },
+    { width: 55, height: 87, seat: [.53,.52], front: true }
+  ];
+  const donkeySprites = donkeyViews.map((view, index) => {
+    const image = new Image();
+    image.src = assetRoot + "hayvan/esek_" + index + ".png";
+    return image;
+  });
+  const mountRideButton = document.createElement("button");
+  mountRideButton.type = "button";
+  mountPanel.prepend(mountRideButton);
+  function updateRideButton() {
+    mountRideButton.textContent = riding() ? "Eşekten in" : "Bu eşeğe bin";
+  }
+  mountRideButton.addEventListener("click", () => {
+    if (!mounts.list[selectedMount] || changing || drinkStartedAt !== null) return;
+    mounts.riding = riding() ? null : selectedMount;
+    keys.clear();
+    held = false;
+    nextSwing = null;
+    swingKind = null;
+    swingEffectPending = false;
+    meleeHitPending = false;
+    walking = false;
+    stopFootsteps();
+    save();
+    updateRideButton();
+    bagDialog.close();
+  });
   function renderMount() {
     mountPicker.replaceChildren();
     bagMountPicker.replaceChildren();
@@ -140,6 +177,7 @@
     });
   }
   function renderMountInventory() {
+    updateRideButton();
     const used = harvest.stackWeight(mounts.inventory) / 1000;
     mountCapacity.textContent = used.toLocaleString("tr-TR") + " / 120 kg";
     mountSlots.replaceChildren();
@@ -547,7 +585,7 @@
       const beforeY = player.y;
       player.facing = (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
       const sprinting = sprintKeys.some(key => keys.has(key));
-      const speed = player.speed * (sprinting ? sprintMultiplier : 1);
+      const speed = player.speed * (riding() ? 1.25 : 1) * (sprinting ? sprintMultiplier : 1);
       const step = speed * dt / Math.hypot(x, y);
       if (x && !blocked(player.x + x * step, player.y)) {
         player.x += x * step;
@@ -654,7 +692,56 @@
     ctx.strokeRect(center - 46, y + h + 4, 92, 68);
   }
 
+  function drawMountedPlayer(now) {
+    const index = (player.facing + 2) % 8;
+    const view = donkeyViews[index];
+    const animal = donkeySprites[index];
+    const [letter, flip] = poses[player.facing];
+    const rider = sprites[letter];
+    if (!animal.complete || !animal.naturalWidth || !rider.complete || !rider.naturalWidth) return;
+    const left = -view.width / 2;
+    const top = 14 - view.height;
+    const seatX = left + view.seat[0] * view.width;
+    const seatY = top + view.seat[1] * view.height;
+    const width = 42 * rider.naturalWidth / rider.naturalHeight;
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.beginPath();
+    ctx.ellipse(0, 14, view.width * .38, 9, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "#37261755";
+    ctx.fill();
+    if (now - playerHitAt < 210) ctx.filter = "brightness(1.4)";
+    // Feet are cropped into two seated legs, with the torso anchored to the saddle.
+    const drawLegs = () => {
+      ctx.save();
+      ctx.translate(seatX, seatY);
+      ctx.scale(flip ? -1 : 1, 1);
+      const split = Math.floor(rider.naturalHeight * .72);
+      const half = Math.floor(rider.naturalWidth / 2);
+      ctx.drawImage(rider, 0, split, half, rider.naturalHeight - split,
+        -width * .55 - 3, -2, width * .5, 14);
+      ctx.drawImage(rider, half, split, rider.naturalWidth - half, rider.naturalHeight - split,
+        3, -2, width * .5, 14);
+      ctx.restore();
+    };
+    drawLegs();
+    ctx.drawImage(animal, left, top, view.width, view.height);
+    if (!view.front) drawLegs();
+    ctx.save();
+    ctx.translate(seatX, seatY);
+    ctx.scale(flip ? -1 : 1, 1);
+    const torsoHeight = Math.floor(rider.naturalHeight * .72);
+    ctx.drawImage(rider, 0, 0, rider.naturalWidth, torsoHeight,
+      -width / 2, -30, width, 30);
+    ctx.restore();
+    ctx.restore();
+  }
+
   function drawPlayer(now) {
+    if (riding() && drinkStartedAt === null) {
+      drawMountedPlayer(now);
+      return;
+    }
     const kind = selectedKind();
     const tool = equipment[kind];
     const clip = actionClips[kind];
@@ -761,6 +848,7 @@
   }
 
   function canUseClip(clip) {
+    if (riding()) return false;
     return clip && (!clip.map || world.map === clip.map) && !playerBusy();
   }
 
@@ -1937,7 +2025,7 @@
   }
 
   function updateFootsteps() {
-    if (!walking || document.hidden) {
+    if (!walking || document.hidden || riding()) {
       stopFootsteps();
       return;
     }
