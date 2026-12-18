@@ -74,9 +74,9 @@
     renderMountInventory();
     if (!bagDialog.open) bagDialog.showModal();
   }
-  const donkey = { name: "Eşek", price: 150, capacityGrams: 120000, speed: 1, water: "Düşük", endurance: "Orta", waterLiters: 1, waterUnits: 1, waterHours: 6, icon: assetRoot + "hayvan/esek_3.png" };
-  const camel = { name: "Deve", price: 750, capacityGrams: 300000, speed: 1.2, water: "Orta", endurance: "Çok yüksek", waterLiters: 2, waterUnits: 2, waterHours: 12, icon: assetRoot + "hayvan/deve_2.png" };
-  const horse = { name: "At", price: 450, capacityGrams: 180000, speed: 2, water: "Yüksek", endurance: "Düşük", waterLiters: 3, waterUnits: 3, waterHours: 4, icon: "horse/at_2.png" };
+  const donkey = { name: "Eşek", price: 150, capacityGrams: 120000, speed: 1, water: "Düşük", endurance: "Orta", waterLiters: 10, waterUnits: 10, waterHours: 6, icon: assetRoot + "hayvan/esek_3.png" };
+  const camel = { name: "Deve", price: 750, capacityGrams: 300000, speed: 1.2, water: "Orta", endurance: "Çok yüksek", waterLiters: 20, waterUnits: 20, waterHours: 12, icon: assetRoot + "hayvan/deve_2.png" };
+  const horse = { name: "At", price: 450, capacityGrams: 180000, speed: 2, water: "Yüksek", endurance: "Düşük", waterLiters: 30, waterUnits: 30, waterHours: 4, icon: "horse/at_2.png" };
   const speciesByType = { donkey, camel, horse };
   const resalePrice = species => Math.floor(species.price * .75);
   const mountSpecies = mount => speciesByType[mount?.type] ?? donkey;
@@ -373,7 +373,20 @@
     details.textContent = "Susamaya kalan " +
       remainingRealMinutes.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) +
       " gerçek dakika · Su ihtiyacı " + species.water + " · tüketim " + species.waterLiters + " litre";
-    mountWaterStatus.replaceChildren(heading, bar, details);
+    const waterActions = document.createElement("div");
+    waterActions.className = "mount-water-actions";
+    const giveOne = document.createElement("button");
+    giveOne.type = "button";
+    giveOne.textContent = "1 L su ver";
+    giveOne.disabled = caravanWaterLiters() < 1 || travelledHours <= 0;
+    giveOne.addEventListener("click", () => giveMountWater(1));
+    const giveFull = document.createElement("button");
+    giveFull.type = "button";
+    giveFull.textContent = "Tam su ver";
+    giveFull.disabled = caravanWaterLiters() <= 0 || travelledHours <= 0;
+    giveFull.addEventListener("click", () => giveMountWater(species.waterLiters));
+    waterActions.append(giveOne, giveFull);
+    mountWaterStatus.replaceChildren(heading, bar, details, waterActions);
     mountSlots.replaceChildren();
     mounts.inventory.forEach((stack, index) => {
       const slot = document.createElement("button");
@@ -846,7 +859,7 @@
         mount.travelSinceWater = hours;
         if (hours >= species.waterHours && caravanWaterLiters() >= species.waterLiters) {
           let needed = species.waterLiters;
-          for (const stack of caravanWaterskins()) {
+          for (const stack of allCaravanWaterskins()) {
             const drawn = Math.min(needed, stack.waterLiters || 0);
             stack.waterLiters -= drawn;
             needed -= drawn;
@@ -875,10 +888,7 @@
   }
 
   function waterCaravanAtWell() {
-    const waterskins = [
-      ...(harvest.world.bag || []),
-      ...caravanWaterskins()
-    ].filter(stack => stack && harvest.items[stack.kind]?.liters);
+    const waterskins = allCaravanWaterskins();
     for (const stack of waterskins) stack.waterLiters = harvest.items[stack.kind].liters;
     let units = 0;
     for (const mount of mounts.list) {
@@ -895,8 +905,33 @@
     return mounts.list.flatMap(mount => mount?.inventory || []).filter(stack => stack && harvest.items[stack.kind]?.liters);
   }
 
+  function allCaravanWaterskins() {
+    return [...(harvest.world.bag || []), ...caravanWaterskins()].filter(stack => stack && harvest.items[stack.kind]?.liters);
+  }
+
   function caravanWaterLiters() {
-    return caravanWaterskins().reduce((sum, stack) => sum + (stack.waterLiters || 0), 0);
+    return allCaravanWaterskins().reduce((sum, stack) => sum + (stack.waterLiters || 0), 0);
+  }
+
+  function giveMountWater(liters) {
+    const mount = mounts.list[selectedMount];
+    if (!mount) return;
+    const species = mountSpecies(mount);
+    const hours = mount.travelSinceWater || 0;
+    const needed = Math.min(liters, species.waterLiters * hours / species.waterHours);
+    if (needed <= 0) return;
+    let remaining = needed;
+    for (const stack of allCaravanWaterskins()) {
+      const drawn = Math.min(remaining, stack.waterLiters || 0);
+      stack.waterLiters -= drawn;
+      remaining -= drawn;
+      if (remaining <= 0) break;
+    }
+    const given = needed - remaining;
+    mount.travelSinceWater = Math.max(0, hours - given * species.waterHours / species.waterLiters);
+    renderMountInventory();
+    renderMount();
+    storePosition();
   }
 
   function caravanWaterTotals() {
