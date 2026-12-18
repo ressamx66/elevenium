@@ -56,7 +56,7 @@
   mountPanel.id = "mount-panel";
   const mountPicker = document.createElement("div");
   mountPicker.className = "slots";
-  mountPanel.append(mountPicker, document.getElementById("mount-title"), mountCapacity, mountSlots);
+  mountPanel.append(mountPicker, document.getElementById("mount-title"), mountCapacity, mountWaterStatus, mountSlots);
   mountPanel.hidden = true;
   bagDialog.append(mountPanel);
   mountDialog.remove();
