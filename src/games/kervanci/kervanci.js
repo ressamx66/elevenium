@@ -14,6 +14,11 @@
   const craftSpearButton = document.getElementById("craft-spear");
   const carpenterFeedback = document.getElementById("carpenter-feedback");
   const blacksmithUpgrades = document.getElementById("blacksmith-upgrades");
+  const homeActions = document.getElementById("home-actions");
+  const homeStatus = document.getElementById("home-status");
+  const homeRent = document.getElementById("home-rent");
+  const homeBuy = document.getElementById("home-buy");
+  const homeFeedback = document.getElementById("home-feedback");
   const mosque = window.KervanciCami;
   const inn = window.KervanciHanci;
   const modalOpen = () => dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
@@ -24,6 +29,39 @@
   const sprintKeys = ["ShiftLeft", "ShiftRight"];
   const sprintMultiplier = 1.6;
   const player = { ...maps.taif.spawn, facing: 6, ...world.position, radius: 14, speed: 130 };
+  const homeRecords = state.homes ||= {};
+  const gameTime = () => (state.day - 1) * 1440 + state.minute;
+  function homeRecord(home) {
+    const record = homeRecords[home.id] ||= { owner: home.description.match(/Sahibi: ([^·]+)/)?.[1]?.trim() || null, endsAt: null };
+    if (record.endsAt !== null && record.endsAt <= gameTime()) {
+      record.owner = null;
+      record.endsAt = null;
+      save();
+    }
+    return record;
+  }
+  function renderHome(home) {
+    const record = homeRecord(home);
+    const occupied = Boolean(record.owner);
+    homeStatus.textContent = (occupied ? "Dolu · Sahibi: " + record.owner : "Boş · Sahibi: yok") +
+      " · Kira: " + home.rent + " · Satın alma: " + home.price + " dirhem";
+    homeRent.hidden = homeBuy.hidden = occupied;
+    homeRent.textContent = home.rent + " dirhem ile 7 günlük kirala";
+    homeBuy.textContent = home.price + " dirhem ile satın al";
+    homeFeedback.textContent = "";
+  }
+  function rentHome(home) {
+    const record = homeRecord(home);
+    if (record.owner || state.dirhem < home.rent) { homeFeedback.textContent = "Yeterli dirhemin yok."; return; }
+    state.dirhem -= home.rent; record.owner = "Oyuncu"; record.endsAt = gameTime() + 7 * 1440;
+    save(); renderHome(home); document.getElementById("dirhem").textContent = state.dirhem + " dirhem";
+  }
+  function buyHome(home) {
+    const record = homeRecord(home);
+    if (record.owner || state.dirhem < home.price) { homeFeedback.textContent = "Yeterli dirhemin yok."; return; }
+    state.dirhem -= home.price; record.owner = "Oyuncu"; record.endsAt = null;
+    save(); renderHome(home); document.getElementById("dirhem").textContent = state.dirhem + " dirhem";
+  }
   // Same 45-degree sectors and horizontal mirroring as Elewar.
   const poses = [["c", false], ["b", false], ["a", false], ["b", true],
     ["c", true], ["d", true], ["e", false], ["d", false]];
@@ -338,6 +376,7 @@
 
   function drawPlace(place) {
     const { x, y, w, h, tint, name, id } = place;
+    const label = id.startsWith("TE-") ? place.id + " · " + (homeRecord(place).owner ? "Dolu" : "Boş") : name;
     const center = x + w / 2;
     ctx.fillStyle = "#5e3e2d44";
     ctx.fillRect(x + 10, y + 12, w, h);
@@ -361,7 +400,7 @@
     ctx.fillStyle = "#382719";
     ctx.font = "600 16px system-ui";
     ctx.textAlign = "center";
-    ctx.fillText(name, center, y - 10);
+    ctx.fillText(label, center, y - 10);
     ctx.strokeStyle = nearby === place ? "#fff2a9" : "#7d563bb0";
     ctx.lineWidth = 2;
     ctx.strokeRect(center - 46, y + h + 4, 92, 68);
@@ -1344,6 +1383,8 @@
   }
   craftArrowsButton.addEventListener("click", () => craftAtCarpenter("arrow"));
   craftSpearButton.addEventListener("click", () => craftAtCarpenter("spear"));
+  homeRent.addEventListener("click", () => nearby && rentHome(nearby));
+  homeBuy.addEventListener("click", () => nearby && buyHome(nearby));
 
   window.addEventListener("keydown", event => {
     if (event.code === "KeyI" && !event.repeat) toggleBag();
@@ -1374,6 +1415,8 @@
       document.getElementById("place-description").textContent = nearby.description;
       carpenterCrafting.hidden = nearby.id !== "carpenter";
       blacksmithUpgrades.hidden = nearby.id !== "blacksmith";
+      homeActions.hidden = !nearby.id.startsWith("TE-");
+      if (!homeActions.hidden) renderHome(nearby);
       if (!carpenterCrafting.hidden) {
         carpenterFeedback.textContent = "";
         updateCarpenter();
