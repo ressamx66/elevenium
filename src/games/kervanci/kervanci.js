@@ -898,6 +898,26 @@
   const waterskinTitle = document.createElement("h3");
   waterskinTitle.textContent = "Su ve kırbalar";
   waterskinMarket.append(waterskinTitle);
+  const waterskinMessages = [
+    "Kırbalar tertemiz ve kupkuru teslim edildi. Suyunu kuyudan çekiver, esnafın da bir sınırı var.",
+    "Biz deri satarız, su değil! Çöle çıkmadan kuyuya bir uğra da kum yutmayasın.",
+    "Kırbalar boş verildi. 'Su da içinde miydi?' diye sorma, öyle olsa dükkanı kapatır kendimiz içeriz.",
+    "Hayırlı olsun! Kırbalar tüy gibi hafif, çünkü içleri hava dolu. Kuyudan doldurmayı unutma.",
+    "Tebrikler, artık bol miktarda kaliteli çöl havasına sahipsin. Susuz kalmak istemiyorsan kuyuya uğra.",
+    "Kırbalar boş. Dolu sanıp yola çıkarsan, çölde deve bile sana güler.",
+    "Su dahil değildir. (İstersen çöl serabından doldurmayı dene, ama pek tavsiye etmeyiz.)",
+    "Kırbalar boş verildi. Unutma: Kuyudan su doldurmak bedava, çölde susuz kalmak ise oldukça pahalı."
+  ];
+  const waterskinWarning = document.createElement("dialog");
+  waterskinWarning.setAttribute("aria-label", "Esnafın hatırlatması");
+  const waterskinWarningText = document.createElement("p");
+  const waterskinWarningForm = document.createElement("form");
+  waterskinWarningForm.method = "dialog";
+  const waterskinWarningClose = document.createElement("button");
+  waterskinWarningClose.textContent = "Tamam";
+  waterskinWarningForm.append(waterskinWarningClose);
+  waterskinWarning.append(waterskinWarningText, waterskinWarningForm);
+  document.body.append(waterskinWarning);
   for (const [kind, item] of Object.entries(harvest.items)) {
     if (!item.liters) continue;
     const button = document.createElement("button");
@@ -909,12 +929,18 @@
         waterskinFeedback.textContent = "Yeterli dirhem, boş çanta yuvası ve taşıma kapasitesi gerekli.";
         return;
       }
-      harvest.world.bag[slot] = { kind, count: 1, waterLiters: item.liters };
+      harvest.world.bag[slot] = { kind, count: 1, waterLiters: 0 };
+      const previousMessage = state.lastWaterskinMessage;
+      const availableMessages = waterskinMessages.filter((_, index) => index !== previousMessage);
+      const message = availableMessages[Math.floor(Math.random() * availableMessages.length)];
+      state.lastWaterskinMessage = waterskinMessages.indexOf(message);
       state.dirhem -= item.price;
       save();
       harvest.render();
       document.getElementById("dirhem").textContent = state.dirhem + " dirhem";
-      waterskinFeedback.textContent = item.name + " su dolu olarak çantana eklendi.";
+      waterskinFeedback.textContent = item.name + " boş olarak çantana eklendi.";
+      waterskinWarningText.textContent = message;
+      waterskinWarning.showModal();
     });
     waterskinMarket.append(button);
   }
