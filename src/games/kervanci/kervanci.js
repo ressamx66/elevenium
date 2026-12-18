@@ -350,7 +350,15 @@
     const waterState = travelledHours >= species.waterHours ? "Susadı" : travelledHours >= species.waterHours * .8 ? "Su yaklaşıyor" : "Yeterli";
     const percentage = Math.max(0, Math.min(100, remainingHours / species.waterHours * 100));
     const heading = document.createElement("div");
-    heading.textContent = "Su durumu · " + waterState + " · %" + Math.round(percentage);
+    heading.className = "mount-water-heading";
+    const waterLabel = document.createElement("span");
+    waterLabel.textContent = "Su durumu · " + waterState + " · %" + Math.round(percentage);
+    const speedLabel = document.createElement("strong");
+    const ridden = riding() && mounts.riding === selectedMount;
+    const speedFactor = ridden ? caravanSpeedFactor * (running ? sprintMultiplier : 1) : 1;
+    const kilometersPerHour = 6 * species.speed * speedFactor;
+    speedLabel.textContent = "Hız " + kilometersPerHour.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " km/sa";
+    heading.append(waterLabel, speedLabel);
     const bar = document.createElement("progress");
     bar.max = 100;
     bar.value = percentage;
