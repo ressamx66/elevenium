@@ -225,8 +225,24 @@
   const bandit = { ...enemy, ...banditHome, hp: banditStats.hp, facing: 4, stride: 0, walking: false, contactAt: -Infinity };
   const banditSwingTail = 230;
   const banditHeight = 72;
-  const banditGrips = [[.79,.61], [.8,.62], [.54,.65], [.39,.65],
-    [.19,.61], [.21,.61], [.52,.63], [.58,.62]];
+  // Shoulder, hand and arm outline in normalized sprite coordinates.
+  const banditArms = [
+    [[.83,.37,.90,.65, [[.77,.34],[1,.35],[1,.70],[.81,.72],[.81,.51]]],
+     [.17,.37,.09,.65, [[.23,.34],[0,.35],[0,.70],[.18,.72],[.19,.51]]]],
+    [[.78,.39,.91,.67, [[.72,.35],[.87,.34],[.96,.54],[1,.71],[.83,.73],[.79,.57],[.65,.48]]],
+     [.18,.38,.13,.60, [[.15,.35],[.26,.35],[.23,.50],[.21,.65],[.06,.65],[0,.46]]]],
+    [[.32,.39,.40,.67, [[.09,.36],[.38,.34],[.53,.40],[.47,.53],[.52,.62],[.52,.73],[.29,.73],[.14,.60],[0,.54]]]],
+    [[.21,.38,.15,.67, [[.16,.35],[.30,.35],[.29,.51],[.22,.60],[.27,.71],[.05,.72],[0,.46]]],
+     [.85,.36,.93,.61, [[.79,.33],[.93,.33],[1,.64],[.90,.66],[.85,.55]]]],
+    [[.18,.37,.09,.67, [[.10,.35],[.25,.35],[.23,.49],[.17,.57],[.18,.72],[0,.72],[0,.45]]],
+     [.82,.37,.91,.67, [[.75,.35],[.90,.35],[1,.45],[1,.72],[.82,.72],[.83,.57],[.77,.49]]]],
+    [[.16,.36,.08,.60, [[.14,.33],[.25,.34],[.22,.46],[.16,.54],[.15,.64],[0,.65],[0,.51]]],
+     [.79,.39,.83,.66, [[.71,.34],[.90,.36],[1,.48],[.96,.64],[.89,.72],[.74,.72],[.74,.57],[.66,.49]]]],
+    [null, [.72,.40,.61,.68, [[.61,.34],[.86,.34],[.98,.43],[.92,.56],[.80,.60],[.72,.73],[.48,.73],[.49,.63],[.58,.55],[.51,.45]]]],
+    [[.87,.37,.86,.61, [[.80,.33],[.94,.34],[1,.45],[.94,.62],[.80,.65],[.81,.51]]],
+     [.23,.40,.09,.67, [[.16,.35],[.30,.35],[.35,.43],[.28,.53],[.18,.60],[.17,.72],[0,.72],[0,.62],[.07,.51]]]]
+  ];
+  const banditLayers = new Map();
   const banditSprites = Array.from({ length: 8 }, (_, index) => {
     const image = new Image();
     image.src = assetRoot + "npc/eskiya01_" + index + ".png";
@@ -1278,22 +1294,38 @@
     return image.naturalHeight ? banditHeight * image.naturalWidth / image.naturalHeight : banditHeight * .4;
   }
 
-  function banditBlade(arc) {
-    const { x, y, facing, attackAngle } = bandit;
-    const [handX, handY] = banditGrips[facing];
-    const angle = attackAngle + arc;
+  function banditArmPose(facing, side, rotation, bob) {
+    const width = banditWidth(banditSprites[facing]);
+    // The right arm is fully occluded in the west sprite.
+    const [shoulderX, shoulderY, handX, handY] = banditArms[facing][side] ?? [.38,.40,.28,.64];
+    const x = bandit.x + (shoulderX - .5) * width;
+    const y = bandit.y + 5 + (shoulderY - 1) * banditHeight + bob;
+    const dx = (handX - shoulderX) * width;
+    const dy = (handY - shoulderY) * banditHeight;
+    return {
+      x, y, rotation,
+      handX: x + dx * Math.cos(rotation) - dy * Math.sin(rotation),
+      handY: y + dx * Math.sin(rotation) + dy * Math.cos(rotation)
+    };
+  }
+
+  function banditBlade(arc, pose = banditArmPose(bandit.facing, 0, arc * .36, 0), heading = bandit.attackAngle) {
+    const lift = banditHeight * .39 - 5;
+    const x = pose.handX;
+    const y = pose.handY + lift;
+    const targetX = bandit.x + Math.cos(heading) * banditStats.reach;
+    const targetY = bandit.y + Math.sin(heading) * banditStats.reach;
+    const angle = Math.atan2(targetY - y, targetX - x) + arc;
     const dx = Math.cos(angle);
     const dy = Math.sin(angle);
     return {
-      x: x + (handX - .5) * banditWidth(banditSprites[facing]) + dx * 5,
-      y: y + (handY - .61) * banditHeight + dy * 5,
-      dx, dy, angle, length: 35
+      x, y, lift, dx, dy, angle, length: 35
     };
   }
 
   function drawBanditBlade(blade) {
     ctx.save();
-    ctx.translate(blade.x, blade.y + 5 - banditHeight * .39);
+    ctx.translate(blade.x, blade.y - blade.lift);
     ctx.rotate(blade.angle);
     ctx.fillStyle = "#453027";
     ctx.fillRect(-5, -1.5, 10, 3);
@@ -1312,6 +1344,37 @@
     ctx.fill();
     ctx.stroke();
     ctx.restore();
+  }
+
+  function splitBanditArms(image, facing) {
+    if (banditLayers.has(facing)) return banditLayers.get(facing);
+    const width = image.naturalWidth;
+    const height = image.naturalHeight;
+    const makeLayer = () => {
+      const layer = document.createElement("canvas");
+      layer.width = width;
+      layer.height = height;
+      return layer;
+    };
+    const body = makeLayer();
+    const bodyCtx = body.getContext("2d");
+    bodyCtx.drawImage(image, 0, 0);
+    bodyCtx.globalCompositeOperation = "destination-out";
+    const arms = banditArms[facing].map(arm => {
+      if (!arm) return null;
+      const layer = makeLayer();
+      const armCtx = layer.getContext("2d");
+      armCtx.beginPath();
+      for (const [x, y] of arm[4]) armCtx.lineTo(x * width, y * height);
+      armCtx.closePath();
+      armCtx.clip();
+      armCtx.drawImage(image, 0, 0);
+      bodyCtx.drawImage(layer, 0, 0);
+      return layer;
+    });
+    const layers = { body, arms };
+    banditLayers.set(facing, layers);
+    return layers;
   }
 
   function drawBandit(now) {
@@ -1339,8 +1402,46 @@
       const bob = bandit.walking ? -Math.abs(stride) * 1.5 : 0;
       const xLeft = x - width / 2;
       const yTop = y + 5 - height;
+      const { body, arms } = splitBanditArms(image, facing);
+      const swinging = bandit.attackAt > now || now - bandit.contactAt < banditSwingTail;
+      let arc = 0;
+      if (bandit.attackAt > now) {
+        const progress = 1 - (bandit.attackAt - now) / banditStats.windup;
+        arc = progress < .65 ? -1.25 * progress / .65 : -1.25 * (1 - progress) / .35;
+      } else if (swinging) {
+        const follow = clamp((now - bandit.contactAt - 32) / (banditSwingTail - 32), 1);
+        arc = 1.35 * Math.sin(follow * Math.PI / 2);
+      }
+      const right = banditArmPose(facing, 0, swinging ? arc * .36 : stride * .24, bob);
+      const drawArm = (index, pose) => {
+        const arm = arms[index];
+        if (!arm) return;
+        ctx.save();
+        ctx.translate(pose.x, pose.y);
+        ctx.rotate(pose.rotation);
+        ctx.drawImage(arm, xLeft - pose.x, yTop + bob - pose.y, width, height);
+        ctx.restore();
+      };
+      const drawRight = () => {
+        drawArm(0, right);
+        if (swinging) drawBanditBlade(banditBlade(arc, right));
+        if (!arms[0]) {
+          ctx.beginPath();
+          ctx.moveTo(right.x, right.y);
+          ctx.lineTo(right.handX, right.handY);
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = "#403932";
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(right.handX, right.handY, 2, 0, Math.PI * 2);
+          ctx.fillStyle = "#9b7055";
+          ctx.fill();
+        }
+      };
       ctx.save();
       if (now - bandit.hitAt < 150) ctx.filter = "brightness(1.45)";
+      const rightBehind = facing === 5 || facing === 6 || facing === 7;
+      if (rightBehind) drawRight();
       if (bandit.walking) {
         const split = Math.round(image.naturalHeight * .76);
         const torso = height * split / image.naturalHeight;
@@ -1352,19 +1453,13 @@
           xLeft + sideStep, yTop + torso + bob, leftWidth, feet + stride * 2 - bob);
         ctx.drawImage(image, half, split, image.naturalWidth - half, image.naturalHeight - split,
           xLeft + leftWidth - sideStep, yTop + torso + bob, width - leftWidth, feet - stride * 2 - bob);
-        ctx.drawImage(image, 0, 0, image.naturalWidth, split, xLeft, yTop + bob, width, torso);
+        ctx.drawImage(body, 0, 0, image.naturalWidth, split, xLeft, yTop + bob, width, torso);
       } else {
-        ctx.drawImage(image, xLeft, yTop, width, height);
+        ctx.drawImage(body, xLeft, yTop, width, height);
       }
+      drawArm(1, banditArmPose(facing, 1, -stride * .24, bob));
+      if (!rightBehind) drawRight();
       ctx.restore();
-    }
-    if (bandit.attackAt > now) {
-      const progress = 1 - (bandit.attackAt - now) / banditStats.windup;
-      const arc = progress < .65 ? -1.25 * progress / .65 : -1.25 * (1 - progress) / .35;
-      drawBanditBlade(banditBlade(arc));
-    } else if (now - bandit.contactAt < banditSwingTail) {
-      const follow = clamp((now - bandit.contactAt - 32) / (banditSwingTail - 32), 1);
-      drawBanditBlade(banditBlade(1.35 * Math.sin(follow * Math.PI / 2)));
     }
     if (bandit.hp < banditStats.hp) drawHealthBar(x, y - banditHeight - 3, bandit.hp / banditStats.hp);
   }
