@@ -361,7 +361,8 @@
     waterLabel.textContent = "Su durumu · " + waterState + " · %" + Math.round(percentage);
     const speedLabel = document.createElement("strong");
     speedLabel.textContent = "Binek hızı " + species.speed.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "×";
-    mountCaravanSpeed.textContent = "Kervan su miktarı " + caravanWaterLiters().toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " litre · Kervan ortalama hızı " + caravanSpeedMultiplier().toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "×";
+    const water = caravanWaterTotals();
+    mountCaravanSpeed.textContent = "Kervan su miktarı " + water.current.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "/" + water.capacity.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " litre · Kervan ortalama hızı " + caravanSpeedMultiplier().toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "×";
     heading.append(waterLabel, speedLabel);
     const bar = document.createElement("progress");
     bar.max = 100;
@@ -892,6 +893,18 @@
 
   function caravanWaterLiters() {
     return caravanWaterskins().reduce((sum, stack) => sum + (stack.waterLiters || 0), 0);
+  }
+
+  function caravanWaterTotals() {
+    const waterskins = [
+      ...(harvest.world.bag || []),
+      ...caravanWaterskins()
+    ].filter(stack => stack && harvest.items[stack.kind]?.liters);
+    return waterskins.reduce((totals, stack) => {
+      totals.current += stack.waterLiters || 0;
+      totals.capacity += harvest.items[stack.kind].liters;
+      return totals;
+    }, { current: 0, capacity: 0 });
   }
 
   const waterskinMarket = document.createElement("section");
