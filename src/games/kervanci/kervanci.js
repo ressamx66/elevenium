@@ -83,20 +83,24 @@
     });
   }
   function renderAnimalMarket() {
-    const owned = mounts.donkey;
-    buyDonkeyButton.disabled = owned || state.dirhem < donkey.price;
-    buyDonkeyButton.textContent = owned ? "Eşek satın alındı" : donkey.price + " dirhem ile eşek satın al";
-    animalMarketFeedback.textContent = owned ? "Sahibin olduğun eşek binek kutusunda görünüyor." : "";
+    const donkeyCount = mounts.list.filter(Boolean).length;
+    const full = donkeyCount >= mounts.list.length;
+    buyDonkeyButton.disabled = full || state.dirhem < donkey.price;
+    buyDonkeyButton.textContent = full ? "Binek yuvaları dolu" : donkey.price + " dirhem ile eşek satın al";
+    animalMarketFeedback.textContent = donkeyCount
+      ? donkeyCount + "/" + mounts.list.length + " eşek binek yuvasında."
+      : "Henüz eşek satın almadın.";
   }
   function buyDonkey() {
-    if (mounts.donkey) return;
+    const slot = mounts.list.findIndex(mount => !mount);
+    if (slot < 0) return;
     if (state.dirhem < donkey.price) {
       animalMarketFeedback.textContent = "Yeterli dirhemin yok.";
       return;
     }
     state.dirhem -= donkey.price;
     mounts.donkey = true;
-    mounts.list[0] = { type: "donkey" };
+    mounts.list[slot] = { type: "donkey" };
     save();
     renderMount();
     renderAnimalMarket();
