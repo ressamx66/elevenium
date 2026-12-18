@@ -17,8 +17,7 @@
   const animalMarket = document.getElementById("animal-market");
   const buyDonkeyButton = document.getElementById("buy-donkey");
   const animalMarketFeedback = document.getElementById("animal-market-feedback");
-  const mountSlot = document.getElementById("mount-slot");
-  const mountSlotImage = document.getElementById("mount-slot-image");
+  const mountSlotsBar = document.getElementById("mount-slots-bar");
   const mountDialog = document.getElementById("mount-dialog");
   const mountSlots = document.getElementById("mount-slots");
   const mountCapacity = document.getElementById("mount-capacity");
@@ -40,11 +39,34 @@
   const homeRecords = state.homes ||= {};
   const mounts = state.mounts ||= { donkey: false };
   mounts.inventory ||= Array(8).fill(null);
+  mounts.list ||= Array.from({ length: 8 }, (_, index) => index === 0 && mounts.donkey ? { type: "donkey" } : null);
+  if (mounts.donkey && !mounts.list.some(Boolean)) mounts.list[0] = { type: "donkey" };
   const donkey = { name: "Eşek", price: 40, capacityGrams: 120000, icon: assetRoot + "hayvan/esek_3.png" };
   function renderMount() {
-    mountSlotImage.hidden = !mounts.donkey;
-    if (mounts.donkey) mountSlotImage.src = donkey.icon;
-    mountSlot.title = mounts.donkey ? "Eşek · Yük kapasitesi: 120 kg" : "Henüz binek yok";
+    mountSlotsBar.replaceChildren();
+    mounts.list.forEach((mount, index) => {
+      const slot = document.createElement("div");
+      slot.className = "mount-slot";
+      slot.setAttribute("role", "button");
+      slot.tabIndex = 0;
+      slot.setAttribute("aria-label", mount ? "Binek " + (index + 1) + " · Eşek" : "Boş binek yuvası " + (index + 1));
+      slot.title = mount ? "Eşek · Yük kapasitesi: 120 kg" : "Boş binek yuvası";
+      if (mount) {
+        const image = document.createElement("img");
+        image.src = donkey.icon;
+        image.alt = "Eşek";
+        slot.append(image);
+      }
+      const label = document.createElement("span");
+      label.textContent = mount ? "Eşek" : "Binek";
+      slot.append(label);
+      slot.addEventListener("click", () => {
+        if (!mount) return;
+        renderMountInventory();
+        mountDialog.showModal();
+      });
+      mountSlotsBar.append(slot);
+    });
   }
   function renderMountInventory() {
     const used = mounts.inventory.reduce((sum, stack) => sum + (stack?.count || 0), 0);
@@ -74,6 +96,7 @@
     }
     state.dirhem -= donkey.price;
     mounts.donkey = true;
+    mounts.list[0] = { type: "donkey" };
     save();
     renderMount();
     renderAnimalMarket();
@@ -1715,11 +1738,6 @@
   craftArrowsButton.addEventListener("click", () => craftAtCarpenter("arrow"));
   craftSpearButton.addEventListener("click", () => craftAtCarpenter("spear"));
   buyDonkeyButton.addEventListener("click", buyDonkey);
-  mountSlot.addEventListener("click", () => {
-    if (!mounts.donkey) return;
-    renderMountInventory();
-    mountDialog.showModal();
-  });
   renderMount();
   homeRent.addEventListener("click", () => nearby && rentHome(nearby));
   homeRentDays.addEventListener("change", () => nearby && renderHome(nearby));
