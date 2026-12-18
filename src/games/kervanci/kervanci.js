@@ -79,6 +79,11 @@
   const speciesByType = { donkey, camel, horse };
   const resalePrice = species => Math.floor(species.price * .75);
   const mountSpecies = mount => speciesByType[mount?.type] ?? donkey;
+  const caravanSpeedMultiplier = () => {
+    const activeMounts = mounts.list.filter(Boolean);
+    if (!activeMounts.length) return 1;
+    return activeMounts.reduce((total, mount) => total + mountSpecies(mount).speed, 0) / activeMounts.length;
+  };
   const riding = () => Number.isInteger(mounts.riding) && Boolean(mounts.list[mounts.riding]);
   const donkeyViews = [
     { width: 22, height: 70, seat: [.50,.34], front: true },
@@ -354,7 +359,7 @@
     const waterLabel = document.createElement("span");
     waterLabel.textContent = "Su durumu · " + waterState + " · %" + Math.round(percentage);
     const speedLabel = document.createElement("strong");
-    speedLabel.textContent = "Hız " + species.speed.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "×";
+    speedLabel.textContent = "Kervan hızı " + caravanSpeedMultiplier().toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "×";
     heading.append(waterLabel, speedLabel);
     const bar = document.createElement("progress");
     bar.max = 100;
@@ -876,7 +881,7 @@
       const beforeY = player.y;
       player.facing = (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
       const sprinting = sprintKeys.some(key => keys.has(key));
-      const speed = player.speed * (riding() ? 1.25 * mountSpecies(mounts.list[mounts.riding]).speed * caravanSpeedFactor : 1) * (sprinting ? sprintMultiplier : 1);
+      const speed = player.speed * (riding() ? 1.25 * caravanSpeedMultiplier() * caravanSpeedFactor : 1) * (sprinting ? sprintMultiplier : 1);
       const step = speed * dt / Math.hypot(x, y);
       if (x && !blocked(player.x + x * step, player.y)) {
         player.x += x * step;
