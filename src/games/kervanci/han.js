@@ -26,11 +26,22 @@
   const rented = () => storage.endsAt !== null && storage.endsAt > time();
   const storedWeight = () => inventory.stackWeight(storage.items);
 
+  function caravanCargo() {
+    const mounts = state.mounts;
+    const list = mounts?.list ?? [];
+    // The ridden mount leads, followed by the occupied slots in bar order.
+    const leader = mounts?.riding;
+    const ordered = [list[leader], ...list.filter((_, index) => index !== leader)];
+    return ordered.flatMap(mount => Array.isArray(mount?.inventory) ? [mount.inventory] : []);
+  }
+
+  const deliveryCount = kind => inventory.count(kind, caravanCargo());
+
   function status(job) {
     const record = records[job.id];
     if (!record || (record.completedAt != null && time() >= record.recoversAt)) return "available";
     if (record.completedAt != null) return time() < record.completedAt + 1 ? "completed" : "cooldown";
-    return Object.entries(job.needs).every(([kind, amount]) => inventory.count(kind) >= amount)
+    return Object.entries(job.needs).every(([kind, amount]) => deliveryCount(kind) >= amount)
       ? "ready" : "active";
   }
 
@@ -44,12 +55,13 @@
 
   function deliver(id) {
     const job = jobs.find(entry => entry.id === id);
-    if (!job || status(job) !== "ready" || !inventory.consume(job.needs)) return false;
+    if (!job || status(job) !== "ready" || !inventory.consume(job.needs, caravanCargo())) return false;
     const completedAt = time();
     Object.assign(records[id], { completedAt, recoversAt: completedAt + job.cooldown });
     state.dirhem += job.reward;
     save();
     inventory.render();
+    window.dispatchEvent(new Event("kervanci-delivery"));
     return true;
   }
 
@@ -68,5 +80,5 @@
     return true;
   }
 
-  window.KervanciHan = { state, jobs, plans, records, storage, time, status, accept, deliver, rent, rented, storedWeight };
+  window.KervanciHan = { state, jobs, plans, records, storage, time, status, deliveryCount, accept, deliver, rent, rented, storedWeight };
 })();

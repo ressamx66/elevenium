@@ -76,7 +76,9 @@
   const formatWeight = grams => grams >= 1000
     ? (grams / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 2 }) + " kg"
     : grams + " g";
-  const count = kind => allSlots().reduce((total, stack) => total + (stack?.kind === kind ? stack.count : 0), 0);
+  const countIn = (slots, kind) => slots.reduce((total, stack) => total + (stack?.kind === kind ? stack.count : 0), 0);
+  const count = (kind, cargo = []) => countIn(allSlots(), kind) +
+    cargo.reduce((total, slots) => total + countIn(slots, kind), 0);
   const recipes = {
     arrow: { wood: 1, amount: 5 },
     spear: { wood: 3, amount: 1 }
@@ -95,9 +97,9 @@
     save();
   }
 
-  function consume(needs) {
-    if (Object.entries(needs).some(([kind, amount]) => count(kind) < amount)) return false;
-    removeItems([world.quick, world.bag], needs);
+  function consume(needs, cargo = []) {
+    if (Object.entries(needs).some(([kind, amount]) => count(kind, cargo) < amount)) return false;
+    removeItems([world.quick, world.bag, ...cargo], needs);
     return true;
   }
 

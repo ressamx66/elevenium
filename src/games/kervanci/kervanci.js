@@ -244,6 +244,7 @@
     bagDialog.close();
   }
   mountRideButton.addEventListener("click", () => toggleRide(selectedMount));
+  window.addEventListener("kervanci-delivery", renderMount);
   function renderMount() {
     mountPicker.replaceChildren();
     bagMountPicker.replaceChildren();

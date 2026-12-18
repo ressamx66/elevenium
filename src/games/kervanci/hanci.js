@@ -47,7 +47,7 @@
 
   function requirements(job, progress) {
     return Object.entries(job.needs).map(([kind, need]) => {
-      const amount = progress ? Math.min(need, inventory.count(kind)) + "/" + need : need;
+      const amount = progress ? Math.min(need, inn.deliveryCount(kind)) + "/" + need : need;
       return amount + " " + inventory.items[kind].name;
     }).join(" · ");
   }
@@ -82,7 +82,7 @@
       });
       if (status === "active" || status === "ready") {
         const deliver = add(card, "button", "Teslim et", () => {
-          feedback(inn.deliver(job.id) ? job.reward + " dirhem kazandın." : "Teslimat için çantandaki kaynaklar yetersiz.");
+          feedback(inn.deliver(job.id) ? job.reward + " dirhem kazandın." : "Teslimat için çanta ve kervandaki toplam kaynak yetersiz.");
           funds();
           renderJobs();
         });
