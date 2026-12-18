@@ -42,8 +42,34 @@
   mounts.inventory ||= Array(8).fill(null);
   mounts.list ||= Array.from({ length: 8 }, (_, index) => index === 0 && mounts.donkey ? { type: "donkey" } : null);
   if (mounts.donkey && !mounts.list.some(Boolean)) mounts.list[0] = { type: "donkey" };
+  let selectedMount = 0;
+  mounts.list.forEach((mount, index) => {
+    if (mount) mount.inventory ||= index === 0 ? mounts.inventory : Array(8).fill(null);
+  });
+  const mountPanel = document.createElement("section");
+  mountPanel.id = "mount-panel";
+  const mountPicker = document.createElement("div");
+  mountPicker.className = "slots";
+  mountPanel.append(mountPicker, document.getElementById("mount-title"), mountCapacity, mountSlots);
+  mountPanel.hidden = true;
+  bagDialog.append(mountPanel);
+  mountDialog.remove();
+  const bagMountPicker = document.createElement("div");
+  bagMountPicker.className = "slots";
+  bagDialog.querySelector("h2").after(bagMountPicker);
+  function selectMount(index) {
+    selectedMount = index;
+    mounts.list[index].inventory ||= Array(8).fill(null);
+    mounts.inventory = mounts.list[index].inventory;
+    document.getElementById("mount-title").textContent = "Binek " + (index + 1) + " · Eşek";
+    mountPanel.hidden = false;
+    bagDialog.classList.add("with-mount");
+    renderMountInventory();
+    if (!bagDialog.open) bagDialog.showModal();
+  }
   const donkey = { name: "Eşek", price: 40, capacityGrams: 120000, icon: assetRoot + "hayvan/esek_3.png" };
   function renderMount() {
+    bagMountPicker.replaceChildren();
     mountSlotsBar.replaceChildren();
     mounts.list.forEach((mount, index) => {
       const slot = document.createElement("div");
@@ -63,23 +89,34 @@
       slot.append(label);
       slot.addEventListener("click", () => {
         if (!mount) return;
-        renderMountInventory();
-        if (!bagDialog.open) bagDialog.showModal();
-        if (!mountDialog.open) mountDialog.show();
+        selectMount(index);
       });
+      if (mount) {
+        const selector = document.createElement("button");
+        selector.type = "button";
+        selector.textContent = "Binek " + (index + 1);
+        selector.addEventListener("click", () => selectMount(index));
+        bagMountPicker.append(selector);
+      }
       mountSlotsBar.append(slot);
     });
   }
   function renderMountInventory() {
-    const used = mounts.inventory.reduce((sum, stack) => sum + (stack?.count || 0), 0);
-    mountCapacity.textContent = "Yük kapasitesi: " + (used ? used + " ürün" : "0 ürün") + " / 120 kg";
+    const used = harvest.stackWeight(mounts.inventory) / 1000;
+    mountCapacity.textContent = used.toLocaleString("tr-TR") + " / 120 kg";
     mountSlots.replaceChildren();
     mounts.inventory.forEach((stack, index) => {
       const slot = document.createElement("button");
       slot.type = "button";
       slot.className = "mount-item-slot";
       slot.draggable = Boolean(stack);
-      slot.textContent = stack ? stack.kind + " × " + stack.count : "";
+      if (stack) {
+        const image = document.createElement("img");
+        image.src = assetRoot + harvest.items[stack.kind].icon;
+        image.alt = harvest.items[stack.kind].name;
+        image.draggable = false;
+        slot.append(image, document.createTextNode(" × " + stack.count));
+      }
       slot.title = stack ? stack.kind + " · " + stack.count : "Boş yuva";
       slot.setAttribute("aria-label", (index + 1) + ". binek yuvası · " + slot.title);
       slot.addEventListener("dragstart", event => {
@@ -1792,7 +1829,8 @@
   craftSpearButton.addEventListener("click", () => craftAtCarpenter("spear"));
   buyDonkeyButton.addEventListener("click", buyDonkey);
   bagDialog.addEventListener("close", () => {
-    if (mountDialog.open) mountDialog.close();
+    mountPanel.hidden = true;
+    bagDialog.classList.remove("with-mount");
   });
   renderMount();
   homeRent.addEventListener("click", () => nearby && rentHome(nearby));
