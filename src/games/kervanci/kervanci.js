@@ -19,6 +19,9 @@
   const animalMarketFeedback = document.getElementById("animal-market-feedback");
   const mountSlot = document.getElementById("mount-slot");
   const mountSlotImage = document.getElementById("mount-slot-image");
+  const mountDialog = document.getElementById("mount-dialog");
+  const mountSlots = document.getElementById("mount-slots");
+  const mountCapacity = document.getElementById("mount-capacity");
   const homeActions = document.getElementById("home-actions");
   const homeStatus = document.getElementById("home-status");
   const homeRent = document.getElementById("home-rent");
@@ -36,11 +39,26 @@
   const player = { ...maps.taif.spawn, facing: 6, ...world.position, radius: 14, speed: 130 };
   const homeRecords = state.homes ||= {};
   const mounts = state.mounts ||= { donkey: false };
+  mounts.inventory ||= Array(8).fill(null);
   const donkey = { name: "Eşek", price: 40, capacityGrams: 120000, icon: assetRoot + "hayvan/esek_3.png" };
   function renderMount() {
     mountSlotImage.hidden = !mounts.donkey;
     if (mounts.donkey) mountSlotImage.src = donkey.icon;
     mountSlot.title = mounts.donkey ? "Eşek · Yük kapasitesi: 120 kg" : "Henüz binek yok";
+  }
+  function renderMountInventory() {
+    const used = mounts.inventory.reduce((sum, stack) => sum + (stack?.count || 0), 0);
+    mountCapacity.textContent = "Yük kapasitesi: " + (used ? used + " ürün" : "0 ürün") + " / 120 kg";
+    mountSlots.replaceChildren();
+    mounts.inventory.forEach((stack, index) => {
+      const slot = document.createElement("button");
+      slot.type = "button";
+      slot.className = "mount-item-slot";
+      slot.textContent = stack ? stack.kind + " × " + stack.count : "";
+      slot.title = stack ? stack.kind + " · " + stack.count : "Boş yuva";
+      slot.setAttribute("aria-label", (index + 1) + ". binek yuvası · " + slot.title);
+      mountSlots.append(slot);
+    });
   }
   function renderAnimalMarket() {
     const owned = mounts.donkey;
@@ -1697,6 +1715,11 @@
   craftArrowsButton.addEventListener("click", () => craftAtCarpenter("arrow"));
   craftSpearButton.addEventListener("click", () => craftAtCarpenter("spear"));
   buyDonkeyButton.addEventListener("click", buyDonkey);
+  mountSlot.addEventListener("click", () => {
+    if (!mounts.donkey) return;
+    renderMountInventory();
+    mountDialog.showModal();
+  });
   renderMount();
   homeRent.addEventListener("click", () => nearby && rentHome(nearby));
   homeRentDays.addEventListener("change", () => nearby && renderHome(nearby));

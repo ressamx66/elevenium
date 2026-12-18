@@ -11,7 +11,7 @@
   <script defer src="kaynak.js?v=wood-spear"></script>
   <script defer src="han.js"></script>
   <script defer src="hanci.js"></script>
-  <script defer src="kervanci.js?v=bandit-arms"></script>
+  <script defer src="kervanci.js?v=mount-inventory"></script>
 </head>
 <body>
   <main>
@@ -96,6 +96,13 @@
     <progress id="bag-capacity" aria-label="Taşıma ağırlığı"></progress>
     <div id="bag-slots" class="slots" aria-label="Çanta yuvaları"></div>
     <p>Yuvalar arasında sürükle. Yığının yarısını taşımak için Shift tuşunu basılı tut.</p>
+    <form method="dialog"><button>Kapat <kbd>Esc</kbd></button></form>
+  </dialog>
+  <dialog id="mount-dialog" aria-labelledby="mount-title">
+    <h2 id="mount-title">Binek Envanteri</h2>
+    <p id="mount-capacity"></p>
+    <div id="mount-slots" class="slots" aria-label="Binek envanter yuvaları"></div>
+    <p>Eşeğin yük yuvaları</p>
     <form method="dialog"><button>Kapat <kbd>Esc</kbd></button></form>
   </dialog>
   <dialog id="inn-dialog" aria-labelledby="inn-title">
