@@ -1,7 +1,7 @@
 "use strict";
 
 (() => {
-  const settings = { secondsPerHour: 60, capacityLimit: 200, startingMinute: 360, sectionMs: 2000 };
+  const settings = { secondsPerHour: 300, capacityLimit: 200, startingMinute: 360, sectionMs: 2000 };
   const attributes = {
     hunger: ["Açlık", "◈", "#ae784b", "Açlığa dayanma kapasitemi artır."],
     thirst: ["Susuzluk", "◆", "#67b5eb", "Susuzluğa dayanma kapasitemi artır."],
