@@ -50,7 +50,7 @@ const homes = [
   return {
     ...house, id, name: id + " · " + status, x: center - house.w / 2, y,
     description: house.label + " · Sahibi: " + (owner || "Taif Belediyesi") +
-      " · Günlük kira: " + house.rent + " dirhem · Satış bedeli: " + house.price + " dirhem."
+      " · Günlük kira: " + house.rent + " dirhem."
   };
 });
 

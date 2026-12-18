@@ -18,7 +18,6 @@
   const homeStatus = document.getElementById("home-status");
   const homeRent = document.getElementById("home-rent");
   const homeRentDays = document.getElementById("home-rent-days");
-  const homeBuy = document.getElementById("home-buy");
   const homeFeedback = document.getElementById("home-feedback");
   const mosque = window.KervanciCami;
   const inn = window.KervanciHanci;
@@ -50,8 +49,8 @@
     const realText = realMinutes >= 1440 ? (realMinutes / 1440) + " gerçek gün" : (realMinutes / 60) + " gerçek saat";
     homeStatus.textContent = (occupied ? "Dolu · Sahibi: " + record.owner : "Boş · Sahibi: yok") +
       (record.endsAt === null ? "" : " · Kalan: " + remainingDays + " oyun günü / " + realText) +
-      " · Kira: " + home.rent + " dirhem/gün · Satın alma: " + home.price + " dirhem";
-    homeRent.hidden = homeBuy.hidden = occupied;
+      " · Kira: " + home.rent + " dirhem/gün";
+    homeRent.hidden = occupied;
     homeRentDays.hidden = occupied;
     const selectedDays = Number(homeRentDays.value);
     const selectedMinutes = selectedDays * 24 * 5;
@@ -65,12 +64,6 @@
     const record = homeRecord(home);
     if (record.owner || state.dirhem < home.rent) { homeFeedback.textContent = "Yeterli dirhemin yok."; return; }
     state.dirhem -= home.rent * days; record.owner = "Oyuncu"; record.endsAt = gameTime() + days * 1440;
-    save(); renderHome(home); document.getElementById("dirhem").textContent = state.dirhem + " dirhem";
-  }
-  function buyHome(home) {
-    const record = homeRecord(home);
-    if (record.owner || state.dirhem < home.price) { homeFeedback.textContent = "Yeterli dirhemin yok."; return; }
-    state.dirhem -= home.price; record.owner = "Oyuncu"; record.endsAt = null;
     save(); renderHome(home); document.getElementById("dirhem").textContent = state.dirhem + " dirhem";
   }
   // Same 45-degree sectors and horizontal mirroring as Elewar.
@@ -1395,7 +1388,6 @@
   craftArrowsButton.addEventListener("click", () => craftAtCarpenter("arrow"));
   craftSpearButton.addEventListener("click", () => craftAtCarpenter("spear"));
   homeRent.addEventListener("click", () => nearby && rentHome(nearby));
-  homeBuy.addEventListener("click", () => nearby && buyHome(nearby));
   homeRentDays.addEventListener("change", () => nearby && renderHome(nearby));
 
   window.addEventListener("keydown", event => {
