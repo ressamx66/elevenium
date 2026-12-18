@@ -218,11 +218,27 @@
     alerted: false, returning: false, attackAt: 0, attackAngle: 0, readyAt: 0
   };
   let playerHitAt = -Infinity;
-  const enemyVisible = () => world.map === "rural" && enemy.hp > 0;
+  const banditHome = { x: 1050, y: 783 };
+  const banditStats = { ...enemyStats, hp: 4, speed: 108, sight: 190, damage: 7, windup: 520 };
+  const bandit = { ...enemy, ...banditHome, hp: banditStats.hp, facing: 4 };
+  const banditSprites = Array.from({ length: 8 }, (_, index) => {
+    const image = new Image();
+    image.src = assetRoot + "npc/eskiya01_" + index + ".png";
+    return image;
+  });
+  const banditFacing = heading => (Math.round(heading / (Math.PI / 4)) + 10) % 8;
+  const enemies = [enemy, bandit];
+  const enemyVisible = (target = enemy) => world.map === "rural" && target.hp > 0;
   let enemyDeath = null;
   const selectedKind = () => world.quick[world.selected]?.kind;
   const active = node => node.hp !== 0;
   const radius = node => Math.min(kinds[node.kind].w, kinds[node.kind].h) * .32;
+  for (const offset of [0, -45, 45, -90, 90, -135, 135]) {
+    const x = 1050 + offset;
+    if (world.nodes.some(node => Math.hypot(x - node.x, banditHome.y - node.y) < bandit.radius + radius(node))) continue;
+    bandit.x = banditHome.x = x;
+    break;
+  }
   const canRefill = node => world.map !== "rural" ||
     Math.hypot(player.x - node.x, player.y - node.y) >= player.radius + radius(node);
 
@@ -251,6 +267,9 @@
     enemy.attackAt = 0;
     enemy.alerted = false;
     enemy.returning = true;
+    bandit.attackAt = 0;
+    bandit.alerted = false;
+    bandit.returning = true;
     notice.hidden = true;
     fade.classList.add("dark");
     setTimeout(() => {
@@ -278,7 +297,8 @@
     const r = player.radius;
     if (x < r || y < r || x > city.width - r || y > city.height - r) return true;
     if (resourceBlocks(x, y, r)) return true;
-    if (enemyVisible() && Math.hypot(x - enemy.x, y - enemy.y) < r + enemy.radius) return true;
+    if (enemies.some(target => enemyVisible(target) &&
+        Math.hypot(x - target.x, y - target.y) < r + target.radius)) return true;
     const solids = world.map === "taif" ? citySolids : city.places;
     return solids.some(box => {
       const dx = x - box.x - clamp(x - box.x, box.w);
@@ -574,7 +594,12 @@
   }
 
   function strikeEnemy(now) {
-    if (!enemyVisible()) return;
+    for (const target of enemies) {
+      if (enemyVisible(target)) strikeTarget(target, now);
+    }
+  }
+
+  function strikeTarget(enemy, now) {
     const dx = enemy.x - player.x;
     const dy = enemy.y - player.y;
     const distance = Math.hypot(dx, dy);
@@ -583,23 +608,29 @@
     const offset = Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle)));
     const targetSpread = Math.asin(Math.min(enemy.radius / Math.max(distance, 1), 1));
     if (offset > swordHalfArc + targetSpread) return;
-    damageEnemy(now, swordImpact);
+    damageEnemy(now, swordImpact, enemy);
   }
 
   function thrustEnemy(now) {
-    if (!enemyVisible()) return;
     const { x, y, angle } = spearPose(actionClips.spear.contactPhase);
     const ray = { x: player.x + x, y: player.y + y, dx: Math.cos(angle), dy: Math.sin(angle) };
     const spear = equipment.spear;
     const reach = Math.hypot(...spear.axis) * spear.height / (spear.image.naturalHeight || 160);
-    const hit = rayContact(ray, enemy.x, enemy.y, enemy.radius);
-    if (hit <= reach && hit < firstResourceContact(ray)) damageEnemy(now, spearImpact);
+    const { target, distance } = firstEnemyContact(ray);
+    if (target && distance <= reach && distance < firstResourceContact(ray)) damageEnemy(now, spearImpact, target);
   }
 
-  function damageEnemy(now, impactSound) {
-    enemy.hp--;
-    enemy.hitAt = now;
+  function damageEnemy(now, impactSound, target) {
+    target.hp--;
+    target.hitAt = now;
     playOneShot(impactSound);
+    if (target === bandit) {
+      if (!bandit.hp) {
+        bandit.attackAt = 0;
+        bandit.respawnAt = now + 20000;
+      }
+      return;
+    }
     if (enemy.hp === 0) {
       enemy.respawnAt = now + 12000;
       enemy.attackAt = 0;
@@ -692,16 +723,30 @@
     return contact;
   }
 
+  function firstEnemyContact(ray) {
+    let target = null;
+    let distance = Infinity;
+    for (const candidate of enemies) {
+      if (!enemyVisible(candidate)) continue;
+      const hit = rayContact(ray, candidate.x, candidate.y, candidate.radius);
+      if (hit < distance) {
+        target = candidate;
+        distance = hit;
+      }
+    }
+    return { target, distance };
+  }
+
   function updateArrows(dt, now) {
     if (modalOpen() || changing || document.hidden) return;
     for (let i = arrows.length - 1; i >= 0; i--) {
       const arrow = arrows[i];
       const step = Math.min(arrow.remaining, arrowSpeed * dt);
       const obstacle = firstResourceContact(arrow);
-      const target = enemyVisible() ? rayContact(arrow, enemy.x, enemy.y, enemy.radius) : Infinity;
-      if (target <= step && target < obstacle) {
+      const { target, distance } = firstEnemyContact(arrow);
+      if (distance <= step && distance < obstacle) {
         arrows.splice(i, 1);
-        damageEnemy(now, arrowImpact);
+        damageEnemy(now, arrowImpact, target);
         continue;
       }
       arrow.x += arrow.dx * step;
@@ -732,7 +777,7 @@
     storePosition();
   }
 
-  function refillEnemy(now) {
+  function refillEnemy(now, enemy, enemyHome, enemyStats) {
     if (world.map !== "rural" || enemy.hp || now < enemy.respawnAt) return;
     if (Math.hypot(player.x - enemyHome.x, player.y - enemyHome.y) < player.radius + enemy.radius) return;
     Object.assign(enemy, enemyHome, {
@@ -740,7 +785,7 @@
     });
   }
 
-  function enemyCanSeePlayer(distance) {
+  function enemyCanSeePlayer(distance, enemy, enemyStats) {
     if (distance > enemyStats.sight) return false;
     if (distance === 0) return true;
     const dx = (player.x - enemy.x) / distance;
@@ -752,7 +797,7 @@
     });
   }
 
-  function moveEnemy(target, dt, stopAt) {
+  function moveEnemy(target, dt, stopAt, enemy, enemyStats) {
     const dx = target.x - enemy.x;
     const dy = target.y - enemy.y;
     const distance = Math.hypot(dx, dy);
@@ -763,21 +808,25 @@
       const x = enemy.x + Math.cos(heading + turn) * step;
       const y = enemy.y + Math.sin(heading + turn) * step;
       if (resourceBlocks(x, y, enemy.radius) ||
+          enemies.some(other => other !== enemy && enemyVisible(other) &&
+            Math.hypot(x - other.x, y - other.y) < enemy.radius + other.radius) ||
           Math.hypot(x - player.x, y - player.y) < enemy.radius + player.radius - .001) continue;
       enemy.x = x;
       enemy.y = y;
+      if (enemy === bandit) bandit.facing = banditFacing(heading + turn);
       break;
     }
   }
 
-  function enemyHitPlayer(now) {
+  function enemyHitPlayer(now, attacker, damage) {
     const health = state.stats.health;
-    health.current = Math.max(0, health.current - enemyStats.damage);
+    health.current = Math.max(0, health.current - damage);
     playerHitAt = now;
     playOneShot(playerDamage);
     if (health.current === 0) {
       health.current = health.max;
-      changeMap({ to: "taif", spawn: maps.taif.spawn, facing: 6, message: "Kum yaratığı seni devirdi. Taif’e döndün." });
+      const name = attacker === bandit ? "Eşkıya" : "Kum yaratığı";
+      changeMap({ to: "taif", spawn: maps.taif.spawn, facing: 6, message: name + " seni devirdi. Taif’e döndün." });
     } else {
       save();
     }
@@ -796,8 +845,8 @@
     audio.play().catch(() => {});
   }
 
-  function updateEnemy(dt, now) {
-    if (!enemyVisible() || changing) return;
+  function updateEnemy(dt, now, enemy, enemyHome, enemyStats) {
+    if (!enemyVisible(enemy) || changing) return;
     if (modalOpen() || document.hidden) {
       enemy.attackAt = 0;
       enemy.readyAt = now + enemyStats.windup;
@@ -814,11 +863,11 @@
       if (Math.hypot(enemy.x - enemyHome.x, enemy.y - enemyHome.y) <= 1) {
         enemy.returning = false;
       } else {
-        moveEnemy(enemyHome, dt, 0);
+        moveEnemy(enemyHome, dt, 0, enemy, enemyStats);
       }
       return;
     }
-    if (!enemy.alerted) enemy.alerted = enemyCanSeePlayer(distance);
+    if (!enemy.alerted) enemy.alerted = enemyCanSeePlayer(distance, enemy, enemyStats);
     if (!enemy.alerted) return;
 
     const heading = Math.atan2(player.y - enemy.y, player.x - enemy.x);
@@ -827,15 +876,16 @@
       enemy.attackAt = 0;
       enemy.readyAt = now + enemyStats.recover;
       if (distance <= enemyStats.reach && Math.cos(heading - enemy.attackAngle) >= Math.SQRT1_2 &&
-          enemyCanSeePlayer(distance)) enemyHitPlayer(now);
+          enemyCanSeePlayer(distance, enemy, enemyStats)) enemyHitPlayer(now, enemy, enemyStats.damage);
       return;
     }
     if (distance <= enemyStats.reach && now >= enemy.readyAt) {
       enemy.attackAt = now + enemyStats.windup;
       enemy.attackAngle = heading;
+      if (enemy === bandit) bandit.facing = banditFacing(heading);
       return;
     }
-    moveEnemy(player, dt, enemy.radius + player.radius);
+    moveEnemy(player, dt, enemy.radius + player.radius, enemy, enemyStats);
   }
 
   // Keep closest-point blade contact limited to a single target.
@@ -1199,6 +1249,35 @@
     ctx.fillRect(x - 17, top + 1, 34 * ratio, 3);
   }
 
+  function drawBandit(now) {
+    const { x, y, facing } = bandit;
+    const image = banditSprites[facing];
+    if (bandit.attackAt > now) {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.arc(x, y, banditStats.reach, bandit.attackAngle - Math.PI / 4, bandit.attackAngle + Math.PI / 4);
+      ctx.closePath();
+      ctx.fillStyle = "#b94a4544";
+      ctx.fill();
+      ctx.strokeStyle = "#b94a45";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.ellipse(x, y + 5, 12, 5, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "#37261955";
+    ctx.fill();
+    if (image.complete && image.naturalWidth) {
+      const height = 49;
+      const width = height * image.naturalWidth / image.naturalHeight;
+      ctx.save();
+      if (now - bandit.hitAt < 150) ctx.filter = "brightness(1.45)";
+      ctx.drawImage(image, x - width / 2, y + 5 - height, width, height);
+      ctx.restore();
+    }
+    if (bandit.hp < banditStats.hp) drawHealthBar(x, y - 52, bandit.hp / banditStats.hp);
+  }
+
   function drawEnemy(now) {
     const deathAge = !enemy.hp && enemyDeath ? now - enemyDeath.at : null;
     if (deathAge !== null && deathAge >= deathFx.collapse) {
@@ -1321,10 +1400,14 @@
     const nodes = resources().filter(active).sort((a, b) => a.y - b.y);
     const showEnemy = enemyVisible() || (world.map === "rural" && enemyDeath);
     for (const node of nodes) if (node.y <= player.y) drawResource(node, now);
-    if (showEnemy && enemy.y <= player.y) drawEnemy(now);
+    const actors = [];
+    if (showEnemy) actors.push({ y: enemy.y, draw: drawEnemy });
+    if (enemyVisible(bandit)) actors.push({ y: bandit.y, draw: drawBandit });
+    actors.sort((a, b) => a.y - b.y);
+    for (const actor of actors) if (actor.y <= player.y) actor.draw(now);
     drawPlayer(now);
     for (const arrow of arrows) drawArrow(arrow.x, arrow.y, arrow.angle);
-    if (showEnemy && enemy.y > player.y) drawEnemy(now);
+    for (const actor of actors) if (actor.y > player.y) actor.draw(now);
     for (const node of nodes) if (node.y > player.y) drawResource(node, now);
     ctx.restore();
   }
@@ -1474,9 +1557,11 @@
     collectDirhems(now);
     updateFootsteps();
     previous = now;
-    refillEnemy(now);
+    refillEnemy(now, enemy, enemyHome, enemyStats);
+    refillEnemy(now, bandit, banditHome, banditStats);
     attack(now);
-    updateEnemy(dt, now);
+    updateEnemy(dt, now, enemy, enemyHome, enemyStats);
+    updateEnemy(dt, now, bandit, banditHome, banditStats);
     updateArrows(dt, now);
     if (!notice.hidden && now >= noticeUntil) notice.hidden = true;
     if (!changing && now - previousMapSave >= 1000) {
