@@ -107,6 +107,8 @@
   ];
   const donkeyLayers = new Map();
   let donkeyStride = 0;
+  const caravanSpacing = 66;
+  const caravanTrail = [];
   const donkeySprites = donkeyViews.map((view, index) => {
     const image = new Image();
     image.src = assetRoot + "hayvan/esek_" + index + ".png";
@@ -121,6 +123,7 @@
   mountRideButton.addEventListener("click", () => {
     if (!mounts.list[selectedMount] || changing || drinkStartedAt !== null) return;
     mounts.riding = riding() ? null : selectedMount;
+    caravanTrail.length = 0;
     keys.clear();
     held = false;
     nextSwing = null;
@@ -566,6 +569,7 @@
       world.map = exit.to;
       city = maps[world.map];
       Object.assign(player, exit.spawn, { facing: exit.facing });
+      caravanTrail.length = 0;
       pointer = null;
       camera.x = clamp(player.x - canvas.width / 2, city.width - canvas.width);
       camera.y = clamp(player.y - canvas.height / 2, city.height - canvas.height);
@@ -602,6 +606,7 @@
   }
 
   function update(dt) {
+    if (riding() && !caravanTrail.length) seedCaravanTrail();
     walking = false;
     running = false;
     if (playerBusy()) return;
@@ -621,7 +626,9 @@
       if (!blocked(player.x, player.y + y * step)) player.y += y * step;
       walking = player.x !== beforeX || player.y !== beforeY;
       if (walking && riding()) {
-        donkeyStride = (donkeyStride + Math.hypot(player.x - beforeX, player.y - beforeY) / 7) % (Math.PI * 2);
+        const distance = Math.hypot(player.x - beforeX, player.y - beforeY);
+        donkeyStride = (donkeyStride + distance / 7) % (Math.PI * 2);
+        recordCaravanStep(distance);
       }
       running = walking && sprinting;
     }
@@ -758,20 +765,82 @@
     return layers;
   }
 
-  function drawWalkingDonkey(image, index, view, left, top, bob) {
+  function seedCaravanTrail() {
+    const heading = player.facing * Math.PI / 4;
+    for (let distance = 6; distance <= caravanSpacing * (mounts.list.length - 1); distance += 6) {
+      const x = player.x - Math.cos(heading) * distance;
+      const y = player.y - Math.sin(heading) * distance;
+      if (blocked(x, y)) break;
+      caravanTrail.push({ x, y, distance: -distance });
+    }
+    caravanTrail.reverse();
+    caravanTrail.push({ x: player.x, y: player.y, distance: 0 });
+  }
+
+  function recordCaravanStep(distance) {
+    const head = caravanTrail.at(-1);
+    const total = head.distance + distance;
+    caravanTrail.push({ x: player.x, y: player.y, distance: total });
+    const cutoff = total - caravanSpacing * (mounts.list.length - 1);
+    while (caravanTrail.length > 2 && caravanTrail[1].distance < cutoff) caravanTrail.shift();
+  }
+
+  function caravanFollowers() {
+    if (!riding() || caravanTrail.length < 2) return [];
+    const animals = mounts.list.filter((mount, index) => mount && index !== mounts.riding);
+    const head = caravanTrail.at(-1);
+    let segment = caravanTrail.length - 1;
+    const followers = [];
+    for (let rank = 1; rank <= animals.length; rank++) {
+      const distance = head.distance - rank * caravanSpacing;
+      if (distance < caravanTrail[0].distance) break;
+      while (segment > 1 && caravanTrail[segment - 1].distance > distance) segment--;
+      const from = caravanTrail[segment - 1];
+      const to = caravanTrail[segment];
+      const fraction = (distance - from.distance) / (to.distance - from.distance);
+      const heading = Math.atan2(to.y - from.y, to.x - from.x);
+      followers.push({
+        x: from.x + (to.x - from.x) * fraction,
+        y: from.y + (to.y - from.y) * fraction,
+        index: banditFacing(heading),
+        stride: distance / 7 + rank
+      });
+    }
+    return followers;
+  }
+
+  function drawCaravanDonkey({ x, y, index, stride }) {
+    const view = donkeyViews[index];
+    const image = donkeySprites[index];
+    if (!image.complete || !image.naturalWidth) return;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.beginPath();
+    ctx.ellipse(0, 14, view.width * .38, 9, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "#37261755";
+    ctx.fill();
+    const left = -view.width / 2;
+    const top = 14 - view.height;
+    if (walking) drawWalkingDonkey(image, index, view, left, top, -.7 + Math.cos(stride * 2) * .7, stride);
+    else ctx.drawImage(image, left, top, view.width, view.height);
+    ctx.restore();
+  }
+
+  function drawWalkingDonkey(image, index, view, left, top, bob, stride) {
     const { body, legs } = splitDonkeyLegs(image, index);
-    const heading = Math.sin(index * Math.PI / 4);
+    const heading = index * Math.PI / 4;
     for (const leg of legs) {
-      const cycle = donkeyStride + leg.phase * Math.PI / 2;
+      const cycle = stride + leg.phase * Math.PI / 2;
       const swing = Math.cos(cycle);
       const lift = Math.max(0, Math.sin(cycle));
       const jointX = leg.x * view.width;
       const jointY = leg.y * view.height;
       ctx.save();
       ctx.translate(left + jointX, top + jointY + bob);
-      ctx.rotate(-heading * swing * .24);
+      ctx.rotate(Math.sin(heading) * swing * .24);
       // Shorten the projected leg during its airborne phase.
-      ctx.scale(1, 1 - lift * .20 - bob / Math.max(12, view.height - jointY));
+      ctx.scale(1, 1 + Math.cos(heading) * swing * .11 - lift * .20 -
+        bob / Math.max(12, view.height - jointY));
       ctx.drawImage(leg.layer, -jointX, -jointY, view.width, view.height);
       ctx.restore();
     }
@@ -818,7 +887,7 @@
       ctx.restore();
     };
     if (view.front) drawLegs();
-    if (walking) drawWalkingDonkey(animal, index, view, left, top, bob);
+    if (walking) drawWalkingDonkey(animal, index, view, left, top, bob, donkeyStride);
     else ctx.drawImage(animal, left, top, view.width, view.height);
     if (!view.front) drawLegs(index !== 4);
     ctx.save();
@@ -1977,8 +2046,10 @@
     if (world.map === "rural") dirhemDrops.forEach(drop => drawDirhemDrop(drop, now));
     const nodes = resources().filter(active).sort((a, b) => a.y - b.y);
     const showEnemy = enemyVisible() || (world.map === "rural" && enemyDeath);
-    for (const node of nodes) if (node.y <= player.y) drawResource(node, now);
-    const actors = [];
+    const actors = nodes.map(node => ({ y: node.y, draw: time => drawResource(node, time) }));
+    for (const follower of caravanFollowers()) {
+      actors.push({ y: follower.y, draw: () => drawCaravanDonkey(follower) });
+    }
     if (showEnemy) actors.push({ y: enemy.y, draw: drawEnemy });
     if (enemyVisible(bandit)) actors.push({ y: bandit.y, draw: drawBandit });
     actors.sort((a, b) => a.y - b.y);
@@ -1986,7 +2057,6 @@
     drawPlayer(now);
     for (const arrow of arrows) drawArrow(arrow.x, arrow.y, arrow.angle);
     for (const actor of actors) if (actor.y > player.y) actor.draw(now);
-    for (const node of nodes) if (node.y > player.y) drawResource(node, now);
     ctx.restore();
   }
 
