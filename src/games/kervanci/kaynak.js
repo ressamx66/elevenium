@@ -274,6 +274,8 @@
       const count = document.createElement("span");
       slot.type = "button";
       slot.className = "item-slot";
+      slot.dataset.inventoryGroup = group;
+      slot.dataset.inventoryIndex = String(index);
       image.alt = "";
       image.draggable = false;
       slot.append(image, count);
@@ -296,10 +298,14 @@
       slot.addEventListener("dragstart", event => {
         if ((!bag.open && !depot?.visible()) || !getStack(entry)) return event.preventDefault();
         drag = { ...entry, half: event.shiftKey };
+        window.dispatchEvent(new CustomEvent("kervanci-inventory-drag", { detail: drag }));
         event.dataTransfer.setData("text/plain", "Kervancı");
         event.dataTransfer.effectAllowed = "move";
       });
-      slot.addEventListener("dragend", () => { drag = null; });
+      slot.addEventListener("dragend", () => {
+        drag = null;
+        window.dispatchEvent(new Event("kervanci-inventory-drag-end"));
+      });
       slot.addEventListener("dragover", event => {
         if (!drag) return;
         event.preventDefault();
@@ -379,5 +385,24 @@
   render();
   window.KervanciKaynak = { settings, items, kinds, world, assetRoot, collect, refill, weight,
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
-    recipes, craftAtCarpenter };
+    recipes, craftAtCarpenter,
+    transferMount(source, mountSlots, targetIndex, half) {
+      const sourceSlots = source.group === "mount" ? mountSlots : world[source.group];
+      const targetSlots = source.group === "mount" ? world[targetIndex.group] : mountSlots;
+      const targetIndexValue = source.group === "mount" ? targetIndex.index : targetIndex;
+      const from = sourceSlots?.[source.index];
+      const to = targetSlots?.[targetIndexValue];
+      if (!from || (to && to.kind !== from.kind)) return false;
+      const amount = Math.min(half ? Math.floor(from.count / 2) : from.count, settings.stack - (to?.count || 0));
+      if (!amount) return false;
+      if (source.group !== "mount" && stackWeight(mountSlots) + items[from.kind].grams * amount > 120000) return false;
+      if (source.group === "mount" && weight() + items[from.kind].grams * amount > settings.capacityGrams) return false;
+      targetSlots[targetIndexValue] = { kind: from.kind, count: (to?.count || 0) + amount };
+      from.count -= amount;
+      if (!from.count) sourceSlots[source.index] = null;
+      save();
+      render();
+      return true;
+    }
+  };
 })();

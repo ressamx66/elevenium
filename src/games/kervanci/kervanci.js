@@ -76,9 +76,32 @@
       const slot = document.createElement("button");
       slot.type = "button";
       slot.className = "mount-item-slot";
+      slot.draggable = Boolean(stack);
       slot.textContent = stack ? stack.kind + " × " + stack.count : "";
       slot.title = stack ? stack.kind + " · " + stack.count : "Boş yuva";
       slot.setAttribute("aria-label", (index + 1) + ". binek yuvası · " + slot.title);
+      slot.addEventListener("dragstart", event => {
+        if (!stack) return event.preventDefault();
+        event.dataTransfer.setData("text/plain", "Kervancı");
+        event.dataTransfer.effectAllowed = "move";
+        slot.dataset.dragHalf = String(event.shiftKey);
+        window.__kervanciMountDrag = { group: "mount", index, half: event.shiftKey };
+      });
+      slot.addEventListener("dragend", () => { window.__kervanciMountDrag = null; });
+      slot.addEventListener("dragover", event => {
+        if (!window.__kervanciInventoryDrag && !window.__kervanciMountDrag) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+      });
+      slot.addEventListener("drop", event => {
+        event.preventDefault();
+        const source = window.__kervanciMountDrag || window.__kervanciInventoryDrag;
+        if (!source) return;
+        harvest.transferMount(source, mounts.inventory, index, source.half || event.shiftKey);
+        window.__kervanciMountDrag = null;
+        window.__kervanciInventoryDrag = null;
+        renderMountInventory();
+      });
       mountSlots.append(slot);
     });
   }
@@ -106,6 +129,30 @@
     renderAnimalMarket();
     document.getElementById("dirhem").textContent = state.dirhem + " dirhem";
   }
+  window.addEventListener("kervanci-inventory-drag", event => {
+    window.__kervanciInventoryDrag = event.detail;
+  });
+  window.addEventListener("kervanci-inventory-drag-end", () => {
+    window.__kervanciInventoryDrag = null;
+  });
+  document.addEventListener("dragover", event => {
+    if (window.__kervanciMountDrag && event.target.closest?.(".item-slot")) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+    }
+  }, true);
+  document.addEventListener("drop", event => {
+    const target = event.target.closest?.(".item-slot");
+    const source = window.__kervanciMountDrag;
+    if (!source || !target || target.dataset.inventoryGroup === "depot") return;
+    event.preventDefault();
+    harvest.transferMount(source, mounts.inventory, {
+      group: target.dataset.inventoryGroup,
+      index: Number(target.dataset.inventoryIndex)
+    }, source.half || event.shiftKey);
+    window.__kervanciMountDrag = null;
+    renderMountInventory();
+  }, true);
   const gameTime = () => (state.day - 1) * 1440 + state.minute;
   function homeRecord(home) {
     const listedOwner = home.description.match(/Sahibi: ([^·]+)/)?.[1]?.trim();
