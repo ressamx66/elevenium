@@ -5,6 +5,7 @@
   const harvest = window.KervanciKaynak;
   const { world, settings, kinds, assetRoot, bag } = harvest;
   const { state, save } = window.KervanciSave;
+  const { secondsPerHour } = window.KervanciIbadet.settings;
   let city = maps[world.map];
   const canvas = document.querySelector("canvas");
   const ctx = canvas.getContext("2d");
@@ -71,9 +72,9 @@
     renderMountInventory();
     if (!bagDialog.open) bagDialog.showModal();
   }
-  const donkey = { name: "Eşek", price: 150, capacityGrams: 120000, speed: 1, water: "Düşük", endurance: "Orta", icon: assetRoot + "hayvan/esek_3.png" };
-  const camel = { name: "Deve", price: 750, capacityGrams: 300000, speed: 1.2, water: "Orta", endurance: "Çok yüksek", icon: assetRoot + "hayvan/deve_2.png" };
-  const horse = { name: "At", price: 450, capacityGrams: 180000, speed: 2, water: "Yüksek", endurance: "Düşük", icon: "horse/at_2.png" };
+  const donkey = { name: "Eşek", price: 150, capacityGrams: 120000, speed: 1, water: "Düşük", endurance: "Orta", waterUnits: 1, waterHours: 6, icon: assetRoot + "hayvan/esek_3.png" };
+  const camel = { name: "Deve", price: 750, capacityGrams: 300000, speed: 1.2, water: "Orta", endurance: "Çok yüksek", waterUnits: 2, waterHours: 12, icon: assetRoot + "hayvan/deve_2.png" };
+  const horse = { name: "At", price: 450, capacityGrams: 180000, speed: 2, water: "Yüksek", endurance: "Düşük", waterUnits: 3, waterHours: 4, icon: "horse/at_2.png" };
   const speciesByType = { donkey, camel, horse };
   const resalePrice = species => Math.floor(species.price * .75);
   const mountSpecies = mount => speciesByType[mount?.type] ?? donkey;
@@ -388,8 +389,8 @@
     card.querySelector("[data-price]").textContent = species.price + " dirhem";
     card.querySelector("[data-capacity]").textContent = species.capacityGrams / 1000 + " kg";
     card.querySelector("[data-speed]").textContent = species.speed.toLocaleString("tr-TR") + "×";
-    card.querySelector("[data-water]").textContent = species.water;
-    card.querySelector("[data-endurance]").textContent = species.endurance;
+    card.querySelector("[data-water]").textContent = species.water + " · tam dolum " + species.waterUnits + " birim";
+    card.querySelector("[data-endurance]").textContent = species.endurance + " · " + species.waterHours + " oyun saati";
     card.querySelector("[data-resale]").textContent = resalePrice(species) + " dirhem";
   });
 
@@ -404,6 +405,7 @@
     if (!mount || mountSaleBlock(mount, index)) return;
     const species = mountSpecies(mount);
     mounts.list[index] = null;
+    travelWithCaravan();
     mounts.donkey = mounts.list.some(animal => animal?.type === "donkey");
     if (mounts.lastRidden === index) mounts.lastRidden = null;
     if (selectedMount === index) {
@@ -792,6 +794,52 @@
     return resources().some(node => active(node) && Math.hypot(x - node.x, y - node.y) < r + radius(node));
   }
 
+  const caravanWaterStatus = document.getElementById("caravan-water-status");
+  const caravanWaterWarning = .8;
+  const caravanMaximumSlowdown = .3;
+  const caravanSlowdownHours = 2;
+  let caravanSpeedFactor = 1;
+
+  function travelWithCaravan(seconds = 0) {
+    let speedFactor = 1;
+    const needsWater = [];
+    const thirsty = [];
+    mounts.list.forEach((mount, index) => {
+      if (!mount) return;
+      const species = mountSpecies(mount);
+      const maximumHours = species.waterHours + caravanSlowdownHours;
+      const hours = Math.min(maximumHours, (mount.travelSinceWater || 0) + seconds / secondsPerHour);
+      if (seconds) mount.travelSinceWater = hours;
+      const label = species.name + " " + (index + 1);
+      if (hours >= species.waterHours) {
+        thirsty.push(label);
+        speedFactor = Math.min(speedFactor, 1 - caravanMaximumSlowdown *
+          (hours - species.waterHours) / caravanSlowdownHours);
+      } else if (hours >= species.waterHours * caravanWaterWarning) {
+        needsWater.push(label);
+      }
+    });
+    const messages = [];
+    if (thirsty.length) messages.push("Susayan binekler · " + thirsty.join(", "));
+    if (needsWater.length) messages.push("Yakında su gerekli · " + needsWater.join(", "));
+    const message = messages.join(" | ");
+    if (caravanWaterStatus.textContent !== message) caravanWaterStatus.textContent = message;
+    if (caravanWaterStatus.hidden === Boolean(message)) caravanWaterStatus.hidden = !message;
+    caravanSpeedFactor = speedFactor;
+  }
+
+  function waterCaravanAtWell() {
+    let units = 0;
+    for (const mount of mounts.list) {
+      if (!mount || !mount.travelSinceWater) continue;
+      const species = mountSpecies(mount);
+      units += Math.min(1, mount.travelSinceWater / species.waterHours) * species.waterUnits;
+      mount.travelSinceWater = 0;
+    }
+    travelWithCaravan();
+    return units;
+  }
+
   function update(dt) {
     if (riding() && !caravanTrail.length) seedCaravanTrail();
     walking = false;
@@ -805,7 +853,7 @@
       const beforeY = player.y;
       player.facing = (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
       const sprinting = sprintKeys.some(key => keys.has(key));
-      const speed = player.speed * (riding() ? 1.25 * mountSpecies(mounts.list[mounts.riding]).speed : 1) * (sprinting ? sprintMultiplier : 1);
+      const speed = player.speed * (riding() ? 1.25 * mountSpecies(mounts.list[mounts.riding]).speed * caravanSpeedFactor : 1) * (sprinting ? sprintMultiplier : 1);
       const step = speed * dt / Math.hypot(x, y);
       if (x && !blocked(player.x + x * step, player.y)) {
         player.x += x * step;
@@ -816,6 +864,7 @@
         const distance = Math.hypot(player.x - beforeX, player.y - beforeY);
         donkeyStride = (donkeyStride + distance / 7) % (Math.PI * 2);
         recordCaravanStep(distance);
+        if (!document.hidden) travelWithCaravan(dt);
       }
       running = walking && sprinting;
     }
@@ -829,7 +878,7 @@
       nearby = place;
       prompt.hidden = !place;
       prompt.textContent = place ? place.name + (place.to ? " · E - Geçiş" :
-        place.id === "well" ? " · E - Su iç" : " · E - Etkileşim") : "";
+        place.id === "well" ? " · E - Su iç ve binekleri sula" : " · E - Etkileşim") : "";
     }
   }
 
@@ -1177,9 +1226,14 @@
     if (elapsed < drinkClip.duration) return;
     drinkStartedAt = null;
     state.stats.thirst.current = state.stats.thirst.max;
+    const waterDrawn = waterCaravanAtWell();
     storePosition();
     window.dispatchEvent(new CustomEvent("kervanci-stat-change", { detail: "thirst" }));
-    notice.textContent = "Susuzluk göstergen doldu.";
+    notice.textContent = waterDrawn > 0
+      ? "Susuzluk göstergen doldu. Binekler kuyudan " +
+        (waterDrawn < .01 ? "0,01’den az" : waterDrawn.toLocaleString("tr-TR", { maximumFractionDigits: 2 })) +
+        " birim su içti."
+      : "Susuzluk göstergen doldu.";
     notice.hidden = false;
     noticeUntil = now + 1500;
   }
@@ -2308,6 +2362,7 @@
   craftArrowsButton.addEventListener("click", () => craftAtCarpenter("arrow"));
   craftSpearButton.addEventListener("click", () => craftAtCarpenter("spear"));
   buyDonkeyButton.addEventListener("click", () => buyMount("donkey"));
+  travelWithCaravan();
   buyHorseButton.addEventListener("click", () => buyMount("horse"));
   buyCamelButton.addEventListener("click", () => buyMount("camel"));
   bagDialog.addEventListener("close", () => {
