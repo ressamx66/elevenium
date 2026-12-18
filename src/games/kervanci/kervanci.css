@@ -137,6 +137,7 @@ kbd { margin-inline-start: .35rem; color: #f1bd79; }
 .mount-slots-bar { display: flex; gap: .25rem; flex-wrap: wrap; }
 #animal-market { display: grid; gap: .3rem; }
 #mount-dialog { width: min(480px, calc(100% - 2rem)); }
+#mount-dialog[open] { position: fixed; top: 1.5rem; left: calc(50% + 1rem); margin: 0; }
 #mount-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-block: .7rem; }
 #mount-slots .mount-item-slot { position: relative; width: 100%; aspect-ratio: 1; border: 1px solid #8d6b4d; border-radius: .45rem; background: #2b1e18; }
 #donkey-market-image { width: 8rem; height: 6rem; object-fit: contain; background: #d1aa78; border-radius: .4rem; }

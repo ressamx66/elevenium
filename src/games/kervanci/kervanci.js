@@ -19,6 +19,7 @@
   const animalMarketFeedback = document.getElementById("animal-market-feedback");
   const mountSlotsBar = document.getElementById("mount-slots-bar");
   const mountDialog = document.getElementById("mount-dialog");
+  const bagDialog = document.getElementById("bag-dialog");
   const mountSlots = document.getElementById("mount-slots");
   const mountCapacity = document.getElementById("mount-capacity");
   const homeActions = document.getElementById("home-actions");
@@ -63,7 +64,8 @@
       slot.addEventListener("click", () => {
         if (!mount) return;
         renderMountInventory();
-        mountDialog.showModal();
+        if (!bagDialog.open) bagDialog.showModal();
+        if (!mountDialog.open) mountDialog.show();
       });
       mountSlotsBar.append(slot);
     });
@@ -1789,6 +1791,9 @@
   craftArrowsButton.addEventListener("click", () => craftAtCarpenter("arrow"));
   craftSpearButton.addEventListener("click", () => craftAtCarpenter("spear"));
   buyDonkeyButton.addEventListener("click", buyDonkey);
+  bagDialog.addEventListener("close", () => {
+    if (mountDialog.open) mountDialog.close();
+  });
   renderMount();
   homeRent.addEventListener("click", () => nearby && rentHome(nearby));
   homeRentDays.addEventListener("change", () => nearby && renderHome(nearby));
