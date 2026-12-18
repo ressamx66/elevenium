@@ -169,6 +169,7 @@
   mountRideButton.addEventListener("click", () => {
     if (!mounts.list[selectedMount] || changing || drinkStartedAt !== null) return;
     mounts.riding = riding() ? null : selectedMount;
+    renderMount();
     caravanTrail.length = 0;
     keys.clear();
     held = false;
@@ -189,6 +190,7 @@
     mounts.list.forEach((mount, index) => {
       const slot = document.createElement("div");
       slot.className = "mount-slot";
+      slot.classList.toggle("is-ridden", Boolean(mount) && mounts.riding === index);
       slot.setAttribute("role", "button");
       slot.tabIndex = 0;
       slot.setAttribute("aria-label", mount ? "Binek " + (index + 1) + " · Eşek" : "Boş binek yuvası " + (index + 1));
