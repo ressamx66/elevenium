@@ -45,6 +45,9 @@ article{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
 #facing{width:86px;text-align:center;font-weight:600}
 .turn button{font-size:21px;line-height:1;padding:8px 18px}
 @media(max-width:735px){.viewer{position:sticky;top:0;z-index:2;background:#152527;padding-bottom:6px}.turn{margin:0}article{flex:none;position:relative}#hero{height:33vh}}
+#walk{font:600 14px system-ui;min-width:74px;background:#eac289;color:#232018;padding:8px 10px}
+.turn{gap:9px}#facing{width:72px}
+@media(max-width:880px){.turn{gap:4px}.turn button{padding:8px 11px}}
 </style>
 <main>
 <header><div><small>✦ KERVANCI</small><h1>Karakter atölyesi</h1></div><button id="reset">Sıfırla</button></header>
@@ -68,9 +71,9 @@ article{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
 <ellipse cx="180" cy="464" rx="91" ry="14" fill="#562e2270"/>
 <g fill="#ffdfa3" font-size="15"><text x="78" y="140">✦</text><text x="261" y="124">✧</text><text x="56" y="189">·</text></g>
 </g></svg>
-<canvas id="hero" width="640" height="880" aria-label="Önden karakter önizlemesi"></canvas>
+<canvas id="hero" width="640" height="880" aria-label="Karakter önizlemesi"></canvas>
 </article>
-<nav class="turn" aria-label="Karakteri döndür"><button id="prev" aria-label="Önceki yön" title="Önceki yön (←)">←</button><output id="facing">Ön</output><button id="next" aria-label="Sonraki yön" title="Sonraki yön (→)">→</button></nav></div>
+<nav class="turn" aria-label="Karakteri döndür"><button id="prev" aria-label="Önceki yön" title="Önceki yön (←)">←</button><output id="facing">Ön</output><button id="next" aria-label="Sonraki yön" title="Sonraki yön (→)">→</button><button id="walk" aria-pressed="false">Yürü</button></nav></div>
 <aside id="panel">Görseller hazırlanıyor…</aside>
 </section>
 <footer><span>Renkli halkadan kendi rengini seçebilirsin.</span><nav><button id="mix">Renkleri karıştır</button><button id="save">PNG indir ↓</button></nav></footer>
@@ -279,6 +282,198 @@ function tint(part,color,isHair){
  }
  c.putImageData(img,0,0);
 }
+// The walk rig uses a common 320 × 440 space, with the feet at y≈420.
+// The three leftward views are drawn in the same local space as their
+// opposite before the final reflection. Masks follow the clothed silhouette.
+const gait=[
+ {split:'M0 314V440', near:1, hem:319,arms:[
+   [-57,176,'M-88 155L-55 161L-47 214L-55 251L-56 288L-56 311H-110Z'],
+   [57,176,'M88 155L55 161L47 214L55 251L56 288L56 311H110Z']]},
+ {split:'M-9 314L-13 363L-8 383L-12 405V440', near:1,hem:320,arms:[
+   [-57,176,'M-85 158L-60 166L-49 222L-48 276L-58 290H-92Z'],
+   [37,180,'M21 169Q38 149 57 168L96 264V316H50L49 286L29 229Z']]},
+ {split:'M12 314L-5 364L-6 390L43 400V440',near:-1,hem:318,arms:[
+   [-31,177,'M-60 169Q-27 143 -11 186L-22 229L-9 277Q-17 290 -40 287L-59 239Z']]},
+ {split:'M4 314L-6 375L-4 397L19 410V440',near:-1,hem:320,arms:[
+   [54,175,'M94 152L55 164L49 227L57 267L57 288H94Z'],
+   [-55,176,'M-91 159L-52 151Q-27 182 -46 224L-49 268L-49 306L-63 307H-110Z']]},
+ {split:'M0 314V440',near:-1,hem:323,arms:[
+   [-61,178,'M-95 159L-61 158L-49 215L-60 259L-58 313H-100Z'],
+   [61,178,'M95 159L61 158L49 215L60 259L58 313H100Z']]}
+];
+let walking=false,rig,frameId,started;
+function surface(){
+ const canvas=document.createElement('canvas');
+ canvas.width=hero.width;canvas.height=hero.height;
+ return canvas;
+}
+function buildRig(){
+ const side=Math.min(direction,8-direction),pose=gait[side];
+ const base=surface(),torso=surface();
+ base.getContext('2d').drawImage(hero,0,0);
+ function local(canvas){
+   const c=canvas.getContext('2d');
+   c.setTransform(direction>4?-2:2,0,0,2,320,0);
+   return c;
+ }
+ function copy(c){c.drawImage(base,-160,0,320,440)}
+ // Mirror once to work in right-facing coordinates.
+ if(direction>4){
+   const c=local(base);c.clearRect(-160,0,320,440);
+   c.drawImage(hero,-160,0,320,440);
+ }
+ const t=torso.getContext('2d');
+ t.setTransform(2,0,0,2,320,0);
+ const hem=pose.hem;
+ t.save();t.beginPath();t.rect(-160,0,320,hem);t.clip();copy(t);t.restore();
+ const arms=pose.arms.map(([x,y,path])=>{
+   if(side===2&&!settings.shirt.on)path='M-54 170Q-26 144 -6 187L-23 229L-15 269L-3 282L-4 310L-30 311L-48 225Z';
+   const shape=new Path2D(path),arm=surface(),c=arm.getContext('2d');
+   c.setTransform(2,0,0,2,320,0);c.save();c.clip(shape);copy(c);c.restore();
+   if(side===2&&settings.shirt.on){
+     c.save();c.clip(new Path2D('M-31 284L-14 279L-6 287L-5 302Q-20 316 -27 302Z'));
+     c.drawImage(parts.body.layer,...parts.body.target);c.restore();
+   }
+   t.save();
+   const erase=new Path2D(side===1&&x>0?'M24 182H95V315H39L29 229Z':side===2?'M-100 184H-20L-22 230L-3 275V311H-100Z':path);
+   // Clear the outer silhouette as well as the moving arm.
+
+
+
+   t.clip(erase);
+   t.clearRect(-110,186,220,135);
+   // Extend the fabric under the moving shoulder and elbow.
+   const edge=[46,43,40,45,47][side],from=x<0?-edge:edge;
+   const width=side===2?42:20;
+   const sample=side===2?23:from-Math.sign(x)*24;
+   t.drawImage(base,(160+sample-5)*2,364,20,276,
+     x<0?from:from-width,182,width,138);
+   if(side===2){
+     // The waist knot must not be stretched into the swinging sleeve.
+     t.clip(new Path2D('M-39 250H4V317H-51Q-46 275 -39 250Z'));
+     t.drawImage(base,343,598,22,30,-51,252,54,63);
+   }
+   t.restore();
+   if(side===1&&x>0)t.clearRect(40,220,55,88);
+   if((side===1||side===2)&&settings.belt.on)t.drawImage(parts.belt.layer,...parts.belt.target);
+   if(side===3&&x<0)t.clearRect(-107,226,58,81);
+   return {arm,x,y};
+ });
+ // Keep the hem bridging the moving thighs.
+ t.save();
+ t.clip(new Path2D('M-48 309H48V328Q0 348 -48 328Z'));
+ if(settings.shirt.on){
+   if(direction===4)t.translate(-1093,-22);
+   t.drawImage(parts.shirt.layer,...parts.shirt.target);
+ }else if(side!==2)copy(t);
+ t.restore();
+ const legs=[-1,1].map(sign=>{
+   const leg=surface(),c=leg.getContext('2d');
+   c.setTransform(2,0,0,2,320,0);
+   const edge=side===2?
+    (settings.shoes.on?'M8 314L-3 363L-5 390L45 399V440':'M9 314L-10 367L-9 398L35 416V440'):pose.split;
+   c.clip(new Path2D(edge+'H'+(side===2?-120:sign*120)+'V314Z'));copy(c);
+   if(settings.shoes.on){
+     if(side===0){
+       c.clearRect(-16,389,32,50);
+       if(sign<0){
+         c.save();c.scale(-1,1);c.beginPath();c.rect(15,383,60,47);c.clip();copy(c);c.restore();
+       }
+     }
+     if(side===1){
+       if(sign<0)c.clearRect(-21,400,44,55);
+       else c.clearRect(-20,359,13,26);
+     }
+     if(side===3){
+       if(sign>0){c.clearRect(-4,396,28,20);c.clearRect(15,406,26,20)}
+       if(sign<0){c.beginPath();c.moveTo(-8,397);c.lineTo(18,410);c.lineTo(20,390);c.fillStyle='#000';c.globalCompositeOperation='destination-out';c.fill()}
+     }
+   }
+   if(side===2&&sign===1){
+     c.globalCompositeOperation='source-atop';c.fillStyle='#130f104d';c.fillRect(-120,314,240,126);
+   }
+   return leg;
+ });
+ function cloth(key){
+   if(!settings.cape.on||!parts[key])return;
+   const layer=surface(),c=layer.getContext('2d'),p=parts[key];
+   c.setTransform(2,0,0,2,direction===4?-1866:320,direction===4?-44:0);
+   c.drawImage(p.layer,...p.target);
+   return layer;
+ }
+ return {pose,side,torso,arms,legs,lining:cloth('lining'),cape:cloth('cape')};
+}
+function paintWalk(phase){
+ const {pose,side,arms,legs,torso,cape,lining}=rig;
+ const stride=Math.sin(phase),pass=Math.cos(phase);
+ const profile=[0,.68,1,.68,0][side];
+ const depth=[-1,-.7,0,.7,1][side];
+ const bob=-5*pass*pass,shift=3*pass*(1-profile);
+ ctx.resetTransform();ctx.clearRect(0,0,hero.width,hero.height);
+ ctx.setTransform(direction>4?-2:2,0,0,2,320+shift*2,bob*2);
+ function draw(layer){ctx.drawImage(layer,-160,0,320,440)}
+ function wave(layer){
+   if(!layer)return;
+   ctx.drawImage(layer,0,0,640,400,-160,0,320,200);
+   for(let y=200;y<410;y+=3){
+     const k=(y-200)/210;
+     const x=k*k*(9*Math.sin(phase-3*k)-9*profile);
+     ctx.drawImage(layer,0,y*2,640,6,-160+x,y,320,3);
+   }
+ }
+ wave(lining);
+ // Advance the swing foot with a bent knee, then plant the sole as
+ // the opposite leg passes. Both the trousers and boot use these joints.
+ function step(sign){
+   const near=sign===pose.near;
+   const leg=legs[(sign+1)/2];
+   const lift=Math.max(0,pass*sign);
+   const ankleX=profile*sign*stride*31-shift+(side===2?(near?9:18):0);
+   const ankleY=sign*stride*depth*9-14*lift*lift-bob+(side===2&&!near?-6:0);
+   const kneeX=ankleX*.44+profile*lift*12;
+   const kneeY=ankleY*.4;
+   ctx.save();
+
+   function bone(y,end,dx,dy,ex,ey){
+     ctx.save();ctx.translate(dx,y+dy);
+     ctx.transform(1,0,(ex-dx)/(end-y),1+(ey-dy)/(end-y),0,0);
+     const span=end-y+(end<440 ? .75 : 0);
+     ctx.drawImage(leg,0,y*2,640,span*2,-160,0,320,span);
+     ctx.restore();
+   }
+   bone(314,355,0,0,kneeX,kneeY);
+   bone(355,389,kneeX,kneeY,ankleX,ankleY);
+   bone(389,440,ankleX,ankleY,ankleX,ankleY);
+   ctx.restore();
+ }
+ step(-pose.near);step(pose.near);
+ function swing({arm,x,y},far=false){
+   const sign=(x<0?-1:1)*(far?-1:1);
+   ctx.save();
+   ctx.translate(x+(far?45:0),y);
+   ctx.rotate(sign*stride*(.055+profile*.19));
+   ctx.scale(1,1-sign*stride*depth*.075);
+   ctx.translate(-x,-y);draw(arm);ctx.restore();
+ }
+ if(side===2)swing(arms[0],true);
+ draw(torso);
+ for(const arm of arms)swing(arm);
+ wave(cape);
+}
+const walkButton=document.querySelector('#walk');
+function tick(now){
+ paintWalk((now-started)*2*Math.PI/1000);
+ frameId=requestAnimationFrame(tick);
+}
+function setWalking(on){
+ cancelAnimationFrame(frameId);
+ walking=on;
+ walkButton.textContent=on?'Durdur':'Yürü';
+ walkButton.setAttribute('aria-pressed',on);
+ started=performance.now();
+ render();
+ if(on)frameId=requestAnimationFrame(tick);
+}
 function render(){
  ctx.setTransform(2,0,0,2,-1866,-44);
  ctx.clearRect(933,22,320,440);
@@ -289,7 +484,7 @@ function render(){
      if(!settings[setting].on)return;
      tint(p,settings[setting].color,key==='hair');
    }
-   ctx.drawImage(p.layer,...p.target);
+   if(!walking||setting!=='cape')ctx.drawImage(p.layer,...p.target);
  }
  if(direction!==4)ctx.setTransform(direction>4?-2:2,0,0,2,320,0);
  draw('lining','cape');ctx.save();
@@ -313,6 +508,8 @@ function render(){
    ctx.restore();
  }
  draw(settings.hat.type,'hat');
+ rig=walking?buildRig():null;
+ if(walking)paintWalk((performance.now()-started)*2*Math.PI/1000);
  for(const [key,s] of Object.entries(settings)){
    const row=document.getElementById(key);
    row.classList.toggle('off',!s.on);
@@ -358,13 +555,14 @@ function init(){
 }
 source.onload=()=>{
  views[4]=layers();parts=views[4];init();
+ walkButton.onclick=()=>setWalking(!walking);
  document.querySelector('#prev').onclick=()=>turn(-1);
  document.querySelector('#next').onclick=()=>turn(1);
  document.addEventListener('keydown',e=>{
    if(e.target.matches('input,select')||e.altKey||e.ctrlKey||e.metaKey)return;
    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();turn(e.key==='ArrowRight'?1:-1)}
  });
- document.querySelector('#reset').onclick=()=>{direction=4;parts=views[4];document.querySelector('#facing').textContent='Ön';init()};
+ document.querySelector('#reset').onclick=()=>{if(walking)setWalking(false);direction=4;parts=views[4];document.querySelector('#facing').textContent='Ön';init()};
  document.querySelector('#mix').onclick=()=>{
   for(const s of Object.values(settings))if(s.on)s.color=colors[Math.floor(Math.random()*colors.length)];
   render();
