@@ -388,15 +388,20 @@
     recipes, craftAtCarpenter,
     transferMount(source, mountSlots, targetIndex, half) {
       const sourceSlots = source.group === "mount" ? mountSlots : world[source.group];
-      const targetSlots = source.group === "mount" ? world[targetIndex.group] : mountSlots;
-      const targetIndexValue = source.group === "mount" ? targetIndex.index : targetIndex;
+      const targetIsMount = Number.isInteger(targetIndex);
+      const targetSlots = targetIsMount ? mountSlots : world[targetIndex.group];
+      const targetIndexValue = targetIsMount ? targetIndex : targetIndex.index;
+      if (!sourceSlots || !targetSlots || !Number.isInteger(targetIndexValue) ||
+          targetIndexValue < 0 || targetIndexValue >= targetSlots.length ||
+          (sourceSlots === targetSlots && source.index === targetIndexValue)) return false;
       const from = sourceSlots?.[source.index];
       const to = targetSlots?.[targetIndexValue];
       if (!from || (to && to.kind !== from.kind)) return false;
       const amount = Math.min(half ? Math.floor(from.count / 2) : from.count, settings.stack - (to?.count || 0));
       if (!amount) return false;
       if (source.group !== "mount" && stackWeight(mountSlots) + items[from.kind].grams * amount > 120000) return false;
-      if (source.group === "mount" && weight() + items[from.kind].grams * amount > settings.capacityGrams) return false;
+      if (source.group === "mount" && !targetIsMount &&
+          weight() + items[from.kind].grams * amount > settings.capacityGrams) return false;
       targetSlots[targetIndexValue] = { kind: from.kind, count: (to?.count || 0) + amount };
       from.count -= amount;
       if (!from.count) sourceSlots[source.index] = null;
