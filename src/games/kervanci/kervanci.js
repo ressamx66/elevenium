@@ -316,13 +316,13 @@
           if (!from || source.mountIndex === index) return;
           const stack = from[source.index];
           if (!stack) return;
-          const amount = source.half || event.shiftKey ? Math.floor(stack.count / 2) : stack.count;
+          const amount = !harvest.items[stack.kind].liters && (source.half || event.shiftKey) ? Math.floor(stack.count / 2) : stack.count;
           const target = mount.inventory ||= Array(8).fill(null);
-          const destination = target.findIndex(item => item?.kind === stack.kind && item.count + amount <= harvest.settings.stack);
+          const destination = target.findIndex(item => item?.kind === stack.kind && item.count + amount <= (harvest.items[stack.kind].liters ? 1 : harvest.settings.stack));
           const targetSlot = destination >= 0 ? destination : target.indexOf(null);
           const fits = harvest.stackWeight(target) + harvest.items[stack.kind].grams * amount <= species.capacityGrams;
           if (amount && fits && targetSlot >= 0) {
-            target[targetSlot] = { kind: stack.kind, count: (target[targetSlot]?.count || 0) + amount };
+            target[targetSlot] = { ...stack, count: (target[targetSlot]?.count || 0) + amount };
             stack.count -= amount;
             if (!stack.count) from[source.index] = null;
             save();
@@ -361,7 +361,7 @@
     waterLabel.textContent = "Su durumu · " + waterState + " · %" + Math.round(percentage);
     const speedLabel = document.createElement("strong");
     speedLabel.textContent = "Binek hızı " + species.speed.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "×";
-    mountCaravanSpeed.textContent = "Kervan ortalama hızı " + caravanSpeedMultiplier().toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "×";
+    mountCaravanSpeed.textContent = "Kervan su miktarı " + caravanWaterLiters().toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " litre · Kervan ortalama hızı " + caravanSpeedMultiplier().toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "×";
     heading.append(waterLabel, speedLabel);
     const bar = document.createElement("progress");
     bar.max = 100;
@@ -384,7 +384,7 @@
         image.src = assetRoot + harvest.items[stack.kind].icon;
         image.alt = harvest.items[stack.kind].name;
         image.draggable = false;
-        slot.append(image, document.createTextNode(" × " + stack.count));
+        slot.append(image, document.createTextNode(harvest.items[stack.kind].liters ? " " + (stack.waterLiters || 0).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " L" : " × " + stack.count));
       }
       slot.title = stack ? stack.kind + " · " + stack.count : "Boş yuva";
       slot.setAttribute("aria-label", (index + 1) + ". binek yuvası · " + slot.title);
@@ -838,8 +838,21 @@
       if (!mount) return;
       const species = mountSpecies(mount);
       const maximumHours = species.waterHours + caravanSlowdownHours;
-      const hours = Math.min(maximumHours, (mount.travelSinceWater || 0) + seconds / secondsPerHour);
-      if (seconds) mount.travelSinceWater = hours;
+      let hours = Math.min(maximumHours, (mount.travelSinceWater || 0) + seconds / secondsPerHour);
+      if (seconds) {
+        mount.travelSinceWater = hours;
+        if (hours >= species.waterHours && caravanWaterLiters() >= species.waterUnits) {
+          let needed = species.waterUnits;
+          for (const stack of caravanWaterskins()) {
+            const drawn = Math.min(needed, stack.waterLiters || 0);
+            stack.waterLiters -= drawn;
+            needed -= drawn;
+            if (needed <= 0) break;
+          }
+          mount.travelSinceWater = 0;
+          hours = 0;
+        }
+      }
       const label = species.name + " " + (index + 1);
       if (hours >= species.waterHours) {
         thirsty.push(label);
@@ -859,6 +872,7 @@
   }
 
   function waterCaravanAtWell() {
+    for (const stack of caravanWaterskins()) stack.waterLiters = harvest.items[stack.kind].liters;
     let units = 0;
     for (const mount of mounts.list) {
       if (!mount || !mount.travelSinceWater) continue;
@@ -869,6 +883,43 @@
     travelWithCaravan();
     return units;
   }
+
+  function caravanWaterskins() {
+    return mounts.list.flatMap(mount => mount?.inventory || []).filter(stack => stack && harvest.items[stack.kind]?.liters);
+  }
+
+  function caravanWaterLiters() {
+    return caravanWaterskins().reduce((sum, stack) => sum + (stack.waterLiters || 0), 0);
+  }
+
+  const waterskinMarket = document.createElement("section");
+  waterskinMarket.hidden = true;
+  const waterskinFeedback = document.createElement("p");
+  const waterskinTitle = document.createElement("h3");
+  waterskinTitle.textContent = "Su ve kırbalar";
+  waterskinMarket.append(waterskinTitle);
+  for (const [kind, item] of Object.entries(harvest.items)) {
+    if (!item.liters) continue;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = item.name + " · " + item.liters + " litre · " + item.price + " dirhem";
+    button.addEventListener("click", () => {
+      const slot = harvest.world.bag.indexOf(null);
+      if (state.dirhem < item.price || slot < 0 || harvest.weight() + item.grams > harvest.settings.capacityGrams) {
+        waterskinFeedback.textContent = "Yeterli dirhem, boş çanta yuvası ve taşıma kapasitesi gerekli.";
+        return;
+      }
+      harvest.world.bag[slot] = { kind, count: 1, waterLiters: item.liters };
+      state.dirhem -= item.price;
+      save();
+      harvest.render();
+      document.getElementById("dirhem").textContent = state.dirhem + " dirhem";
+      waterskinFeedback.textContent = item.name + " su dolu olarak çantana eklendi.";
+    });
+    waterskinMarket.append(button);
+  }
+  waterskinMarket.append(waterskinFeedback);
+  dialog.querySelector("form").before(waterskinMarket);
 
   function update(dt) {
     if (riding() && !caravanTrail.length) seedCaravanTrail();
@@ -1259,11 +1310,12 @@
     const waterDrawn = waterCaravanAtWell();
     storePosition();
     window.dispatchEvent(new CustomEvent("kervanci-stat-change", { detail: "thirst" }));
+    harvest.render();
     notice.textContent = waterDrawn > 0
       ? "Susuzluk göstergen doldu. Binekler kuyudan " +
         (waterDrawn < .01 ? "0,01’den az" : waterDrawn.toLocaleString("tr-TR", { maximumFractionDigits: 2 })) +
         " birim su içti."
-      : "Susuzluk göstergen doldu.";
+      : "Susuzluk göstergen doldu. Kervandaki kırbalar dolduruldu.";
     notice.hidden = false;
     noticeUntil = now + 1500;
   }
@@ -2457,6 +2509,7 @@
         return;
       }
       document.getElementById("place-name").textContent = nearby.name;
+      waterskinMarket.hidden = nearby.id !== "market";
       document.getElementById("place-description").textContent = nearby.description;
       carpenterCrafting.hidden = nearby.id !== "carpenter";
       blacksmithUpgrades.hidden = nearby.id !== "blacksmith";

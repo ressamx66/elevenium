@@ -5,6 +5,9 @@
   const settings = { capacityGrams: 50000, stack: 100, interval: 500, respawnMs: 60000, reach: 42, swingMs: 260, shakeMs: 220 };
   const assetRoot = "../../../assets/image/";
   const items = {
+    waterskinSmall: { name: "Küçük kırba", grams: 5500, icon: "su-kirba.svg", liters: 5, price: 5 },
+    waterskinMedium: { name: "Orta kırba", grams: 10500, icon: "su-kirba.svg", liters: 10, price: 20 },
+    waterskinLarge: { name: "Büyük kırba", grams: 25500, icon: "su-kirba.svg", liters: 25, price: 200 },
     axe: { name: "Ağaç balta", grams: 1000, icon: "alet/balta1-agac.png" },
     sword: { name: "Demir kılıç", grams: 1200, icon: "silah/sword-demir_01.png" },
     pickaxe: { name: "Ahşap kazma", grams: 1000, icon: "alet/kazma_1-agac.png" },
@@ -200,9 +203,9 @@
       sourceSlots[source.index] = to;
       targetSlots[target.index] = from;
     } else {
-      const moved = Math.min(half ? Math.floor(from.count / 2) : from.count, settings.stack - (to?.count || 0));
+      const moved = Math.min(half && !items[from.kind].liters ? Math.floor(from.count / 2) : from.count, (items[from.kind].liters ? 1 : settings.stack) - (to?.count || 0));
       if (!moved) return false;
-      targetSlots[target.index] = { kind: from.kind, count: (to?.count || 0) + moved };
+      targetSlots[target.index] = { ...from, count: (to?.count || 0) + moved };
       from.count -= moved;
       if (!from.count) sourceSlots[source.index] = null;
     }
@@ -220,7 +223,7 @@
     if (!sourceSlots || !targetSlots || !Number.isInteger(target.index) || target.index < 0 ||
         target.index >= targetSlots.length || !from || from.kind !== expectedKind ||
         !Number.isInteger(quantity) || quantity < 1 || quantity > from.count ||
-        (to && to.kind !== from.kind) || (to?.count || 0) + quantity > settings.stack) return false;
+        (to && to.kind !== from.kind) || (to?.count || 0) + quantity > (items[from.kind].liters ? 1 : settings.stack)) return false;
     const unitWeight = items[from.kind].grams;
     if (source.group === "depot" && target.group !== "depot") {
       // Expired depots remain withdrawable; take as much as the bag can hold.
@@ -230,7 +233,7 @@
     const weightDelta = unitWeight * quantity;
     if (target.group === "depot" && source.group !== "depot" &&
         (!depot.rented() || stackWeight(depot.items) + weightDelta > depot.capacity())) return false;
-    targetSlots[target.index] = { kind: from.kind, count: (to?.count || 0) + quantity };
+    targetSlots[target.index] = { ...from, count: (to?.count || 0) + quantity };
     from.count -= quantity;
     if (!from.count) sourceSlots[source.index] = null;
     save();
@@ -372,7 +375,7 @@
           + "\nToplam ağırlık: " + formatWeight(items[stack.kind].grams * stack.count)
         : "Boş yuva";
       slot.setAttribute("aria-label", (entry.index + 1) + ". yuva · " + slot.title);
-      count.textContent = stack?.count || "";
+      count.textContent = stack && items[stack.kind].liters ? (stack.waterLiters || 0).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " L" : stack?.count || "";
       if (entry.group === "quick") slot.setAttribute("aria-pressed", String(world.selected === entry.index));
     }
     const grams = weight();
@@ -399,12 +402,12 @@
       const from = sourceSlots?.[source.index];
       const to = targetSlots?.[targetIndexValue];
       if (!from || (to && to.kind !== from.kind)) return false;
-      const amount = Math.min(half ? Math.floor(from.count / 2) : from.count, settings.stack - (to?.count || 0));
+      const amount = Math.min(half && !items[from.kind].liters ? Math.floor(from.count / 2) : from.count, (items[from.kind].liters ? 1 : settings.stack) - (to?.count || 0));
       if (!amount) return false;
       if (targetIsMount && source.group !== "mount" && stackWeight(mountSlots) + items[from.kind].grams * amount > capacityGrams) return false;
       if (source.group === "mount" && !targetIsMount &&
           weight() + items[from.kind].grams * amount > settings.capacityGrams) return false;
-      targetSlots[targetIndexValue] = { kind: from.kind, count: (to?.count || 0) + amount };
+      targetSlots[targetIndexValue] = { ...from, count: (to?.count || 0) + amount };
       from.count -= amount;
       if (!from.count) sourceSlots[source.index] = null;
       save();
