@@ -32,7 +32,8 @@
   const homeRecords = state.homes ||= {};
   const gameTime = () => (state.day - 1) * 1440 + state.minute;
   function homeRecord(home) {
-    const record = homeRecords[home.id] ||= { owner: home.description.match(/Sahibi: ([^·]+)/)?.[1]?.trim() || null, endsAt: null };
+    const listedOwner = home.description.match(/Sahibi: ([^·]+)/)?.[1]?.trim();
+    const record = homeRecords[home.id] ||= { owner: listedOwner === "Taif Belediyesi" ? null : listedOwner || null, endsAt: null };
     if (record.endsAt !== null && record.endsAt <= gameTime()) {
       record.owner = null;
       record.endsAt = null;
