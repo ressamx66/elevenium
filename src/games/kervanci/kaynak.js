@@ -388,7 +388,7 @@
   window.KervanciKaynak = { settings, items, kinds, world, assetRoot, collect, refill, weight,
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
     recipes, craftAtCarpenter,
-    transferMount(source, mountSlots, targetIndex, half) {
+    transferMount(source, mountSlots, targetIndex, half, capacityGrams) {
       const sourceSlots = source.group === "mount" ? mountSlots : world[source.group];
       const targetIsMount = Number.isInteger(targetIndex);
       const targetSlots = targetIsMount ? mountSlots : world[targetIndex.group];
@@ -401,7 +401,7 @@
       if (!from || (to && to.kind !== from.kind)) return false;
       const amount = Math.min(half ? Math.floor(from.count / 2) : from.count, settings.stack - (to?.count || 0));
       if (!amount) return false;
-      if (source.group !== "mount" && stackWeight(mountSlots) + items[from.kind].grams * amount > 120000) return false;
+      if (targetIsMount && source.group !== "mount" && stackWeight(mountSlots) + items[from.kind].grams * amount > capacityGrams) return false;
       if (source.group === "mount" && !targetIsMount &&
           weight() + items[from.kind].grams * amount > settings.capacityGrams) return false;
       targetSlots[targetIndexValue] = { kind: from.kind, count: (to?.count || 0) + amount };

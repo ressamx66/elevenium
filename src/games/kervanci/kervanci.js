@@ -71,10 +71,11 @@
     renderMountInventory();
     if (!bagDialog.open) bagDialog.showModal();
   }
-  const donkey = { name: "Eşek", price: 40, resale: 30, capacityGrams: 120000, icon: assetRoot + "hayvan/esek_3.png" };
-  const camel = { name: "Deve", price: 80, resale: 60, capacityGrams: donkey.capacityGrams, icon: assetRoot + "hayvan/deve_2.png" };
-  const horse = { name: "At", price: 120, resale: 90, capacityGrams: donkey.capacityGrams, icon: "horse/at_2.png" };
+  const donkey = { name: "Eşek", price: 150, capacityGrams: 120000, speed: 1, water: "Düşük", endurance: "Orta", icon: assetRoot + "hayvan/esek_3.png" };
+  const camel = { name: "Deve", price: 750, capacityGrams: 300000, speed: 1.2, water: "Orta", endurance: "Çok yüksek", icon: assetRoot + "hayvan/deve_2.png" };
+  const horse = { name: "At", price: 450, capacityGrams: 180000, speed: 2, water: "Yüksek", endurance: "Düşük", icon: "horse/at_2.png" };
   const speciesByType = { donkey, camel, horse };
+  const resalePrice = species => Math.floor(species.price * .75);
   const mountSpecies = mount => speciesByType[mount?.type] ?? donkey;
   const riding = () => Number.isInteger(mounts.riding) && Boolean(mounts.list[mounts.riding]);
   const donkeyViews = [
@@ -257,7 +258,7 @@
       slot.setAttribute("role", "button");
       slot.tabIndex = 0;
       slot.setAttribute("aria-label", mount ? "Binek " + (index + 1) + " · " + species.name : "Boş binek yuvası " + (index + 1));
-      slot.title = mount ? species.name + " · Yük kapasitesi: 120 kg" : "Boş binek yuvası";
+      slot.title = mount ? species.name + " · Yük kapasitesi: " + species.capacityGrams / 1000 + " kg" : "Boş binek yuvası";
       if (mount) {
         const image = document.createElement("img");
         image.src = species.icon;
@@ -276,11 +277,11 @@
         occupancy.setAttribute("role", "meter");
         occupancy.setAttribute("aria-label", "Yük doluluğu");
         occupancy.setAttribute("aria-valuemin", "0");
-        occupancy.setAttribute("aria-valuemax", String(donkey.capacityGrams));
-        occupancy.setAttribute("aria-valuenow", String(Math.min(usedGrams, donkey.capacityGrams)));
+        occupancy.setAttribute("aria-valuemax", String(species.capacityGrams));
+        occupancy.setAttribute("aria-valuenow", String(Math.min(usedGrams, species.capacityGrams)));
         const fill = document.createElement("i");
-        fill.style.width = Math.min(100, usedGrams / donkey.capacityGrams * 100) + "%";
-        occupancy.title = (usedGrams / 1000).toLocaleString("tr-TR") + " / 120 kg";
+        fill.style.width = Math.min(100, usedGrams / species.capacityGrams * 100) + "%";
+        occupancy.title = (usedGrams / 1000).toLocaleString("tr-TR") + " / " + species.capacityGrams / 1000 + " kg";
         occupancy.append(fill);
         slot.append(occupancy);
         slot.title = occupancy.title;
@@ -311,7 +312,7 @@
           const target = mount.inventory ||= Array(8).fill(null);
           const destination = target.findIndex(item => item?.kind === stack.kind && item.count + amount <= harvest.settings.stack);
           const targetSlot = destination >= 0 ? destination : target.indexOf(null);
-          const fits = harvest.stackWeight(target) + harvest.items[stack.kind].grams * amount <= donkey.capacityGrams;
+          const fits = harvest.stackWeight(target) + harvest.items[stack.kind].grams * amount <= species.capacityGrams;
           if (amount && fits && targetSlot >= 0) {
             target[targetSlot] = { kind: stack.kind, count: (target[targetSlot]?.count || 0) + amount };
             stack.count -= amount;
@@ -338,8 +339,9 @@
   }
   function renderMountInventory() {
     updateRideButton();
+    const species = mountSpecies(mounts.list[selectedMount]);
     const used = harvest.stackWeight(mounts.inventory) / 1000;
-    mountCapacity.textContent = used.toLocaleString("tr-TR") + " / 120 kg";
+    mountCapacity.textContent = used.toLocaleString("tr-TR") + " / " + species.capacityGrams / 1000 + " kg";
     mountSlots.replaceChildren();
     mounts.inventory.forEach((stack, index) => {
       const slot = document.createElement("button");
@@ -372,7 +374,7 @@
         event.preventDefault();
         const source = window.__kervanciMountDrag || window.__kervanciInventoryDrag;
         if (!source) return;
-        harvest.transferMount(source, mounts.inventory, index, source.half || event.shiftKey);
+        harvest.transferMount(source, mounts.inventory, index, source.half || event.shiftKey, species.capacityGrams);
         window.__kervanciMountDrag = null;
         window.__kervanciInventoryDrag = null;
         renderMountInventory();
@@ -381,8 +383,14 @@
     });
   }
   const mountSaleList = document.getElementById("mount-sale-list");
-  animalMarket.querySelectorAll("[data-resale]").forEach(label => {
-    label.textContent = "Geri satış fiyatı " + speciesByType[label.dataset.resale].resale + " dirhem";
+  animalMarket.querySelectorAll("[data-mount-specs]").forEach(card => {
+    const species = speciesByType[card.dataset.mountSpecs];
+    card.querySelector("[data-price]").textContent = species.price + " dirhem";
+    card.querySelector("[data-capacity]").textContent = species.capacityGrams / 1000 + " kg";
+    card.querySelector("[data-speed]").textContent = species.speed.toLocaleString("tr-TR") + "×";
+    card.querySelector("[data-water]").textContent = species.water;
+    card.querySelector("[data-endurance]").textContent = species.endurance;
+    card.querySelector("[data-resale]").textContent = resalePrice(species) + " dirhem";
   });
 
   function mountSaleBlock(mount, index) {
@@ -403,12 +411,12 @@
       mountPanel.hidden = true;
       bagDialog.classList.remove("with-mount");
     }
-    state.dirhem += species.resale;
+    state.dirhem += resalePrice(species);
     save();
     renderMount();
     renderAnimalMarket();
     document.getElementById("dirhem").textContent = state.dirhem + " dirhem";
-    animalMarketFeedback.textContent = species.name + " satıldı. +" + species.resale + " dirhem.";
+    animalMarketFeedback.textContent = species.name + " satıldı. +" + resalePrice(species) + " dirhem.";
   }
 
   function renderAnimalMarket() {
@@ -419,7 +427,7 @@
       const row = document.createElement("li");
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = "Binek " + (index + 1) + " · " + species.name + " · " + species.resale + " dirheme sat";
+      button.textContent = "Binek " + (index + 1) + " · " + species.name + " · " + resalePrice(species) + " dirheme sat";
       const blocked = mountSaleBlock(mount, index);
       button.disabled = Boolean(blocked);
       button.addEventListener("click", () => sellMount(index));
@@ -797,7 +805,7 @@
       const beforeY = player.y;
       player.facing = (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
       const sprinting = sprintKeys.some(key => keys.has(key));
-      const speed = player.speed * (riding() ? 1.25 : 1) * (sprinting ? sprintMultiplier : 1);
+      const speed = player.speed * (riding() ? 1.25 * mountSpecies(mounts.list[mounts.riding]).speed : 1) * (sprinting ? sprintMultiplier : 1);
       const step = speed * dt / Math.hypot(x, y);
       if (x && !blocked(player.x + x * step, player.y)) {
         player.x += x * step;
