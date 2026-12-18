@@ -14,6 +14,11 @@
   const craftSpearButton = document.getElementById("craft-spear");
   const carpenterFeedback = document.getElementById("carpenter-feedback");
   const blacksmithUpgrades = document.getElementById("blacksmith-upgrades");
+  const animalMarket = document.getElementById("animal-market");
+  const buyDonkeyButton = document.getElementById("buy-donkey");
+  const animalMarketFeedback = document.getElementById("animal-market-feedback");
+  const mountSlot = document.getElementById("mount-slot");
+  const mountSlotImage = document.getElementById("mount-slot-image");
   const homeActions = document.getElementById("home-actions");
   const homeStatus = document.getElementById("home-status");
   const homeRent = document.getElementById("home-rent");
@@ -30,6 +35,32 @@
   const sprintMultiplier = 1.6;
   const player = { ...maps.taif.spawn, facing: 6, ...world.position, radius: 14, speed: 130 };
   const homeRecords = state.homes ||= {};
+  const mounts = state.mounts ||= { donkey: false };
+  const donkey = { name: "Eşek", price: 40, capacityGrams: 120000, icon: assetRoot + "hayvan/esek_3.png" };
+  function renderMount() {
+    mountSlotImage.hidden = !mounts.donkey;
+    if (mounts.donkey) mountSlotImage.src = donkey.icon;
+    mountSlot.title = mounts.donkey ? "Eşek · Yük kapasitesi: 120 kg" : "Henüz binek yok";
+  }
+  function renderAnimalMarket() {
+    const owned = mounts.donkey;
+    buyDonkeyButton.disabled = owned || state.dirhem < donkey.price;
+    buyDonkeyButton.textContent = owned ? "Eşek satın alındı" : donkey.price + " dirhem ile eşek satın al";
+    animalMarketFeedback.textContent = owned ? "Sahibin olduğun eşek binek kutusunda görünüyor." : "";
+  }
+  function buyDonkey() {
+    if (mounts.donkey) return;
+    if (state.dirhem < donkey.price) {
+      animalMarketFeedback.textContent = "Yeterli dirhemin yok.";
+      return;
+    }
+    state.dirhem -= donkey.price;
+    mounts.donkey = true;
+    save();
+    renderMount();
+    renderAnimalMarket();
+    document.getElementById("dirhem").textContent = state.dirhem + " dirhem";
+  }
   const gameTime = () => (state.day - 1) * 1440 + state.minute;
   function homeRecord(home) {
     const listedOwner = home.description.match(/Sahibi: ([^·]+)/)?.[1]?.trim();
@@ -1665,6 +1696,8 @@
   }
   craftArrowsButton.addEventListener("click", () => craftAtCarpenter("arrow"));
   craftSpearButton.addEventListener("click", () => craftAtCarpenter("spear"));
+  buyDonkeyButton.addEventListener("click", buyDonkey);
+  renderMount();
   homeRent.addEventListener("click", () => nearby && rentHome(nearby));
   homeRentDays.addEventListener("change", () => nearby && renderHome(nearby));
 
@@ -1697,6 +1730,8 @@
       document.getElementById("place-description").textContent = nearby.description;
       carpenterCrafting.hidden = nearby.id !== "carpenter";
       blacksmithUpgrades.hidden = nearby.id !== "blacksmith";
+      animalMarket.hidden = nearby.id !== "animals";
+      if (!animalMarket.hidden) renderAnimalMarket();
       homeActions.hidden = !nearby.id.startsWith("TE-");
       if (!homeActions.hidden) renderHome(nearby);
       if (!carpenterCrafting.hidden) {

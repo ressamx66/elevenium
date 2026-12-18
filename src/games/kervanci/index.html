@@ -38,6 +38,10 @@
     <div class="inventory-bar">
       <div id="quick-slots" class="slots" aria-label="Alt yuvalar"></div>
       <button id="open-bag" type="button">Çanta <kbd>I</kbd></button>
+      <div id="mount-slot" class="mount-slot" aria-label="Binek" title="Henüz binek yok">
+        <img id="mount-slot-image" alt="">
+        <span>Binek</span>
+      </div>
     </div>
     <p class="controls">WASD veya ok tuşlarıyla yürü · Shift basılıyken koş · E ile etkileşime geç · 1–8 ile yuva seç · Sol tıkla veya basılı tut · Esc ile kapat</p>
     <details id="job-tracker" hidden>
@@ -70,6 +74,14 @@
       </select>
       <button id="home-rent" type="button"></button>
       <p id="home-feedback" role="status"></p>
+    </section>
+    <section id="animal-market" aria-label="Hayvan Pazarı" hidden>
+      <img id="donkey-market-image" alt="Eşek" src="../../../assets/image/hayvan/esek_3.png">
+      <h3>Eşek</h3>
+      <p>Fiyat: <strong>40 dirhem</strong></p>
+      <p>Yük taşıma kapasitesi: <strong>120 kg</strong></p>
+      <button id="buy-donkey" type="button">Eşek satın al</button>
+      <p id="animal-market-feedback" role="status"></p>
     </section>
     <form method="dialog"><button>Kapat <kbd>Esc</kbd></button></form>
   </dialog>
