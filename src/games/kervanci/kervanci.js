@@ -166,9 +166,15 @@
   function updateRideButton() {
     mountRideButton.textContent = riding() ? "Eşekten in" : "Bu eşeğe bin";
   }
-  mountRideButton.addEventListener("click", () => {
-    if (!mounts.list[selectedMount] || changing || drinkStartedAt !== null) return;
-    mounts.riding = riding() ? null : selectedMount;
+  function toggleRide(index) {
+    if ((!riding() && !mounts.list[index]) || changing || drinkStartedAt !== null) return;
+    if (riding()) {
+      mounts.lastRidden = mounts.riding;
+      mounts.riding = null;
+    } else {
+      mounts.riding = index;
+      mounts.lastRidden = index;
+    }
     renderMount();
     caravanTrail.length = 0;
     keys.clear();
@@ -182,7 +188,8 @@
     save();
     updateRideButton();
     bagDialog.close();
-  });
+  }
+  mountRideButton.addEventListener("click", () => toggleRide(selectedMount));
   function renderMount() {
     mountPicker.replaceChildren();
     bagMountPicker.replaceChildren();
@@ -2213,6 +2220,15 @@
 
   window.addEventListener("keydown", event => {
     if (characterEditor.open) return;
+    if (event.code === "KeyF" && !event.repeat && !playerBusy() &&
+        !event.ctrlKey && !event.altKey && !event.metaKey &&
+        !event.target.closest("input, textarea, select, [contenteditable]")) {
+      const lastMount = mounts.lastRidden ?? mounts.riding;
+      if (riding() || Number.isInteger(lastMount) && mounts.list[lastMount]) {
+        event.preventDefault();
+        toggleRide(lastMount);
+      }
+    }
     if (event.code === "KeyI" && !event.repeat) toggleBag();
     if (/^Digit[1-8]$/.test(event.code) && !playerBusy()) harvest.select(Number(event.code.at(-1)) - 1);
     if ((movementKeys.includes(event.code) || sprintKeys.includes(event.code)) && !playerBusy()) {
