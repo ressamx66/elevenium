@@ -104,10 +104,10 @@ function layers(){
    layer.getContext('2d').putImageData(original,0,0);
  }
  const pants=piece('M1052 529 Q1096 545 1139 529 Q1149 558 1147 607 L1150 639 1142 651 1141 659 Q1131 665 1119 659 L1117 650 1108 641 1096 585 1083 640 1074 651 1072 660 Q1061 665 1050 659 L1049 651 1041 641 1044 612 Q1041 560 1052 529Z',[1035,504,125,164],[1029,249,128,172]);
- const shirt=piece('M1067 727 Q1094 739 1121 727 Q1160 738 1166 754 L1184 854 Q1169 859 1157 855 L1140 801 1136 828 1147 902 Q1098 922 1047 904 L1054 831 1051 800 1039 856 1010 854 Q1017 759 1035 746Z',[1008,725,178,193],[997,163,191,204]);
- const cape=piece('M1011 1010 Q1015 994 1031 986 L1048 974 Q1050 966 1062 967 L1086 970 1110 967 Q1122 967 1123 975 L1140 986 Q1154 990 1160 1014 L1171 1060 1170 1095 1181 1148 1170 1160 1171 1182 1162 1193 1141 1204 1145 1053 Q1106 1033 1099 1021 L1093 1051 1081 1047 1076 1053 1072 1022 Q1048 1042 1030 1049 L1033 1204 1013 1194 1010 1185 1000 1180 1004 1159 993 1148 1002 1090 1002 1060Z',[990,964,194,244],[978,155,230,257]);
+ const shirt=piece('M1067 727 Q1094 773 1121 727 Q1160 738 1166 754 L1184 854 Q1169 859 1157 855 L1140 801 1136 828 1147 902 Q1098 922 1047 904 L1054 831 1051 800 1039 856 1010 854 Q1017 759 1035 746Z',[1008,725,178,193],[997,163,191,204]);
+ const cape=piece('M1011 1010 Q1015 994 1031 986 L1048 974 L1059 968 Q1086 990 1112 968 L1123 975 L1140 986 Q1154 990 1160 1014 L1171 1060 1170 1095 1181 1148 1170 1160 1171 1182 1162 1193 1141 1204 1145 1053 Q1106 1033 1097 1020 Q1103 1038 1092 1030 L1091 1045 1088 1043 1086 1018 1083 1041 1080 1045 1081 1026 Q1071 1036 1076 1018 Q1048 1042 1030 1049 L1033 1204 1013 1194 1010 1185 1000 1180 1004 1159 993 1148 1002 1090 1002 1060Z',[990,964,194,244],[978,157,230,255]);
  const lining=piece('M1024 1035 L1086 980 1150 1035 1141 1189 Q1086 1198 1030 1188Z',[1022,977,130,225],[1015,164,156,232]);
- const belt=piece('M1043 1343 Q1087 1362 1131 1343 L1133 1370 Q1105 1386 1065 1380 L1064 1403 1058 1403 1057 1415 1039 1402 1044 1373 1040 1371Z',[1036,1340,100,80],[1040,249,105,72]);
+ const belt=piece('M1043 1345 Q1087 1365 1131 1344 L1133 1370 Q1105 1386 1065 1380 L1064 1403 1058 1403 1057 1415 1039 1402 1044 1373 1040 1371Z',[1036,1340,100,80],[1040,249,105,72]);
  const cap=piece('M1056 1551 Q1056 1510 1096 1511 Q1135 1511 1134 1551 Q1099 1549 1056 1551Z',[1052,1507,86,49],[1042,42,102,64]);
  const turban=piece('M1057 1677 Q1057 1634 1099 1640 Q1140 1631 1141 1676 L1136 1691 1125 1678 1100 1666 1078 1677 1064 1694Z',[1054,1634,90,63],[1042,46,102,71]);
  const shoes=piece('M1049 1821 Q1059 1813 1071 1820 L1073 1853 1065 1875 Q1058 1887 1040 1880 Q1024 1873 1048 1846Z M1098 1820 Q1109 1813 1119 1820 L1122 1841 Q1148 1876 1124 1882 Q1100 1886 1096 1851Z',[1026,1813,118,74],[1019,385,148,64]);
@@ -180,10 +180,10 @@ function cut(key,d){
 // Placement relative to the centre line. Opposite views share fitting
 // coordinates but sample their own artwork from the sheet.
 const fits=[
- {body:[-83,34,166,386],pants:[-57,228,114,165],shirt:[-88,141,176,193],belt:[-47,232,95,64],cape:[-103,136,206,260],cap:[-49,21,98,74],turban:[-51,18,102,104]},
- {body:[-77,34,152,386],pants:[-57,226,106,175],shirt:[-81,136,158,202],belt:[-48,229,94,75],cape:[-99,135,187,257],cap:[-49,20,94,76],turban:[-52,18,100,103]},
- {body:[-52,34,103,386],pants:[-50,228,91,165],shirt:[-58,138,100,194],belt:[-41,232,78,82],cape:[-80,139,122,259],cap:[-53,20,94,75],turban:[-58,21,104,107]},
- {body:[-76,34,154,386],pants:[-54,226,114,171],shirt:[-81,136,163,200],belt:[-44,232,98,78],cape:[-103,132,199,264],cap:[-46,22,94,70],turban:[-50,19,101,105]}
+ {body:[-83,34,166,386],pants:[-57,228,114,165],shirt:[-88,141,176,193],belt:[-47,223,95,67],cape:[-103,136,206,260],cap:[-49,21,98,74],turban:[-51,4,102,113]},
+ {body:[-77,34,152,386],pants:[-57,226,106,175],shirt:[-81,136,158,202],belt:[-48,217,94,78],cape:[-99,135,187,257],cap:[-49,20,94,76],turban:[-52,6,103,114]},
+ {body:[-52,34,103,386],pants:[-50,228,91,165],shirt:[-58,138,100,194],belt:[-42,214,80,86],cape:[-80,139,122,259],cap:[-53,20,94,75],turban:[-58,23,104,108]},
+ {body:[-76,34,154,386],pants:[-54,226,114,171],shirt:[-81,136,163,200],belt:[-46,218,98,82],cape:[-102,136,195,256],cap:[-46,22,94,70],turban:[-50,23,103,103]}
 ];
 const fringe=[
  'M0 0H165V76H0Z',
@@ -191,6 +191,24 @@ const fringe=[
  'M0 0H103V38L82 32L62 39L58 32L49 45L46 70L38 59L28 62L28 77L36 83L17 99H0Z',
  'M0 0H154V37L112 32L117 40L95 33L77 36L70 65L58 59L49 68L56 80L36 94H0Z'
 ];
+// Trace the visible fabric along the openings, leaving the wearer's
+// hair, neck and tunic visible through the inside of each accessory.
+const edges={
+ shirt:[null,null,'M0 0H21Q55 22 78 12H95V192H0Z','M0 0H44Q78 40 107 3L160 0V190H0Z'],
+ belt:[
+  'M0 10Q36 29 98 10V80H0Z',
+  'M0 8C14 24 73 28 87 17L101 28V88H0Z',
+  'M0 13Q39 38 79 14V95H0Z',
+  'M0 16Q44 36 92 10V95H0Z'
+ ],
+ turban:[
+  'M2 40Q41 65 80 40L82 52Q81 76 42 76L40 104H0Z',
+  'M1 35Q41 57 78 24L84 30V99H0Z',
+  'M0 0H86V36L79 30Q50 53 22 61L24 94H0Z',
+  'M0 0H85V43Q73 20 28 47L14 60L15 93H0Z'
+ ],
+ cap:[null,null,'M0 0H83V34Q65 33 0 62Z','M0 0H83V38Q41 34 0 61Z']
+};
 function view(d){
  const index=Math.min(d,8-d),flip=d>4,fit=fits[index],result={};
  function add(key,target,mask,base){
@@ -199,6 +217,12 @@ function view(d){
    const layer=document.createElement('canvas');
    layer.width=w;layer.height=h;
    const c=layer.getContext('2d');
+   if(key==='turban'&&index<2){
+     // The rear views show the inside of an empty wrap. Use the front
+     // fabric for the crown, keeping the original folds and hanging tail.
+     const crown=views[4].turban.layer;
+     c.drawImage(crown,0,0,crown.width,60,1,8,w-2,53);
+   }
    if(mask)c.clip(new Path2D(mask));
    if(flip&&!base){c.translate(w,0);c.scale(-1,1)}
    c.drawImage(p.layer,0,0);
@@ -211,14 +235,14 @@ function view(d){
    c.putImageData(original,0,0);
    result[key]={layer,original,target};
  }
- for(const key of Object.keys(fit))add(key,fit[key]);
+ for(const key of Object.keys(fit))add(key,fit[key],edges[key]?.[index]);
  add('hair',fit.body,fringe[index],result.body);
  add('shoes',[[-64,360,128,65],[-58,350,121,74],[-45,336,104,89],[-59,344,137,82]][index]);
  if(index>=2){
    result.lining=result.cape;
    add('cape',fit.cape,index===2?
-    'M0 0H120V90L102 73L103 51Q35 87 37 132L42 262H0Z':
-    'M0 0H180V109L151 87Q120 77 110 52L109 97L97 91L94 60Q45 88 37 104L42 260H0Z',result.lining);
+    'M0 0H46Q78 12 101 9L101 0H120V58L111 49L115 79L111 77L105 49L106 74L102 72L101 50Q35 87 37 132L42 262H0Z':
+    'M0 0H69Q91 21 121 0H180V111L151 84Q128 67 117 59Q128 64 118 47L112 45L116 68L112 65L110 51L108 66Q98 66 106 48Q86 66 44 88Q20 100 19 120L28 260H0Z',result.lining);
  }
  // A sleeve or bare forearm must sit in front of the sash.
  result.arm=[
@@ -280,7 +304,15 @@ function render(){
    if(settings.shirt.on)draw('shirt');else draw('body');
    ctx.restore();
  }
- draw('cape');draw(settings.hat.type,'hat');
+ draw('cape');
+ // Keep the jaw in front of the collar when facing the camera.
+ if(direction===3||direction===5){
+   ctx.save();
+   ctx.clip(new Path2D('M-21 104H63L57 126L46 141Q40 153 16 148L-9 137Z'));
+   draw('body');
+   ctx.restore();
+ }
+ draw(settings.hat.type,'hat');
  for(const [key,s] of Object.entries(settings)){
    const row=document.getElementById(key);
    row.classList.toggle('off',!s.on);
