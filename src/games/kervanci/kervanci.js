@@ -74,9 +74,9 @@
     renderMountInventory();
     if (!bagDialog.open) bagDialog.showModal();
   }
-  const donkey = { name: "Eşek", price: 150, capacityGrams: 120000, speed: 1, water: "Düşük", endurance: "Orta", waterUnits: 1, waterHours: 6, icon: assetRoot + "hayvan/esek_3.png" };
-  const camel = { name: "Deve", price: 750, capacityGrams: 300000, speed: 1.2, water: "Orta", endurance: "Çok yüksek", waterUnits: 2, waterHours: 12, icon: assetRoot + "hayvan/deve_2.png" };
-  const horse = { name: "At", price: 450, capacityGrams: 180000, speed: 2, water: "Yüksek", endurance: "Düşük", waterUnits: 3, waterHours: 4, icon: "horse/at_2.png" };
+  const donkey = { name: "Eşek", price: 150, capacityGrams: 120000, speed: 1, water: "Düşük", endurance: "Orta", waterLiters: 1, waterUnits: 1, waterHours: 6, icon: assetRoot + "hayvan/esek_3.png" };
+  const camel = { name: "Deve", price: 750, capacityGrams: 300000, speed: 1.2, water: "Orta", endurance: "Çok yüksek", waterLiters: 2, waterUnits: 2, waterHours: 12, icon: assetRoot + "hayvan/deve_2.png" };
+  const horse = { name: "At", price: 450, capacityGrams: 180000, speed: 2, water: "Yüksek", endurance: "Düşük", waterLiters: 3, waterUnits: 3, waterHours: 4, icon: "horse/at_2.png" };
   const speciesByType = { donkey, camel, horse };
   const resalePrice = species => Math.floor(species.price * .75);
   const mountSpecies = mount => speciesByType[mount?.type] ?? donkey;
@@ -372,7 +372,7 @@
     const details = document.createElement("small");
     details.textContent = "Susamaya kalan " +
       remainingRealMinutes.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) +
-      " gerçek dakika · Su ihtiyacı " + species.water + " · kapasite " + species.waterUnits + " birim";
+      " gerçek dakika · Su ihtiyacı " + species.water + " · tüketim " + species.waterLiters + " litre";
     mountWaterStatus.replaceChildren(heading, bar, details);
     mountSlots.replaceChildren();
     mounts.inventory.forEach((stack, index) => {
@@ -422,7 +422,7 @@
     card.querySelector("[data-price]").textContent = species.price + " dirhem";
     card.querySelector("[data-capacity]").textContent = species.capacityGrams / 1000 + " kg";
     card.querySelector("[data-speed]").textContent = species.speed.toLocaleString("tr-TR") + "×";
-    card.querySelector("[data-water]").textContent = species.water + " · tam dolum " + species.waterUnits + " birim";
+    card.querySelector("[data-water]").textContent = species.water + " · tüketim " + species.waterLiters + " litre";
     card.querySelector("[data-endurance]").textContent = species.endurance + " · " + species.waterHours + " oyun saati";
     card.querySelector("[data-resale]").textContent = resalePrice(species) + " dirhem";
   });
@@ -844,8 +844,8 @@
       let hours = Math.min(maximumHours, (mount.travelSinceWater || 0) + seconds / secondsPerHour);
       if (seconds) {
         mount.travelSinceWater = hours;
-        if (hours >= species.waterHours && caravanWaterLiters() >= species.waterUnits) {
-          let needed = species.waterUnits;
+        if (hours >= species.waterHours && caravanWaterLiters() >= species.waterLiters) {
+          let needed = species.waterLiters;
           for (const stack of caravanWaterskins()) {
             const drawn = Math.min(needed, stack.waterLiters || 0);
             stack.waterLiters -= drawn;
@@ -884,7 +884,7 @@
     for (const mount of mounts.list) {
       if (!mount || !mount.travelSinceWater) continue;
       const species = mountSpecies(mount);
-      units += Math.min(1, mount.travelSinceWater / species.waterHours) * species.waterUnits;
+       units += Math.min(1, mount.travelSinceWater / species.waterHours) * species.waterLiters;
       mount.travelSinceWater = 0;
     }
     travelWithCaravan();
