@@ -147,6 +147,8 @@
   const arrowRange = 355;
   const arrowLength = 23;
   const swordWhoosh = oneShotSound("kilic_savurma", .55);
+  const banditWhoosh = oneShotSound("kilic_savurma", .48);
+  const banditHit = oneShotSound("kilic_isabet", .58);
   const spearThrust = oneShotSound("mizrak_saplama", .54);
   const spearImpact = oneShotSound("mizrak_isabet", .58);
   const bowRelease = oneShotSound("yay_atis", .5);
@@ -832,7 +834,7 @@
     const health = state.stats.health;
     health.current = Math.max(0, health.current - damage);
     playerHitAt = now;
-    playOneShot(playerDamage);
+    playOneShot(attacker === bandit ? banditHit : playerDamage);
     if (health.current === 0) {
       health.current = health.max;
       const name = attacker === bandit ? "Eşkıya" : "Kum yaratığı";
@@ -889,7 +891,7 @@
       enemy.readyAt = now + enemyStats.recover;
       if (enemy === bandit) {
         bandit.contactAt = now;
-        playOneShot(swordWhoosh);
+        playOneShot(banditWhoosh);
         const blade = banditBlade(0);
         if (distance <= enemyStats.reach &&
             rayContact(blade, player.x, player.y, player.radius) <= blade.length &&
