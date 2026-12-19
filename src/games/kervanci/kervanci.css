@@ -9,8 +9,6 @@
 body { margin: 0; padding: clamp(12px, 3vw, 36px); }
 main { max-width: 1120px; margin-inline: auto; }
 header { margin-bottom: 1rem; }
-#skills-dialog { width: min(480px, calc(100% - 2rem)); max-height: 85vh; overflow-y: auto; }
-#skills-dialog p { margin: .4rem 0; }
 a { color: #f1bd79; }
 h1, h2 { font-family: Georgia, serif; }
 h1 { margin: .4rem 0 0; font-size: clamp(1.7rem, 5vw, 2.75rem); }

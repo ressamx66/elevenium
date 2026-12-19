@@ -115,10 +115,38 @@
   }
   miningProgress.uses ||= {};
   const skillUses = level => (level - 1) * 100;
+  const miningSkills = [
+    ["pickaxe", null, 25, 55, 200], ["pickaxe2", "pickaxe", 75, 185, 200],
+    ["pickaxe3", "pickaxe2", 150, 315, 200], ["pickaxe4", "pickaxe3", 250, 445, 200],
+    ["pickaxe5", "pickaxe4", 400, 570, 95], ["pickaxe6", "pickaxe5", 650, 700, 95],
+    ["pickaxe7", "pickaxe4", 900, 570, 305], ["pickaxe8", "pickaxe7", 1400, 700, 305]
+  ].map(([id, parent, cost, x, y]) => ({ id, parent, cost, x, y }));
+  // Preserve the levels earned through gathering before paid upgrades existed.
+  if (!miningProgress.levels) {
+    miningProgress.levels = {};
+    for (const skill of miningSkills) {
+      const uses = miningProgress.uses[skill.id] || 0;
+      miningProgress.levels[skill.id] = uses || !skill.parent ? Math.min(6, Math.floor(uses / 100) + 1) : 0;
+    }
+    save();
+  }
+  function skillLevel(id) { return miningProgress.levels[id] || 0; }
+  function skillCost(skill) { return skill.cost * (skillLevel(skill.id) + 1); }
+  function upgradeMiningSkill(id) {
+    const skill = miningSkills.find(entry => entry.id === id);
+    if (!skill || skillLevel(id) >= 6) return "max";
+    if (!skillLevel(id) && skill.parent && !skillLevel(skill.parent)) return "locked";
+    const cost = skillCost(skill);
+    if (state.dirhem < cost) return "money";
+    state.dirhem -= cost;
+    miningProgress.levels[id] = skillLevel(id) + 1;
+    save();
+    return "ok";
+  }
   function miningBonus(tool, now = Date.now()) {
     const tier = items[tool]?.tier;
     if (!tier) return 1;
-    const level = Math.min(6, Math.floor((miningProgress.uses[tool] || 0) / 100) + 1);
+    const level = Math.max(1, skillLevel(tool));
     const skill = 1 - (level - 1) * .04;
     const outfit = miningProgress.outfit ? .8 : 1;
     const honey = miningProgress.honeyUntil > now ? .8 : 1;
@@ -626,7 +654,7 @@
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
     recipes, craftAtCarpenter, processing, processAtStation, fitQuantity,
     toolRecipes, toolOrders, craftTool, refundTool,
-    miningProgress, miningBonus, skillUses, useMiningSupply,
+    miningProgress, miningBonus, skillUses, useMiningSupply, miningSkills, skillLevel, skillCost, upgradeMiningSkill,
     transferMount(source, mountSlots, targetIndex, half, capacityGrams) {
       const sourceSlots = source.group === "mount" ? mountSlots : world[source.group];
       const targetIsMount = Number.isInteger(targetIndex);
