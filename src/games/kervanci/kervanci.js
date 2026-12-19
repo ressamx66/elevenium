@@ -1277,13 +1277,10 @@
       ctx.beginPath();
       ctx.moveTo(from.x, from.y);
       ctx.quadraticCurveTo(midX, midY, to.x, to.y);
-      ctx.strokeStyle = "#24170fcc";
-      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#3c2718";
+      ctx.lineWidth = 3.5;
       ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(from.x, from.y - 1);
-      ctx.quadraticCurveTo(midX, midY - 1, to.x, to.y - 1);
-      ctx.strokeStyle = "#9a6a3d";
+      ctx.strokeStyle = "#d2aa70";
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
@@ -2517,7 +2514,6 @@
     const showEnemy = enemyVisible() || (world.map === "rural" && enemyDeath);
     const actors = nodes.map(node => ({ y: node.y, draw: time => drawResource(node, time) }));
     const followers = caravanFollowers();
-    drawCaravanRopes(followers);
     for (const follower of followers) {
       actors.push({ y: follower.y, draw: () => drawCaravanDonkey(follower) });
     }
@@ -2528,6 +2524,8 @@
     drawPlayer(now);
     for (const arrow of arrows) drawArrow(arrow.x, arrow.y, arrow.angle);
     for (const actor of actors) if (actor.y > player.y) actor.draw(now);
+    // Sprite overlap can hide the whole rope on diagonal and horizontal trails.
+    drawCaravanRopes(followers);
     ctx.restore();
   }
 
