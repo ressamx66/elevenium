@@ -168,7 +168,13 @@
     voice.start(time);
     voice.stop(time + .07);
   }
-  const caravanSpacing = 102;
+  const caravanBaseSpacing = 102;
+  function caravanSpacing() {
+    const animalCount = mounts.list.filter(Boolean).length;
+    if (animalCount > 6) return caravanBaseSpacing * .5;
+    if (animalCount > 3) return caravanBaseSpacing * .75;
+    return caravanBaseSpacing;
+  }
   const caravanTrail = [];
   const donkeySprites = donkeyViews.map((view, index) => {
     const image = new Image();
@@ -1168,7 +1174,8 @@
 
   function seedCaravanTrail() {
     const heading = player.facing * Math.PI / 4;
-    for (let distance = 6; distance <= caravanSpacing * (mounts.list.length - 1); distance += 6) {
+    const spacing = caravanSpacing();
+    for (let distance = 6; distance <= spacing * (mounts.list.length - 1); distance += 6) {
       const x = player.x - Math.cos(heading) * distance;
       const y = player.y - Math.sin(heading) * distance;
       if (blocked(x, y)) break;
@@ -1182,7 +1189,8 @@
     const head = caravanTrail.at(-1);
     const total = head.distance + distance;
     caravanTrail.push({ x: player.x, y: player.y, distance: total });
-    const cutoff = total - caravanSpacing * (mounts.list.length - 1);
+    const spacing = caravanSpacing();
+    const cutoff = total - spacing * (mounts.list.length - 1);
     while (caravanTrail.length > 2 && caravanTrail[1].distance < cutoff) caravanTrail.shift();
   }
 
@@ -1193,7 +1201,7 @@
     let segment = caravanTrail.length - 1;
     const followers = [];
     for (let rank = 1; rank <= animals.length; rank++) {
-      const distance = head.distance - rank * caravanSpacing;
+      const distance = head.distance - rank * caravanSpacing();
       if (distance < caravanTrail[0].distance) break;
       while (segment > 1 && caravanTrail[segment - 1].distance > distance) segment--;
       const from = caravanTrail[segment - 1];
