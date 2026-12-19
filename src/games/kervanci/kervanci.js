@@ -745,6 +745,8 @@
   const notice = document.getElementById("harvest-notice");
   const dirhemLabel = document.getElementById("dirhem");
   const dirhemDrops = world.dirhemDrops ||= [];
+  const loot = window.KervanciLoot;
+  if (loot.prune(dirhemDrops, Date.now())) save();
   const resources = () => world.map === "rural" ? world.nodes : [];
   const enemyHome = maps.rural.enemySpawn;
   const enemyStats = { hp: 3, speed: 94, sight: 156, leash: 260, reach: 37, windup: 420, recover: 1100, damage: 5, reward: 3 };
@@ -1748,11 +1750,11 @@
         bandit.respawnAt = now + 20000;
         for (let i = 0; i < 3; i++) {
           const angle = i * Math.PI * 2 / 3;
-          dirhemDrops.push({
+          dirhemDrops.push(loot.mark({
             x: bandit.x + Math.cos(angle) * 12,
             y: bandit.y + Math.sin(angle) * 8,
             amount: 3
-          });
+          }, Date.now()));
         }
         save();
       }
@@ -1761,7 +1763,8 @@
     if (enemy.hp === 0) {
       enemy.respawnAt = now + 12000;
       enemy.attackAt = 0;
-      const drop = { x: enemy.x, y: enemy.y, amount: enemyStats.reward };
+      const drop = loot.mark({ x: enemy.x, y: enemy.y, amount: enemyStats.reward },
+        Date.now(), deathFx.coinRelease + deathFx.coinFlight);
       const grains = Array.from({ length: 22 }, (_, index) => {
         const angle = index * Math.PI * 2 / 22 + Math.random() * .3;
         const distance = 10 + Math.random() * 20;
@@ -1962,9 +1965,10 @@
   function collectDirhems(now) {
     if (!walking || world.map !== "rural") return;
     let amount = 0;
+    const wallNow = Date.now();
     for (let i = dirhemDrops.length - 1; i >= 0; i--) {
       const drop = dirhemDrops[i];
-      if (drop === enemyDeath?.drop && now - enemyDeath.at < deathFx.coinRelease + deathFx.coinFlight) continue;
+      if (!loot.available(drop, wallNow)) continue;
       if (Math.hypot(drop.x - player.x, drop.y - player.y) > player.radius + 4) continue;
       amount += drop.amount;
       dirhemDrops.splice(i, 1);
@@ -3272,6 +3276,7 @@
     if (!notice.hidden && now >= noticeUntil) notice.hidden = true;
     if (!changing && now - previousMapSave >= 1000) {
       previousMapSave = now;
+      if (loot.prune(dirhemDrops, Date.now())) save();
       harvest.refill(Date.now(), canRefill);
       storePosition();
     }
