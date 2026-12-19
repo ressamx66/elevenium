@@ -304,7 +304,8 @@ kbd { margin-inline-start: .35rem; color: #f1bd79; }
 .traveler-good img { width: 48px; height: 48px; object-fit: contain; }
 .traveler-good small { display: block; color: #ddc3a0; }
 .traveler-good button { white-space: nowrap; }
-.traveler-controls { width: min(160px, 100%); }
+.traveler-controls { display: flex; align-items: center; gap: .6rem; }
+.traveler-slider { width: clamp(65px, 9vw, 150px); }
 .traveler-controls input[type="range"] {
   display: block;
   appearance: none;

@@ -831,7 +831,12 @@
       }
       quantity.addEventListener("input", updateQuantity);
       updateQuantity();
-      if (stock >= 10) controls.append(quantity, quantityLabel);
+      if (stock >= 10) {
+        const sliderGroup = document.createElement("div");
+        sliderGroup.className = "traveler-slider";
+        sliderGroup.append(quantity, quantityLabel);
+        controls.append(sliderGroup);
+      }
       controls.append(buy);
       buy.disabled = affordable < 1;
       buy.addEventListener("click", () => {
