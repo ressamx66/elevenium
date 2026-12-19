@@ -762,6 +762,11 @@
   const bandit = { ...enemy, ...banditHome, hp: banditStats.hp, facing: 4, stride: 0, walking: false, contactAt: -Infinity };
   const banditSwingTail = 230;
   const banditHeight = 72;
+  const travelerRoad = [...maps.rural.paths[0].points].reverse();
+  travelerRoad.unshift([-250, travelerRoad[0][1]]);
+  travelerRoad.splice(-1, 1, [maps.rural.exit.x, maps.rural.exit.y]);
+  const traveler = window.KervanciTraveler.create(travelerRoad);
+  const travelerCamel = { type: "camel" };
   // Shoulder, hand and arm outline in normalized sprite coordinates.
   const banditArms = [
     [[.83,.37,.90,.65, [[.77,.34],[1,.35],[1,.70],[.81,.72],[.81,.51]]],
@@ -1362,7 +1367,7 @@
     ctx.restore();
   }
 
-  function drawCaravanDonkey({ x, y, stride, mount }, index) {
+  function drawCaravanDonkey({ x, y, stride, mount }, index, moving = walking) {
     const { view, image } = mountView(mount, index);
     if (!image.complete || !image.naturalWidth) return;
     ctx.save();
@@ -1373,7 +1378,7 @@
     ctx.fill();
     const left = -view.width / 2;
     const top = 14 - view.height;
-    if (walking) drawWalkingDonkey(image, index, view, left, top, -.7 + Math.cos(stride * 2) * .7, stride);
+    if (moving) drawWalkingDonkey(image, index, view, left, top, -.7 + Math.cos(stride * 2) * .7, stride);
     else ctx.drawImage(image, left, top, view.width, view.height);
     ctx.restore();
   }
@@ -2623,6 +2628,38 @@
     return layers;
   }
 
+  function drawTraveler(member) {
+    ctx.save();
+    ctx.globalAlpha = member.opacity;
+    const index = banditFacing(member.heading);
+    if (!member.leader) {
+      drawCaravanDonkey({ ...member, mount: travelerCamel }, index, true);
+    } else {
+      const image = banditSprites[index];
+      if (image.complete && image.naturalWidth) {
+        const width = banditWidth(image), height = banditHeight;
+        const stride = Math.sin(member.stride);
+        const left = member.x - width / 2, top = member.y + 5 - height;
+        const bob = -Math.abs(stride) * 1.5;
+        const split = Math.floor(image.naturalHeight * .76);
+        const torso = height * split / image.naturalHeight;
+        const half = Math.floor(image.naturalWidth / 2);
+        ctx.beginPath();
+        ctx.ellipse(member.x, member.y + 5, height * .24, height * .1, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "#37261955";
+        ctx.fill();
+        ctx.filter = "sepia(.35) hue-rotate(22deg) saturate(1.2)";
+        ctx.drawImage(image, 0, split, half, image.naturalHeight - split,
+          left + stride, top + torso + bob, width * half / image.naturalWidth, height - torso);
+        ctx.drawImage(image, half, split, image.naturalWidth - half, image.naturalHeight - split,
+          left + width * half / image.naturalWidth - stride, top + torso + bob,
+          width * (image.naturalWidth - half) / image.naturalWidth, height - torso);
+        ctx.drawImage(image, 0, 0, image.naturalWidth, split, left, top + bob, width, torso);
+      }
+    }
+    ctx.restore();
+  }
+
   function drawBandit(now) {
     const { x, y, facing } = bandit;
     const image = banditSprites[facing];
@@ -2852,6 +2889,9 @@
     }
     if (showEnemy) actors.push({ y: enemy.y, draw: drawEnemy });
     if (enemyVisible(bandit)) actors.push({ y: bandit.y, draw: drawBandit });
+    if (world.map === "rural") {
+      for (const member of traveler.members()) actors.push({ y: member.y, draw: () => drawTraveler(member) });
+    }
     actors.sort((a, b) => a.y - b.y);
     for (const actor of actors) if (actor.y <= player.y) actor.draw(now);
     drawPlayer(now, leader);
@@ -3247,6 +3287,7 @@
   let previous = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, (now - previous) / 1000);
+    if (!modalOpen() && !changing && !document.hidden) traveler.update(dt);
     if (enemyDeath && now - enemyDeath.at >= deathFx.duration) enemyDeath = null;
     finishDrinking(now);
     healing.update(now, modalOpen() || changing || document.hidden);
