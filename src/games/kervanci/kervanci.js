@@ -3085,7 +3085,10 @@
       event.preventDefault();
       const now = performance.now();
       if (!defense.cast(now)) combatNotice(now, "Savunma Kalkanı için " + Math.ceil(defense.remaining / 1000) + " sn kaldı.");
-      else if (notice.textContent.startsWith("Savunma Kalkanı için ")) notice.hidden = true;
+      else {
+        window.KervanciSpecialAudio.shield();
+        if (notice.textContent.startsWith("Savunma Kalkanı için ")) notice.hidden = true;
+      }
       updateDefenseHud();
       return;
     }

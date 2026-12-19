@@ -69,5 +69,33 @@ window.KervanciSpecialAudio = (() => {
       tone.stop(t + duration);
     } catch { /* Audio unavailable on this device. */ }
   }
-  return { play, heal };
+  function shield() {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    try {
+      context ||= new AudioContext();
+      if (context.state === "suspended") context.resume().catch(() => {});
+      const now = context.currentTime;
+      // A soft metallic attack followed by a short, rising energy shimmer.
+      for (const [frequency, delay, length, volume] of [
+        [220, 0, .23, .09], [660, 0, .32, .065],
+        [990, .025, .38, .045], [1320, .055, .34, .025]
+      ]) {
+        const start = now + delay;
+        const tone = context.createOscillator();
+        const gain = context.createGain();
+        tone.type = "sine";
+        tone.frequency.setValueAtTime(frequency, start);
+        tone.frequency.exponentialRampToValueAtTime(frequency * 1.06, start + length);
+        gain.gain.setValueAtTime(.001, start);
+        gain.gain.exponentialRampToValueAtTime(volume, start + .018);
+        gain.gain.exponentialRampToValueAtTime(.001, start + length);
+        tone.connect(gain).connect(context.destination);
+        tone.onended = () => { tone.disconnect(); gain.disconnect(); };
+        tone.start(start);
+        tone.stop(start + length);
+      }
+    } catch { /* Audio unavailable. */ }
+  }
+  return { play, heal, shield };
 })();
