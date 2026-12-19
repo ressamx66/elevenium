@@ -87,14 +87,14 @@
   };
   const riding = () => Number.isInteger(mounts.riding) && Boolean(mounts.list[mounts.riding]);
   const donkeyViews = [
-    { width: 22, height: 70, seat: [.50,.34], front: true },
-    { width: 42, height: 65, seat: [.44,.34], front: true },
-    { width: 66, height: 61, seat: [.43,.24] },
+    { width: 18.2, height: 58, seat: [.50,.34], front: true },
+    { width: 36.8, height: 57, seat: [.44,.34], front: true },
+    { width: 62.8, height: 58, seat: [.43,.24] },
     { width: 48.6, height: 54, seat: [.46,.24] },
-    { width: 28, height: 64, seat: [.50,.24] },
+    { width: 24.9, height: 57, seat: [.50,.24] },
     { width: 48.6, height: 54, seat: [.54,.24] },
-    { width: 66, height: 61, seat: [.57,.24] },
-    { width: 42, height: 65, seat: [.56,.34], front: true }
+    { width: 62.8, height: 58, seat: [.57,.24] },
+    { width: 36.8, height: 57, seat: [.56,.34], front: true }
   ];
   // Visible legs in back, diagonal, profile, diagonal-front and front views.
   // Each entry is a joint, stride offset and outline in normalized image coordinates.
@@ -187,7 +187,7 @@
     return image;
   });
   const camelViews = [
-    [90, .50, .28], [81, .44, .30], [66, .43, .22], [66, .45, .22], [85, .50, .25]
+    [72, .50, .28], [70, .44, .30], [68, .43, .22], [66, .45, .22], [70, .50, .25]
   ];
   // Joint and hoof coordinates in the five base views. Left-facing
   // sprites have their own artwork and use reflected coordinates.
@@ -207,7 +207,7 @@
     return image;
   });
   const horseViews = [
-    [76, .50, .40], [72, .47, .39], [66, .47, .25], [65, .47, .25], [77, .50, .23]
+    [68, .50, .40], [67, .47, .39], [66, .47, .25], [65, .47, .25], [68, .50, .23]
   ];
   const horseLegs = [
     [[.27,.66,.24,.99,.13],[.66,.66,.71,.99,.13]],
