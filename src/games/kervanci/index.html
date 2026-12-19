@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kervancı — Taif</title>
-  <link rel="stylesheet" href="kervanci.css?v=skill-tree">
+  <link rel="stylesheet" href="kervanci.css?v=arrow-rain">
   <link rel="stylesheet" href="skills-ui.css?v=linear-skills">
   <script defer src="taif.js?v=jeweler-district"></script>
   <script defer src="ibadet.js"></script>
@@ -13,7 +13,8 @@
   <script defer src="han.js?v=mount-water-status"></script>
   <script defer src="hanci.js?v=partial-transfers"></script>
   <script defer src="skills-ui.js?v=linear-skills"></script>
-  <script defer src="kervanci.js?v=skill-tree"></script>
+  <script defer src="ok-yagmuru.js?v=arrow-rain"></script>
+  <script defer src="kervanci.js?v=arrow-rain"></script>
 </head>
 <body>
   <main>
@@ -31,6 +32,16 @@
     </section>
     <div class="map">
       <canvas width="960" height="560" aria-label="Taif şehir haritası"></canvas>
+      <div id="arrow-rain" role="img" aria-label="Ok yağmuru · X" data-state="off">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <g transform="rotate(18 24 24)">
+            <path d="M24 5v32M14 11v18M34 11v18"/>
+            <path fill="currentColor" stroke="none" d="M24 43l-5-11 5 2 5-2zM14 34l-4-9 4 2 4-2zM34 34l-4-9 4 2 4-2z"/>
+            <path d="M20 6l4 5 4-5M11 12l3 4 3-4M31 12l3 4 3-4"/>
+          </g>
+        </svg>
+        <span></span><kbd>X</kbd>
+      </div>
       <div id="prompt" role="status" hidden></div>
       <div id="harvest-notice" role="status" hidden></div>
       <div id="map-fade" aria-hidden="true"></div>
@@ -41,7 +52,7 @@
       <div id="mount-slots-bar" class="mount-slots-bar" aria-label="Binek yuvaları"></div>
     </div>
     <p id="caravan-water-status" role="status" hidden></p>
-    <p class="controls">WASD veya ok tuşlarıyla yürü · Shift basılıyken koş · F ile bineğe bin/in · E ile etkileşime geç · 1–8 ile yuva seç · Sol tıkla veya basılı tut · Esc ile kapat</p>
+    <p class="controls">WASD veya ok tuşlarıyla yürü · Shift basılıyken koş · F ile bineğe bin/in · E ile etkileşime geç · 1–8 ile yuva seç · Sol tıkla veya basılı tut · X ile ok yağmuru (yay, 1 ok, 30 sn) · Esc ile kapat</p>
     <details id="job-tracker" hidden>
       <summary>Aktif iş ilanları</summary>
       <ul id="tracked-jobs"></ul>
