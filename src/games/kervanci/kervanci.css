@@ -304,6 +304,33 @@ kbd { margin-inline-start: .35rem; color: #f1bd79; }
 .traveler-good img { width: 48px; height: 48px; object-fit: contain; }
 .traveler-good small { display: block; color: #ddc3a0; }
 .traveler-good button { white-space: nowrap; }
+.traveler-controls { width: min(160px, 100%); }
+.traveler-controls input[type="range"] {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  margin: 8px 0 7px;
+  border: 0;
+  border-radius: 4px;
+  background: #aa9078;
+  cursor: pointer;
+}
+.traveler-controls input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border: 1px solid #534b45;
+  border-radius: 50%;
+  background: #eee;
+}
+.traveler-controls input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 1px solid #534b45;
+  border-radius: 50%;
+  background: #eee;
+}
 @media (max-width: 680px) { .traveler-columns { grid-template-columns: 1fr; } }
 #bag-dialog .slots { margin-block: .7rem; }
 #bag-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }

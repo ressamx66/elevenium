@@ -811,11 +811,14 @@
       details.textContent = price + " dirhem · " + (world.travelerStock[kind] || 0) + " adet";
       info.append(name, details);
       const controls = document.createElement("div");
+      controls.className = "traveler-controls";
       const stock = world.travelerStock[kind] || 0;
+      const affordable = Math.min(stock, Math.floor(state.dirhem / price));
       const quantity = document.createElement("input");
       quantity.type = "range";
       quantity.min = "1";
-      quantity.max = String(Math.max(1, stock));
+      quantity.max = String(Math.max(1, affordable));
+      quantity.disabled = affordable < 1;
       quantity.value = "1";
       quantity.setAttribute("aria-label", harvest.items[kind].name + " miktarı");
       const quantityLabel = document.createElement("small");
@@ -830,7 +833,7 @@
       updateQuantity();
       if (stock >= 10) controls.append(quantity, quantityLabel);
       controls.append(buy);
-      buy.disabled = !stock;
+      buy.disabled = affordable < 1;
       buy.addEventListener("click", () => {
         const feedback = document.getElementById("traveler-feedback");
         if (!(world.travelerStock[kind] > 0)) return;
