@@ -1219,7 +1219,46 @@
     return followers;
   }
 
-  function drawCaravanDonkey({ x, y, index, stride, mount }) {
+  const mountTurnDuration = 120;
+  const mountTurns = new WeakMap();
+
+  function mountTurnPose(mount, index, now) {
+    let turn = mountTurns.get(mount);
+    if (!turn || now - turn.seen > mountTurnDuration) {
+      turn = { from: index, to: index, started: now, seen: now };
+      mountTurns.set(mount, turn);
+    }
+    const progress = Math.min(1, (now - turn.started) / mountTurnDuration);
+    if (turn.to !== index) {
+      if (turn.from === index && progress < 1) {
+        turn.from = turn.to;
+        turn.started = now - (1 - progress) * mountTurnDuration;
+      } else {
+        if (progress >= .5) turn.from = turn.to;
+        turn.started = now;
+      }
+      turn.to = index;
+    }
+    turn.seen = now;
+    const t = Math.min(1, (now - turn.started) / mountTurnDuration);
+    return { from: turn.from, to: turn.to, blend: turn.from === turn.to ? 1 : t * t * (3 - 2 * t) };
+  }
+
+  function drawTurningMount({ from, to, blend }, drawPose) {
+    ctx.save();
+    const opacity = ctx.globalAlpha;
+    if (blend < 1) {
+      ctx.globalAlpha = opacity * (1 - blend);
+      drawPose(from);
+    }
+    if (blend > 0) {
+      ctx.globalAlpha = opacity * blend;
+      drawPose(to);
+    }
+    ctx.restore();
+  }
+
+  function drawCaravanDonkey({ x, y, stride, mount }, index) {
     const { view, image } = mountView(mount, index);
     if (!image.complete || !image.naturalWidth) return;
     ctx.save();
@@ -1251,7 +1290,7 @@
     ]
   };
 
-  function caravanHitches({ x, y, mount, index, stride }) {
+  function caravanHitches({ x, y, mount, stride }, index) {
     const { view, image } = mountView(mount, index);
     if (!image.complete || !image.naturalWidth) return null;
     const points = caravanHitchPoints[mount.type] ?? caravanHitchPoints.donkey;
@@ -1264,17 +1303,24 @@
     return { rear: anchor(rearX, rearY), halter: anchor(halterX, halterY) };
   }
 
-  function drawCaravanRopes(followers) {
-    if (!riding() || !followers.length) return;
+  function turningCaravanHitches(animal) {
+    const { from, to, blend } = animal.turn;
+    const target = caravanHitches(animal, to);
+    if (blend === 1) return target;
+    const start = caravanHitches(animal, from);
+    if (!start || !target) return start ?? target;
+    const mix = (a, b) => ({ x: a.x + (b.x - a.x) * blend, y: a.y + (b.y - a.y) * blend });
+    return { rear: mix(start.rear, target.rear), halter: mix(start.halter, target.halter) };
+  }
+
+  function drawCaravanRopes(leader, followers) {
+    if (!followers.length) return;
     ctx.save();
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    let previous = drinkStartedAt === null ? caravanHitches({
-      x: player.x, y: player.y, mount: mounts.list[mounts.riding],
-      index: (player.facing + 2) % 8, stride: donkeyStride
-    }) : null;
+    let previous = leader ? turningCaravanHitches(leader) : null;
     for (const follower of followers) {
-      const current = caravanHitches(follower);
+      const current = turningCaravanHitches(follower);
       const from = previous?.rear;
       const to = current?.halter;
       previous = current;
@@ -1316,10 +1362,9 @@
     ctx.drawImage(body, left, top + bob, view.width, view.height);
   }
 
-  function drawMountedPlayer(now) {
-    const index = (player.facing + 2) % 8;
-    const { view, image: animal } = mountView(mounts.list[mounts.riding], index);
-    const [letter, flip] = poses[player.facing];
+  function drawMountedPlayer(now, mount, index) {
+    const { view, image: animal } = mountView(mount, index);
+    const [letter, flip] = poses[(index + 6) % 8];
     const rider = sprites[letter];
     if (!animal.complete || !animal.naturalWidth || !rider.complete || !rider.naturalWidth) return;
     const left = -view.width / 2;
@@ -1369,9 +1414,9 @@
     ctx.restore();
   }
 
-  function drawPlayer(now) {
-    if (riding() && drinkStartedAt === null) {
-      drawMountedPlayer(now);
+  function drawPlayer(now, leader) {
+    if (leader) {
+      drawTurningMount(leader.turn, index => drawMountedPlayer(now, leader.mount, index));
       return;
     }
     const kind = selectedKind();
@@ -2522,16 +2567,21 @@
     const showEnemy = enemyVisible() || (world.map === "rural" && enemyDeath);
     const actors = nodes.map(node => ({ y: node.y, draw: time => drawResource(node, time) }));
     const followers = caravanFollowers();
+    const leader = riding() && drinkStartedAt === null ? {
+      x: player.x, y: player.y, mount: mounts.list[mounts.riding], stride: donkeyStride
+    } : null;
+    if (leader) leader.turn = mountTurnPose(leader.mount, (player.facing + 2) % 8, now);
+    for (const follower of followers) follower.turn = mountTurnPose(follower.mount, follower.index, now);
     // Mount sprites cover the rope wherever their silhouettes overlap it.
-    drawCaravanRopes(followers);
+    drawCaravanRopes(leader, followers);
     for (const follower of followers) {
-      actors.push({ y: follower.y, draw: () => drawCaravanDonkey(follower) });
+      actors.push({ y: follower.y, draw: () => drawTurningMount(follower.turn, index => drawCaravanDonkey(follower, index)) });
     }
     if (showEnemy) actors.push({ y: enemy.y, draw: drawEnemy });
     if (enemyVisible(bandit)) actors.push({ y: bandit.y, draw: drawBandit });
     actors.sort((a, b) => a.y - b.y);
     for (const actor of actors) if (actor.y <= player.y) actor.draw(now);
-    drawPlayer(now);
+    drawPlayer(now, leader);
     for (const arrow of arrows) drawArrow(arrow.x, arrow.y, arrow.angle);
     for (const actor of actors) if (actor.y > player.y) actor.draw(now);
     ctx.restore();
