@@ -15,22 +15,32 @@
     arrow: { name: "Ahşap ok", grams: 30, icon: "silah/ok-ahsap.png" },
     spear: { name: "Ahşap mızrak", grams: 1100, icon: "silah/mizrak-ahsap.png" },
     wood: { name: "Odun", grams: 1000, icon: "kaynak/odun.png" },
-    food: { name: "Berry", grams: 100, icon: "kaynak/berry.png" },
-    stone: { name: "Taş", grams: 1000, icon: "kaynak/stone.png" },
-    copper: { name: "Bakır cevheri", grams: 1000, icon: "kaynak/bakir.png" },
-    iron: { name: "Demir cevheri", grams: 1000, icon: "kaynak/demir.png" },
-    gold: { name: "Altın cevheri", grams: 1000, icon: "kaynak/gold.png" },
-    diamond: { name: "Elmas", grams: 250, icon: "kaynak/dia.png" }
+    food: { name: "Berry", grams: 100, icon: "kaynak/berry.png" }
   };
   const kinds = {
     wood: { tool: "axe", count: 40, max: 10, image: "kaynak/k-agac.png", w: 56, h: 57, sound: "topla_agac.mp3" },
-    food: { tool: "axe", count: 12, max: 5, image: "kaynak/k-berry.png", w: 64, h: 34, sound: "topla_berry.mp3" },
-    stone: { tool: "pickaxe", count: 8, max: 8, image: "kaynak/k-stone.png", w: 62, h: 41, sound: "topla_tas.mp3" },
-    copper: { tool: "pickaxe", count: 5, max: 8, image: "kaynak/k-bakir1.png", w: 52, h: 46, sound: "topla_tas.mp3" },
-    iron: { tool: "pickaxe", count: 4, max: 8, image: "kaynak/k-demir1.png", w: 52, h: 48, sound: "topla_demir.mp3" },
-    gold: { tool: "pickaxe", count: 3, max: 8, image: "kaynak/k-gold1.png", w: 55, h: 45, sound: "topla_tas.mp3" },
-    diamond: { tool: "pickaxe", count: 2, max: 8, image: "kaynak/k-dia1.png", w: 50, h: 45, sound: "topla_elmas.mp3" }
+    food: { tool: "axe", count: 12, max: 5, image: "kaynak/k-berry.png", w: 64, h: 34, sound: "topla_berry.mp3" }
   };
+  // Stable resource IDs keep existing map nodes and inventory stacks compatible.
+  // Each row pairs the inventory icon with the map sprite and its world dimensions.
+  const minerals = [
+    ["sandstone", "Kumtaşı", "01_kumtasi.png", "01_h-kumtasi.png", 2, 55, 45],
+    ["limestone", "Kireçtaşı", "02_kirectasi.png", "02_h-kirectasi.png", 2, 56, 39],
+    ["rockSalt", "Kaya tuzu", "03_kayatuzu.png", "03_h-kaya_tuzu.png", 2, 53, 37],
+    ["stone", "Taş", "04_stone.png", "04_h-stone.png", 8, 62, 41],
+    ["lead", "Kurşun cevheri", "05_kursun.png", "05_h-kursun.png", 2, 55, 35],
+    ["tin", "Kalay cevheri", "06_kalay.png", "06_h-kalay.png", 2, 54, 37],
+    ["copper", "Bakır cevheri", "07_bakir.png", "07_h-bakir.png", 5, 54, 38],
+    ["iron", "Demir cevheri", "08_demir.png", "08_h-demir.png", 4, 54, 39, 1000, "topla_demir.mp3"],
+    ["silver", "Gümüş cevheri", "09_gumus.png", "09_h-gumus.png", 2, 53, 44],
+    ["gold", "Altın cevheri", "10_gold.png", "10_h-gold.png", 3, 55, 38],
+    ["agate", "Akik", "11_akik.png", "11_h-akik.png", 2, 50, 35, 250],
+    ["diamond", "Elmas", "12_dia.png", "12_h-dia.png", 2, 50, 45, 250, "topla_elmas.mp3"]
+  ];
+  for (const [id, name, icon, image, count, w, h, grams = 1000, sound = "topla_tas.mp3"] of minerals) {
+    items[id] = { name, grams, icon: "kaynak/" + icon };
+    kinds[id] = { tool: "pickaxe", count, max: 8, image: "kaynak/" + image, w, h, sound };
+  }
   const slots = length => Array(length).fill(null);
   const world = state.world ||= { map: "taif", position: null, quick: slots(8), bag: slots(15), selected: 0 };
   const rural = window.KervanciMaps.rural;
@@ -44,9 +54,9 @@
     const dormantRocks = world.nodes.filter(node => node.kind === "stone" && node.hp === null);
     for (const rock of dormantRocks) rock.hp = kinds.stone.max;
     const present = new Set(world.nodes.map(node => node.kind));
-    const missingOres = Object.keys(kinds).filter(kind => isOre(kind) && !present.has(kind));
-    populate(rural, world.nodes, missingOres);
-    if (dormantRocks.length || missingOres.length) save();
+    const missingMinerals = minerals.map(([id]) => id).filter(id => !present.has(id));
+    populate(rural, world.nodes, missingMinerals);
+    if (dormantRocks.length || missingMinerals.length) save();
   }
 
   function isOre(kind) {

@@ -1105,7 +1105,7 @@ body.bag-open .inventory-bar .inv-slot {
 
 .inv-slot-stone .inv-icon {
   background-color: transparent;
-  background-image: url("../../../assets/image/kaynak/stone.png");
+  background-image: url("../../../assets/image/kaynak/04_stone.png");
   background-size: contain;
   background-position: center;
   background-repeat: no-repeat;
@@ -1121,7 +1121,7 @@ body.bag-open .inventory-bar .inv-slot {
 
 .inv-slot-copper .inv-icon {
   background-color: transparent;
-  background-image: url("../../../assets/image/kaynak/bakir.png");
+  background-image: url("../../../assets/image/kaynak/07_bakir.png");
   background-size: contain;
   background-position: center;
   background-repeat: no-repeat;
@@ -1129,7 +1129,7 @@ body.bag-open .inventory-bar .inv-slot {
 
 .inv-slot-iron .inv-icon {
   background-color: transparent;
-  background-image: url("../../../assets/image/kaynak/demir.png");
+  background-image: url("../../../assets/image/kaynak/08_demir.png");
   background-size: contain;
   background-position: center;
   background-repeat: no-repeat;
@@ -1137,7 +1137,7 @@ body.bag-open .inventory-bar .inv-slot {
 
 .inv-slot-gold .inv-icon {
   background-color: transparent;
-  background-image: url("../../../assets/image/kaynak/gold.png");
+  background-image: url("../../../assets/image/kaynak/10_gold.png");
   background-size: contain;
   background-position: center;
   background-repeat: no-repeat;
@@ -1145,7 +1145,7 @@ body.bag-open .inventory-bar .inv-slot {
 
 .inv-slot-diamond .inv-icon {
   background-color: transparent;
-  background-image: url("../../../assets/image/kaynak/dia.png");
+  background-image: url("../../../assets/image/kaynak/12_dia.png");
   background-size: contain;
   background-position: center;
   background-repeat: no-repeat;
