@@ -2028,7 +2028,7 @@
     const health = state.stats.health;
     const damage = defense.damage(amount, source.type);
     if (!damage) return;
-    health.current = Math.max(0, health.current - damage);
+    health.current = Math.max(0, window.KervanciIbadet.roundStat(health.current - damage));
     playerHitAt = now;
     playOneShot(source.attacker === bandit ? banditHit : playerDamage);
     if (health.current === 0) {

@@ -17,6 +17,9 @@
     { name: "Yatsı", hour: 20, color: "#d6b1ef", parts: ["4 rekât sünnet", "4 rekât farz", "2 rekât son sünnet", "3 rekât vitir (vacip)"], stat: "hunger", dua: "Allah’ım, açlığa dayanma gücümü artır." }
   ];
   const daily = () => ({ progress: prayers.map(() => 0), rewards: prayers.map(() => false), bonus: false });
+  const statNumber = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2, useGrouping: false });
+  const formatStat = value => statNumber.format(value);
+  const roundStat = value => Math.round(value * 100) / 100;
   const initial = () => ({
     day: 1, minute: settings.startingMinute, dirhem: 25, daily: daily(),
     stats: Object.fromEntries(Object.keys(attributes).map(key => [key, { current: 50, max: 50 }]))
@@ -76,5 +79,5 @@
     return { state, save, advance, current, complete, pending, bonusReady, finishPart, claim, heal };
   }
 
-  window.KervanciIbadet = { settings, attributes, prayers, create };
+  window.KervanciIbadet = { settings, attributes, prayers, create, formatStat, roundStat };
 })();

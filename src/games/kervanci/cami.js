@@ -1,7 +1,7 @@
 "use strict";
 
 (() => {
-  const { settings, attributes, prayers, create } = window.KervanciIbadet;
+  const { settings, attributes, prayers, create, formatStat } = window.KervanciIbadet;
   const book = create({
     getItem: key => localStorage.getItem(key),
     setItem: (key, value) => localStorage.setItem(key, value)
@@ -47,7 +47,7 @@
   function renderStats(increased) {
     for (const [key, stat] of Object.entries(state.stats)) {
       const { row, value, meter } = statRows[key];
-      value.textContent = stat.current + "/" + stat.max;
+      value.textContent = formatStat(stat.current) + "/" + formatStat(stat.max);
       meter.max = stat.max;
       meter.value = stat.current;
       if (key === increased) row.animate(

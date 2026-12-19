@@ -17,6 +17,13 @@ function setup() {
   });
   return { book, world, make, get saved() { return JSON.parse(saved); }, get notices() { return notices; } };
 }
+test("Stat göstergesi kayan nokta artıklarını göstermez", () => {
+  const { formatStat, roundStat } = window.KervanciIbadet;
+  assert.equal(formatStat(49.10000000000001), "49,1");
+  assert.equal(formatStat(50), "50");
+  assert.equal(formatStat(48.125), "48,13");
+  assert.equal(roundStat(49.1 - 0.1), 49);
+});
 test("Tam can, dinamik maksimum ve sınır", () => {
   const t = setup(), skill = t.make(), health = t.book.state.stats.health;
   assert.equal(skill.cast(0), "full");
