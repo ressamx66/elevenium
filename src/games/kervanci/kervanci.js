@@ -810,23 +810,46 @@
       const details = document.createElement("small");
       details.textContent = price + " dirhem · " + (world.travelerStock[kind] || 0) + " adet";
       info.append(name, details);
+      const controls = document.createElement("div");
+      const stock = world.travelerStock[kind] || 0;
+      const quantity = document.createElement("input");
+      quantity.type = "range";
+      quantity.min = "1";
+      quantity.max = String(Math.max(1, stock));
+      quantity.value = "1";
+      quantity.setAttribute("aria-label", harvest.items[kind].name + " miktarı");
+      const quantityLabel = document.createElement("small");
       const buy = document.createElement("button");
       buy.type = "button";
-      buy.textContent = "Satın al";
-      buy.disabled = !(world.travelerStock[kind] > 0);
+      function updateQuantity() {
+        const n = Number(quantity.value);
+        quantityLabel.textContent = n + " adet · " + (n * price) + " dirhem";
+        buy.textContent = "Satın al";
+      }
+      quantity.addEventListener("input", updateQuantity);
+      updateQuantity();
+      if (stock >= 10) controls.append(quantity, quantityLabel);
+      controls.append(buy);
+      buy.disabled = !stock;
       buy.addEventListener("click", () => {
         const feedback = document.getElementById("traveler-feedback");
         if (!(world.travelerStock[kind] > 0)) return;
-        if (state.dirhem < price) { feedback.textContent = "Yeterli dirhemin yok."; return; }
-        if (!harvest.addItem(kind, 1)) { feedback.textContent = "Çantanda yeterli yer veya taşıma kapasitesi yok."; return; }
-        state.dirhem -= price;
-        world.travelerStock[kind]--;
+        const amount = Math.min(Number(quantity.value), world.travelerStock[kind]);
+        const cost = amount * price;
+        if (state.dirhem < cost) { feedback.textContent = "Yeterli dirhemin yok."; return; }
+        const slots = [...world.quick, ...world.bag];
+        const space = slots.reduce((total, slot) => total + (!slot ? harvest.settings.stack : slot.kind === kind ? harvest.settings.stack - slot.count : 0), 0);
+        const weightSpace = Math.floor((harvest.settings.capacityGrams - harvest.weight()) / harvest.items[kind].grams);
+        if (space < amount || weightSpace < amount) { feedback.textContent = "Çantanda yeterli yer veya taşıma kapasitesi yok."; return; }
+        if (harvest.addItem(kind, amount) !== amount) return;
+        state.dirhem -= cost;
+        world.travelerStock[kind] -= amount;
         save();
         dirhemLabel.textContent = state.dirhem + " dirhem";
         feedback.textContent = harvest.items[kind].name + " çantana eklendi.";
         renderTravelerMarket();
       });
-      row.append(picture, info, buy);
+      row.append(picture, info, controls);
       goods.append(row);
     }
   }
