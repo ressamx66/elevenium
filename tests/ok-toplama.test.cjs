@@ -5,6 +5,16 @@ const { join } = require("node:path");
 const { runInNewContext } = require("node:vm");
 const window = {};
 runInNewContext(readFileSync(join(__dirname, "../src/games/kervanci/ok-toplama.js"), "utf8"), { window });
+test("Ok gövdeye uzaktan ve kare aralarında isabet eder", () => {
+  const contact = window.KervanciArrowDrops.contact;
+  const ray = { x: 0, y: -30, dx: 1, dy: 0 };
+  assert.ok(Math.abs(contact(ray, 200, -30, 13, 33) - 187) < 1e-9);
+  assert.ok(contact({ ...ray, y: -55 }, 200, -30, 13, 33) < 200);
+  assert.equal(contact({ ...ray, y: -70 }, 200, -30, 13, 33), Infinity);
+  assert.equal(contact({ ...ray, x: 220 }, 200, -30, 13, 33), Infinity);
+  assert.equal(contact({ ...ray, x: 200 }, 200, -30, 13, 33), 0);
+  assert.ok(Math.abs(contact({ x: 200, y: 30, dx: 0, dy: -1 }, 200, -30, 13, 33) - 27) < 1e-9);
+});
 test("Ok yalnızca yakında ve çantada yer varsa bir kez alınır", () => {
   const drops = window.KervanciArrowDrops.create();
   drops.drop(10, 10, 0, 0);

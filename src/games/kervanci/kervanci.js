@@ -1921,13 +1921,26 @@
     return { target, distance };
   }
 
+  function firstArrowEnemyContact(ray) {
+    let target = null, distance = Infinity;
+    for (const candidate of enemies) {
+      if (!enemyVisible(candidate)) continue;
+      // Sprite bodies extend above the ground anchor used for movement collisions.
+      const hit = candidate === bandit
+        ? window.KervanciArrowDrops.contact(ray, candidate.x, candidate.y - 30, 13, 33)
+        : window.KervanciArrowDrops.contact(ray, candidate.x, candidate.y - 8, 17, 15);
+      if (hit < distance) { target = candidate; distance = hit; }
+    }
+    return { target, distance };
+  }
+
   function updateArrows(dt, now) {
     if (modalOpen() || changing || document.hidden) return;
     for (let i = arrows.length - 1; i >= 0; i--) {
       const arrow = arrows[i];
       const step = Math.min(arrow.remaining, arrowSpeed * dt);
       const obstacle = firstResourceContact(arrow);
-      const { target, distance } = firstEnemyContact(arrow);
+      const { target, distance } = firstArrowEnemyContact(arrow);
       if (distance <= step && distance < obstacle) {
         arrowDrops.drop(arrow.x + arrow.dx * distance, arrow.y + arrow.dy * distance, arrow.angle, now);
         arrows.splice(i, 1);
