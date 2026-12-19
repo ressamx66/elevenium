@@ -10,11 +10,12 @@ window.KervanciArrowRain = (() => {
   const turn = 2 * Math.PI;
   const clamp = n => Math.max(0, Math.min(1, n));
 
-  function create({ world, ctx, drawArrow, arrowLength, onWave, hud }) {
+  function create({ world, ctx, drawArrow, arrowLength, onWave, onFall = () => {}, onImpact = () => {}, hud }) {
     const shafts = Array.from({ length: waves * perWave }, () => ({}));
     const counter = hud.querySelector("span");
     let aim = null, launch = null, age = 0, nextWave = 0, lastHit = 0;
     let previous = null, lastState, lastSecond, lastPercent;
+    let nextSoundWave = 0;
     world.arrowRainMs = Math.min(cooldown, Math.max(0, Number(world.arrowRainMs) || 0));
 
     function prepare(player, point, range, map) {
@@ -51,7 +52,7 @@ window.KervanciArrowRain = (() => {
     function release(now, origin, damage) {
       launch = { ...origin, damage };
       previous = now;
-      nextWave = age = 0;
+      nextWave = nextSoundWave = age = 0;
       world.arrowRainMs = cooldown;
     }
 
@@ -67,8 +68,18 @@ window.KervanciArrowRain = (() => {
       if (!aim) return;
       age += elapsed;
       if (!launch) return;
+      // One flight and one landing sound per wave keep overlapping shafts
+      // audible without playing dozens of simultaneous copies.
+      if (nextSoundWave < waves) {
+        const shaft = shafts[nextSoundWave * perWave];
+        if (age >= shaft.hit - shaft.flight) {
+          if (age < shaft.hit) onFall();
+          nextSoundWave++;
+        }
+      }
       while (nextWave < waves && age >= shafts[nextWave * perWave].hit) {
         nextWave++;
+        onImpact();
         onWave(aim, radius, launch.damage, now);
       }
       if (age >= lastHit + linger) clear();

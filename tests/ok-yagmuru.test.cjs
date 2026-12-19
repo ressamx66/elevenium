@@ -11,6 +11,19 @@ const player = { x: 500, y: 500, facing: 0 };
 const map = { width: 1920, height: 1440 };
 const origin = { ...player, angle: 0 };
 
+test("Düşüş ve saplanma sesleri her dalgada bir kez zamanlanır", () => {
+  const events = [];
+  const hud = { querySelector: () => ({}), style: { setProperty() {} }, setAttribute() {}, dataset: {} };
+  const rain = window.KervanciArrowRain.create({
+    world: {}, hud, onWave() {},
+    onFall: () => events.push("fall"), onImpact: () => events.push("impact")
+  });
+  rain.prepare(player, null, 355, map);
+  rain.release(0, origin, 1);
+  for (let t = 0; t <= 3500; t += 10) rain.update(t, false);
+  assert.deepEqual(events, Array.from({ length: 5 }, () => ["fall", "impact"]).flat());
+});
+
 function setup(world = {}) {
   const hits = [];
   const counter = {};

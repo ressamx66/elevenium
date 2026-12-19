@@ -677,6 +677,9 @@
   const spearImpact = oneShotSound("mizrak_isabet", .58);
   const bowRelease = oneShotSound("yay_atis", .5);
   const arrowImpact = oneShotSound("ok_isabet", .55);
+  const rainFallSound = oneShotSound("kilic_savurma", .32);
+  rainFallSound.playbackRate = 1.35;
+  const rainImpactSound = oneShotSound("ok_isabet", .42);
   const swordImpact = oneShotSound("kilic_isabet", .6);
   const playerDamage = oneShotSound("karakter_hasar", .58);
   const dirhemPickup = oneShotSound("dirhem_toplama", .46);
@@ -785,6 +788,8 @@
   const selectedKind = () => world.quick[world.selected]?.kind;
   const rain = window.KervanciArrowRain.create({
     world, ctx, drawArrow, arrowLength, onWave: hitRainArea,
+    onFall: () => playOneShot(rainFallSound),
+    onImpact: () => playOneShot(rainImpactSound),
     hud: document.getElementById("arrow-rain")
   });
   let rainShot = false;
@@ -1677,7 +1682,7 @@
   function damageEnemy(now, impactSound, target, damage = 1) {
     target.hp = Math.max(0, target.hp - damage);
     target.hitAt = now;
-    playOneShot(impactSound);
+    if (impactSound) playOneShot(impactSound);
     if (target === bandit) {
       if (!bandit.hp) {
         bandit.attackAt = 0;
@@ -1765,7 +1770,7 @@
     for (const target of enemies) {
       if (!enemyVisible(target)) continue;
       const dx = target.x - center.x, dy = target.y - center.y;
-      if (dx * dx + dy * dy <= radius * radius) damageEnemy(now, arrowImpact, target, damage);
+      if (dx * dx + dy * dy <= radius * radius) damageEnemy(now, null, target, damage);
     }
   }
 
