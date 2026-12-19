@@ -8,6 +8,7 @@ window.KervanciArrowRain = (() => {
   const firstHit = 460, interval = 600, waves = 5, perWave = 14;
   const linger = 740;
   const turn = 2 * Math.PI;
+  const trailColors = ["#ffd17d", "#a8e9ff", "#d3b4ff", "#ffb192"];
   const clamp = n => Math.max(0, Math.min(1, n));
 
   function create({ world, ctx, drawArrow, arrowLength, onWave, onFall = () => {}, onImpact = () => {} }) {
@@ -91,21 +92,41 @@ window.KervanciArrowRain = (() => {
       const warning = !launch || age < firstHit;
       const fade = launch ? clamp((lastHit - age) / 240) : 1;
       ctx.globalAlpha = fade;
+      const aura = ctx.createRadialGradient(0, 0, 8, 0, 0, radius);
+      aura.addColorStop(0, warning ? "rgba(255, 219, 139, .13)" : "rgba(255, 205, 113, .10)");
+      aura.addColorStop(.7, "rgba(128, 139, 246, .12)");
+      aura.addColorStop(1, "rgba(255, 157, 74, .25)");
       ctx.beginPath();
       ctx.arc(0, 0, radius, 0, turn);
-      ctx.fillStyle = warning ? "#d670273a" : "#8d40131a";
+      ctx.fillStyle = aura;
       ctx.fill();
       ctx.lineWidth = 3;
       ctx.strokeStyle = "#6e32158f";
       ctx.stroke();
       ctx.lineWidth = 1.4;
-      ctx.strokeStyle = "#ffe4a2";
+      ctx.strokeStyle = "#ffe9aa";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, radius - 4, 0, turn);
+      ctx.strokeStyle = "#c6b6ff9c";
+      ctx.lineWidth = 1;
       ctx.stroke();
       const beat = warning ? 0 : ((age - firstHit) % interval) / interval;
       ctx.beginPath();
       ctx.arc(0, 0, warning ? radius - 6 : radius * (.28 + beat * .69), 0, turn);
-      ctx.strokeStyle = warning ? "#fff0c09c" : "#fff0c044";
+      ctx.strokeStyle = warning ? "#fff0c0bb" : "#ffdf9299";
+      ctx.lineWidth = warning ? 1.5 : 2;
       ctx.stroke();
+      if (!warning && beat < .45) {
+        ctx.globalAlpha = fade * (1 - beat / .45) * .65;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * (.28 + beat * 1.4), 0, turn);
+        ctx.strokeStyle = "#a8eeff";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.globalAlpha = fade;
+      }
       ctx.rotate((age % 24000) * turn / 24000);
       for (let i = 0; i < 8; i++) {
         ctx.rotate(turn / 8);
@@ -115,7 +136,7 @@ window.KervanciArrowRain = (() => {
         ctx.lineTo(radius + 5, 0);
         ctx.lineTo(radius + 1, 4);
         ctx.closePath();
-        ctx.fillStyle = "#ffdf8e";
+        ctx.fillStyle = i % 2 ? "#c8b7ff" : "#ffe3a0";
         ctx.fill();
         ctx.strokeStyle = "#894820";
         ctx.stroke();
@@ -152,24 +173,38 @@ window.KervanciArrowRain = (() => {
       ctx.beginPath();
       ctx.ellipse(0, 0, 3 + 15 * t, 2 + 8 * t, 0, 0, turn);
       ctx.fill();
+      ctx.strokeStyle = "#c9f4ff";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 3 + 11 * t, 1 + 4 * t, 0, 0, turn);
+      ctx.stroke();
       for (let j = 0; j < 6; j++) {
         const a = j * turn / 6 + slope * 5;
         const d = (12 + (j % 3) * 4) * t;
-        ctx.fillStyle = j % 2 ? "#975633" : "#ffe196";
+        ctx.fillStyle = trailColors[j % trailColors.length];
         ctx.fillRect(d * Math.cos(a), d * Math.sin(a) * .6 - 42 * t * (1 - t), 2.5, 2.5);
       }
     }
 
-    function streak(x, y, angle) {
+    function streak(x, y, angle, color = "#ffe3a5") {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(angle);
-      ctx.fillStyle = "#ffefbf8c";
+      ctx.globalAlpha = .42;
+      ctx.fillStyle = color;
       ctx.beginPath();
-      ctx.moveTo(-6, -2);
-      ctx.lineTo(-arrowLength - 48, 0);
-      ctx.lineTo(-6, 2);
+      ctx.moveTo(-4, -4);
+      ctx.lineTo(-arrowLength - 55, 0);
+      ctx.lineTo(-4, 4);
       ctx.fill();
+      ctx.globalAlpha = .9;
+      ctx.strokeStyle = "#fff8e4";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-7, 0);
+      ctx.lineTo(-arrowLength - 32, 0);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
       featheredArrow();
       ctx.restore();
     }
@@ -193,12 +228,12 @@ window.KervanciArrowRain = (() => {
         const dy = Math.sin(launch.angle) * 70;
         streak(launch.x + dx * t, launch.y + dy * t - 660 * t * t, Math.atan2(dy - 1320 * t, dx));
       }
-      for (const shaft of shafts) {
+      for (const [index, shaft] of shafts.entries()) {
         const left = shaft.hit - age;
         if (left <= 0 || left > shaft.flight) continue;
         const t = left / shaft.flight;
         const h = 620 * t * (1.18 - .18 * t);
-        streak(shaft.x - shaft.slope * h, shaft.y - h, shaft.angle);
+        streak(shaft.x - shaft.slope * h, shaft.y - h, shaft.angle, trailColors[index % trailColors.length]);
       }
     }
 
