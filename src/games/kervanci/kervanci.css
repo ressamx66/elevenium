@@ -15,7 +15,7 @@ h1 { margin: .4rem 0 0; font-size: clamp(1.7rem, 5vw, 2.75rem); }
 h1 span { display: block; font: .9rem system-ui, sans-serif; color: #d6ba98; }
 .map { position: relative; border: 1px solid #a37c52; border-radius: 10px; overflow: hidden; }
 canvas { display: block; width: 100%; height: auto; background: #c79c68; }
-#arrow-rain {
+#special-action {
   position: absolute;
   right: .85rem;
   bottom: 1rem;
@@ -31,12 +31,28 @@ canvas { display: block; width: 100%; height: auto; background: #c79c68; }
   box-shadow: 0 2px 5px #23140988, inset 0 0 0 1px #f5c47780;
   color: #ffda8c;
 }
-#arrow-rain svg { width: 74%; }
-#arrow-rain[data-state="off"] { filter: grayscale(.85); opacity: .72; }
-#arrow-rain[data-state="wait"] svg { opacity: .24; }
-#arrow-rain[data-state="draw"] { box-shadow: 0 0 15px #ffe1a2; }
-#arrow-rain span { position: absolute; color: #fff4d9; font: bold 1.1rem Georgia, serif; }
-#arrow-rain kbd {
+#special-action svg { width: 74%; }
+#special-action svg > * { display: none; }
+#special-action[data-weapon="sword"] .sword,
+#special-action[data-weapon="spear"] .spear,
+#special-action[data-weapon="bow"] .bow,
+#special-action[data-weapon="none"] .none { display: inline; }
+#special-action small {
+  position: absolute;
+  right: calc(100% + .35rem);
+  padding: .2rem .45rem;
+  border-radius: 4px;
+  color: #ffe3a6;
+  background: #26170eda;
+  white-space: nowrap;
+  font-size: .75rem;
+}
+@media (max-width: 700px) { #special-action small { display: none; } }
+#special-action[data-state="off"] { filter: grayscale(.85); opacity: .72; }
+#special-action[data-state="wait"] svg { opacity: .24; }
+#special-action[data-state="draw"] { box-shadow: 0 0 15px #ffe1a2; }
+#special-action span { position: absolute; color: #fff4d9; font: bold 1.1rem Georgia, serif; }
+#special-action kbd {
   position: absolute;
   right: -3px;
   bottom: -5px;

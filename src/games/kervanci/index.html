@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kervancı — Taif</title>
-  <link rel="stylesheet" href="kervanci.css?v=arrow-rain">
+  <link rel="stylesheet" href="kervanci.css?v=special-1">
   <link rel="stylesheet" href="skills-ui.css?v=linear-skills">
   <script defer src="taif.js?v=jeweler-district"></script>
   <script defer src="ibadet.js"></script>
@@ -13,8 +13,9 @@
   <script defer src="han.js?v=mount-water-status"></script>
   <script defer src="hanci.js?v=partial-transfers"></script>
   <script defer src="skills-ui.js?v=linear-skills"></script>
-  <script defer src="ok-yagmuru.js?v=rain-audio"></script>
-  <script defer src="kervanci.js?v=rain-audio"></script>
+  <script defer src="ok-yagmuru.js?v=special-1"></script>
+  <script defer src="ozel-saldiri.js?v=special-1"></script>
+  <script defer src="kervanci.js?v=special-1"></script>
 </head>
 <body>
   <main>
@@ -32,15 +33,24 @@
     </section>
     <div class="map">
       <canvas width="960" height="560" aria-label="Taif şehir haritası"></canvas>
-      <div id="arrow-rain" role="img" aria-label="Ok yağmuru · X" data-state="off">
+      <div id="special-action" role="img" aria-label="Özel saldırı · X" data-state="off">
         <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <g transform="rotate(18 24 24)">
+          <g class="bow" transform="rotate(18 24 24)">
             <path d="M24 5v32M14 11v18M34 11v18"/>
             <path fill="currentColor" stroke="none" d="M24 43l-5-11 5 2 5-2zM14 34l-4-9 4 2 4-2zM34 34l-4-9 4 2 4-2z"/>
             <path d="M20 6l4 5 4-5M11 12l3 4 3-4M31 12l3 4 3-4"/>
           </g>
+          <g class="sword" stroke-linejoin="round">
+            <path d="M11 37l6-6m-5-5 10 10m-7-7L34 8l7-2-2 7-20 20z"/>
+            <path d="M8 25C0 7 24 1 30 8M40 22c9 15-8 24-20 19" stroke-width="3"/>
+          </g>
+          <g class="spear" stroke-linejoin="round">
+            <path d="M7 41l26-26M27 16L42 6l-9 16z" stroke-width="3"/>
+            <path d="M6 30l16-16m-6 28 13-13M6 21l7-7"/>
+          </g>
+          <path class="none" d="M24 8l14 16-14 16L10 24z"/>
         </svg>
-        <span></span><kbd>X</kbd>
+        <span></span><kbd>X</kbd><small></small>
       </div>
       <div id="prompt" role="status" hidden></div>
       <div id="harvest-notice" role="status" hidden></div>
@@ -52,7 +62,7 @@
       <div id="mount-slots-bar" class="mount-slots-bar" aria-label="Binek yuvaları"></div>
     </div>
     <p id="caravan-water-status" role="status" hidden></p>
-    <p class="controls">WASD veya ok tuşlarıyla yürü · Shift basılıyken koş · F ile bineğe bin/in · E ile etkileşime geç · 1–8 ile yuva seç · Sol tıkla veya basılı tut · X ile ok yağmuru (yay, 1 ok, 30 sn) · Esc ile kapat</p>
+    <p class="controls">WASD veya ok tuşlarıyla yürü · Shift basılıyken koş · F ile bineğe bin/in · E ile etkileşime geç · 1–8 ile yuva seç · Sol tıkla veya basılı tut · X ile özel saldırı (kılıç 15 sn, mızrak 12 sn, yay 1 ok ve 30 sn) · Esc ile kapat</p>
     <details id="job-tracker" hidden>
       <summary>Aktif iş ilanları</summary>
       <ul id="tracked-jobs"></ul>

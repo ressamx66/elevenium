@@ -13,9 +13,8 @@ const origin = { ...player, angle: 0 };
 
 test("Düşüş ve saplanma sesleri her dalgada bir kez zamanlanır", () => {
   const events = [];
-  const hud = { querySelector: () => ({}), style: { setProperty() {} }, setAttribute() {}, dataset: {} };
   const rain = window.KervanciArrowRain.create({
-    world: {}, hud, onWave() {},
+    world: {}, onWave() {},
     onFall: () => events.push("fall"), onImpact: () => events.push("impact")
   });
   rain.prepare(player, null, 355, map);
@@ -26,12 +25,10 @@ test("Düşüş ve saplanma sesleri her dalgada bir kez zamanlanır", () => {
 
 function setup(world = {}) {
   const hits = [];
-  const counter = {};
-  const hud = { dataset: {}, querySelector: () => counter, style: { setProperty() {} }, setAttribute() {} };
   const rain = window.KervanciArrowRain.create({
-    world, hud, onWave: (center, radius, damage, now) => hits.push({ center, radius, damage, now })
+    world, onWave: (center, radius, damage, now) => hits.push({ center, radius, damage, now })
   });
-  return { rain, hits, world, counter, hud };
+  return { rain, hits, world };
 }
 
 test("Hedef, menzil ve her dalganın ilk isabeti", () => {
@@ -56,7 +53,7 @@ test("Hedef, menzil ve her dalganın ilk isabeti", () => {
 });
 
 test("Duraklatma, kare atlama ve 30 saniyelik bekleme", () => {
-  const { rain, hits, world, counter, hud } = setup();
+  const { rain, hits, world } = setup();
   const center = rain.prepare(player, null, 355, map);
   assert.equal(center.x, 660);
   rain.release(0, origin, 1);
@@ -66,13 +63,9 @@ test("Duraklatma, kare atlama ve 30 saniyelik bekleme", () => {
   rain.update(65000, false);
   assert.equal(hits.length, 5);
   rain.update(89999, false);
-  rain.updateHud(true);
-  assert.equal(counter.textContent, 1);
-  assert.equal(hud.dataset.state, "wait");
+  assert.equal(rain.remaining, 1);
   rain.update(90000, false);
-  rain.updateHud(true);
   assert.equal(rain.remaining, 0);
-  assert.equal(hud.dataset.state, "ready");
 });
 
 test("Hazırlık iptali, harita değişimi ve kayıt yükleme", () => {

@@ -1,0 +1,203 @@
+"use strict";
+
+window.KervanciSpecial = (() => {
+  const shared = 1000, turn = Math.PI * 2;
+  const abilities = {
+    sword: { name: "Kasırga Darbesi", cooldown: 15000, windup: 145, strike: 390, recovery: 105, radius: 80 },
+    spear: { name: "Delici Hücum", cooldown: 12000, windup: 140, strike: 220, recovery: 110, distance: 128, tip: 42 },
+    bow: { name: "Ok Yağmuru", cooldown: window.KervanciArrowRain.cooldown }
+  };
+  const ease = t => t * t * (3 - 2 * t);
+  const unit = n => Math.max(0, Math.min(1, n));
+
+  function create({ world, player, enemies, visible, blocked, hit, sound, hud }) {
+    const timers = world.specialMs ||= {};
+    for (const kind of ["sword", "spear", "global"]) {
+      timers[kind] = Math.max(0, Math.min(abilities[kind]?.cooldown ?? shared, Number(timers[kind]) || 0));
+    }
+    const counter = hud.querySelector("span");
+    const label = hud.querySelector("small");
+    let active = null, previous = null, lastKind, lastState, lastPercent, lastSecond;
+    const own = kind => kind === "bow" ? world.arrowRainMs || 0 : timers[kind];
+    const remaining = kind => Math.max(timers.global, own(kind));
+
+    // The bow commits on release. Its existing timer stays in arrowRainMs.
+    function start(kind, now, damage) {
+      if (!abilities[kind] || active) return false;
+      update(now, false);
+      if (remaining(kind)) return false;
+      timers.global = shared;
+      if (kind === "bow") return true;
+      const spec = abilities[kind];
+      timers[kind] = spec.cooldown;
+      const angle = player.facing * turn / 8;
+      active = {
+        kind, spec, damage, angle, direction: angle, facing: player.facing,
+        x: player.x, y: player.y, dx: Math.cos(angle), dy: Math.sin(angle),
+        age: 0, phase: 0, progress: 0, recovery: 0, started: false,
+        travel: 0, hit: new Set()
+      };
+      return true;
+    }
+
+    function strike(a, target, now) {
+      a.hit.add(target);
+      hit(a.kind, target, a.damage, now);
+    }
+
+    function spin(a, now) {
+      a.direction = a.angle + turn * a.progress - .55 * (1 - a.recovery);
+      a.facing = (Math.round(a.direction * 8 / turn) + 8) % 8;
+      if (a.finished) return;
+      for (const target of enemies) {
+        if (!visible(target) || a.hit.has(target)) continue;
+        const x = target.x - a.x, y = target.y - a.y;
+        if (x * x + y * y > a.spec.radius ** 2) continue;
+        const bearing = (Math.atan2(y, x) - a.angle + .55 + 2 * turn) % turn;
+        if (bearing <= turn * a.progress) strike(a, target, now);
+      }
+    }
+
+    // Sample the whole route, including on dropped frames. Only enemies can
+    // be pierced. Terrain uses the same body radius as ordinary movement.
+    function charge(a, now) {
+      const { distance, tip } = a.spec;
+      if (a.destination === undefined) {
+        // Don't pass a group if there is no space to land on the far side.
+        a.destination = 0;
+        for (let d = 2; d <= distance; d += 2) {
+          if (blocked(a.x + a.dx * d, a.y + a.dy * d, true)) break;
+          a.destination = d;
+        }
+        while (a.destination > 0 && blocked(a.x + a.dx * a.destination, a.y + a.dy * a.destination)) {
+          a.destination--;
+        }
+      }
+      const from = a.travel;
+      const desired = a.destination * a.progress;
+      const reach = desired + tip * unit((a.phase - .24) / .28);
+      let end = reach;
+      for (let d = from; d < reach; d += 2) {
+        const step = Math.min(d + 2, reach);
+        if (blocked(a.x + a.dx * step, a.y + a.dy * step, true)) {
+          end = d;
+          break;
+        }
+      }
+      a.travel = Math.min(end, desired);
+      for (const target of enemies) {
+        if (!visible(target) || a.hit.has(target)) continue;
+        const x = target.x - a.x, y = target.y - a.y;
+        const along = x * a.dx + y * a.dy;
+        if (along >= from && along <= end && Math.abs(x * a.dy - y * a.dx) <= target.radius + 6) {
+          strike(a, target, now);
+        }
+      }
+      // Finish on the last free point if a surviving enemy blocks the end.
+      if (a.progress === 1) {
+        while (a.travel > 0 && blocked(a.x + a.dx * a.travel, a.y + a.dy * a.travel)) {
+          a.travel = Math.max(0, a.travel - 1);
+        }
+      }
+      player.x = a.x + a.dx * a.travel;
+      player.y = a.y + a.dy * a.travel;
+    }
+
+    function update(now, paused) {
+      const elapsed = previous === null ? 0 : Math.max(0, now - previous);
+      previous = now;
+      if (paused) return;
+      timers.global = Math.max(0, timers.global - elapsed);
+      timers.sword = Math.max(0, timers.sword - elapsed);
+      timers.spear = Math.max(0, timers.spear - elapsed);
+      const a = active;
+      if (!a) return;
+      const { windup, strike, recovery } = a.spec;
+      a.age += elapsed;
+      if (a.age < windup) {
+        a.phase = .24 * ease(a.age / windup);
+        if (a.kind === "sword") a.direction = a.angle - .55 * ease(a.age / windup);
+        return;
+      }
+      if (!a.started) {
+        a.started = true;
+        sound(a.kind);
+      }
+      const t = (a.age - windup) / strike;
+      a.progress = ease(unit(t));
+      a.recovery = unit((a.age - windup - strike) / recovery);
+      a.phase = .24 + .28 * unit(t * 5) + .48 * a.recovery;
+      if (a.kind === "sword") spin(a, now);
+      else if (!a.finished) charge(a, now);
+      a.finished = t >= 1;
+      if (a.recovery === 1) active = null;
+    }
+
+    function updateHud(kind, armed, drawing) {
+      const spec = abilities[kind];
+      const wait = spec ? remaining(kind) : 0;
+      const duration = spec && own(kind) >= timers.global ? spec.cooldown : shared;
+      const seconds = Math.ceil(wait / 1000);
+      const percent = Math.floor(100 * (1 - wait / duration));
+      const status = seconds ? "wait" : drawing ? "draw" : spec && armed ? "ready" : "off";
+      if (percent !== lastPercent) {
+        hud.style.setProperty("--ready", percent + "%");
+        lastPercent = percent;
+      }
+      if (lastKind === kind && lastSecond === seconds && lastState === status) return;
+      lastKind = kind;
+      lastSecond = seconds;
+      lastState = status;
+      hud.dataset.weapon = spec ? kind : "none";
+      hud.dataset.state = status;
+      counter.textContent = seconds || "";
+      label.textContent = spec?.name || "Silah kuşan";
+      hud.setAttribute("aria-label", "X · " + label.textContent + (seconds ? " · " + seconds + " sn" : ""));
+    }
+
+    return { start, update, updateHud, remaining, clear() { active = null; }, get active() { return active; } };
+  }
+
+  function drawTrail(ctx, a) {
+    if (!a.started) return;
+    ctx.save();
+    ctx.globalAlpha = 1 - a.recovery;
+    ctx.rotate(a.direction);
+    if (a.kind === "sword") {
+      const sweep = Math.min(2.65, a.progress * turn);
+      for (let i = 0; i < 16; i++) {
+        const t = i / 16;
+        ctx.beginPath();
+        ctx.arc(0, 0, 49 + 24 * t, -sweep * (1 - t), 0);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = i === 12 ? "#fff9cf" : "rgba(255, 196, 91," + (.07 + .34 * t) + ")";
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, 80, -sweep * .7, 0);
+      ctx.strokeStyle = "#fff2b6";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    } else {
+      const length = Math.min(90, a.travel);
+      ctx.globalAlpha *= unit(length / 24);
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(34, 0);
+        ctx.quadraticCurveTo(8, side * 22, -length, side * 19);
+        ctx.quadraticCurveTo(0, side * 10, 34, 0);
+        ctx.fillStyle = "#acf1ff99";
+        ctx.fill();
+        ctx.strokeStyle = "#f1fffcbe";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-12, side * 7);
+        ctx.lineTo(-length * 1.15, side * 10);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  return { create, abilities, drawTrail };
+})();

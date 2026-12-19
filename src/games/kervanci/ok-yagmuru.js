@@ -10,11 +10,10 @@ window.KervanciArrowRain = (() => {
   const turn = 2 * Math.PI;
   const clamp = n => Math.max(0, Math.min(1, n));
 
-  function create({ world, ctx, drawArrow, arrowLength, onWave, onFall = () => {}, onImpact = () => {}, hud }) {
+  function create({ world, ctx, drawArrow, arrowLength, onWave, onFall = () => {}, onImpact = () => {} }) {
     const shafts = Array.from({ length: waves * perWave }, () => ({}));
-    const counter = hud.querySelector("span");
     let aim = null, launch = null, age = 0, nextWave = 0, lastHit = 0;
-    let previous = null, lastState, lastSecond, lastPercent;
+    let previous = null;
     let nextSoundWave = 0;
     world.arrowRainMs = Math.min(cooldown, Math.max(0, Number(world.arrowRainMs) || 0));
 
@@ -83,23 +82,6 @@ window.KervanciArrowRain = (() => {
         onWave(aim, radius, launch.damage, now);
       }
       if (age >= lastHit + linger) clear();
-    }
-
-    function updateHud(armed) {
-      const seconds = Math.ceil(world.arrowRainMs / 1000);
-      const status = seconds ? "wait" : aim ? "draw" : armed ? "ready" : "off";
-      const percent = Math.floor(100 * (1 - world.arrowRainMs / cooldown));
-      if (percent !== lastPercent) {
-        hud.style.setProperty("--ready", percent + "%");
-        lastPercent = percent;
-      }
-      if (status === lastState && seconds === lastSecond) return;
-      lastState = status;
-      lastSecond = seconds;
-      hud.dataset.state = status;
-      counter.textContent = seconds || "";
-      const label = seconds ? seconds + " sn" : armed ? "Hazır" : "Yay ve ok gerekli";
-      hud.setAttribute("aria-label", "X · Ok yağmuru · " + label);
     }
 
     function drawGround() {
@@ -221,10 +203,10 @@ window.KervanciArrowRain = (() => {
     }
 
     return {
-      prepare, release, clear, update, updateHud, drawGround, drawAir,
+      prepare, release, clear, update, drawGround, drawAir,
       get pending() { return Boolean(aim && !launch); },
       get remaining() { return Math.ceil(world.arrowRainMs / 1000); }
     };
   }
-  return { create };
+  return { create, cooldown };
 })();

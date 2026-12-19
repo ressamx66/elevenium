@@ -249,6 +249,7 @@
     mountRideButton.textContent = riding() ? "Binekten in" : "Bu bineğe bin";
   }
   function toggleRide(index) {
+    if (special.active) return;
     if ((!riding() && !mounts.list[index]) || changing || drinkStartedAt !== null) return;
     if (riding()) {
       mounts.lastRidden = mounts.riding;
@@ -688,8 +689,8 @@
   const drinkSip = oneShotSound("su_yudum", .5);
   const equipment = {
     axe: { height: 38, grip: [.17, .76], axis: [.38, -.67], normalized: true, mirror: -1 },
-    sword: { height: 49, grip: [36, 43], axis: [48, 237], mirror: 1, mirrorWest: -1 },
-    spear: { height: 64, grip: [14, 104], axis: [0, -100], mirror: 1 },
+    sword: { height: 49, grip: [36, 43], axis: [48, 237], mirror: 1, mirrorWest: -1, damage: 1, specialMultiplier: 2 },
+    spear: { height: 64, grip: [14, 104], axis: [0, -100], mirror: 1, damage: 1, specialMultiplier: 2.5 },
     pickaxe: { height: 37, grip: [.20, .76], axis: [.38, -.67], normalized: true, mirror: 1 },
     bow: { draw: drawBow, damage: 1 }
   };
@@ -789,8 +790,14 @@
   const rain = window.KervanciArrowRain.create({
     world, ctx, drawArrow, arrowLength, onWave: hitRainArea,
     onFall: () => playOneShot(rainFallSound),
-    onImpact: () => playOneShot(rainImpactSound),
-    hud: document.getElementById("arrow-rain")
+    onImpact: () => playOneShot(rainImpactSound)
+  });
+  const special = window.KervanciSpecial.create({
+    world, player, enemies, visible: enemyVisible, blocked,
+    hud: document.getElementById("special-action"),
+    sound: kind => playOneShot(kind === "sword" ? swordWhoosh : spearThrust),
+    hit: (kind, target, damage, now) =>
+      damageEnemy(now, kind === "sword" ? swordImpact : spearImpact, target, damage)
   });
   let rainShot = false;
   let hasArrows = harvest.count("arrow") > 0;
@@ -807,7 +814,8 @@
     Math.hypot(player.x - node.x, player.y - node.y) >= player.radius + radius(node);
 
   function storePosition() {
-    world.position = { x: player.x, y: player.y, facing: player.facing };
+    const pose = special.active?.kind === "spear" && blocked(player.x, player.y) ? special.active : player;
+    world.position = { x: pose.x, y: pose.y, facing: player.facing };
     save();
   }
 
@@ -828,6 +836,7 @@
     meleeHitPending = false;
     arrows.length = 0;
     rain.clear();
+    special.clear();
     swungAt = -Infinity;
     enemy.attackAt = 0;
     enemy.alerted = false;
@@ -861,11 +870,11 @@
     }, 180);
   }
 
-  function blocked(x, y) {
+  function blocked(x, y, piercing = false) {
     const r = player.radius;
     if (x < r || y < r || x > city.width - r || y > city.height - r) return true;
     if (resourceBlocks(x, y, r)) return true;
-    if (enemies.some(target => enemyVisible(target) &&
+    if (!piercing && enemies.some(target => enemyVisible(target) &&
         Math.hypot(x - target.x, y - target.y) < r + target.radius)) return true;
     const solids = world.map === "taif" ? citySolids : city.places;
     return solids.some(box => {
@@ -1049,7 +1058,7 @@
     const axis = (a, b) => Number(keys.has(a) || keys.has(b));
     const x = axis("KeyD", "ArrowRight") - axis("KeyA", "ArrowLeft");
     const y = axis("KeyS", "ArrowDown") - axis("KeyW", "ArrowUp");
-    if (x || y) {
+    if (!special.active && (x || y)) {
       const beforeX = player.x;
       const beforeY = player.y;
       player.facing = (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
@@ -1473,11 +1482,12 @@
       drawTurningMount(leader, index => drawMountedPlayer(now, leader.mount, index));
       return;
     }
-    const kind = selectedKind();
+    const action = special.active;
+    const kind = action?.kind ?? selectedKind();
     const tool = equipment[kind];
     const clip = actionClips[kind];
-    const swinging = isSwinging(kind, now);
-    const facing = swinging ? swingFacing : player.facing;
+    const swinging = action || isSwinging(kind, now);
+    const facing = action?.facing ?? (swinging ? swingFacing : player.facing);
     const [letter, flip] = poses[facing];
     const image = sprites[letter];
     const runSheet = running ? runSheets[letter] : null;
@@ -1494,6 +1504,11 @@
       ctx.stroke();
     }
     const height = 48;
+    if (action) {
+      window.KervanciSpecial.drawTrail(ctx, action);
+      const lean = action.kind === "spear" ? 4 * Math.sin(Math.PI * action.phase) : 0;
+      ctx.translate(lean * action.dx, lean * action.dy - 2 * Math.sin(Math.PI * action.progress));
+    }
     if (drinkStartedAt !== null && image.complete && image.naturalWidth) {
       drawDrinkingPlayer(image, (now - drinkStartedAt) / drinkClip.duration);
     } else if (walking && !swinging && sheet.complete && image.naturalWidth &&
@@ -1519,7 +1534,7 @@
         -width / 2, -height / 2, width, height);
     } else if (image.complete && image.naturalWidth) {
       if (tool) {
-        drawArmedPlayer(image, facing, flip, kind, swinging ? (now - swungAt) / clip.duration : null);
+        drawArmedPlayer(image, facing, flip, kind, action?.phase ?? (swinging ? (now - swungAt) / clip.duration : null));
       } else {
         const width = height * image.naturalWidth / image.naturalHeight;
         ctx.scale(flip ? -1 : 1, 1);
@@ -1585,7 +1600,7 @@
   }
 
   function canUseClip(clip) {
-    if (riding()) return false;
+    if (riding() || special.active) return false;
     return clip && (!clip.map || world.map === clip.map) && !playerBusy();
   }
 
@@ -1667,7 +1682,7 @@
     const offset = Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle)));
     const targetSpread = Math.asin(Math.min(enemy.radius / Math.max(distance, 1), 1));
     if (offset > swordHalfArc + targetSpread) return;
-    damageEnemy(now, swordImpact, enemy);
+    damageEnemy(now, swordImpact, enemy, equipment.sword.damage);
   }
 
   function thrustEnemy(now) {
@@ -1676,7 +1691,7 @@
     const spear = equipment.spear;
     const reach = Math.hypot(...spear.axis) * spear.height / (spear.image.naturalHeight || 160);
     const { target, distance } = firstEnemyContact(ray);
-    if (target && distance <= reach && distance < firstResourceContact(ray)) damageEnemy(now, spearImpact, target);
+    if (target && distance <= reach && distance < firstResourceContact(ray)) damageEnemy(now, spearImpact, target, spear.damage);
   }
 
   function damageEnemy(now, impactSound, target, damage = 1) {
@@ -1749,17 +1764,37 @@
     return angle;
   }
 
-  function startArrowRain(now) {
+  function specialDamage(kind) {
+    const weapon = equipment[kind];
+    const power = Math.max(.5, Math.min(2, state.stats.strength.current / 50));
+    return weapon.damage * (weapon.specialMultiplier ?? 1) * power;
+  }
+
+  function startSpecial(now) {
     if (modalOpen() || changing || document.hidden) return;
-    if (rain.remaining) return combatNotice(now, "Ok yağmuru için " + rain.remaining + " sn kaldı.");
-    if (riding()) return combatNotice(now, "Ok yağmuru için binekten in.");
-    if (selectedKind() !== "bow") return combatNotice(now, "Ok yağmuru için yayı kuşan.");
-    if (!harvest.count("arrow")) return showNoArrows(now);
-    if (!canUseClip(actionClips.bow) || nextSwing !== null ||
+    const kind = selectedKind();
+    const ability = window.KervanciSpecial.abilities[kind];
+    if (!ability) return combatNotice(now, "Kılıç, mızrak veya yay kuşan.");
+    if (riding()) return combatNotice(now, "Özel saldırı için binekten in.");
+    const wait = special.remaining(kind);
+    if (wait) return combatNotice(now, ability.name + " için " + Math.ceil(wait / 1000) + " sn kaldı.");
+    if (kind === "bow" && !harvest.count("arrow")) return showNoArrows(now);
+    if (!canUseClip(actionClips[kind]) || nextSwing !== null ||
         now < swungAt + (actionClips[swingKind]?.cooldown ?? 0)) {
       return combatNotice(now, "Önce mevcut eylemi bitir.");
     }
     notice.hidden = true;
+    if (kind !== "bow") {
+      if (!special.start(kind, now, specialDamage(kind))) return;
+      held = false;
+      mining = null;
+      swingKind = queuedKind = aimTarget = null;
+      swingEffectPending = meleeHitPending = false;
+      swingFacing = player.facing;
+      swingAngle = swingFacing * Math.PI / 4;
+      save();
+      return;
+    }
     const point = pointer && { x: pointer.x + camera.x, y: pointer.y + camera.y };
     const target = rain.prepare(player, point, arrowRange, city);
     queuedKind = "bow";
@@ -1789,9 +1824,8 @@
       angle: origin.angle
     };
     if (rain.pending) {
-      // At the starting strength of 50 each wave hits like one normal arrow.
-      const power = Math.max(.5, Math.min(2, state.stats.strength.current / 50));
-      rain.release(now, shot, equipment.bow.damage * power);
+      special.start("bow", now);
+      rain.release(now, shot, specialDamage("bow"));
     } else {
       arrows.push({ ...shot, dx, dy, remaining: arrowRange });
     }
@@ -2145,9 +2179,10 @@
     const [sx, sy] = px(shoulder);
     const [gx, gy] = px(grip);
     const restingAngle = facing * Math.PI / 4;
-    const arc = phase === null ? 0 : clip.arc(phase, clip);
+    const spin = special.active?.kind === "sword" ? special.active : null;
+    const arc = spin ? Math.sin(spin.direction - restingAngle) : phase === null ? 0 : clip.arc(phase, clip);
     const armRotation = arc * .72;
-    const angle = phase === null ? restingAngle + .18 : swingAngle + arc;
+    const angle = spin?.direction ?? (phase === null ? restingAngle + .18 : swingAngle + arc);
     const drawSprite = art => {
       ctx.save();
       ctx.scale(sign * scale, scale);
@@ -2170,7 +2205,7 @@
     ctx.rotate(armRotation);
     ctx.translate(-sx, -sy);
     const itemAngle = angle - armRotation - arc * .14;
-    if (clip.trailEnd && phase > clip.releasePhase && phase < clip.trailEnd) {
+    if (!spin && clip.trailEnd && phase > clip.releasePhase && phase < clip.trailEnd) {
       ctx.beginPath();
       ctx.arc(gx, gy, 39, itemAngle - .66, itemAngle);
       ctx.strokeStyle = "rgba(255, 245, 214, " + .65 * Math.sin(Math.PI * (phase - clip.releasePhase) / (clip.trailEnd - clip.releasePhase)) + ")";
@@ -3000,7 +3035,7 @@
     if (event.code === "KeyX" && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey &&
         !event.target.closest?.("input, textarea, select, [contenteditable]")) {
       event.preventDefault();
-      startArrowRain(performance.now());
+      startSpecial(performance.now());
       return;
     }
     if (event.code === "KeyF" && !event.repeat && !playerBusy() &&
@@ -3018,7 +3053,7 @@
       event.preventDefault();
       keys.add(event.code);
     }
-    if (event.code === "KeyE" && nearby && !playerBusy() && !event.repeat) {
+    if (event.code === "KeyE" && nearby && !playerBusy() && !special.active && !event.repeat) {
       keys.clear();
       if (nearby.to) {
         changeMap(nearby);
@@ -3069,6 +3104,7 @@
     storePosition();
   });
   document.addEventListener("visibilitychange", () => {
+    special.update(performance.now(), true);
     rain.update(performance.now(), true);
     if (document.hidden) {
       if (rain.pending) {
@@ -3109,6 +3145,7 @@
     const dt = Math.min(0.05, (now - previous) / 1000);
     if (enemyDeath && now - enemyDeath.at >= deathFx.duration) enemyDeath = null;
     finishDrinking(now);
+    special.update(now, modalOpen() || changing || document.hidden);
     update(dt);
     collectDirhems(now);
     updateFootsteps();
@@ -3121,7 +3158,8 @@
     updateEnemy(dt, now, bandit, banditHome, banditStats);
     updateArrows(dt, now);
     rain.update(now, modalOpen() || changing || document.hidden);
-    rain.updateHud(selectedKind() === "bow" && !riding() && hasArrows);
+    const kind = selectedKind();
+    special.updateHud(kind, !riding() && (kind !== "bow" || hasArrows), rain.pending && kind === "bow");
     if (!notice.hidden && now >= noticeUntil) notice.hidden = true;
     if (!changing && now - previousMapSave >= 1000) {
       previousMapSave = now;
