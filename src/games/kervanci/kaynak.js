@@ -222,6 +222,26 @@
   const countIn = (slots, kind) => slots.reduce((total, stack) => total + (stack?.kind === kind ? stack.count : 0), 0);
   const count = (kind, cargo = []) => countIn(allSlots(), kind) +
     cargo.reduce((total, slots) => total + countIn(slots, kind), 0);
+  function addItem(kind, amount = 1) {
+    if (!items[kind] || !Number.isInteger(amount) || amount < 1) return 0;
+    let left = fitQuantity(amount, kind, Infinity, settings.capacityGrams - weight());
+    const requested = left;
+    for (const empty of [false, true]) {
+      for (const group of [world.quick, world.bag]) {
+        for (let i = 0; i < group.length && left; i++) {
+          const stack = group[i];
+          if (empty ? stack !== null : stack?.kind !== kind) continue;
+          const added = Math.min(left, settings.stack - (stack?.count || 0));
+          if (!added) continue;
+          group[i] = { kind, count: (stack?.count || 0) + added };
+          left -= added;
+        }
+      }
+    }
+    const added = requested - left;
+    if (added) { save(); render(); }
+    return added;
+  }
   const recipes = {
     arrow: { wood: 1, amount: 5 },
     spear: { wood: 3, amount: 1 }
@@ -650,7 +670,7 @@
   }
   bag.addEventListener("close", () => { drag = null; });
   render();
-  window.KervanciKaynak = { settings, items, kinds, world, assetRoot, collect, miningDuration, refill, weight,
+  window.KervanciKaynak = { settings, items, kinds, world, assetRoot, collect, miningDuration, refill, weight, addItem,
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
     recipes, craftAtCarpenter, processing, processAtStation, fitQuantity,
     toolRecipes, toolOrders, craftTool, refundTool,

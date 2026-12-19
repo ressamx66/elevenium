@@ -668,6 +668,7 @@
   const swordReach = 46;
   const swordHalfArc = Math.PI / 4;
   const arrows = [];
+  const arrowDrops = window.KervanciArrowDrops.create();
   const arrowSpeed = 420;
   const arrowRange = 355;
   const arrowLength = 23;
@@ -876,6 +877,7 @@
     swingEffectPending = false;
     meleeHitPending = false;
     arrows.length = 0;
+    arrowDrops.clear();
     rain.clear();
     special.clear();
     healing.clear();
@@ -1927,15 +1929,20 @@
       const obstacle = firstResourceContact(arrow);
       const { target, distance } = firstEnemyContact(arrow);
       if (distance <= step && distance < obstacle) {
+        arrowDrops.drop(arrow.x + arrow.dx * distance, arrow.y + arrow.dy * distance, arrow.angle, now);
         arrows.splice(i, 1);
         damageEnemy(now, arrowImpact, target, equipment.bow.damage);
         continue;
       }
-      arrow.x += arrow.dx * step;
-      arrow.y += arrow.dy * step;
-      arrow.remaining -= step;
-      if (obstacle <= step || arrow.remaining <= 0 ||
-          arrow.x < 0 || arrow.y < 0 || arrow.x > city.width || arrow.y > city.height) arrows.splice(i, 1);
+      const travel = Math.min(step, obstacle);
+      arrow.x += arrow.dx * travel;
+      arrow.y += arrow.dy * travel;
+      arrow.remaining -= travel;
+      const outside = arrow.x < 0 || arrow.y < 0 || arrow.x > city.width || arrow.y > city.height;
+      if (obstacle <= step || arrow.remaining <= 0 || outside) {
+        if (!outside) arrowDrops.drop(arrow.x, arrow.y, arrow.angle, now);
+        arrows.splice(i, 1);
+      }
     }
   }
 
@@ -2806,6 +2813,12 @@
     city.places.forEach(drawPlace);
     rain.drawGround();
     if (world.map === "rural") dirhemDrops.forEach(drop => drawDirhemDrop(drop, now));
+    arrowDrops.entries.forEach(drop => {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, Math.max(0, (drop.expires - now) / 2500));
+      drawArrow(drop.x, drop.y, drop.angle);
+      ctx.restore();
+    });
     const nodes = resources().filter(active).sort((a, b) => a.y - b.y);
     const showEnemy = enemyVisible() || (world.map === "rural" && enemyDeath);
     const actors = nodes.map(node => ({ y: node.y, draw: time => drawResource(node, time) }));
@@ -3235,6 +3248,11 @@
     updateEnemy(dt, now, enemy, enemyHome, enemyStats);
     updateEnemy(dt, now, bandit, banditHome, banditStats);
     updateArrows(dt, now);
+    arrowDrops.update(now, !playerBusy() && !document.hidden ? player : null, () => {
+      const added = harvest.addItem("arrow");
+      if (added) combatNotice(now, "+1 ok");
+      return added;
+    });
     rain.update(now, modalOpen() || changing || document.hidden);
     const kind = selectedKind();
     special.updateHud(kind, !riding() && (kind !== "bow" || hasArrows), rain.pending && kind === "bow");

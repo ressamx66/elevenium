@@ -1,0 +1,31 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
+const { runInNewContext } = require("node:vm");
+const window = {};
+runInNewContext(readFileSync(join(__dirname, "../src/games/kervanci/ok-toplama.js"), "utf8"), { window });
+test("Ok yalnızca yakında ve çantada yer varsa bir kez alınır", () => {
+  const drops = window.KervanciArrowDrops.create();
+  drops.drop(10, 10, 0, 0);
+  const player = { x: 10, y: 10, radius: 8 };
+  let calls = 0;
+  drops.update(100, { ...player, x: 100 }, () => ++calls);
+  drops.update(200, player, () => 0);
+  assert.equal(drops.entries.length, 1);
+  drops.update(300, player, () => ++calls);
+  drops.update(400, player, () => ++calls);
+  assert.equal(calls, 1);
+  assert.equal(drops.entries.length, 0);
+});
+test("Ok 30 saniyede kaybolur ve sahne temizliği çalışır", () => {
+  const drops = window.KervanciArrowDrops.create();
+  drops.drop(0, 0, 0, 100);
+  drops.update(30099, null, () => 0);
+  assert.equal(drops.entries.length, 1);
+  drops.update(30100, { x: 0, y: 0, radius: 8 }, () => assert.fail());
+  assert.equal(drops.entries.length, 0);
+  drops.drop(0, 0, 0, 40000);
+  drops.clear();
+  assert.equal(drops.entries.length, 0);
+});
