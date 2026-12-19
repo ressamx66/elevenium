@@ -1227,6 +1227,40 @@
     ctx.restore();
   }
 
+  function drawCaravanRopes(followers) {
+    if (!riding() || !followers.length) return;
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    let previous = { x: player.x, y: player.y + 4 };
+    for (const follower of followers) {
+      const dx = follower.x - previous.x;
+      const dy = follower.y - previous.y;
+      const length = Math.hypot(dx, dy) || 1;
+      const nx = -dy / length;
+      const ny = dx / length;
+      const sway = walking ? Math.sin(donkeyStride * 1.7 + follower.index) * 1.5 : 0;
+      const mid = {
+        x: (previous.x + follower.x) / 2 + nx * sway,
+        y: (previous.y + follower.y) / 2 + ny * sway
+      };
+      ctx.beginPath();
+      ctx.moveTo(previous.x, previous.y);
+      ctx.quadraticCurveTo(mid.x, mid.y, follower.x, follower.y + 3);
+      ctx.strokeStyle = "#24170fcc";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(previous.x, previous.y - 1);
+      ctx.quadraticCurveTo(mid.x, mid.y - 1, follower.x, follower.y + 2);
+      ctx.strokeStyle = "#9a6a3d";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      previous = { x: follower.x, y: follower.y + 4 };
+    }
+    ctx.restore();
+  }
+
   function drawWalkingDonkey(image, index, view, left, top, bob, stride) {
     const { body, legs } = splitDonkeyLegs(image, index);
     const heading = index * Math.PI / 4;
@@ -2453,7 +2487,9 @@
     const nodes = resources().filter(active).sort((a, b) => a.y - b.y);
     const showEnemy = enemyVisible() || (world.map === "rural" && enemyDeath);
     const actors = nodes.map(node => ({ y: node.y, draw: time => drawResource(node, time) }));
-    for (const follower of caravanFollowers()) {
+    const followers = caravanFollowers();
+    drawCaravanRopes(followers);
+    for (const follower of followers) {
       actors.push({ y: follower.y, draw: () => drawCaravanDonkey(follower) });
     }
     if (showEnemy) actors.push({ y: enemy.y, draw: drawEnemy });
