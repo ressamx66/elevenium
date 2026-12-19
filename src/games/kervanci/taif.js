@@ -3,17 +3,17 @@
 // Coordinates are in world pixels. The entrance zone extends south of each building.
 window.KERVANCI_TAIF = {
   width: 1920,
-  height: 1400,
+  height: 1500,
   spawn: { x: 960, y: 1170 },
-  gate: { x: 960, y: 1250, width: 144 },
+  gate: { x: 960, y: 1400, width: 144 },
   walls: [
     { x: 170, y: 142, w: 1580, h: 34 },
     { x: 170, y: 176, w: 34, h: 459 },
-    { x: 170, y: 765, w: 34, h: 365 },
+    { x: 170, y: 765, w: 34, h: 515 },
     { x: 1716, y: 176, w: 34, h: 560 },
-    { x: 1716, y: 900, w: 34, h: 350 },
-    { x: 170, y: 1250, w: 718, h: 34 },
-    { x: 1032, y: 1250, w: 718, h: 34 }
+    { x: 1716, y: 900, w: 34, h: 500 },
+    { x: 170, y: 1400, w: 718, h: 34 },
+    { x: 1032, y: 1400, w: 718, h: 34 }
   ],
   paths: [
     { points: [[960, 1280], [960, 920], [972, 420], [960, 230]], width: 106 },
@@ -21,7 +21,7 @@ window.KERVANCI_TAIF = {
     { points: [[290, 459], [600, 469], [970, 460], [1320, 452], [1610, 470]], width: 80 },
     { points: [[300, 826], [565, 813], [960, 828], [1340, 830], [1760, 818]], width: 78 },
     { points: [[470, 1110], [820, 1115], [1120, 1115], [1395, 1110]], width: 74 },
-    { points: [[300, 1190], [650, 1190], [1000, 1192], [1350, 1190], [1650, 1190]], width: 70 }
+    { points: [[300, 1320], [650, 1320], [1000, 1322], [1350, 1320], [1650, 1320]], width: 70 }
   ],
   places: [
     { id: "inn", name: "Hancı", description: "Şehre gelen yolcuları ağırlayan han.", x: 385, y: 265, w: 195, h: 137, tint: "#a36c51" },
@@ -31,7 +31,8 @@ window.KERVANCI_TAIF = {
     { id: "farrier", name: "Nalbant", description: "Binek hayvanlarının bakım ve nal işlerinin yapıldığı dükkân.", x: 365, y: 925, w: 226, h: 126, tint: "#756052" },
     { id: "well", name: "Su Kuyusu", description: "Şehir sakinlerinin su aldığı taş kuyu.", x: 781, y: 690, w: 64, h: 64, tint: "#837268" },
     { id: "carpenter", name: "Marangoz", description: "Ahşap işlerinin yapıldığı atölye.", x: 1296, y: 637, w: 196, h: 126, tint: "#89633f" },
-    { id: "blacksmith", name: "Demirci", description: "Alet ve silahların yükseltildiği demir ocağı.", x: 1296, y: 960, w: 196, h: 126, tint: "#5e5551" }
+    { id: "blacksmith", name: "Demirci", description: "Alet ve silahların yükseltildiği demir ocağı.", x: 1296, y: 960, w: 196, h: 126, tint: "#5e5551" },
+    { id: "miner", name: "Madenci", description: "Maden cevherlerinin işlendiği ocak.", x: 1296, y: 1135, w: 196, h: 126, tint: "#6b625b" }
   ]
 };
 
