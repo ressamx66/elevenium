@@ -92,6 +92,23 @@ canvas { display: block; width: 100%; height: auto; background: #c79c68; }
   background: #1c301ddd; padding: .2rem .4rem; border-radius: 4px; font-size: .72rem;
 }
 @media (max-width: 700px) { #healing-action small { display: none; } }
+#defense-action {
+  position: absolute; right: clamp(153px, 18vw, 194px); bottom: 1rem;
+  width: clamp(38px, 5vw, 56px); aspect-ratio: 1; display: grid; place-items: center;
+  pointer-events: none; border-radius: 50%; border: 1px solid #698ba7;
+  background: radial-gradient(circle, #365770 0%, #192e43 61%, transparent 63%),
+    conic-gradient(#a7dcff var(--ready, 100%), #536272 0);
+  box-shadow: 0 2px 5px #23140988, inset 0 0 0 1px #dbf5ff80; color: #d9f6ff;
+}
+#defense-action svg { width: 65%; fill: #7bc9ef; stroke: #e5faff; stroke-width: 2; }
+#defense-action .shield-mark { fill: none; stroke: #27678b; }
+#defense-action[data-state="wait"] svg { opacity: .2; }
+#defense-action[data-active="true"] { box-shadow: 0 0 12px #8cdfff, inset 0 0 0 2px #eaffff; }
+#defense-action span { position: absolute; color: white; font: bold 1.1rem Georgia, serif; }
+#defense-action b { position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; color: #d9fbff; font: bold .58rem system-ui; text-shadow: 0 1px 3px #001a35; }
+#defense-action kbd { position: absolute; right: -3px; bottom: -5px; padding: 1px 5px; border: 1px solid #a3cce2; border-radius: 4px; background: #192e43; color: #e8faff; }
+#defense-action small { position: absolute; bottom: calc(100% + 1.8rem); white-space: nowrap; background: #192e43dd; padding: .2rem .4rem; border-radius: 4px; font-size: .72rem; }
+@media (max-width: 700px) { #defense-action small { display: none; } }
 #prompt {
   position: absolute;
   bottom: .9rem;

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kervancı — Taif</title>
-  <link rel="stylesheet" href="kervanci.css?v=healing-1">
+  <link rel="stylesheet" href="kervanci.css?v=defense-1">
   <link rel="stylesheet" href="skills-ui.css?v=linear-skills">
   <script defer src="taif.js?v=jeweler-district"></script>
   <script defer src="ibadet.js?v=healing-1"></script>
@@ -17,7 +17,8 @@
   <script defer src="ozel-ses.js?v=healing-audio"></script>
   <script defer src="ozel-saldiri.js?v=spear-colors"></script>
   <script defer src="sifa.js?v=healing-1"></script>
-  <script defer src="kervanci.js?v=healing-audio"></script>
+  <script defer src="defans.js?v=defense-1"></script>
+  <script defer src="kervanci.js?v=defense-1"></script>
 </head>
 <body>
   <main>
@@ -58,6 +59,10 @@
         <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M19 8h10v11h11v10H29v11H19V29H8V19h11z"/></svg>
         <span></span><kbd>C</kbd><small>Şifa Dalgası</small>
       </div>
+      <div id="defense-action" role="img" aria-label="Savunma Kalkanı · V">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5 39 11v11c0 11-6 17-15 21C15 39 9 33 9 22V11z"/><path class="shield-mark" d="M24 12v22M15 22h18"/></svg>
+        <span></span><b></b><kbd>V</kbd><small>Savunma Kalkanı</small>
+      </div>
       <div id="prompt" role="status" hidden></div>
       <div id="harvest-notice" role="status" hidden></div>
       <div id="map-fade" aria-hidden="true"></div>
@@ -68,7 +73,7 @@
       <div id="mount-slots-bar" class="mount-slots-bar" aria-label="Binek yuvaları"></div>
     </div>
     <p id="caravan-water-status" role="status" hidden></p>
-    <p class="controls">WASD veya ok tuşlarıyla yürü · Shift basılıyken koş · F ile bineğe bin/in · E ile etkileşime geç · 1–8 ile yuva seç · Sol tıkla veya basılı tut · X ile özel saldırı · C ile şifa · Esc ile kapat</p>
+    <p class="controls">WASD veya ok tuşlarıyla yürü · Shift basılıyken koş · F ile bineğe bin/in · E ile etkileşime geç · 1–8 ile yuva seç · Sol tıkla veya basılı tut · X ile özel saldırı · C ile şifa · V ile savunma · Esc ile kapat</p>
     <details id="job-tracker" hidden>
       <summary>Aktif iş ilanları</summary>
       <ul id="tracked-jobs"></ul>

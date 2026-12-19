@@ -808,6 +808,24 @@
       window.dispatchEvent(new CustomEvent("kervanci-stat-change", { detail: "health" }));
     }
   });
+  const defense = window.KervanciDefense.create({ world, save });
+  const defenseHud = document.getElementById("defense-action");
+  let defenseDisplay = "";
+  function updateDefenseHud() {
+    const seconds = Math.ceil(defense.remaining / 1000);
+    const active = Math.ceil(defense.activeMs / 1000);
+    const percent = Math.floor(100 * (1 - defense.remaining / 30000));
+    const display = seconds + ":" + active + ":" + percent;
+    if (display === defenseDisplay) return;
+    defenseDisplay = display;
+    defenseHud.dataset.state = seconds ? "wait" : "ready";
+    defenseHud.dataset.active = String(active > 0);
+    defenseHud.style.setProperty("--ready", percent + "%");
+    defenseHud.querySelector("span").textContent = seconds || "";
+    defenseHud.querySelector("b").textContent = active ? "Aktif " + active + " sn" : "";
+    defenseHud.setAttribute("aria-label", "Savunma Kalkanı · V · " +
+      (active ? "Aktif " + active + " sn · " : "") + (seconds ? seconds + " sn bekleme" : "Hazır"));
+  }
   const healingHud = document.getElementById("healing-action");
   let healingDisplay = "";
   function updateHealingHud() {
@@ -1986,14 +2004,17 @@
     }
   }
 
-  function enemyHitPlayer(now, attacker, damage) {
+  function damagePlayer(now, amount, source) {
     const health = state.stats.health;
+    const damage = defense.damage(amount, source.type);
+    if (!damage) return;
     health.current = Math.max(0, health.current - damage);
     playerHitAt = now;
-    playOneShot(attacker === bandit ? banditHit : playerDamage);
+    playOneShot(source.attacker === bandit ? banditHit : playerDamage);
     if (health.current === 0) {
+      defense.clear();
       health.current = health.max;
-      const name = attacker === bandit ? "Eşkıya" : "Kum yaratığı";
+      const name = source.attacker === bandit ? "Eşkıya" : "Kum yaratığı";
       changeMap({ to: "taif", spawn: maps.taif.spawn, facing: 6, message: name + " seni devirdi. Taif’e döndün." });
     } else {
       save();
@@ -2051,11 +2072,11 @@
         const blade = banditBlade(0);
         if (distance <= enemyStats.reach &&
             rayContact(blade, player.x, player.y, player.radius) <= blade.length &&
-            enemyCanSeePlayer(distance, enemy, enemyStats)) enemyHitPlayer(now, enemy, enemyStats.damage);
+            enemyCanSeePlayer(distance, enemy, enemyStats)) damagePlayer(now, enemyStats.damage, { type: "enemy", attacker: enemy });
         return;
       }
       if (distance <= enemyStats.reach && Math.cos(heading - enemy.attackAngle) >= Math.SQRT1_2 &&
-          enemyCanSeePlayer(distance, enemy, enemyStats)) enemyHitPlayer(now, enemy, enemyStats.damage);
+          enemyCanSeePlayer(distance, enemy, enemyStats)) damagePlayer(now, enemyStats.damage, { type: "enemy", attacker: enemy });
       return;
     }
     if (distance <= enemyStats.reach && now >= enemy.readyAt) {
@@ -2807,6 +2828,7 @@
     for (const arrow of arrows) drawArrow(arrow.x, arrow.y, arrow.angle);
     for (const actor of actors) if (actor.y > player.y) actor.draw(now);
     healing.draw(ctx, player);
+    defense.draw(ctx, player, Boolean(leader));
     rain.drawAir();
     ctx.restore();
   }
@@ -3057,6 +3079,16 @@
 
   window.addEventListener("keydown", event => {
     if (characterEditor.open) return;
+    if (event.code === "KeyV" && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey &&
+        !event.target.closest?.("input, textarea, select, [contenteditable]")) {
+      if (playerBusy() || document.hidden) return;
+      event.preventDefault();
+      const now = performance.now();
+      if (!defense.cast(now)) combatNotice(now, "Savunma Kalkanı için " + Math.ceil(defense.remaining / 1000) + " sn kaldı.");
+      else if (notice.textContent.startsWith("Savunma Kalkanı için ")) notice.hidden = true;
+      updateDefenseHud();
+      return;
+    }
     if (event.code === "KeyC" && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey &&
         !event.target.closest?.("input, textarea, select, [contenteditable]")) {
       if (playerBusy() || document.hidden) return;
@@ -3143,6 +3175,7 @@
   document.addEventListener("visibilitychange", () => {
     special.update(performance.now(), true);
     healing.update(performance.now(), true);
+    defense.update(performance.now(), true);
     rain.update(performance.now(), true);
     if (document.hidden) {
       if (rain.pending) {
@@ -3185,6 +3218,8 @@
     finishDrinking(now);
     healing.update(now, modalOpen() || changing || document.hidden);
     updateHealingHud();
+    defense.update(now, modalOpen() || changing || document.hidden);
+    updateDefenseHud();
     special.update(now, modalOpen() || changing || document.hidden);
     update(dt);
     collectDirhems(now);
