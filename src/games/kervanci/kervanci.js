@@ -205,15 +205,33 @@
   // Joint and hoof coordinates in the five base views. Left-facing
   // sprites have their own artwork and use reflected coordinates.
   const camelLegs = [
-    [[.30,.64,.22,.99,.11],[.68,.64,.72,.99,.11]],
-    [[.29,.60,.39,.99,.09],[.20,.66,.16,.93,.08],[.61,.57,.62,.82,.07],[.51,.57,.47,.77,.06]],
-    [[.16,.49,.15,.98,.07],[.22,.51,.27,.89,.06],[.58,.49,.57,.97,.06],[.65,.48,.65,.90,.055]],
-    [[.16,.53,.13,.82,.075],[.28,.53,.31,.78,.07],[.48,.62,.49,.99,.065],[.63,.62,.67,.94,.065]],
-    [[.34,.66,.31,.99,.085],[.64,.66,.66,.99,.085]]
-  ].map(legs => legs.map(([x,y,hoofX,hoofY,radius], phase) => [
-    [x,y], [0,2,1,3][phase],
-    [[x-radius,y],[x+radius,y],[hoofX+radius,hoofY+.025],[hoofX-radius,hoofY+.025]]
-  ]));
+    [
+      [[.30,.68],0,[[.18,.68],[.43,.68],[.35,1],[.09,1]]],
+      [[.68,.68],2,[[.55,.68],[.82,.68],[.91,1],[.61,1]]]
+    ],
+    [
+      [[.12,.69],0,[[.06,.69],[.18,.69],[.17,.96],[.02,.96]]],
+      [[.24,.66],2,[[.18,.66],[.33,.66],[.37,1],[.17,1]]],
+      [[.47,.58],1,[[.40,.58],[.52,.58],[.54,.81],[.42,.81]]],
+      [[.61,.56],3,[[.54,.56],[.69,.56],[.69,.85],[.55,.85]]]
+    ],
+    [
+      [[.14,.57],0,[[.085,.57],[.17,.57],[.17,.76],[.18,1],[.07,1],[.05,.78]]],
+      [[.22,.57],2,[[.17,.57],[.29,.57],[.30,.89],[.19,.89]]],
+      [[.55,.57],1,[[.49,.57],[.58,.57],[.60,.99],[.49,.99]]],
+      [[.62,.57],3,[[.58,.57],[.68,.57],[.68,.94],[.58,.94]]]
+    ],
+    [
+      [[.13,.59],0,[[.07,.59],[.19,.59],[.19,.81],[.05,.81]]],
+      [[.25,.59],2,[[.19,.59],[.34,.59],[.38,.84],[.20,.84]]],
+      [[.48,.62],1,[[.41,.62],[.55,.62],[.56,1],[.42,1]]],
+      [[.63,.62],3,[[.56,.62],[.71,.62],[.72,.95],[.57,.95]]]
+    ],
+    [
+      [[.34,.68],0,[[.22,.68],[.47,.68],[.44,1],[.18,1]]],
+      [[.66,.68],2,[[.53,.68],[.78,.68],[.82,1],[.56,1]]]
+    ]
+  ];
   const horseSprites = Array.from({ length: 8 }, (_, index) => {
     const image = new Image();
     image.src = "horse/at_" + index + ".png";
@@ -1458,6 +1476,7 @@
   function drawWalkingDonkey(image, index, view, left, top, bob, stride) {
     const { body, legs } = splitDonkeyLegs(image, index);
     const heading = index * Math.PI / 4;
+    const camel = image === camelSprites[index];
     for (const leg of legs) {
       const cycle = stride + leg.phase * Math.PI / 2;
       const swing = Math.cos(cycle);
@@ -1466,9 +1485,9 @@
       const jointY = leg.y * view.height;
       ctx.save();
       ctx.translate(left + jointX, top + jointY + bob);
-      ctx.rotate(Math.sin(heading) * swing * .24);
+      ctx.rotate(Math.sin(heading) * swing * (camel ? .12 : .24));
       // Shorten the projected leg during its airborne phase.
-      ctx.scale(1, 1 + Math.cos(heading) * swing * .11 - lift * .20 -
+      ctx.scale(1, 1 + Math.cos(heading) * swing * (camel ? .06 : .11) - lift * (camel ? .10 : .20) -
         bob / Math.max(12, view.height - jointY));
       ctx.drawImage(leg.layer, -jointX, -jointY, view.width, view.height);
       ctx.restore();
