@@ -826,7 +826,7 @@
       buy.type = "button";
       function updateQuantity() {
         const n = Number(quantity.value);
-        quantityLabel.textContent = n + " adet · " + (n * price) + " dirhem";
+        quantityLabel.textContent = n + " adet · " + (n * price) + " d.";
         buy.textContent = "Satın al";
       }
       quantity.addEventListener("input", updateQuantity);
