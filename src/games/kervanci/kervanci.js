@@ -1227,36 +1227,65 @@
     ctx.restore();
   }
 
+  // Normalized rear harness and halter points, in sprite order from back to front.
+  const caravanHitchPoints = {
+    donkey: [
+      [.50,.48,.50,.25], [.23,.49,.89,.34], [.17,.36,.90,.48],
+      [.18,.23,.87,.50], [.50,.25,.50,.55]
+    ],
+    camel: [
+      [.50,.46,.50,.10], [.24,.48,.91,.10], [.17,.31,.92,.18],
+      [.19,.27,.90,.36], [.50,.27,.50,.46]
+    ],
+    horse: [
+      [.50,.48,.50,.25], [.22,.46,.90,.31], [.17,.33,.91,.43],
+      [.18,.20,.89,.50], [.50,.24,.50,.58]
+    ]
+  };
+
+  function caravanHitches({ x, y, mount, index, stride }) {
+    const { view, image } = mountView(mount, index);
+    if (!image.complete || !image.naturalWidth) return null;
+    const points = caravanHitchPoints[mount.type] ?? caravanHitchPoints.donkey;
+    const [rearX, rearY, halterX, halterY] = points[Math.min(index, 8 - index)];
+    const bob = walking ? -.7 + Math.cos(stride * 2) * .7 : 0;
+    const anchor = (u, v) => ({
+      x: x + ((index > 4 ? 1 - u : u) - .5) * view.width,
+      y: y + 14 - (1 - v) * view.height + bob
+    });
+    return { rear: anchor(rearX, rearY), halter: anchor(halterX, halterY) };
+  }
+
   function drawCaravanRopes(followers) {
     if (!riding() || !followers.length) return;
     ctx.save();
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    let previous = { x: player.x, y: player.y + 4 };
+    let previous = drinkStartedAt === null ? caravanHitches({
+      x: player.x, y: player.y, mount: mounts.list[mounts.riding],
+      index: (player.facing + 2) % 8, stride: donkeyStride
+    }) : null;
     for (const follower of followers) {
-      const dx = follower.x - previous.x;
-      const dy = follower.y - previous.y;
-      const length = Math.hypot(dx, dy) || 1;
-      const nx = -dy / length;
-      const ny = dx / length;
-      const sway = walking ? Math.sin(donkeyStride * 1.7 + follower.index) * 1.5 : 0;
-      const mid = {
-        x: (previous.x + follower.x) / 2 + nx * sway,
-        y: (previous.y + follower.y) / 2 + ny * sway
-      };
+      const current = caravanHitches(follower);
+      const from = previous?.rear;
+      const to = current?.halter;
+      previous = current;
+      if (!from || !to) continue;
+      const sway = walking ? Math.sin(follower.stride * 1.7) * 1.5 : 0;
+      const midX = (from.x + to.x) / 2;
+      const midY = (from.y + to.y) / 2 + 3 + sway;
       ctx.beginPath();
-      ctx.moveTo(previous.x, previous.y);
-      ctx.quadraticCurveTo(mid.x, mid.y, follower.x, follower.y + 3);
+      ctx.moveTo(from.x, from.y);
+      ctx.quadraticCurveTo(midX, midY, to.x, to.y);
       ctx.strokeStyle = "#24170fcc";
       ctx.lineWidth = 3;
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(previous.x, previous.y - 1);
-      ctx.quadraticCurveTo(mid.x, mid.y - 1, follower.x, follower.y + 2);
+      ctx.moveTo(from.x, from.y - 1);
+      ctx.quadraticCurveTo(midX, midY - 1, to.x, to.y - 1);
       ctx.strokeStyle = "#9a6a3d";
       ctx.lineWidth = 1.5;
       ctx.stroke();
-      previous = { x: follower.x, y: follower.y + 4 };
     }
     ctx.restore();
   }
