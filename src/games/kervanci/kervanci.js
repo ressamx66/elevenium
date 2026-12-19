@@ -1241,20 +1241,22 @@
     }
     turn.seen = now;
     const t = Math.min(1, (now - turn.started) / mountTurnDuration);
-    return { from: turn.from, to: turn.to, blend: turn.from === turn.to ? 1 : t * t * (3 - 2 * t) };
+    const visibleIndex = t < .5 ? turn.from : turn.to;
+    const direction = (turn.to - turn.from + 12) % 8 - 4;
+    const tilt = t < 1 ? Math.sign(direction) * Math.sin(Math.PI * t) * .075 : 0;
+    return { index: visibleIndex, tilt };
   }
 
-  function drawTurningMount({ from, to, blend }, drawPose) {
+  function drawTurningMount({ x, y, turn: { index, tilt } }, drawPose) {
+    if (!tilt) {
+      drawPose(index);
+      return;
+    }
     ctx.save();
-    const opacity = ctx.globalAlpha;
-    if (blend < 1) {
-      ctx.globalAlpha = opacity * (1 - blend);
-      drawPose(from);
-    }
-    if (blend > 0) {
-      ctx.globalAlpha = opacity * blend;
-      drawPose(to);
-    }
+    ctx.translate(x, y + 14);
+    ctx.rotate(tilt);
+    ctx.translate(-x, -(y + 14));
+    drawPose(index);
     ctx.restore();
   }
 
@@ -1304,13 +1306,18 @@
   }
 
   function turningCaravanHitches(animal) {
-    const { from, to, blend } = animal.turn;
-    const target = caravanHitches(animal, to);
-    if (blend === 1) return target;
-    const start = caravanHitches(animal, from);
-    if (!start || !target) return start ?? target;
-    const mix = (a, b) => ({ x: a.x + (b.x - a.x) * blend, y: a.y + (b.y - a.y) * blend });
-    return { rear: mix(start.rear, target.rear), halter: mix(start.halter, target.halter) };
+    const { index, tilt } = animal.turn;
+    const hitches = caravanHitches(animal, index);
+    if (!hitches || !tilt) return hitches;
+    const groundY = animal.y + 14;
+    const cos = Math.cos(tilt);
+    const sin = Math.sin(tilt);
+    const rotate = point => {
+      const dx = point.x - animal.x;
+      const dy = point.y - groundY;
+      return { x: animal.x + dx * cos - dy * sin, y: groundY + dx * sin + dy * cos };
+    };
+    return { rear: rotate(hitches.rear), halter: rotate(hitches.halter) };
   }
 
   function drawCaravanRopes(leader, followers) {
@@ -1416,7 +1423,7 @@
 
   function drawPlayer(now, leader) {
     if (leader) {
-      drawTurningMount(leader.turn, index => drawMountedPlayer(now, leader.mount, index));
+      drawTurningMount(leader, index => drawMountedPlayer(now, leader.mount, index));
       return;
     }
     const kind = selectedKind();
@@ -2575,7 +2582,7 @@
     // Mount sprites cover the rope wherever their silhouettes overlap it.
     drawCaravanRopes(leader, followers);
     for (const follower of followers) {
-      actors.push({ y: follower.y, draw: () => drawTurningMount(follower.turn, index => drawCaravanDonkey(follower, index)) });
+      actors.push({ y: follower.y, draw: () => drawTurningMount(follower, index => drawCaravanDonkey(follower, index)) });
     }
     if (showEnemy) actors.push({ y: enemy.y, draw: drawEnemy });
     if (enemyVisible(bandit)) actors.push({ y: bandit.y, draw: drawBandit });
