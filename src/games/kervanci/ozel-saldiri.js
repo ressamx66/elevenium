@@ -159,7 +159,6 @@ window.KervanciSpecial = (() => {
   }
 
   function drawTrail(ctx, a) {
-    if (!a.started && a.kind !== "sword") return;
     ctx.save();
     ctx.globalAlpha = 1 - a.recovery;
     ctx.rotate(a.direction);
@@ -214,22 +213,63 @@ window.KervanciSpecial = (() => {
         }
       }
     } else {
-      const length = Math.min(90, a.travel);
-      ctx.globalAlpha *= unit(length / 24);
+      const charge = a.started ? 1 : unit(a.age / a.spec.windup);
+      const length = Math.min(95, a.travel);
+      const motion = a.started ? unit(length / 24) : 0;
+      const fade = 1 - a.recovery;
+      const glow = ctx.createRadialGradient(20, 0, 2, 20, 0, 60);
+      glow.addColorStop(0, "rgba(222, 255, 255, .5)");
+      glow.addColorStop(.35, "rgba(67, 218, 255, .3)");
+      glow.addColorStop(.7, "rgba(126, 104, 255, .18)");
+      glow.addColorStop(1, "rgba(126, 104, 255, 0)");
+      ctx.globalAlpha = charge * fade;
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.ellipse(20, 0, 60, 40, 0, 0, turn);
+      ctx.fill();
+      // A brief ring marks the direction before the thrust begins.
+      if (!a.started) {
+        ctx.strokeStyle = "#d6faff";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(32, 0, 12 + 8 * (1 - charge), 0, turn);
+        ctx.stroke();
+      }
+      const colors = ["#b8faff", "#54dfff", "#8a9bff", "#e9b7ff"];
       for (const side of [-1, 1]) {
+        for (let layer = 0; layer < colors.length; layer++) {
+          const width = 8 + layer * 5;
+          ctx.globalAlpha = fade * motion * (.65 - layer * .1);
+          ctx.fillStyle = colors[layer];
+          ctx.beginPath();
+          ctx.moveTo(44, 0);
+          ctx.quadraticCurveTo(5, side * width, -length * (1 + layer * .12), side * (width + 3));
+          ctx.quadraticCurveTo(-length * .34, side * (width - 5), 44, 0);
+          ctx.fill();
+        }
+        ctx.globalAlpha = fade * motion * .9;
+        ctx.strokeStyle = "#f4ffff";
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(34, 0);
-        ctx.quadraticCurveTo(8, side * 22, -length, side * 19);
-        ctx.quadraticCurveTo(0, side * 10, 34, 0);
-        ctx.fillStyle = "#acf1ff99";
-        ctx.fill();
-        ctx.strokeStyle = "#f1fffcbe";
-        ctx.lineWidth = 1;
+        ctx.moveTo(35, 0);
+        ctx.quadraticCurveTo(0, side * 12, -length, side * 18);
         ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(-12, side * 7);
-        ctx.lineTo(-length * 1.15, side * 10);
-        ctx.stroke();
+      }
+      if (a.started) {
+        for (let i = 0; i < 12; i++) {
+          const x = 35 - (i + 1) * length / 13;
+          const y = (i % 2 ? 1 : -1) * (8 + i % 4 * 5);
+          const size = 1.5 + i % 3;
+          ctx.globalAlpha = fade * motion * (.4 + (i % 3) * .2);
+          ctx.fillStyle = colors[i % colors.length];
+          ctx.beginPath();
+          ctx.moveTo(x + size * 2, y);
+          ctx.lineTo(x, y - size);
+          ctx.lineTo(x - size * 2, y);
+          ctx.lineTo(x, y + size);
+          ctx.closePath();
+          ctx.fill();
+        }
       }
     }
     ctx.restore();
