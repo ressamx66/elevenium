@@ -39,7 +39,7 @@ window.KervanciSkills = {
         const parent = harvest.miningSkills.find(entry => entry.id === skill.parent);
         if (!parent) continue;
         const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        const start = parent.x + 40, end = skill.x - 40, mid = (start + end) / 2;
+        const start = parent.x + 30, end = skill.x - 30, mid = (start + end) / 2;
         path.setAttribute("d", `M ${start} ${parent.y} C ${mid} ${parent.y}, ${mid} ${skill.y}, ${end} ${skill.y}`);
         path.setAttribute("class", "skill-link " + (harvest.skillLevel(skill.id) ? "lit" : status(skill) === "available" ? "ready" : ""));
         svg.append(path);

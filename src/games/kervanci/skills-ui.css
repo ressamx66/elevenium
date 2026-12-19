@@ -32,7 +32,7 @@
     repeating-linear-gradient(90deg, #4c352222 0 1px, transparent 1px 35px), #231910;
   scrollbar-color: #896745 #2a1c13;
 }
-.skill-tree { position: relative; width: 100%; min-width: 680px; height: 400px; }
+.skill-tree { position: relative; width: 100%; min-width: 760px; height: 400px; }
 .skill-links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .skill-link { fill: none; stroke: #5b4632; stroke-width: 3; stroke-dasharray: 5 5; }
 .skill-link.ready { stroke: #c8944b; stroke-dasharray: none; }
@@ -40,7 +40,7 @@
 #skills-dialog .skill-node {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: 104px;
+  width: 86px;
   min-height: 116px;
   display: flex;
   flex-direction: column;

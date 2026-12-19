@@ -116,10 +116,10 @@
   miningProgress.uses ||= {};
   const skillUses = level => (level - 1) * 100;
   const miningSkills = [
-    ["pickaxe", null, 25, 55, 200], ["pickaxe2", "pickaxe", 75, 185, 200],
-    ["pickaxe3", "pickaxe2", 150, 315, 200], ["pickaxe4", "pickaxe3", 250, 445, 200],
-    ["pickaxe5", "pickaxe4", 400, 570, 95], ["pickaxe6", "pickaxe5", 650, 700, 95],
-    ["pickaxe7", "pickaxe4", 900, 570, 305], ["pickaxe8", "pickaxe7", 1400, 700, 305]
+    ["pickaxe", null, 25, 51, 200], ["pickaxe2", "pickaxe", 75, 145, 200],
+    ["pickaxe3", "pickaxe2", 150, 239, 200], ["pickaxe4", "pickaxe3", 250, 333, 200],
+    ["pickaxe5", "pickaxe4", 400, 427, 200], ["pickaxe6", "pickaxe5", 650, 521, 200],
+    ["pickaxe7", "pickaxe6", 900, 615, 200], ["pickaxe8", "pickaxe7", 1400, 709, 200]
   ].map(([id, parent, cost, x, y]) => ({ id, parent, cost, x, y }));
   // Preserve the levels earned through gathering before paid upgrades existed.
   if (!miningProgress.levels) {
