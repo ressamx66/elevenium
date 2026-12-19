@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kervancı — Taif</title>
-  <link rel="stylesheet" href="kervanci.css?v=mount-speed-compare">
+  <link rel="stylesheet" href="kervanci.css?v=processing-dialog">
   <script defer src="taif.js?v=jeweler-district"></script>
   <script defer src="ibadet.js"></script>
   <script defer src="cami.js?v=well-drink"></script>
-  <script defer src="kaynak.js?v=ore-processing"></script>
+  <script defer src="kaynak.js?v=tin-bar"></script>
   <script defer src="han.js?v=mount-water-status"></script>
   <script defer src="hanci.js?v=mount-water-status"></script>
-  <script defer src="kervanci.js?v=ore-processing"></script>
+  <script defer src="kervanci.js?v=processing-dialog"></script>
 </head>
 <body>
   <main>
@@ -25,10 +25,6 @@
       <span id="dirhem"></span>
       <time id="game-clock"></time>
       <span id="prayer-notice" role="status"></span>
-    </section>
-    <section id="blacksmith-upgrades" aria-label="Demirci yükseltmeleri" hidden>
-      <p>Demirci</p>
-      <p>Alet ve silah yükseltmeleri yakında burada yapılabilecek.</p>
     </section>
     <div class="map">
       <canvas width="960" height="560" aria-label="Taif şehir haritası"></canvas>
@@ -58,6 +54,9 @@
   <dialog id="place-dialog" aria-labelledby="place-name" aria-describedby="place-description">
     <h2 id="place-name"></h2>
     <p id="place-description"></p>
+    <section id="blacksmith-upgrades" aria-label="Demirci yükseltmeleri" hidden>
+      <p>Alet ve silah yükseltmeleri yakında burada yapılabilecek.</p>
+    </section>
     <section id="carpenter-crafting" aria-label="Marangoz üretimi" hidden>
       <p id="carpenter-counts"></p>
       <p id="arrow-recipe"></p>

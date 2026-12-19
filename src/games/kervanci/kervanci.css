@@ -139,6 +139,21 @@ kbd { margin-inline-start: .35rem; color: #f1bd79; }
 .mount-slot span { position: absolute; inset: auto 0 1px; text-shadow: 0 1px 3px #160d08; }
 .mount-slots-bar { display: flex; gap: .25rem; flex-wrap: wrap; }
 #place-dialog:has(#animal-market:not([hidden])) { width: min(760px, calc(100% - 1rem)); }
+#place-dialog:has(.processing-recipes:not([hidden])) { width: min(620px, calc(100% - 2rem)); }
+.processing-recipes:not([hidden]) { display: grid; gap: .5rem; }
+.processing-recipes h3 { margin: .25rem 0; }
+.processing-recipes .processing-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .65rem;
+  padding: .4rem .55rem;
+  border: 1px solid #765338;
+  border-radius: 6px;
+  background: #38281d;
+}
+.processing-row img { width: 36px; height: 36px; object-fit: contain; }
+.processing-row button:disabled { opacity: .5; cursor: default; }
 #animal-market:not([hidden]) { display: grid; gap: 1rem; margin-block: .8rem; }
 .market-animal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: .7rem; }
 .market-animal { display: grid; align-content: start; gap: .35rem; padding: .7rem; border: 1px solid #8d6b4d; border-radius: .45rem; background: #39291e; }

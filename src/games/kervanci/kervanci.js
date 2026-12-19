@@ -16,6 +16,7 @@
   const carpenterFeedback = document.getElementById("carpenter-feedback");
   const blacksmithUpgrades = document.getElementById("blacksmith-upgrades");
   const processingPanel = document.createElement("section");
+  processingPanel.className = "processing-recipes";
   processingPanel.hidden = true;
   blacksmithUpgrades.after(processingPanel);
   const animalMarket = document.getElementById("animal-market");
@@ -1132,6 +1133,20 @@
       ctx.fillStyle = "#567875";
       ctx.fillRect(center - 10, y + h / 2 + 3, 20, 5);
     } else {
+      // Roof parapets, tiles and front windows give the city buildings depth.
+      ctx.fillStyle = "#49302055";
+      ctx.fillRect(x + 8, y + h - 30, w - 16, 5);
+      ctx.strokeStyle = "#64452e88";
+      ctx.lineWidth = 1.5;
+      for (let tileY = y + 18; tileY < y + h - 32; tileY += 15) {
+        ctx.beginPath();
+        ctx.moveTo(x + 12, tileY);
+        ctx.lineTo(x + w - 12, tileY);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#493326";
+      ctx.fillRect(x + 20, y + h - 24, 16, 12);
+      ctx.fillRect(x + w - 36, y + h - 24, 16, 12);
       ctx.fillRect(center - 18, y + h - 19, 36, 19);
     }
     ctx.fillStyle = "#382719";
@@ -2713,6 +2728,7 @@
     for (const [kind, recipe] of Object.entries(harvest.processing)) {
       if (recipe.station !== station) continue;
       const row = document.createElement("div");
+      row.className = "processing-row";
       const image = document.createElement("img");
       image.src = assetRoot + harvest.items[kind].icon;
       image.alt = "";

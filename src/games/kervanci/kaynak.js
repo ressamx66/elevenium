@@ -74,7 +74,7 @@
   }
   const processing = {
     copperBar: { name: "Bakır külçe", icon: "islenme_bakir.png", needs: { copper: 3 }, station: "blacksmith" },
-    tinBar: { name: "Kalay külçe", icon: null, needs: { tin: 3 }, station: "blacksmith" },
+    tinBar: { name: "Kalay külçe", icon: "islenme_kalay.png", needs: { tin: 3 }, station: "blacksmith" },
     leadBar: { name: "Kurşun külçe", icon: "islenme_kursun.png", needs: { lead: 3 }, station: "blacksmith" },
     ironBar: { name: "Demir külçe", icon: "islenme_demir.png", needs: { iron: 4 }, station: "blacksmith" },
     silverBar: { name: "Gümüş külçe", icon: "islenme_gumus.png", needs: { silver: 5 }, station: "blacksmith" },
@@ -87,7 +87,7 @@
     items[id] = {
       name: recipe.name,
       grams: recipe.station === "jeweler" ? 250 : 1000,
-      icon: "kaynak/" + (recipe.icon || "06_kalay.png")
+      icon: "kaynak/" + recipe.icon
     };
   }
   const slots = length => Array(length).fill(null);
