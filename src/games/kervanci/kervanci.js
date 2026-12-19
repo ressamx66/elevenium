@@ -35,6 +35,7 @@
   const animalMarketFeedback = document.getElementById("animal-market-feedback");
   const mountSlotsBar = document.getElementById("mount-slots-bar");
   const mountDialog = document.getElementById("mount-dialog");
+  const travelerDialog = document.getElementById("traveler-dialog");
   const bagDialog = document.getElementById("bag-dialog");
   const mountSlots = document.getElementById("mount-slots");
   const mountCapacity = document.getElementById("mount-capacity");
@@ -49,7 +50,7 @@
   const inn = window.KervanciHanci;
   const characterEditor = document.getElementById("character-editor");
   const characterEditorFrame = document.getElementById("character-editor-frame");
-  const modalOpen = () => skillsDialog.open || characterEditor.open || dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
+  const modalOpen = () => travelerDialog.open || skillsDialog.open || characterEditor.open || dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
   const playerBusy = () => modalOpen() || changing || drinkStartedAt !== null;
   const prompt = document.getElementById("prompt");
   const keys = new Set();
@@ -785,6 +786,60 @@
   travelerRoad.splice(-1, 1, [maps.rural.exit.x, maps.rural.exit.y]);
   const traveler = window.KervanciTraveler.create(travelerRoad);
   const travelerCamel = { type: "camel" };
+  const travelerPrices = { axe: 15, pickaxe: 25, bow: 35, spear: 20, arrow: 1 };
+  const travelerInitialStock = () => ({ axe: 1, pickaxe: 1, bow: 1, spear: 1, arrow: 20 });
+  world.travelerStock ||= travelerInitialStock();
+  const travelerOwner = () => world.map === "rural" ? traveler.members().find(member => member.leader && member.opacity >= .5) : null;
+  const travelerNearby = () => {
+    const owner = travelerOwner();
+    return owner && Math.hypot(owner.x - player.x, owner.y - player.y) <= 90;
+  };
+  function renderTravelerMarket() {
+    document.getElementById("traveler-money").textContent = state.dirhem + " dirhem";
+    const goods = document.getElementById("traveler-goods");
+    goods.replaceChildren();
+    for (const [kind, price] of Object.entries(travelerPrices)) {
+      const row = document.createElement("div");
+      row.className = "traveler-good";
+      const picture = document.createElement("img");
+      picture.src = assetRoot + harvest.items[kind].icon;
+      picture.alt = "";
+      const info = document.createElement("div");
+      const name = document.createElement("strong");
+      name.textContent = harvest.items[kind].name;
+      const details = document.createElement("small");
+      details.textContent = price + " dirhem · " + (world.travelerStock[kind] || 0) + " adet";
+      info.append(name, details);
+      const buy = document.createElement("button");
+      buy.type = "button";
+      buy.textContent = "Satın al";
+      buy.disabled = !(world.travelerStock[kind] > 0);
+      buy.addEventListener("click", () => {
+        const feedback = document.getElementById("traveler-feedback");
+        if (!(world.travelerStock[kind] > 0)) return;
+        if (state.dirhem < price) { feedback.textContent = "Yeterli dirhemin yok."; return; }
+        if (!harvest.addItem(kind, 1)) { feedback.textContent = "Çantanda yeterli yer veya taşıma kapasitesi yok."; return; }
+        state.dirhem -= price;
+        world.travelerStock[kind]--;
+        save();
+        dirhemLabel.textContent = state.dirhem + " dirhem";
+        feedback.textContent = harvest.items[kind].name + " çantana eklendi.";
+        renderTravelerMarket();
+      });
+      row.append(picture, info, buy);
+      goods.append(row);
+    }
+  }
+  function openTravelerMarket() {
+    keys.clear();
+    held = false;
+    nextSwing = null;
+    document.getElementById("traveler-feedback").textContent = "";
+    harvest.moveBagView(document.getElementById("traveler-bag-view"));
+    renderTravelerMarket();
+    travelerDialog.showModal();
+  }
+  travelerDialog.addEventListener("close", () => harvest.moveBagView(null));
   // Shoulder, hand and arm outline in normalized sprite coordinates.
   const banditArms = [
     [[.83,.37,.90,.65, [[.77,.34],[1,.35],[1,.70],[.81,.72],[.81,.51]]],
@@ -2652,7 +2707,7 @@
     ctx.globalAlpha = member.opacity;
     const index = banditFacing(member.heading);
     if (!member.leader) {
-      drawCaravanDonkey({ ...member, mount: travelerCamel }, index, true);
+      drawCaravanDonkey({ ...member, mount: travelerCamel }, index, !travelerNearby() && !travelerDialog.open);
     } else {
       const image = banditSprites[index];
       if (image.complete && image.naturalWidth) {
@@ -2677,6 +2732,18 @@
       }
     }
     ctx.restore();
+    if (member.leader && travelerNearby() && !travelerDialog.open) {
+      ctx.save();
+      ctx.font = "600 13px system-ui";
+      ctx.textAlign = "center";
+      const label = "F · İletişime geç";
+      const width = ctx.measureText(label).width + 20;
+      ctx.fillStyle = "#2c201ae8";
+      ctx.fillRect(member.x - width / 2, member.y - banditHeight - 27, width, 22);
+      ctx.fillStyle = "#ffe3a9";
+      ctx.fillText(label, member.x, member.y - banditHeight - 12);
+      ctx.restore();
+    }
   }
 
   function drawBandit(now) {
@@ -3202,6 +3269,11 @@
     if (event.code === "KeyF" && !event.repeat && !playerBusy() &&
         !event.ctrlKey && !event.altKey && !event.metaKey &&
         !event.target.closest("input, textarea, select, [contenteditable]")) {
+      if (travelerNearby()) {
+        event.preventDefault();
+        openTravelerMarket();
+        return;
+      }
       const lastMount = mounts.lastRidden ?? mounts.riding;
       if (riding() || Number.isInteger(lastMount) && mounts.list[lastMount]) {
         event.preventDefault();
@@ -3306,7 +3378,9 @@
   let previous = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, (now - previous) / 1000);
-    if (!modalOpen() && !changing && !document.hidden) traveler.update(dt);
+    if (!modalOpen() && !changing && !document.hidden && !travelerNearby()) {
+      if (traveler.update(dt)) { world.travelerStock = travelerInitialStock(); save(); }
+    }
     if (enemyDeath && now - enemyDeath.at >= deathFx.duration) enemyDeath = null;
     finishDrinking(now);
     healing.update(now, modalOpen() || changing || document.hidden);

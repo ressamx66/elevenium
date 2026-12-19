@@ -31,7 +31,7 @@ window.KervanciTraveler = {
       }
       const end = total + spacing * 3;
       distance = Math.min(end, distance + speed * ms / 1000);
-      if (distance >= end) { distance = 0; wait = waitMs; }
+      if (distance >= end) { distance = 0; wait = waitMs; return true; }
     }
     function members() {
       if (wait > 0 || !segments.length || distance <= 0) return [];

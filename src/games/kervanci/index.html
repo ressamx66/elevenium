@@ -20,8 +20,8 @@
   <script defer src="defans.js?v=defense-1"></script>
   <script defer src="ok-toplama.js?v=2"></script>
   <script defer src="ganimet.js?v=1"></script>
-  <script defer src="gezgin-kervan.js?v=1"></script>
-  <script defer src="kervanci.js?v=camel-gait-2"></script>
+  <script defer src="gezgin-kervan.js?v=2"></script>
+  <script defer src="kervanci.js?v=traveler-trade-1"></script>
 </head>
 <body>
   <main>
@@ -171,6 +171,16 @@
   <dialog id="mosque-dialog" aria-labelledby="mosque-title">
     <h2 id="mosque-title">Cami</h2>
     <div id="mosque-content"></div>
+    <form method="dialog"><button>Kapat <kbd>Esc</kbd></button></form>
+  </dialog>
+  <dialog id="traveler-dialog" aria-labelledby="traveler-title">
+    <h2 id="traveler-title">Ticaret Kervanı · Seviye 1</h2>
+    <p id="traveler-money"></p>
+    <div class="traveler-columns">
+      <section><h3>Çantan</h3><div id="traveler-bag-view"></div></section>
+      <section><h3>Kervanın ürünleri</h3><div id="traveler-goods"></div></section>
+    </div>
+    <p id="traveler-feedback" role="status" aria-live="polite"></p>
     <form method="dialog"><button>Kapat <kbd>Esc</kbd></button></form>
   </dialog>
   <dialog id="bag-dialog" aria-labelledby="bag-title">
