@@ -2,6 +2,29 @@
 
 window.KervanciSpecialAudio = (() => {
   let context, noise;
+  function heal() {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    try {
+      context ||= new AudioContext();
+      if (context.state === "suspended") context.resume().catch(() => {});
+      const now = context.currentTime;
+      for (const [index, frequency] of [523.25, 659.25, 783.99].entries()) {
+        const start = now + index * .075;
+        const tone = context.createOscillator();
+        const gain = context.createGain();
+        tone.type = "sine";
+        tone.frequency.setValueAtTime(frequency, start);
+        gain.gain.setValueAtTime(.001, start);
+        gain.gain.exponentialRampToValueAtTime(.065, start + .035);
+        gain.gain.exponentialRampToValueAtTime(.001, start + .46);
+        tone.connect(gain).connect(context.destination);
+        tone.onended = () => { tone.disconnect(); gain.disconnect(); };
+        tone.start(start);
+        tone.stop(start + .46);
+      }
+    } catch { /* Audio unavailable. */ }
+  }
   function play(kind) {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) return;
@@ -46,5 +69,5 @@ window.KervanciSpecialAudio = (() => {
       tone.stop(t + duration);
     } catch { /* Audio unavailable on this device. */ }
   }
-  return { play };
+  return { play, heal };
 })();

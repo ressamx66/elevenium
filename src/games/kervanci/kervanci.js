@@ -803,7 +803,10 @@
   });
   const healing = window.KervanciHealing.create({
     world, state, heal: window.KervanciSave.heal, save,
-    notify: () => window.dispatchEvent(new CustomEvent("kervanci-stat-change", { detail: "health" }))
+    notify: () => {
+      window.KervanciSpecialAudio.heal();
+      window.dispatchEvent(new CustomEvent("kervanci-stat-change", { detail: "health" }));
+    }
   });
   const healingHud = document.getElementById("healing-action");
   let healingDisplay = "";
