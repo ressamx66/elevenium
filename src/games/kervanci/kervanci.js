@@ -19,6 +19,11 @@
   processingPanel.className = "processing-recipes";
   processingPanel.hidden = true;
   blacksmithUpgrades.after(processingPanel);
+  const toolPanel = document.createElement("section");
+  toolPanel.className = "tool-recipes";
+  toolPanel.hidden = true;
+  blacksmithUpgrades.after(toolPanel);
+  let toolCategory = "İlkel";
   const skillsDialog = document.createElement("dialog");
   skillsDialog.id = "skills-dialog";
   skillsDialog.setAttribute("aria-label", "Yetenek ağacı");
@@ -2812,6 +2817,86 @@
     skillsDialog.showModal();
   });
 
+  function renderToolRecipes() {
+    toolPanel.replaceChildren();
+    const heading = document.createElement("h3");
+    heading.textContent = "Alet üretimi";
+    const tabs = document.createElement("nav");
+    tabs.className = "tool-recipe-tabs";
+    for (const category of ["İlkel", "Metal Külçe", "Değerli Taş"]) {
+      const tab = document.createElement("button");
+      tab.type = "button";
+      tab.textContent = category;
+      tab.setAttribute("aria-pressed", String(category === toolCategory));
+      tab.addEventListener("click", () => {
+        toolCategory = category;
+        renderToolRecipes();
+      });
+      tabs.append(tab);
+    }
+    toolPanel.append(heading, tabs);
+    const feedback = document.createElement("p");
+    feedback.setAttribute("role", "status");
+    for (const [kind, recipe] of Object.entries(harvest.toolRecipes)) {
+      if (recipe.category !== toolCategory) continue;
+      const row = document.createElement("div");
+      row.className = "processing-row";
+      const image = document.createElement("img");
+      image.src = assetRoot + harvest.items[kind].icon;
+      image.alt = "";
+      const detail = document.createElement("div");
+      const name = document.createElement("strong");
+      name.textContent = harvest.items[kind].name;
+      detail.append(name);
+      const stored = harvest.toolOrders[kind] || {};
+      for (const [input, amount] of Object.entries(recipe.needs)) {
+        const line = document.createElement("div");
+        line.textContent = harvest.items[input].name + " · " + (stored[input] || 0) + "/" + amount +
+          " teslim, " + harvest.count(input) + " çantada";
+        detail.append(line);
+      }
+      const price = document.createElement("small");
+      price.textContent = recipe.price + " dirhem";
+      detail.append(price);
+      const craft = document.createElement("button");
+      craft.type = "button";
+      craft.textContent = "Malzeme ver / üret";
+      craft.addEventListener("click", () => {
+        const result = harvest.craftTool(kind);
+        document.getElementById("dirhem").textContent = state.dirhem + " dirhem";
+        renderToolRecipes();
+        toolPanel.querySelector("[role=status]").textContent = {
+          ok: harvest.items[kind].name + " üretildi.",
+          partial: "Malzemeler siparişe eklendi. Kalanları getirebilirsin.",
+          money: "Üretim ücreti için yeterli dirhem yok.",
+          missing: "Teslim edilecek malzeme yok.",
+          full: "Envanterde yer yok."
+        }[result];
+      });
+      const actions = document.createElement("div");
+      actions.className = "tool-recipe-actions";
+      actions.append(craft);
+      if (Object.values(stored).some(Boolean)) {
+        const refund = document.createElement("button");
+        refund.type = "button";
+        refund.textContent = "Malzemeyi geri al";
+        refund.addEventListener("click", () => {
+          const result = harvest.refundTool(kind);
+          renderToolRecipes();
+          toolPanel.querySelector("[role=status]").textContent = {
+            ok: "Teslim edilen malzemeler geri alındı.",
+            partial: "Çantaya sığan malzemeler geri alındı.",
+            full: "Çantada yer yok."
+          }[result];
+        });
+        actions.append(refund);
+      }
+      row.append(image, detail, actions);
+      toolPanel.append(row);
+    }
+    toolPanel.append(feedback);
+  }
+
   function renderProcessing(station) {
     processingPanel.replaceChildren();
     const isSmith = station === "blacksmith";
@@ -2943,6 +3028,8 @@
       document.getElementById("place-description").textContent = nearby.description;
       carpenterCrafting.hidden = nearby.id !== "carpenter";
       blacksmithUpgrades.hidden = nearby.id !== "blacksmith";
+      toolPanel.hidden = nearby.id !== "blacksmith";
+      if (!toolPanel.hidden) renderToolRecipes();
       processingPanel.hidden = !["blacksmith", "jeweler"].includes(nearby.id);
       if (!processingPanel.hidden) renderProcessing(nearby.id);
       animalMarket.hidden = nearby.id !== "animals";

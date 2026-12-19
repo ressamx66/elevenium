@@ -95,6 +95,24 @@
   const slots = length => Array(length).fill(null);
   const world = state.world ||= { map: "taif", position: null, quick: slots(8), bag: slots(15), selected: 0 };
   const miningProgress = world.miningProgress ||= { uses: {}, outfit: false, honeyUntil: 0 };
+  const toolOrders = world.toolOrders ||= {};
+  const toolRecipes = {};
+  const toolMaterials = [
+    ["İlkel", { wood: 60 }, 10],
+    ["İlkel", { stone: 40, wood: 20 }, 25],
+    ["Metal Külçe", { bronzeBar: 12, wood: 20 }, 60],
+    ["Metal Külçe", { ironBar: 60, wood: 20 }, 120],
+    ["Metal Külçe", { silverBar: 96, wood: 20 }, 250],
+    ["Metal Külçe", { goldBar: 160, wood: 20 }, 500],
+    ["Değerli Taş", { cutAgate: 635, ironBar: 20, wood: 20 }, 900],
+    ["Değerli Taş", { cutDiamond: 715, ironBar: 40, wood: 20 }, 1800]
+  ];
+  for (const [index, [category, needs, price]] of toolMaterials.entries()) {
+    const suffix = index === 0 ? "" : index + 1;
+    for (const family of ["axe", "pickaxe"]) {
+      toolRecipes[family + suffix] = { category, needs, price };
+    }
+  }
   miningProgress.uses ||= {};
   const skillUses = level => (level - 1) * 100;
   function miningBonus(tool, now = Date.now()) {
@@ -213,6 +231,82 @@
         }
       }
     }
+  }
+
+  function craftTool(kind) {
+    const recipe = toolRecipes[kind];
+    if (!recipe) return "invalid";
+    const stored = toolOrders[kind] || {};
+    const groups = [world.quick, world.bag].map(group => group.map(stack => stack && { ...stack }));
+    const contributed = { ...stored };
+    let changed = false;
+    for (const [input, required] of Object.entries(recipe.needs)) {
+      const amount = Math.min(required - (contributed[input] || 0), count(input));
+      if (amount <= 0) continue;
+      removeItems(groups, { [input]: amount });
+      contributed[input] = (contributed[input] || 0) + amount;
+      changed = true;
+    }
+    const complete = Object.entries(recipe.needs).every(([input, required]) => contributed[input] >= required);
+    if (complete && state.dirhem >= recipe.price) {
+      const destination = groups.flat().findIndex(stack => stack?.kind === kind && stack.count < settings.stack);
+      const slots = groups.flat();
+      if (destination >= 0) slots[destination].count++;
+      else {
+        const empty = slots.indexOf(null);
+        if (empty < 0) return "full";
+        slots[empty] = { kind, count: 1 };
+      }
+      if (stackWeight(slots) > settings.capacityGrams) return "full";
+      groups[0] = slots.slice(0, world.quick.length);
+      groups[1] = slots.slice(world.quick.length);
+      state.dirhem -= recipe.price;
+      delete toolOrders[kind];
+    } else {
+      if (!changed) return complete ? "money" : "missing";
+      toolOrders[kind] = contributed;
+    }
+    world.quick.splice(0, world.quick.length, ...groups[0]);
+    world.bag.splice(0, world.bag.length, ...groups[1]);
+    save();
+    render();
+    return complete && !toolOrders[kind] ? "ok" : "partial";
+  }
+
+  function refundTool(kind) {
+    const stored = toolOrders[kind];
+    if (!stored) return "missing";
+    const groups = [world.quick, world.bag].map(group => group.map(stack => stack && { ...stack }));
+    const remaining = { ...stored };
+    let room = settings.capacityGrams - stackWeight(groups.flat());
+    let changed = false;
+    for (const [input, amount] of Object.entries(stored)) {
+      let left = Math.min(amount, Math.floor(Math.max(0, room) / items[input].grams));
+      for (const empty of [false, true]) {
+        for (const group of groups) {
+          for (let i = 0; i < group.length && left; i++) {
+            const slot = group[i];
+            if (empty ? slot !== null : slot?.kind !== input) continue;
+            const added = Math.min(left, settings.stack - (slot?.count || 0));
+            if (!added) continue;
+            group[i] = { kind: input, count: (slot?.count || 0) + added };
+            remaining[input] -= added;
+            room -= added * items[input].grams;
+            left -= added;
+            changed = true;
+          }
+        }
+      }
+      if (!remaining[input]) delete remaining[input];
+    }
+    if (!changed) return "full";
+    if (Object.keys(remaining).length) toolOrders[kind] = remaining;
+    else delete toolOrders[kind];
+    world.quick.splice(0, world.quick.length, ...groups[0]);
+    world.bag.splice(0, world.bag.length, ...groups[1]);
+    save();
+    render();
+    return toolOrders[kind] ? "partial" : "ok";
   }
 
   function processAtStation(kind, station) {
@@ -531,6 +625,7 @@
   window.KervanciKaynak = { settings, items, kinds, world, assetRoot, collect, miningDuration, refill, weight,
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
     recipes, craftAtCarpenter, processing, processAtStation, fitQuantity,
+    toolRecipes, toolOrders, craftTool, refundTool,
     miningProgress, miningBonus, skillUses, useMiningSupply,
     transferMount(source, mountSlots, targetIndex, half, capacityGrams) {
       const sourceSlots = source.group === "mount" ? mountSlots : world[source.group];
