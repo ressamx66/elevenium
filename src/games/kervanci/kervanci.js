@@ -19,6 +19,10 @@
   processingPanel.className = "processing-recipes";
   processingPanel.hidden = true;
   blacksmithUpgrades.after(processingPanel);
+  const skillsDialog = document.createElement("dialog");
+  skillsDialog.id = "skills-dialog";
+  skillsDialog.setAttribute("aria-label", "Yetenek ağacı");
+  document.body.append(skillsDialog);
   const animalMarket = document.getElementById("animal-market");
   const buyHorseButton = document.getElementById("buy-horse");
   const buyCamelButton = document.getElementById("buy-camel");
@@ -40,7 +44,7 @@
   const inn = window.KervanciHanci;
   const characterEditor = document.getElementById("character-editor");
   const characterEditorFrame = document.getElementById("character-editor-frame");
-  const modalOpen = () => characterEditor.open || dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
+  const modalOpen = () => skillsDialog.open || characterEditor.open || dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
   const playerBusy = () => modalOpen() || changing || drinkStartedAt !== null;
   const prompt = document.getElementById("prompt");
   const keys = new Set();
@@ -1982,7 +1986,8 @@
       noticeUntil = now + 1600;
       return;
     }
-    mining = { node, tool, duration, readyAt: now + duration };
+    const adjusted = duration * harvest.miningBonus(tool);
+    mining = { node, tool, duration: adjusted, readyAt: now + adjusted };
   }
 
   function updateMining(now, tool, clip) {
@@ -1991,8 +1996,15 @@
       mining = null;
       return;
     }
+    const duration = harvest.miningDuration(mining.node.kind, tool) * harvest.miningBonus(tool);
+    if (duration !== mining.duration) {
+      const remaining = Math.max(0, mining.readyAt - now) / mining.duration;
+      mining.duration = duration;
+      mining.readyAt = now + remaining * duration;
+    }
     if (now < mining.readyAt) return;
     collectResource(mining.node, now, tool);
+    mining.duration = harvest.miningDuration(mining.node.kind, tool) * harvest.miningBonus(tool);
     mining.readyAt = now + mining.duration;
   }
 
@@ -2716,6 +2728,88 @@
     mining = null;
     nextSwing = null;
     if (actionClips[queuedKind]?.mining) swingEffectPending = false;
+  });
+
+  function renderSkills() {
+    skillsDialog.replaceChildren();
+    const title = document.createElement("h2");
+    title.textContent = "Yetenek ağacı";
+    skillsDialog.append(title);
+    const heading = document.createElement("h3");
+    heading.textContent = "Madencilik";
+    skillsDialog.append(heading);
+    for (const [kind, item] of Object.entries(harvest.items)) {
+      if (item.tool !== "pickaxe") continue;
+      const uses = harvest.miningProgress.uses[kind] || 0;
+      const level = Math.min(6, Math.floor(uses / 100) + 1);
+      const row = document.createElement("p");
+      row.textContent = item.name + " · Seviye " + level + "/6 · " +
+        (level === 6 ? "Ustalık" : uses + "/" + harvest.skillUses(level + 1) + " toplama") +
+        " · Yetenek indirimi %" + ((level - 1) * 4);
+      skillsDialog.append(row);
+    }
+    const bonus = document.createElement("p");
+    const activeHoney = harvest.miningProgress.honeyUntil > Date.now();
+    bonus.textContent = "Kıyafet " + (harvest.miningProgress.outfit ? "giyili" : "etkin değil") +
+      " · Bal " + (activeHoney ? "etkin" : "etkin değil") + " · En fazla %50 süre indirimi";
+    skillsDialog.append(bonus);
+    const feedback = document.createElement("p");
+    feedback.setAttribute("role", "status");
+    for (const kind of ["honey", "miningOutfit"]) {
+      const item = harvest.items[kind];
+      const buy = document.createElement("button");
+      buy.type = "button";
+      buy.textContent = item.name + " al · " + item.price + " dirhem";
+      buy.addEventListener("click", () => {
+        const groups = [harvest.world.quick, harvest.world.bag];
+        let destination = groups.find(group => group.some(slot => slot?.kind === kind && slot.count < harvest.settings.stack));
+        let index = destination?.findIndex(slot => slot?.kind === kind && slot.count < harvest.settings.stack);
+        if (!destination) {
+          destination = groups.find(group => group.includes(null));
+          index = destination?.indexOf(null);
+        }
+        if (state.dirhem < item.price || !destination || harvest.weight() + item.grams > harvest.settings.capacityGrams) {
+          feedback.textContent = "Dirhem veya envanter kapasitesi yetersiz.";
+          return;
+        }
+        if (destination[index]) destination[index].count++;
+        else destination[index] = { kind, count: 1 };
+        state.dirhem -= item.price;
+        document.getElementById("dirhem").textContent = state.dirhem + " dirhem";
+        save();
+        harvest.render();
+        renderSkills();
+      });
+      const use = document.createElement("button");
+      use.type = "button";
+      use.textContent = kind === "honey" ? "Bal tüket · 10 dk" :
+        harvest.miningProgress.outfit ? "Kıyafeti çıkar" : "Kıyafeti giy";
+      use.addEventListener("click", () => {
+        if (!harvest.useMiningSupply(kind)) {
+          feedback.textContent = item.name + " envanterde bulunamadı.";
+          return;
+        }
+        renderSkills();
+      });
+      const controls = document.createElement("p");
+      controls.append(buy, " ", use);
+      skillsDialog.append(controls);
+    }
+    const close = document.createElement("button");
+    close.type = "button";
+    close.textContent = "Kapat";
+    close.addEventListener("click", () => skillsDialog.close());
+    skillsDialog.append(feedback, close);
+  }
+
+  document.getElementById("open-skills").addEventListener("click", () => {
+    if (playerBusy()) return;
+    keys.clear();
+    held = false;
+    mining = null;
+    nextSwing = null;
+    renderSkills();
+    skillsDialog.showModal();
   });
 
   function renderProcessing(station) {

@@ -5,6 +5,8 @@
   const settings = { capacityGrams: 50000, stack: 100, interval: 500, respawnMs: 60000, reach: 42, swingMs: 260, shakeMs: 220 };
   const assetRoot = "../../../assets/image/";
   const items = {
+    honey: { name: "Bal", grams: 250, icon: "bal.svg", price: 12 },
+    miningOutfit: { name: "Madenci kıyafeti", grams: 1500, icon: "madenci-kiyafeti.svg", price: 150 },
     waterskinSmall: { name: "Küçük kırba", grams: 5500, icon: "su-kirba.svg", liters: 5, price: 5 },
     waterskinMedium: { name: "Orta kırba", grams: 10500, icon: "su-kirba.svg", liters: 10, price: 20 },
     waterskinLarge: { name: "Büyük kırba", grams: 25500, icon: "su-kirba.svg", liters: 25, price: 200 },
@@ -92,6 +94,37 @@
   }
   const slots = length => Array(length).fill(null);
   const world = state.world ||= { map: "taif", position: null, quick: slots(8), bag: slots(15), selected: 0 };
+  const miningProgress = world.miningProgress ||= { uses: {}, outfit: false, honeyUntil: 0 };
+  miningProgress.uses ||= {};
+  const skillUses = level => (level - 1) * 100;
+  function miningBonus(tool, now = Date.now()) {
+    const tier = items[tool]?.tier;
+    if (!tier) return 1;
+    const level = Math.min(6, Math.floor((miningProgress.uses[tool] || 0) / 100) + 1);
+    const skill = 1 - (level - 1) * .04;
+    const outfit = miningProgress.outfit ? .8 : 1;
+    const honey = miningProgress.honeyUntil > now ? .8 : 1;
+    return Math.max(.5, skill * outfit * honey);
+  }
+  function useMiningSupply(kind) {
+    if (kind === "miningOutfit") {
+      if (miningProgress.outfit) {
+        miningProgress.outfit = false;
+      } else {
+        if (!miningProgress.outfitOwned) {
+          if (!consume({ miningOutfit: 1 })) return false;
+          miningProgress.outfitOwned = true;
+        }
+        miningProgress.outfit = true;
+      }
+    } else if (kind === "honey") {
+      if (!consume({ honey: 1 })) return false;
+      miningProgress.honeyUntil = Date.now() + 600000;
+    } else return false;
+    save();
+    render();
+    return true;
+  }
   const rural = window.KervanciMaps.rural;
   if (!world.nodes) {
     world.quick[0] = { kind: "axe", count: 1 };
@@ -266,6 +299,7 @@
         if (index < 0) continue;
         if (empty) group[index] = { kind: node.kind, count: 0 };
         group[index].count++;
+      if (family === "pickaxe") miningProgress.uses[tool] = (miningProgress.uses[tool] || 0) + 1;
         if (--node.hp === 0) node.respawnAt = now + settings.respawnMs;
         save();
         render();
@@ -497,6 +531,7 @@
   window.KervanciKaynak = { settings, items, kinds, world, assetRoot, collect, miningDuration, refill, weight,
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
     recipes, craftAtCarpenter, processing, processAtStation, fitQuantity,
+    miningProgress, miningBonus, skillUses, useMiningSupply,
     transferMount(source, mountSlots, targetIndex, half, capacityGrams) {
       const sourceSlots = source.group === "mount" ? mountSlots : world[source.group];
       const targetIsMount = Number.isInteger(targetIndex);
