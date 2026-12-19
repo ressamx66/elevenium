@@ -72,6 +72,24 @@
     items[id] = { name, grams, icon: "kaynak/" + icon };
     kinds[id] = { tool: "pickaxe", count, max: 8, image: "kaynak/" + image, w, h, sound };
   }
+  const processing = {
+    copperBar: { name: "Bakır külçe", icon: "islenme_bakir.png", needs: { copper: 3 }, station: "blacksmith" },
+    tinBar: { name: "Kalay külçe", icon: null, needs: { tin: 3 }, station: "blacksmith" },
+    leadBar: { name: "Kurşun külçe", icon: "islenme_kursun.png", needs: { lead: 3 }, station: "blacksmith" },
+    ironBar: { name: "Demir külçe", icon: "islenme_demir.png", needs: { iron: 4 }, station: "blacksmith" },
+    silverBar: { name: "Gümüş külçe", icon: "islenme_gumus.png", needs: { silver: 5 }, station: "blacksmith" },
+    goldBar: { name: "Altın külçe", icon: "islenme_gold.png", needs: { gold: 6 }, station: "blacksmith" },
+    bronzeBar: { name: "Tunç külçe", icon: "islenme_tunc.png", needs: { copperBar: 3, tinBar: 1 }, station: "blacksmith" },
+    cutAgate: { name: "İşlenmiş akik", icon: "islenme_akik.png", needs: { agate: 3 }, station: "jeweler" },
+    cutDiamond: { name: "İşlenmiş elmas", icon: "islenme_elmas.png", needs: { diamond: 5 }, station: "jeweler" }
+  };
+  for (const [id, recipe] of Object.entries(processing)) {
+    items[id] = {
+      name: recipe.name,
+      grams: recipe.station === "jeweler" ? 250 : 1000,
+      icon: "kaynak/" + (recipe.icon || "06_kalay.png")
+    };
+  }
   const slots = length => Array(length).fill(null);
   const world = state.world ||= { map: "taif", position: null, quick: slots(8), bag: slots(15), selected: 0 };
   const rural = window.KervanciMaps.rural;
@@ -160,6 +178,38 @@
         }
       }
     }
+  }
+
+  function processAtStation(kind, station) {
+    const recipe = processing[kind];
+    if (!recipe || recipe.station !== station) return "invalid";
+    if (Object.entries(recipe.needs).some(([input, amount]) => count(input) < amount)) return "missing";
+    const groups = [world.quick, world.bag].map(group => group.map(stack => stack && { ...stack }));
+    removeItems(groups, recipe.needs);
+    if (stackWeight(groups.flat()) + items[kind].grams > settings.capacityGrams) return "full";
+    let destination;
+    for (const group of groups) {
+      destination = group.findIndex(stack => stack?.kind === kind && stack.count < settings.stack);
+      if (destination >= 0) {
+        group[destination].count++;
+        break;
+      }
+    }
+    if (destination < 0) {
+      for (const group of groups) {
+        destination = group.indexOf(null);
+        if (destination >= 0) {
+          group[destination] = { kind, count: 1 };
+          break;
+        }
+      }
+    }
+    if (destination < 0) return "full";
+    world.quick.splice(0, world.quick.length, ...groups[0]);
+    world.bag.splice(0, world.bag.length, ...groups[1]);
+    save();
+    render();
+    return "ok";
   }
 
   function craftAtCarpenter(kind) {
@@ -438,7 +488,7 @@
   render();
   window.KervanciKaynak = { settings, items, kinds, world, assetRoot, collect, miningDuration, refill, weight,
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
-    recipes, craftAtCarpenter,
+    recipes, craftAtCarpenter, processing, processAtStation,
     transferMount(source, mountSlots, targetIndex, half, capacityGrams) {
       const sourceSlots = source.group === "mount" ? mountSlots : world[source.group];
       const targetIsMount = Number.isInteger(targetIndex);

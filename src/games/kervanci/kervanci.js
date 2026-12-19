@@ -15,6 +15,9 @@
   const craftSpearButton = document.getElementById("craft-spear");
   const carpenterFeedback = document.getElementById("carpenter-feedback");
   const blacksmithUpgrades = document.getElementById("blacksmith-upgrades");
+  const processingPanel = document.createElement("section");
+  processingPanel.hidden = true;
+  blacksmithUpgrades.after(processingPanel);
   const animalMarket = document.getElementById("animal-market");
   const buyHorseButton = document.getElementById("buy-horse");
   const buyCamelButton = document.getElementById("buy-camel");
@@ -2699,6 +2702,43 @@
     if (actionClips[queuedKind]?.mining) swingEffectPending = false;
   });
 
+  function renderProcessing(station) {
+    processingPanel.replaceChildren();
+    const isSmith = station === "blacksmith";
+    const heading = document.createElement("h3");
+    heading.textContent = isSmith ? "Eritme fırını ve izabe ocağı" : "Değerli taş işleme";
+    processingPanel.append(heading);
+    const feedback = document.createElement("p");
+    feedback.setAttribute("role", "status");
+    for (const [kind, recipe] of Object.entries(harvest.processing)) {
+      if (recipe.station !== station) continue;
+      const row = document.createElement("div");
+      const image = document.createElement("img");
+      image.src = assetRoot + harvest.items[kind].icon;
+      image.alt = "";
+      image.width = 36;
+      image.height = 36;
+      const label = document.createElement("span");
+      label.textContent = Object.entries(recipe.needs).map(([input, amount]) =>
+        amount + " " + harvest.items[input].name + " (" + harvest.count(input) + ")"
+      ).join(" + ") + " → 1 " + recipe.name + " ";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "İşle";
+      button.disabled = Object.entries(recipe.needs).some(([input, amount]) => harvest.count(input) < amount);
+      button.addEventListener("click", () => {
+        const result = harvest.processAtStation(kind, station);
+        renderProcessing(station);
+        processingPanel.querySelector("[role=status]").textContent = result === "ok"
+          ? recipe.name + " envantere eklendi."
+          : result === "full" ? "Envanterde yeterli yer yok." : "Yeterli malzeme yok.";
+      });
+      row.append(image, label, button);
+      processingPanel.append(row);
+    }
+    processingPanel.append(feedback);
+  }
+
   function updateCarpenter() {
     const { arrow, spear } = harvest.recipes;
     document.getElementById("arrow-recipe").textContent = arrow.wood + " odun → " + arrow.amount + " ahşap ok";
@@ -2792,6 +2832,8 @@
       document.getElementById("place-description").textContent = nearby.description;
       carpenterCrafting.hidden = nearby.id !== "carpenter";
       blacksmithUpgrades.hidden = nearby.id !== "blacksmith";
+      processingPanel.hidden = !["blacksmith", "jeweler"].includes(nearby.id);
+      if (!processingPanel.hidden) renderProcessing(nearby.id);
       animalMarket.hidden = nearby.id !== "animals";
       if (!animalMarket.hidden) renderAnimalMarket();
       homeActions.hidden = !nearby.id.startsWith("TE-");
