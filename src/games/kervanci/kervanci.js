@@ -645,7 +645,7 @@
     },
     pickaxe: {
       duration: 320, cooldown: settings.interval, contactPhase: .58, windup: -1.22, followThrough: .32,
-      repeat: true, harvest: true, arc: chopArc
+      repeat: true, harvest: true, mining: true, arc: chopArc
     }
   };
   const drinkClip = { duration: 1250, liftEnd: .36, sipEnd: .71, facing: 2 };
@@ -670,12 +670,17 @@
   const sandBurst = oneShotSound("kum_dagilma", .52);
   const drinkSip = oneShotSound("su_yudum", .5);
   const equipment = {
-    axe: { height: 38, grip: [40, 220], axis: [56, -165], mirror: -1 },
+    axe: { height: 38, grip: [.17, .76], axis: [.38, -.67], normalized: true, mirror: -1 },
     sword: { height: 49, grip: [36, 43], axis: [48, 237], mirror: 1, mirrorWest: -1 },
     spear: { height: 64, grip: [14, 104], axis: [0, -100], mirror: 1 },
-    pickaxe: { height: 37, grip: [32, 104], axis: [26, -83], mirror: 1 },
+    pickaxe: { height: 37, grip: [.20, .76], axis: [.38, -.67], normalized: true, mirror: 1 },
     bow: { draw: drawBow }
   };
+  for (const [kind, item] of Object.entries(harvest.items)) {
+    if (!item.tool || kind === item.tool) continue;
+    actionClips[kind] = actionClips[item.tool];
+    equipment[kind] = { ...equipment[item.tool] };
+  }
   for (const [kind, tool] of Object.entries(equipment)) {
     if (tool.draw) continue;
     tool.image = new Image();
@@ -701,6 +706,7 @@
   let nearby = null;
   let changing = false;
   let held = false;
+  let mining = null;
   let nextSwing = null;
   let drinkStartedAt = null;
   let queuedKind = null;
@@ -1545,7 +1551,8 @@
   function attack(now) {
     const kind = selectedKind();
     const clip = actionClips[kind];
-    if (!canUseClip(clip)) {
+    if (!canUseClip(clip) || document.hidden) {
+      mining = null;
       nextSwing = null;
       swingEffectPending = false;
       meleeHitPending = false;
@@ -1557,10 +1564,14 @@
     }
     const swingAge = now - swungAt;
     const effectAt = clip.duration * (clip.releasePhase ?? clip.contactPhase);
+    updateMining(now, kind, clip);
     if (swingEffectPending && swingAge >= effectAt) {
       swingEffectPending = false;
       if (clip.harvest) {
-        if (world.map === "rural") strikeResource(now, kind);
+        if (world.map === "rural") {
+          if (clip.mining) startMining(now, kind);
+          else collectResource(resourceInReach(swingAngle), now, kind);
+        }
       } else if (swingAge < clip.duration) {
         clip.release(now);
       }
@@ -1570,11 +1581,11 @@
       if (swingAge < clip.duration) clip.attack(now);
     }
     if (nextSwing === null || now < nextSwing) return;
-    if (queuedKind !== kind) {
+    if (queuedKind !== kind || (clip.mining && !held)) {
       nextSwing = null;
       return;
     }
-    if (clip.harvest && world.map === "rural") {
+    if (clip.harvest && !clip.mining && world.map === "rural") {
       const waitForContact = (world.lastHit || 0) + settings.interval - Date.now() - Math.ceil(effectAt);
       if (waitForContact > 0) {
         nextSwing = now + waitForContact;
@@ -1917,9 +1928,9 @@
   }
 
   // Keep closest-point blade contact limited to a single target.
-  function strikeResource(now, tool) {
-    const dx = Math.cos(swingAngle);
-    const dy = Math.sin(swingAngle);
+  function resourceInReach(angle) {
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
     let target;
     let nearest = Infinity;
     for (const node of resources()) {
@@ -1933,6 +1944,40 @@
       nearest = distance;
       target = node;
     }
+    return target;
+  }
+
+  function aimedResource() {
+    if (!pointer) return undefined;
+    return resourceInReach(Math.atan2(pointer.y + camera.y - player.y, pointer.x + camera.x - player.x));
+  }
+
+  function startMining(now, tool) {
+    if (!held || queuedKind !== tool || mining) return;
+    const node = resourceInReach(swingAngle);
+    if (!node || kinds[node.kind].tool !== "pickaxe" || node !== aimedResource()) return;
+    const duration = harvest.miningDuration(node.kind, tool);
+    if (duration === null) {
+      notice.textContent = "Bu kazma " + harvest.items[node.kind].name.toLocaleLowerCase("tr-TR") + " toplayamaz.";
+      notice.hidden = false;
+      noticeUntil = now + 1600;
+      return;
+    }
+    mining = { node, tool, duration, readyAt: now + duration };
+  }
+
+  function updateMining(now, tool, clip) {
+    if (!mining) return;
+    if (!held || !clip.mining || mining.tool !== tool || world.map !== "rural" || mining.node !== aimedResource()) {
+      mining = null;
+      return;
+    }
+    if (now < mining.readyAt) return;
+    collectResource(mining.node, now, tool);
+    mining.readyAt = now + mining.duration;
+  }
+
+  function collectResource(target, now, tool) {
     if (!target) return;
     const result = harvest.collect(target, Date.now(), tool);
     if (result === "full") {
@@ -2112,8 +2157,10 @@
       tool.draw(x, y, angle);
       return;
     }
-    const { image, grip: [gripX, gripY], axis: [dx, dy], height } = tool;
+    const { image, grip, axis, height } = tool;
     if (!image.complete || !image.naturalWidth) return;
+    const [gripX, gripY] = tool.normalized ? [grip[0] * image.naturalWidth, grip[1] * image.naturalHeight] : grip;
+    const [dx, dy] = tool.normalized ? [axis[0] * image.naturalWidth, axis[1] * image.naturalHeight] : axis;
     const mirror = facing === 4 ? tool.mirrorWest ?? tool.mirror : tool.mirror;
     const scale = height / image.naturalHeight;
     const shaftAngle = Math.atan2(dy, mirror * dx);
@@ -2609,7 +2656,17 @@
     pointer = { x: (event.clientX - rect.left) * canvas.width / rect.width,
       y: (event.clientY - rect.top) * canvas.height / rect.height };
   }
-  canvas.addEventListener("pointermove", aim);
+  canvas.addEventListener("pointermove", event => {
+    aim(event);
+    if (mining && mining.node !== aimedResource()) mining = null;
+  });
+  canvas.addEventListener("pointerleave", () => {
+    if (!actionClips[queuedKind]?.mining) return;
+    held = false;
+    mining = null;
+    nextSwing = null;
+    swingEffectPending = false;
+  });
   canvas.addEventListener("pointerdown", event => {
     const kind = selectedKind();
     const clip = actionClips[kind];
@@ -2626,8 +2683,21 @@
     const readyAt = swungAt + (actionClips[swingKind]?.cooldown ?? 0);
     nextSwing = Math.max(now + (clip.startDelay ?? 0), readyAt);
   });
-  window.addEventListener("pointerup", () => { held = false; });
-  window.addEventListener("pointercancel", () => { held = false; nextSwing = null; });
+  window.addEventListener("pointerup", event => {
+    if (event.button !== 0) return;
+    held = false;
+    mining = null;
+    if (actionClips[queuedKind]?.mining) {
+      nextSwing = null;
+      swingEffectPending = false;
+    }
+  });
+  window.addEventListener("pointercancel", () => {
+    held = false;
+    mining = null;
+    nextSwing = null;
+    if (actionClips[queuedKind]?.mining) swingEffectPending = false;
+  });
 
   function updateCarpenter() {
     const { arrow, spear } = harvest.recipes;
@@ -2737,6 +2807,7 @@
   window.addEventListener("blur", () => {
     keys.clear();
     held = false;
+    mining = null;
     nextSwing = null;
     stopFootsteps();
   });
@@ -2745,7 +2816,12 @@
     storePosition();
   });
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) stopFootsteps();
+    if (document.hidden) {
+      held = false;
+      mining = null;
+      if (actionClips[queuedKind]?.mining) nextSwing = null;
+      stopFootsteps();
+    }
   });
 
   function stopFootsteps() {

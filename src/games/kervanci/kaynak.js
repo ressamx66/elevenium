@@ -8,15 +8,46 @@
     waterskinSmall: { name: "Küçük kırba", grams: 5500, icon: "su-kirba.svg", liters: 5, price: 5 },
     waterskinMedium: { name: "Orta kırba", grams: 10500, icon: "su-kirba.svg", liters: 10, price: 20 },
     waterskinLarge: { name: "Büyük kırba", grams: 25500, icon: "su-kirba.svg", liters: 25, price: 200 },
-    axe: { name: "Ağaç balta", grams: 1000, icon: "alet/balta1-agac.png" },
     sword: { name: "Demir kılıç", grams: 1200, icon: "silah/sword-demir_01.png" },
-    pickaxe: { name: "Ahşap kazma", grams: 1000, icon: "alet/kazma_1-agac.png" },
     bow: { name: "Ahşap yay", grams: 800, icon: "silah/yay-ahsap.png" },
     arrow: { name: "Ahşap ok", grams: 30, icon: "silah/ok-ahsap.png" },
     spear: { name: "Ahşap mızrak", grams: 1100, icon: "silah/mizrak-ahsap.png" },
     wood: { name: "Odun", grams: 1000, icon: "kaynak/odun.png" },
     food: { name: "Berry", grams: 100, icon: "kaynak/berry.png" }
   };
+  const toolTiers = [
+    ["Ahşap", "agac"], ["Taş", "stone"], ["Tunç", "tunc"], ["Demir", "demir"],
+    ["Gümüş", "gumus"], ["Altın", "altin"], ["Akik", "akik"], ["Elmas", "dia"]
+  ];
+  for (const [index, [material, file]] of toolTiers.entries()) {
+    const tier = index + 1;
+    const suffix = tier === 1 ? "" : tier;
+    items["axe" + suffix] = {
+      name: material + " balta", grams: 1000, icon: "alet/balta_" + tier + "-" + file + ".png", tool: "axe"
+    };
+    items["pickaxe" + suffix] = {
+      name: material + " kazma", grams: 1000,
+      icon: "alet/kazma_" + Math.min(tier, 7) + "-" + file + ".png", tool: "pickaxe", tier
+    };
+  }
+  const miningSeconds = {
+    sandstone: [1, .9, .8, .7, .6, .5, .4, .3],
+    limestone: [1.5, 1, .9, .8, .7, .6, .5, .4],
+    rockSalt: [2, 1.5, 1, .9, .8, .7, .6, .5],
+    stone: [3, 2, 1.5, 1, .9, .8, .7, .6],
+    lead: [5, 3, 2, 1.5, 1, .9, .8, .7],
+    tin: [10, 5, 3, 2, 1.5, 1, .9, .8],
+    copper: [30, 10, 5, 3, 2, 1.5, 1, .9],
+    iron: [null, 30, 10, 5, 3, 2, 1.5, 1],
+    silver: [null, null, 30, 10, 5, 3, 2, 1.5],
+    gold: [null, null, null, 30, 10, 5, 3, 2],
+    agate: [null, null, null, null, 30, 10, 5, 3],
+    diamond: [null, null, null, null, null, 30, 10, 5]
+  };
+  function miningDuration(kind, tool) {
+    const seconds = miningSeconds[kind]?.[items[tool]?.tier - 1];
+    return seconds == null ? null : Math.round(seconds * 1000);
+  }
   const kinds = {
     wood: { tool: "axe", count: 40, max: 10, image: "kaynak/k-agac.png", w: 56, h: 57, sound: "topla_agac.mp3" },
     food: { tool: "axe", count: 12, max: 5, image: "kaynak/k-berry.png", w: 64, h: 34, sound: "topla_berry.mp3" }
@@ -168,8 +199,13 @@
 
   function collect(node, now, tool) {
     const def = kinds[node.kind];
-    if (def.tool !== tool || !(node.hp > 0) || now - (world.lastHit || 0) < settings.interval) return false;
-    world.lastHit = now;
+    const family = items[tool]?.tool;
+    if (!family || def.tool !== family || !(node.hp > 0)) return false;
+    if (family === "pickaxe" && miningDuration(node.kind, tool) === null) return false;
+    if (family === "axe") {
+      if (now - (world.lastHit || 0) < settings.interval) return false;
+      world.lastHit = now;
+    }
     if (weight() + items[node.kind].grams > settings.capacityGrams) return "full";
     const groups = [world.quick, world.bag];
     for (const empty of [false, true]) {
@@ -400,7 +436,7 @@
   }
   bag.addEventListener("close", () => { drag = null; });
   render();
-  window.KervanciKaynak = { settings, items, kinds, world, assetRoot, collect, refill, weight,
+  window.KervanciKaynak = { settings, items, kinds, world, assetRoot, collect, miningDuration, refill, weight,
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
     recipes, craftAtCarpenter,
     transferMount(source, mountSlots, targetIndex, half, capacityGrams) {
