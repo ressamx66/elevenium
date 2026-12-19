@@ -65,7 +65,15 @@
       save();
       return true;
     }
-    return { state, save, advance, current, complete, pending, bonusReady, finishPart, claim };
+    function heal(amount) {
+      const health = state.stats.health;
+      if (!Number.isFinite(amount) || amount <= 0 || health.current <= 0 || health.current >= health.max) return 0;
+      const before = health.current;
+      health.current = Math.min(health.max, Math.round((before + amount) * 100) / 100);
+      save();
+      return Math.round((health.current - before) * 100) / 100;
+    }
+    return { state, save, advance, current, complete, pending, bonusReady, finishPart, claim, heal };
   }
 
   window.KervanciIbadet = { settings, attributes, prayers, create };

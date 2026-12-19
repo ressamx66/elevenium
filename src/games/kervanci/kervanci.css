@@ -39,7 +39,7 @@ canvas { display: block; width: 100%; height: auto; background: #c79c68; }
 #special-action[data-weapon="none"] .none { display: inline; }
 #special-action small {
   position: absolute;
-  right: calc(100% + .35rem);
+  bottom: calc(100% + .35rem);
   padding: .2rem .45rem;
   border-radius: 4px;
   color: #ffe3a6;
@@ -63,6 +63,35 @@ canvas { display: block; width: 100%; height: auto; background: #c79c68; }
   color: #ffedc7;
   font-weight: bold;
 }
+#healing-action {
+  position: absolute;
+  right: clamp(86px, 11vw, 125px);
+  bottom: 1rem;
+  width: clamp(38px, 5vw, 56px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  border-radius: 50%;
+  border: 1px solid #365b3a;
+  background: radial-gradient(circle, #32563b 0%, #162c1b 61%, transparent 63%),
+    conic-gradient(#aedb84 var(--ready, 100%), #435745 0);
+  box-shadow: 0 2px 5px #23140988, inset 0 0 0 1px #cdeca880;
+  color: #d5f5ac;
+}
+#healing-action svg { width: 62%; fill: currentColor; }
+#healing-action[data-state="wait"] svg { opacity: .2; }
+#healing-action[data-state="full"] svg { opacity: .45; }
+#healing-action span { position: absolute; color: white; font: bold 1.1rem Georgia, serif; }
+#healing-action kbd {
+  position: absolute; right: -3px; bottom: -5px; padding: 1px 5px;
+  border: 1px solid #a3c989; border-radius: 4px; background: #1c301d; color: #edffe2;
+}
+#healing-action small {
+  position: absolute; bottom: calc(100% + .35rem); white-space: nowrap;
+  background: #1c301ddd; padding: .2rem .4rem; border-radius: 4px; font-size: .72rem;
+}
+@media (max-width: 700px) { #healing-action small { display: none; } }
 #prompt {
   position: absolute;
   bottom: .9rem;

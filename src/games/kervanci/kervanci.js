@@ -801,6 +801,24 @@
       damageEnemy(now, null, target, damage);
     }
   });
+  const healing = window.KervanciHealing.create({
+    world, state, heal: window.KervanciSave.heal, save,
+    notify: () => window.dispatchEvent(new CustomEvent("kervanci-stat-change", { detail: "health" }))
+  });
+  const healingHud = document.getElementById("healing-action");
+  let healingDisplay = "";
+  function updateHealingHud() {
+    const seconds = Math.ceil(healing.remaining / 1000);
+    const status = seconds ? "wait" : state.stats.health.current >= state.stats.health.max ? "full" : "ready";
+    const percent = Math.floor(100 * (1 - healing.remaining / 30000));
+    const display = status + ":" + seconds + ":" + percent;
+    if (display === healingDisplay) return;
+    healingDisplay = display;
+    healingHud.dataset.state = status;
+    healingHud.style.setProperty("--ready", percent + "%");
+    healingHud.querySelector("span").textContent = seconds || "";
+    healingHud.setAttribute("aria-label", "Şifa Dalgası · C · " + (seconds ? seconds + " sn" : status === "full" ? "Can dolu" : "Hazır"));
+  }
   let rainShot = false;
   let hasArrows = harvest.count("arrow") > 0;
   window.addEventListener("kervanci-inventory", () => { hasArrows = harvest.count("arrow") > 0; });
@@ -839,6 +857,7 @@
     arrows.length = 0;
     rain.clear();
     special.clear();
+    healing.clear();
     swungAt = -Infinity;
     enemy.attackAt = 0;
     enemy.alerted = false;
@@ -2784,6 +2803,7 @@
     drawPlayer(now, leader);
     for (const arrow of arrows) drawArrow(arrow.x, arrow.y, arrow.angle);
     for (const actor of actors) if (actor.y > player.y) actor.draw(now);
+    healing.draw(ctx, player);
     rain.drawAir();
     ctx.restore();
   }
@@ -3034,6 +3054,18 @@
 
   window.addEventListener("keydown", event => {
     if (characterEditor.open) return;
+    if (event.code === "KeyC" && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey &&
+        !event.target.closest?.("input, textarea, select, [contenteditable]")) {
+      if (playerBusy() || document.hidden) return;
+      event.preventDefault();
+      const now = performance.now();
+      const result = healing.cast(now);
+      if (result === "ok" && (notice.textContent === "Canın zaten dolu." || notice.textContent.startsWith("Şifa Dalgası için "))) notice.hidden = true;
+      if (result === "cooldown") combatNotice(now, "Şifa Dalgası için " + Math.ceil(healing.remaining / 1000) + " sn kaldı.");
+      if (result === "full") combatNotice(now, "Canın zaten dolu.");
+      updateHealingHud();
+      return;
+    }
     if (event.code === "KeyX" && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey &&
         !event.target.closest?.("input, textarea, select, [contenteditable]")) {
       event.preventDefault();
@@ -3107,6 +3139,7 @@
   });
   document.addEventListener("visibilitychange", () => {
     special.update(performance.now(), true);
+    healing.update(performance.now(), true);
     rain.update(performance.now(), true);
     if (document.hidden) {
       if (rain.pending) {
@@ -3147,6 +3180,8 @@
     const dt = Math.min(0.05, (now - previous) / 1000);
     if (enemyDeath && now - enemyDeath.at >= deathFx.duration) enemyDeath = null;
     finishDrinking(now);
+    healing.update(now, modalOpen() || changing || document.hidden);
+    updateHealingHud();
     special.update(now, modalOpen() || changing || document.hidden);
     update(dt);
     collectDirhems(now);
