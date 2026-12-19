@@ -795,9 +795,11 @@
   const special = window.KervanciSpecial.create({
     world, player, enemies, visible: enemyVisible, blocked,
     hud: document.getElementById("special-action"),
-    sound: kind => playOneShot(kind === "sword" ? swordWhoosh : spearThrust),
-    hit: (kind, target, damage, now) =>
-      damageEnemy(now, kind === "sword" ? swordImpact : spearImpact, target, damage)
+    sound: kind => window.KervanciSpecialAudio.play(kind),
+    hit: (kind, target, damage, now) => {
+      window.KervanciSpecialAudio.play("impact");
+      damageEnemy(now, null, target, damage);
+    }
   });
   let rainShot = false;
   let hasArrows = harvest.count("arrow") > 0;

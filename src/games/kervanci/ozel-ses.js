@@ -1,0 +1,50 @@
+"use strict";
+
+window.KervanciSpecialAudio = (() => {
+  let context, noise;
+  function play(kind) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    try {
+      context ||= new AudioContext();
+      if (context.state === "suspended") context.resume().catch(() => {});
+      const t = context.currentTime;
+      if (!noise) {
+        noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
+        const data = noise.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      }
+      const spin = kind === "sword";
+      const impact = kind === "impact";
+      const duration = impact ? .22 : spin ? .43 : .3;
+      const source = context.createBufferSource();
+      source.buffer = noise;
+      const filter = context.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.Q.value = impact ? 1.1 : 2.4;
+      filter.frequency.setValueAtTime(impact ? 900 : spin ? 1900 : 650, t);
+      filter.frequency.exponentialRampToValueAtTime(impact ? 160 : spin ? 450 : 3200, t + duration);
+      const gain = context.createGain();
+      gain.gain.setValueAtTime(.001, t);
+      gain.gain.exponentialRampToValueAtTime(impact ? .16 : .12, t + .025);
+      gain.gain.exponentialRampToValueAtTime(.001, t + duration);
+      source.connect(filter).connect(gain).connect(context.destination);
+      source.onended = () => { source.disconnect(); filter.disconnect(); gain.disconnect(); };
+      source.start(t, Math.random() * .4);
+      source.stop(t + duration);
+      const tone = context.createOscillator();
+      const low = context.createGain();
+      tone.type = "sine";
+      tone.frequency.setValueAtTime(impact ? 150 : spin ? 310 : 220, t);
+      tone.frequency.exponentialRampToValueAtTime(impact ? 55 : spin ? 175 : 460, t + duration);
+      low.gain.setValueAtTime(.001, t);
+      low.gain.exponentialRampToValueAtTime(impact ? .12 : .045, t + .018);
+      low.gain.exponentialRampToValueAtTime(.001, t + duration);
+      tone.connect(low).connect(context.destination);
+      tone.onended = () => { tone.disconnect(); low.disconnect(); };
+      tone.start(t);
+      tone.stop(t + duration);
+    } catch { /* Audio unavailable on this device. */ }
+  }
+  return { play };
+})();
