@@ -135,6 +135,8 @@
   const allSlots = () => [...world.quick, ...world.bag];
   const stackWeight = stacks => stacks.reduce((sum, stack) => sum + (stack ? items[stack.kind].grams * stack.count : 0), 0);
   const weight = () => stackWeight(allSlots());
+  const fitQuantity = (quantity, kind, slotRoom, weightRoom = Infinity) =>
+    Math.max(0, Math.min(quantity, slotRoom, Math.floor(Math.max(0, weightRoom) / items[kind].grams)));
   const formatWeight = grams => grams >= 1000
     ? (grams / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 2 }) + " kg"
     : grams + " g";
@@ -318,14 +320,20 @@
     const targetSlots = groupSlots(target.group);
     if (!sourceSlots || !targetSlots || !Number.isInteger(target.index) || target.index < 0 ||
         target.index >= targetSlots.length || !from || from.kind !== expectedKind ||
-        !Number.isInteger(quantity) || quantity < 1 || quantity > from.count ||
-        (to && to.kind !== from.kind) || (to?.count || 0) + quantity > (items[from.kind].liters ? 1 : settings.stack)) return false;
+        !Number.isInteger(quantity) || quantity < 1 || (to && to.kind !== from.kind)) return false;
     const unitWeight = items[from.kind].grams;
+    quantity = fitQuantity(Math.min(quantity, from.count), from.kind,
+      (items[from.kind].liters ? 1 : settings.stack) - (to?.count || 0));
     if (source.group === "depot" && target.group !== "depot") {
       // Expired depots remain withdrawable; take as much as the bag can hold.
       quantity = Math.min(quantity, Math.floor(Math.max(0, settings.capacityGrams - weight()) / unitWeight));
       if (!quantity) return false;
     }
+    if (target.group === "depot" && source.group !== "depot") {
+      if (!depot.rented()) return false;
+      quantity = fitQuantity(quantity, from.kind, Infinity, depot.capacity() - stackWeight(depot.items));
+    }
+    if (!quantity) return false;
     const weightDelta = unitWeight * quantity;
     if (target.group === "depot" && source.group !== "depot" &&
         (!depot.rented() || stackWeight(depot.items) + weightDelta > depot.capacity())) return false;
@@ -334,7 +342,7 @@
     if (!from.count) sourceSlots[source.index] = null;
     save();
     render();
-    return true;
+    return quantity;
   }
 
   const bag = document.getElementById("bag-dialog");
@@ -488,7 +496,7 @@
   render();
   window.KervanciKaynak = { settings, items, kinds, world, assetRoot, collect, miningDuration, refill, weight,
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
-    recipes, craftAtCarpenter, processing, processAtStation,
+    recipes, craftAtCarpenter, processing, processAtStation, fitQuantity,
     transferMount(source, mountSlots, targetIndex, half, capacityGrams) {
       const sourceSlots = source.group === "mount" ? mountSlots : world[source.group];
       const targetIsMount = Number.isInteger(targetIndex);
@@ -500,7 +508,13 @@
       const from = sourceSlots?.[source.index];
       const to = targetSlots?.[targetIndexValue];
       if (!from || (to && to.kind !== from.kind)) return false;
-      const amount = Math.min(half && !items[from.kind].liters ? Math.floor(from.count / 2) : from.count, (items[from.kind].liters ? 1 : settings.stack) - (to?.count || 0));
+      let amount = Math.min(half && !items[from.kind].liters ? Math.floor(from.count / 2) : from.count, (items[from.kind].liters ? 1 : settings.stack) - (to?.count || 0));
+      if (targetIsMount && source.group !== "mount") {
+        amount = fitQuantity(amount, from.kind, Infinity, capacityGrams - stackWeight(mountSlots));
+      }
+      if (source.group === "mount" && !targetIsMount) {
+        amount = fitQuantity(amount, from.kind, Infinity, settings.capacityGrams - weight());
+      }
       if (!amount) return false;
       if (targetIsMount && source.group !== "mount" && stackWeight(mountSlots) + items[from.kind].grams * amount > capacityGrams) return false;
       if (source.group === "mount" && !targetIsMount &&

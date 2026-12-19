@@ -132,10 +132,10 @@
   }
 
   function moveStack(source, target, amount, kind) {
-    const ok = inventory.transferDepot(source, target, amount, kind);
-    if (ok) {
+    const moved = inventory.transferDepot(source, target, amount, kind);
+    if (moved) {
       quantityBox.hidden = true;
-      feedback(amount + " " + inventory.items[kind].name + " aktarıldı.");
+      feedback(moved + " " + inventory.items[kind].name + " aktarıldı.");
     } else {
       feedback(transferError);
     }

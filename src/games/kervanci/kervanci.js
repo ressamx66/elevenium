@@ -326,12 +326,13 @@
           if (!from || source.mountIndex === index) return;
           const stack = from[source.index];
           if (!stack) return;
-          const amount = !harvest.items[stack.kind].liters && (source.half || event.shiftKey) ? Math.floor(stack.count / 2) : stack.count;
+          const requested = !harvest.items[stack.kind].liters && (source.half || event.shiftKey) ? Math.floor(stack.count / 2) : stack.count;
           const target = mount.inventory ||= Array(8).fill(null);
-          const destination = target.findIndex(item => item?.kind === stack.kind && item.count + amount <= (harvest.items[stack.kind].liters ? 1 : harvest.settings.stack));
+          const destination = target.findIndex(item => item?.kind === stack.kind && item.count < (harvest.items[stack.kind].liters ? 1 : harvest.settings.stack));
           const targetSlot = destination >= 0 ? destination : target.indexOf(null);
-          const fits = harvest.stackWeight(target) + harvest.items[stack.kind].grams * amount <= species.capacityGrams;
-          if (amount && fits && targetSlot >= 0) {
+          const room = (harvest.items[stack.kind].liters ? 1 : harvest.settings.stack) - (target[targetSlot]?.count || 0);
+          const amount = harvest.fitQuantity(requested, stack.kind, room, species.capacityGrams - harvest.stackWeight(target));
+          if (amount && targetSlot >= 0) {
             target[targetSlot] = { ...stack, count: (target[targetSlot]?.count || 0) + amount };
             stack.count -= amount;
             if (!stack.count) from[source.index] = null;
