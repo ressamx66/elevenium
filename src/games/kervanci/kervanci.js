@@ -168,7 +168,7 @@
     voice.start(time);
     voice.stop(time + .07);
   }
-  const caravanSpacing = 66;
+  const caravanSpacing = 102;
   const caravanTrail = [];
   const donkeySprites = donkeyViews.map((view, index) => {
     const image = new Image();
@@ -2514,6 +2514,8 @@
     const showEnemy = enemyVisible() || (world.map === "rural" && enemyDeath);
     const actors = nodes.map(node => ({ y: node.y, draw: time => drawResource(node, time) }));
     const followers = caravanFollowers();
+    // Mount sprites cover the rope wherever their silhouettes overlap it.
+    drawCaravanRopes(followers);
     for (const follower of followers) {
       actors.push({ y: follower.y, draw: () => drawCaravanDonkey(follower) });
     }
@@ -2524,8 +2526,6 @@
     drawPlayer(now);
     for (const arrow of arrows) drawArrow(arrow.x, arrow.y, arrow.angle);
     for (const actor of actors) if (actor.y > player.y) actor.draw(now);
-    // Sprite overlap can hide the whole rope on diagonal and horizontal trails.
-    drawCaravanRopes(followers);
     ctx.restore();
   }
 
