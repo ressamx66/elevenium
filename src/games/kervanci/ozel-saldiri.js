@@ -159,25 +159,60 @@ window.KervanciSpecial = (() => {
   }
 
   function drawTrail(ctx, a) {
-    if (!a.started) return;
+    if (!a.started && a.kind !== "sword") return;
     ctx.save();
     ctx.globalAlpha = 1 - a.recovery;
     ctx.rotate(a.direction);
     if (a.kind === "sword") {
-      const sweep = Math.min(2.65, a.progress * turn);
-      for (let i = 0; i < 16; i++) {
-        const t = i / 16;
+      const charge = a.started ? 1 : unit(a.age / a.spec.windup);
+      const sweep = a.started ? Math.min(3.4, .35 + a.progress * turn) : .35 * charge;
+      const glow = ctx.createRadialGradient(0, 0, 28, 0, 0, 92);
+      glow.addColorStop(0, "rgba(255, 191, 83, 0)");
+      glow.addColorStop(.48, "rgba(255, 163, 49, .26)");
+      glow.addColorStop(.75, "rgba(255, 106, 87, .35)");
+      glow.addColorStop(1, "rgba(157, 94, 255, 0)");
+      ctx.globalAlpha *= charge;
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, 92, -sweep, .18);
+      ctx.lineTo(0, 0);
+      ctx.fill();
+      // Layer translucent crescents so the bright edge follows the sword.
+      const colors = ["#ff725b", "#ffae4b", "#ffe889", "#b7f4ff", "#be9cff"];
+      for (let i = 0; i < colors.length; i++) {
         ctx.beginPath();
-        ctx.arc(0, 0, 49 + 24 * t, -sweep * (1 - t), 0);
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = i === 12 ? "#fff9cf" : "rgba(255, 196, 91," + (.07 + .34 * t) + ")";
+        ctx.arc(0, 0, 54 + i * 5.8, -sweep * (1 - i * .09), .05);
+        ctx.strokeStyle = colors[i];
+        ctx.globalAlpha = charge * (1 - a.recovery) * (.38 + i * .045);
+        ctx.lineWidth = i === 2 ? 9 : 5;
+        ctx.lineCap = "round";
         ctx.stroke();
       }
+      ctx.globalAlpha = charge * (1 - a.recovery);
       ctx.beginPath();
-      ctx.arc(0, 0, 80, -sweep * .7, 0);
-      ctx.strokeStyle = "#fff2b6";
-      ctx.lineWidth = 1.6;
+      ctx.arc(0, 0, 72, -sweep * .62, .08);
+      ctx.strokeStyle = "#fffbe5";
+      ctx.lineWidth = 2.3;
       ctx.stroke();
+      // Fixed offsets give each swing a lively trail without random flicker.
+      if (a.started) {
+        for (let i = 0; i < 13; i++) {
+          const offset = (i + 1) / 14 * sweep;
+          const angle = -offset;
+          const r = 58 + (i % 4) * 8 + 10 * a.progress;
+          const x = Math.cos(angle) * r, y = Math.sin(angle) * r;
+          const size = 1.5 + (i % 3);
+          ctx.globalAlpha = (1 - a.recovery) * (.3 + .65 * (1 - offset / (sweep + .01)));
+          ctx.fillStyle = colors[i % colors.length];
+          ctx.beginPath();
+          ctx.moveTo(x, y - size * 1.7);
+          ctx.lineTo(x + size, y);
+          ctx.lineTo(x, y + size * 1.7);
+          ctx.lineTo(x - size, y);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
     } else {
       const length = Math.min(90, a.travel);
       ctx.globalAlpha *= unit(length / 24);
