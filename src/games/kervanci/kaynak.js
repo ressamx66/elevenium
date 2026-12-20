@@ -86,9 +86,11 @@
     cutDiamond: { name: "İşlenmiş elmas", icon: "islenme_elmas.png", needs: { diamond: 5 }, station: "jeweler" }
   };
   for (const [id, recipe] of Object.entries(processing)) {
+    if (recipe.station === "blacksmith") recipe.needs.wood = 1;
     items[id] = {
       name: recipe.name,
-      grams: recipe.station === "jeweler" ? 250 : 1000,
+      grams: recipe.station === "jeweler" ? 250 : Object.entries(recipe.needs)
+        .reduce((total, [material, amount]) => total + (material === "wood" ? 0 : items[material].grams * amount), 0),
       icon: "kaynak/" + recipe.icon
     };
   }
