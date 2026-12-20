@@ -231,6 +231,29 @@
   const allSlots = () => [...world.quick, ...world.bag];
   const stackWeight = stacks => stacks.reduce((sum, stack) => sum + (stack ? items[stack.kind].grams * stack.count : 0), 0);
   const weight = () => stackWeight(allSlots());
+  let mountCapacity = () => 0;
+  function placeCraftOutput(staged, kind, amount, cargo) {
+    for (let index = 0; index < staged.length; index++) {
+      const group = staged[index];
+      const limit = index < 2 ? settings.capacityGrams : mountCapacity(cargo[index - 2]);
+      const used = index < 2 ? stackWeight(staged.slice(0, 2).flat()) : stackWeight(group);
+      let left = Math.min(amount, Math.floor(Math.max(0, limit - used) / items[kind].grams));
+      const accepted = left;
+      for (const empty of [false, true]) {
+        for (let i = 0; i < group.length && left; i++) {
+          const slot = group[i];
+          if (empty ? slot !== null : slot?.kind !== kind) continue;
+          const added = Math.min(left, settings.stack - (slot?.count || 0));
+          if (!added) continue;
+          group[i] = { kind, count: (slot?.count || 0) + added };
+          left -= added;
+        }
+      }
+      amount -= accepted - left;
+      if (!amount) return true;
+    }
+    return false;
+  }
   const fitQuantity = (quantity, kind, slotRoom, weightRoom = Infinity) =>
     Math.max(0, Math.min(quantity, slotRoom, Math.floor(Math.max(0, weightRoom) / items[kind].grams)));
   const formatWeight = grams => grams >= 1000
@@ -315,17 +338,7 @@
     }
     const complete = Object.entries(recipe.needs).every(([input, required]) => contributed[input] >= required);
     if (complete && state.dirhem >= recipe.price) {
-      const slots = groups.slice(0, 2).flat();
-      const destination = slots.findIndex(stack => stack?.kind === kind && stack.count < settings.stack);
-      if (destination >= 0) slots[destination].count++;
-      else {
-        const empty = slots.indexOf(null);
-        if (empty < 0) return "full";
-        slots[empty] = { kind, count: 1 };
-      }
-      if (stackWeight(slots) > settings.capacityGrams) return "full";
-      groups[0] = slots.slice(0, world.quick.length);
-      groups[1] = slots.slice(world.quick.length);
+      if (!placeCraftOutput(groups, kind, 1, cargo)) return "full";
       state.dirhem -= recipe.price;
       delete toolOrders[kind];
     } else {
@@ -380,27 +393,8 @@
     if (Object.entries(recipe.needs).some(([input, amount]) => count(input, cargo) < amount)) return "missing";
     const inventories = [world.quick, world.bag, ...cargo];
     const staged = inventories.map(group => group.map(stack => stack && { ...stack }));
-    const groups = staged.slice(0, 2);
     removeItems(staged, recipe.needs);
-    if (stackWeight(groups.flat()) + items[kind].grams > settings.capacityGrams) return "full";
-    let destination;
-    for (const group of groups) {
-      destination = group.findIndex(stack => stack?.kind === kind && stack.count < settings.stack);
-      if (destination >= 0) {
-        group[destination].count++;
-        break;
-      }
-    }
-    if (destination < 0) {
-      for (const group of groups) {
-        destination = group.indexOf(null);
-        if (destination >= 0) {
-          group[destination] = { kind, count: 1 };
-          break;
-        }
-      }
-    }
-    if (destination < 0) return "full";
+    if (!placeCraftOutput(staged, kind, 1, cargo)) return "full";
     inventories.forEach((group, index) => group.splice(0, group.length, ...staged[index]));
     save();
     render();
@@ -414,24 +408,8 @@
     // Stage both sides of the recipe before modifying the actual inventory.
     const inventories = [world.quick, world.bag, ...cargo];
     const staged = inventories.map(group => group.map(stack => stack && { ...stack }));
-    const groups = staged.slice(0, 2);
     removeItems(staged, { wood: recipe.wood });
-    const remainingWeight = stackWeight(groups.flat());
-    if (remainingWeight + items[kind].grams * recipe.amount > settings.capacityGrams) return "full";
-
-    let remaining = recipe.amount;
-    for (const useEmpty of [false, true]) {
-      for (const group of groups) {
-        for (let i = 0; i < group.length && remaining; i++) {
-          const slot = group[i];
-          if (useEmpty ? slot !== null : slot?.kind !== kind) continue;
-          const added = Math.min(remaining, settings.stack - (slot?.count ?? 0));
-          group[i] = { kind, count: (slot?.count ?? 0) + added };
-          remaining -= added;
-        }
-      }
-    }
-    if (remaining) return "full";
+    if (!placeCraftOutput(staged, kind, recipe.amount, cargo)) return "full";
 
     inventories.forEach((group, index) => group.splice(0, group.length, ...staged[index]));
     save();
@@ -699,6 +677,7 @@
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
     recipes, craftAtCarpenter, processing, processAtStation, fitQuantity,
     toolRecipes, toolOrders, craftTool, refundTool,
+    setMountCapacityResolver(resolver) { mountCapacity = resolver; },
     miningProgress, miningXp, lastMiningXp, miningMultiplier, miningKinds, effectiveMiningDuration, requiredPickaxe,
     skillUses, useMiningSupply, miningSkills, skillLevel, skillCost, upgradeMiningSkill,
     transferMount(source, mountSlots, targetIndex, half, capacityGrams) {

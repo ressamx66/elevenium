@@ -82,6 +82,10 @@
   const speciesByType = { donkey, camel, horse };
   const resalePrice = species => Math.floor(species.price * .75);
   const mountSpecies = mount => speciesByType[mount?.type] ?? donkey;
+  harvest.setMountCapacityResolver(inventory => {
+    const mount = mounts.list.find(entry => entry?.inventory === inventory);
+    return mount ? mountSpecies(mount).capacityGrams : 0;
+  });
   const caravanSpeedMultiplier = () => {
     const activeMounts = mounts.list.filter(Boolean);
     if (!activeMounts.length) return 1;
