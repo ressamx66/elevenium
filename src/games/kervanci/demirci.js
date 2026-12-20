@@ -103,6 +103,7 @@ window.KervanciWorkshop = {
       const run = (text, action, disabled, blockedReason) => {
         const control = button(text, action);
         control.disabled = disabled;
+        if (text === "Üret" && !disabled) control.classList.add("smith-ready-to-craft");
         if (disabled) control.title = blockedReason;
         control.dataset.action = kind + " " + text;
         actions.append(control);
@@ -171,6 +172,7 @@ window.KervanciWorkshop = {
       });
       craft.dataset.action = kind;
       craft.disabled = available < recipe.wood;
+      if (!craft.disabled) craft.classList.add("smith-ready-to-craft");
       if (craft.disabled) craft.title = "Odun yetersiz.";
       actions.append(craft);
       const track = button(tracker.isTracked(kind) ? "Eksikleri Göster" : "Takip Et", () => tracker.track(kind));

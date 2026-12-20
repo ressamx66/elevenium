@@ -97,6 +97,20 @@
 .smith-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
 .smith-actions button { padding: .3rem .55rem; color: #f7deb2; font-size: .82rem; }
 .smith-actions button:disabled { opacity: .5; cursor: default; }
+.smith-actions .smith-ready-to-craft:not(:disabled) {
+  color: #fff1c5;
+  border-color: #f2c46f;
+  background: linear-gradient(#89602e, #65431f);
+  box-shadow: 0 0 9px #eab24d80, inset 0 0 5px #ffdb8440;
+  animation: smith-ready-glow 2s ease-in-out infinite alternate;
+}
+@keyframes smith-ready-glow {
+  from { box-shadow: 0 0 5px #eab24d55, inset 0 0 4px #ffdb8430; }
+  to { box-shadow: 0 0 13px #f2bf6599, inset 0 0 6px #ffdb8455; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .smith-actions .smith-ready-to-craft:not(:disabled) { animation: none; }
+}
 .smith-feedback:empty { display: none; }
 .smith-feedback { margin: .5rem 0; color: #ffe0a0; }
 #workshop-panel :is(button, input):focus-visible { outline: 2px solid #ffe0a0; outline-offset: 2px; }
