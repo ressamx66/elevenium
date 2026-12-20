@@ -2728,6 +2728,7 @@
     const tool = selectedKind();
     for (const node of resources()) {
       if (!active(node) || kinds[node.kind].tool !== "pickaxe") continue;
+      if (Math.hypot(node.x - player.x, node.y - player.y) > 110) continue;
       if (node.x < camera.x - 100 || node.x > camera.x + canvas.width + 100 ||
           node.y < camera.y - 50 || node.y > camera.y + canvas.height + 50) continue;
       const level = harvest.miningKinds.indexOf(node.kind) + 1;
