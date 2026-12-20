@@ -25,6 +25,7 @@
   blacksmithUpgrades.after(toolPanel);
   let toolCategory = "İlkel";
   const skillsDialog = document.createElement("dialog");
+  const recipesDialog = document.getElementById("recipes-dialog");
   skillsDialog.id = "skills-dialog";
   skillsDialog.setAttribute("aria-label", "Yetenek ağacı");
   document.body.append(skillsDialog);
@@ -50,7 +51,7 @@
   const inn = window.KervanciHanci;
   const characterEditor = document.getElementById("character-editor");
   const characterEditorFrame = document.getElementById("character-editor-frame");
-  const modalOpen = () => travelerDialog.open || skillsDialog.open || characterEditor.open || dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
+  const modalOpen = () => travelerDialog.open || skillsDialog.open || recipesDialog.open || characterEditor.open || dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
   const playerBusy = () => modalOpen() || changing || drinkStartedAt !== null;
   const prompt = document.getElementById("prompt");
   const keys = new Set();
@@ -3219,6 +3220,39 @@
     nextSwing = null;
     renderSkills();
     skillsDialog.showModal();
+  });
+
+  document.getElementById("open-recipes").addEventListener("click", () => {
+    if (playerBusy()) return;
+    keys.clear();
+    held = false;
+    mining = null;
+    nextSwing = null;
+    const grid = document.getElementById("pickaxe-recipes");
+    grid.replaceChildren();
+    for (const [kind, recipe] of Object.entries(harvest.toolRecipes)) {
+      const item = harvest.items[kind];
+      if (item.tool !== "pickaxe") continue;
+      const card = document.createElement("article");
+      card.className = "recipe-card";
+      const image = document.createElement("img");
+      image.src = assetRoot + item.icon;
+      image.alt = "";
+      const title = document.createElement("h3");
+      title.textContent = item.name;
+      const materials = document.createElement("ul");
+      for (const [input, amount] of Object.entries(recipe.needs)) {
+        const material = document.createElement("li");
+        material.textContent = amount + " × " + harvest.items[input].name;
+        materials.append(material);
+      }
+      const fee = document.createElement("strong");
+      fee.className = "recipe-fee";
+      fee.textContent = recipe.price.toLocaleString("tr-TR") + " dirhem";
+      card.append(image, title, materials, fee);
+      grid.append(card);
+    }
+    recipesDialog.showModal();
   });
 
   function renderToolRecipes() {

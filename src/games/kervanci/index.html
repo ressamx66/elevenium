@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kervancı — Taif</title>
   <link rel="stylesheet" href="kervanci.css?v=short-slider">
-  <link rel="stylesheet" href="skills-ui.css?v=mining-progress">
+  <link rel="stylesheet" href="skills-ui.css?v=pickaxe-recipes">
   <script defer src="taif.js?v=jeweler-district"></script>
   <script defer src="ibadet.js?v=stat-precision"></script>
   <script defer src="cami.js?v=stat-precision"></script>
@@ -21,7 +21,7 @@
   <script defer src="ok-toplama.js?v=2"></script>
   <script defer src="ganimet.js?v=1"></script>
   <script defer src="gezgin-kervan.js?v=2"></script>
-  <script defer src="kervanci.js?v=nearby-ore-labels"></script>
+  <script defer src="kervanci.js?v=pickaxe-recipes"></script>
 </head>
 <body>
   <main>
@@ -30,6 +30,7 @@
       <h1>Kervancı <span id="region">Taif · Hicaz · MS 7. yüzyıl</span></h1>
       <button id="open-character-editor" type="button" aria-haspopup="dialog">Karakter</button>
       <button id="open-skills" type="button" aria-haspopup="dialog">Yetenek ağacı</button>
+      <button id="open-recipes" type="button" aria-haspopup="dialog" aria-controls="recipes-dialog">Tarifler</button>
     </header>
     <section class="status-bar" aria-label="Karakter ve oyun zamanı">
       <div id="stats"></div>
@@ -172,6 +173,14 @@
     <h2 id="mosque-title">Cami</h2>
     <div id="mosque-content"></div>
     <form method="dialog"><button>Kapat <kbd>Esc</kbd></button></form>
+  </dialog>
+  <dialog id="recipes-dialog" aria-labelledby="recipes-title">
+    <header class="skill-header">
+      <h2 id="recipes-title">Kazma tarifleri</h2>
+      <form method="dialog"><button class="skill-close" aria-label="Tarifleri kapat" autofocus>✕</button></form>
+    </header>
+    <p class="recipe-location">Kazmalar Taif’teki Demirci’de üretilir.</p>
+    <div class="recipe-grid" id="pickaxe-recipes"></div>
   </dialog>
   <dialog id="traveler-dialog" aria-labelledby="traveler-title">
     <h2 id="traveler-title">Ticaret Kervanı · Seviye 1</h2>
