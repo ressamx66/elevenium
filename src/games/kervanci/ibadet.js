@@ -52,6 +52,16 @@
     function finishPart(day, index, part) {
       if (day !== state.day || index !== current() || complete(index) || part !== state.daily.progress[index]) return false;
       state.daily.progress[index]++;
+      if (complete(index)) {
+        const ap = state.resolvePoints ||= { balance: 0, streak: 0, last: null };
+        const ordinal = (day - 1) * prayers.length + index;
+        if (ap.last !== ordinal) {
+          ap.streak = ap.last === ordinal - 1 ? ap.streak + 1 : 1;
+          ap.last = ordinal;
+          if (ap.streak % 5 === 0) ap.balance += 1;
+          if (ap.streak % 40 === 0) ap.balance += 2;
+        }
+      }
       save();
       return true;
     }

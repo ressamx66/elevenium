@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="demirci.css?v=recipe-tracker">
   <link rel="stylesheet" href="tarif-takip.css?v=3-recipes">
   <script defer src="taif.js?v=jeweler-district"></script>
-  <script defer src="ibadet.js?v=stat-precision"></script>
+  <script defer src="ibadet.js?v=resolve-points"></script>
   <script defer src="cami.js?v=stat-precision"></script>
   <script defer src="kaynak.js?v=bronze-fuel-cost"></script>
   <script defer src="demirci.js?v=recipe-tracker"></script>
@@ -25,7 +25,7 @@
   <script defer src="ok-toplama.js?v=2"></script>
   <script defer src="ganimet.js?v=1"></script>
   <script defer src="gezgin-kervan.js?v=2"></script>
-  <script defer src="kervanci.js?v=craft-mounts"></script>
+  <script defer src="kervanci.js?v=resolve-points"></script>
 </head>
 <body>
   <main>
@@ -35,6 +35,7 @@
       <button id="open-character-editor" type="button" aria-haspopup="dialog">Karakter</button>
       <button id="open-skills" type="button" aria-haspopup="dialog">Yetenek ağacı</button>
       <button id="open-recipes" type="button" aria-haspopup="dialog" aria-controls="recipes-dialog">Tarifler</button>
+      <button id="open-improvements" type="button" aria-haspopup="dialog">Geliştirmeler</button>
     </header>
     <section class="status-bar" aria-label="Karakter ve oyun zamanı">
       <div id="stats"></div>
@@ -178,6 +179,15 @@
     <h2 id="mosque-title">Cami</h2>
     <div id="mosque-content"></div>
     <form method="dialog"><button>Kapat <kbd>Esc</kbd></button></form>
+  </dialog>
+  <dialog id="improvements-dialog" aria-labelledby="improvements-title">
+    <h2 id="improvements-title">Geliştirmeler</h2>
+    <p id="resolve-balance"></p>
+    <p id="resolve-streak"></p>
+    <h3>Azim Puanı kazanımı</h3>
+    <p>Aralıksız 5 vakit namazı tamamladığında 1 AP kazanırsın. Her 40 ardışık vakitte ayrıca 2 AP hediye edilir.</p>
+    <p>AP sınırsız biriktirilebilir. Harcama seçenekleri ileride açılacak.</p>
+    <form method="dialog"><button>Kapat</button></form>
   </dialog>
   <dialog id="recipes-dialog" aria-labelledby="recipes-title">
     <header class="skill-header">

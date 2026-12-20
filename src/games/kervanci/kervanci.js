@@ -13,6 +13,7 @@
   const workshopPanel = document.getElementById("workshop-panel");
   const skillsDialog = document.createElement("dialog");
   const recipesDialog = document.getElementById("recipes-dialog");
+  const improvementsDialog = document.getElementById("improvements-dialog");
   skillsDialog.id = "skills-dialog";
   skillsDialog.setAttribute("aria-label", "Yetenek ağacı");
   document.body.append(skillsDialog);
@@ -38,7 +39,7 @@
   const inn = window.KervanciHanci;
   const characterEditor = document.getElementById("character-editor");
   const characterEditorFrame = document.getElementById("character-editor-frame");
-  const modalOpen = () => travelerDialog.open || skillsDialog.open || recipesDialog.open || characterEditor.open || dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
+  const modalOpen = () => travelerDialog.open || skillsDialog.open || recipesDialog.open || improvementsDialog.open || characterEditor.open || dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
   const playerBusy = () => modalOpen() || changing || drinkStartedAt !== null;
   const prompt = document.getElementById("prompt");
   const keys = new Set();
@@ -3220,6 +3221,17 @@
   });
 
   const recipeTabs = recipesDialog.querySelectorAll("[data-recipe-family]");
+  document.getElementById("open-improvements").addEventListener("click", () => {
+    if (playerBusy()) return;
+    keys.clear();
+    held = false;
+    mining = null;
+    nextSwing = null;
+    const ap = state.resolvePoints || { balance: 0, streak: 0 };
+    document.getElementById("resolve-balance").textContent = "Azim Puanı · " + ap.balance + " AP";
+    document.getElementById("resolve-streak").textContent = "Ardışık vakit · " + ap.streak + " · Sonraki AP için " + (5 - ap.streak % 5) + " vakit";
+    improvementsDialog.showModal();
+  });
   function renderRecipeGuide(family) {
     for (const tab of recipeTabs) {
       tab.setAttribute("aria-pressed", String(tab.dataset.recipeFamily === family));
