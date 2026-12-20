@@ -60,3 +60,28 @@ test("Bal su ihtiyacını artırır ve süresi dolana kadar yeniden yenemez", ()
   assert.equal(game.axeInterval(601000), 500);
   assert.equal(game.miningMultiplier("pickaxe", 6, 601000), .5);
 });
+
+test("Yakın maden bulma şansı kazma ve maden derecesi farkına göre düşer", () => {
+  const { game } = createGame();
+  assert.equal(game.nearbyFindChance("pickaxe4", "iron"), .03);
+  assert.equal(game.nearbyFindChance("pickaxe4", "silver"), .02);
+  assert.equal(game.nearbyFindChance("pickaxe4", "gold"), .02);
+  assert.equal(game.nearbyFindChance("pickaxe4", "agate"), .01);
+  assert.equal(game.nearbyFindChance("pickaxe4", "diamond"), .01);
+  assert.equal(game.nearbyFindChance("pickaxe4", "wood"), 0);
+});
+
+test("Yakın buluntu yalnızca canlı farklı madenden, şans ve kapasite uygunsa verilir", () => {
+  const { game } = createGame();
+  const source = { kind: "iron", hp: 8, x: 0, y: 0 };
+  const diamond = { kind: "diamond", hp: 8, x: 100, y: 0 };
+  game.world.nodes.splice(0, game.world.nodes.length, source, diamond,
+    { kind: "gold", hp: 0, x: 10, y: 0 }, { kind: "silver", hp: 8, x: 500, y: 0 });
+  assert.equal(game.tryNearbyFind(source, "pickaxe4", source, [], () => .01), null);
+  const result = game.tryNearbyFind(source, "pickaxe4", source, [], () => 0);
+  assert.equal(result.kind, "diamond");
+  assert.equal(result.xp, 45);
+  assert.equal(game.count("diamond"), 1);
+  assert.equal(game.miningProgress.xp.pickaxe4, 45);
+  assert.equal(diamond.hp, 8);
+});

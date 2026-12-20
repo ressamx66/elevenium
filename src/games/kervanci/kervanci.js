@@ -739,6 +739,7 @@
   let held = false;
   let mining = null;
   const miningRewards = [];
+  const nearbyFindRewards = [];
   let nextSwing = null;
   let drinkStartedAt = null;
   let queuedKind = null;
@@ -2362,7 +2363,11 @@
       noticeUntil = now + 1600;
     } else if (result) {
       hitTimes.set(target, now);
-      if (kinds[target.kind].tool === "pickaxe") miningRewards.push({ node: target, at: now, xp: harvest.miningXp[target.kind] });
+      if (kinds[target.kind].tool === "pickaxe") {
+        miningRewards.push({ node: target, at: now, xp: harvest.miningXp[target.kind] });
+        const found = harvest.tryNearbyFind(target, tool, player, carriers);
+        if (found) nearbyFindRewards.push({ ...found, at: now, x: player.x, y: player.y });
+      }
       if (kinds[target.kind].tool !== "pickaxe") {
         const sound = resourceArt[target.kind].sound;
         if (sound) playOneShot(sound);
@@ -2720,6 +2725,7 @@
 
   function drawMiningFeedback(now) {
     while (miningRewards.length && now - miningRewards[0].at >= 850) miningRewards.shift();
+    while (nearbyFindRewards.length && now - nearbyFindRewards[0].at >= 2200) nearbyFindRewards.shift();
     if (world.map !== "rural") return;
     ctx.save();
     ctx.font = "600 12px system-ui";
@@ -2769,6 +2775,14 @@
       label("+1 " + harvest.items[node.kind].name, node.x, node.y - kinds[node.kind].h / 2 - 52 - 19 * progress);
       ctx.fillStyle = "#a8ddff";
       label("+" + xp + " XP", node.x, node.y - kinds[node.kind].h / 2 - 68 - 19 * progress);
+    }
+    for (const { kind, xp, at, x, y } of nearbyFindRewards) {
+      const progress = (now - at) / 2200;
+      ctx.globalAlpha = Math.min(1, (1 - progress) * 4);
+      ctx.fillStyle = "#ffda66";
+      ctx.shadowColor = "#ffc34b";
+      ctx.shadowBlur = 10;
+      label("Kısmetinize 1 adet " + harvest.items[kind].name + " · " + xp + " XP", x, y - 78 - 24 * progress);
     }
     ctx.restore();
   }

@@ -130,6 +130,19 @@
     lead: 6, tin: 8, copper: 10, iron: 14,
     silver: 18, gold: 24, agate: 32, diamond: 45
   };
+  // Bonus-find grades describe mineral rarity independently of the minimum mining tool.
+  const nearbyFindGrades = {
+    sandstone: 1, limestone: 1, rockSalt: 1, stone: 1, lead: 2, tin: 2,
+    copper: 3, iron: 4, silver: 5, gold: 6, agate: 7, diamond: 8
+  };
+  const nearbyFindRadius = 150;
+  function nearbyFindChance(tool, kind) {
+    const tier = items[tool]?.tier;
+    const grade = nearbyFindGrades[kind];
+    if (!tier || !grade) return 0;
+    const difference = grade - tier;
+    return difference >= 3 ? .01 : difference >= 1 ? .02 : .03;
+  }
   const skillTimeReduction = [0, 4, 9, 16, 25, 36, 50];
   const miningSkills = [
     ["pickaxe", null, 25, 51, 200], ["pickaxe2", "pickaxe", 75, 145, 200],
@@ -447,6 +460,43 @@
   const groupSlots = group => group === "depot" ? depot?.items : world[group];
   const getStack = entry => groupSlots(entry.group)?.[entry.index];
 
+  function giveResource(kind, carriers = []) {
+    const destinations = [{ groups: [world.quick, world.bag], room: settings.capacityGrams - weight() },
+      ...carriers.map(({ inventory, capacityGrams }) => ({ groups: [inventory], room: capacityGrams - stackWeight(inventory) }))];
+    for (const { groups, room } of destinations) {
+      if (room < items[kind].grams) continue;
+      for (const empty of [false, true]) for (const group of groups) {
+        const index = group.findIndex(stack => empty ? !stack : stack?.kind === kind && stack.count < settings.stack);
+        if (index < 0) continue;
+        if (empty) group[index] = { kind, count: 0 };
+        group[index].count++;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function awardMiningXp(tool, kind) {
+    miningProgress.uses[tool] = (miningProgress.uses[tool] || 0) + 1;
+    const xp = miningXp[kind] || 0;
+    miningProgress.xp[tool] = (miningProgress.xp[tool] || 0) + xp;
+    lastMiningXp[tool] = xp;
+    return xp;
+  }
+
+  function tryNearbyFind(source, tool, position, carriers = [], random = Math.random) {
+    if (!items[tool]?.tier || kinds[source.kind]?.tool !== "pickaxe") return null;
+    const nearby = world.nodes.filter(node => node !== source && node.kind !== source.kind && node.hp > 0 &&
+      kinds[node.kind]?.tool === "pickaxe" && Math.hypot(node.x - position.x, node.y - position.y) <= nearbyFindRadius);
+    if (!nearby.length) return null;
+    const found = nearby[Math.min(nearby.length - 1, Math.floor(random() * nearby.length))];
+    if (random() >= nearbyFindChance(tool, found.kind) || !giveResource(found.kind, carriers)) return null;
+    const xp = awardMiningXp(tool, found.kind);
+    save();
+    render();
+    return { kind: found.kind, xp };
+  }
+
   function collect(node, now, tool, carriers = []) {
     const def = kinds[node.kind];
     const family = items[tool]?.tool;
@@ -456,28 +506,12 @@
       if (now - (world.lastHit || 0) < axeInterval(now)) return false;
       world.lastHit = now;
     }
-    const destinations = [{ groups: [world.quick, world.bag], room: settings.capacityGrams - weight() },
-      ...carriers.map(({ inventory, capacityGrams }) => ({ groups: [inventory], room: capacityGrams - stackWeight(inventory) }))];
-    for (const { groups, room } of destinations) {
-      if (room < items[node.kind].grams) continue;
-      for (const empty of [false, true]) for (const group of groups) {
-        const index = group.findIndex(stack => empty ? !stack : stack?.kind === node.kind && stack.count < settings.stack);
-        if (index < 0) continue;
-        if (empty) group[index] = { kind: node.kind, count: 0 };
-        group[index].count++;
-        if (family === "pickaxe") {
-          miningProgress.uses[tool] = (miningProgress.uses[tool] || 0) + 1;
-          const xp = miningXp[node.kind] || 0;
-          miningProgress.xp[tool] = (miningProgress.xp[tool] || 0) + xp;
-          lastMiningXp[tool] = xp;
-        }
-        if (--node.hp === 0) node.respawnAt = now + settings.respawnMs;
-        save();
-        render();
-        return true;
-      }
-    }
-    return "full";
+    if (!giveResource(node.kind, carriers)) return "full";
+    if (family === "pickaxe") awardMiningXp(tool, node.kind);
+    if (--node.hp === 0) node.respawnAt = now + settings.respawnMs;
+    save();
+    render();
+    return true;
   }
 
   function refill(now, canRefill = () => true) {
@@ -733,6 +767,7 @@
     toolRecipes, toolOrders, craftTool, refundTool,
     setMountCapacityResolver(resolver) { mountCapacity = resolver; },
     miningProgress, miningXp, lastMiningXp, miningMultiplier, miningKinds, effectiveMiningDuration, requiredPickaxe,
+    nearbyFindChance, nearbyFindRadius, tryNearbyFind,
     skillXpTarget, pickaxeRequirement, canUsePickaxe, useMiningSupply, miningSkills, skillLevel, skillCost, upgradeMiningSkill,
     eatHoney, axeInterval, honeyDurationMs,
     transferMount(source, mountSlots, targetIndex, half, capacityGrams) {
