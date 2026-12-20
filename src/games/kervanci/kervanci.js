@@ -14,11 +14,7 @@
   const craftArrowsButton = document.getElementById("craft-arrows");
   const craftSpearButton = document.getElementById("craft-spear");
   const carpenterFeedback = document.getElementById("carpenter-feedback");
-  const smithPanel = document.getElementById("blacksmith-workshop");
-  const processingPanel = document.createElement("section");
-  processingPanel.className = "processing-recipes";
-  processingPanel.hidden = true;
-  smithPanel.after(processingPanel);
+  const workshopPanel = document.getElementById("workshop-panel");
   const skillsDialog = document.createElement("dialog");
   const recipesDialog = document.getElementById("recipes-dialog");
   skillsDialog.id = "skills-dialog";
@@ -3266,55 +3262,16 @@
     return [...new Set(inventories)].filter(inventory => inventory !== world.quick && inventory !== world.bag);
   }
 
-  const smithUi = window.KervanciDemirci.mount({
-    panel: smithPanel, harvest, state, getCargo: craftingCargo,
+  const workshopUi = window.KervanciWorkshop.mount({
+    panel: workshopPanel, harvest, state, getCargo: craftingCargo,
     onChange(result) {
       dirhemLabel.textContent = state.dirhem + " dirhem";
       if (result === "ok" || result === "partial") renderMount();
     }
   });
   window.addEventListener("kervanci-inventory", () => {
-    if (dialog.open && !smithPanel.hidden) smithUi.render();
+    if (dialog.open && !workshopPanel.hidden) workshopUi.render();
   });
-
-  function renderProcessing(station) {
-    const cargo = craftingCargo();
-    processingPanel.replaceChildren();
-    const heading = document.createElement("h3");
-    heading.textContent = "Değerli taş işleme";
-    processingPanel.append(heading);
-    const feedback = document.createElement("p");
-    feedback.setAttribute("role", "status");
-    for (const [kind, recipe] of Object.entries(harvest.processing)) {
-      if (recipe.station !== station) continue;
-      const row = document.createElement("div");
-      row.className = "processing-row";
-      const image = document.createElement("img");
-      image.src = assetRoot + harvest.items[kind].icon;
-      image.alt = "";
-      image.width = 36;
-      image.height = 36;
-      const label = document.createElement("span");
-      label.textContent = Object.entries(recipe.needs).map(([input, amount]) =>
-        amount + " " + harvest.items[input].name + " (" + harvest.count(input, cargo) + ")"
-      ).join(" + ") + " → 1 " + recipe.name + " ";
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = "İşle";
-      button.disabled = Object.entries(recipe.needs).some(([input, amount]) => harvest.count(input, cargo) < amount);
-      button.addEventListener("click", () => {
-        const result = harvest.processAtStation(kind, station, cargo);
-        if (result === "ok") renderMount();
-        renderProcessing(station);
-        processingPanel.querySelector("[role=status]").textContent = result === "ok"
-          ? recipe.name + " envantere eklendi."
-          : result === "full" ? "Envanterde yeterli yer yok." : "Yeterli malzeme yok.";
-      });
-      row.append(image, label, button);
-      processingPanel.append(row);
-    }
-    processingPanel.append(feedback);
-  }
 
   function updateCarpenter() {
     const cargo = craftingCargo();
@@ -3448,10 +3405,8 @@
       waterskinMarket.hidden = nearby.id !== "market";
       document.getElementById("place-description").textContent = nearby.description;
       carpenterCrafting.hidden = nearby.id !== "carpenter";
-      smithPanel.hidden = nearby.id !== "blacksmith";
-      if (!smithPanel.hidden) smithUi.open();
-      processingPanel.hidden = nearby.id !== "jeweler";
-      if (!processingPanel.hidden) renderProcessing(nearby.id);
+      workshopPanel.hidden = !["blacksmith", "jeweler"].includes(nearby.id);
+      if (!workshopPanel.hidden) workshopUi.open(nearby.id);
       animalMarket.hidden = nearby.id !== "animals";
       if (!animalMarket.hidden) renderAnimalMarket();
       homeActions.hidden = !nearby.id.startsWith("TE-");

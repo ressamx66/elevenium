@@ -1,17 +1,31 @@
-#place-dialog:has(#blacksmith-workshop:not([hidden])) {
+#place-dialog:has(#workshop-panel:not([hidden])) {
   box-sizing: border-box;
   width: min(960px, calc(100% - 1rem));
   max-height: calc(100% - 1rem);
   padding: clamp(.75rem, 2vw, 1.35rem);
   overflow: auto;
 }
+#place-dialog:has(#workshop-panel[data-shop="jeweler"]:not([hidden])) {
+  width: min(620px, calc(100% - 1rem));
+}
 .smith-toolbar { display: flex; align-items: start; flex-wrap: wrap; gap: .6rem 1rem; }
-.smith-stations {
+.smith-stations:not([hidden]) {
   display: grid;
   flex: 1 1 340px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: .45rem;
 }
+.smith-search {
+  width: min(100%, 22rem);
+  margin-top: .7rem;
+  padding: .45rem .6rem;
+  border: 1px solid #9a7448;
+  border-radius: 6px;
+  background: #2e2118;
+  color: #f7deb2;
+  font: inherit;
+}
+.smith-search::placeholder { color: #cfb394; }
 .smith-stations button {
   display: grid;
   gap: .3rem;
@@ -81,4 +95,4 @@
 .smith-actions button:disabled { opacity: .5; cursor: default; }
 .smith-feedback:empty { display: none; }
 .smith-feedback { margin: .5rem 0; color: #ffe0a0; }
-#blacksmith-workshop button:focus-visible { outline: 2px solid #ffe0a0; outline-offset: 2px; }
+#workshop-panel :is(button, input):focus-visible { outline: 2px solid #ffe0a0; outline-offset: 2px; }

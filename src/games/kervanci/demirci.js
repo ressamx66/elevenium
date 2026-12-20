@@ -1,6 +1,6 @@
 "use strict";
 
-window.KervanciDemirci = {
+window.KervanciWorkshop = {
   mount({ panel, harvest, state, getCargo, onChange }) {
     const stations = [
       { id: "forge", name: "Üretim", image: "bina_demirci.jpg" },
@@ -14,10 +14,14 @@ window.KervanciDemirci = {
     const categoryNav = panel.querySelector(".smith-categories");
     const hint = panel.querySelector(".smith-hint");
     const grid = panel.querySelector(".smith-grid");
+    const search = panel.querySelector(".smith-search");
     const feedback = panel.querySelector(".smith-feedback");
     const format = new Intl.NumberFormat("tr-TR");
     let station = stations[0];
+    let shop = "blacksmith";
     let selectedCategory = categories[0];
+    const normalize = value => value.toLocaleLowerCase("tr-TR").normalize("NFD")
+      .replace(/\p{M}/gu, "").replace(/ı/g, "i");
 
     const create = (tag, className, text) => {
       const node = document.createElement(tag);
@@ -40,6 +44,7 @@ window.KervanciDemirci = {
     const stationButtons = stations.map(entry => {
       const control = button(undefined, () => {
         station = entry;
+        search.value = "";
         feedback.textContent = "";
         render();
       });
@@ -53,7 +58,8 @@ window.KervanciDemirci = {
       render();
       feedback.textContent = messages[result] || "İşlem tamamlanamadı.";
       const next = [...grid.querySelectorAll("[data-action]")].find(control => control.dataset.action === focusKey && !control.disabled);
-      (next || stationButtons[stations.indexOf(station)]).focus({ preventScroll: true });
+      const fallback = shop === "blacksmith" && !search.value.trim() ? stationButtons[stations.indexOf(station)] : search;
+      (next || fallback).focus({ preventScroll: true });
     }
 
     function recipeCard(kind, recipe, cargo, crafting) {
@@ -114,7 +120,7 @@ window.KervanciDemirci = {
           }, kind + " Malzemeyi geri al"), false);
         }
       } else {
-        run("İşle", () => finish(harvest.processAtStation(kind, "blacksmith", getCargo()), {
+        run("İşle", () => finish(harvest.processAtStation(kind, recipe.station, getCargo()), {
           ok: item.name + " envantere eklendi.",
           missing: "Yeterli malzeme yok.",
           full: "Envanterde yeterli yer yok."
@@ -125,15 +131,27 @@ window.KervanciDemirci = {
     }
 
     function render() {
+      const isSmith = shop === "blacksmith";
+      const query = normalize(search.value.trim());
       balance.textContent = "🪙 " + format.format(state.dirhem) + " dirhem";
-      heading.textContent = station.name;
+      heading.textContent = query ? "Arama sonuçları" : isSmith ? station.name : "Değerli taş işleme";
+      stationNav.hidden = !isSmith;
       stationButtons.forEach((control, index) => control.setAttribute("aria-pressed", String(stations[index] === station)));
-      const crafting = station.id === "forge";
+      const crafting = isSmith && station.id === "forge" && !query;
       hint.hidden = !crafting;
       categoryNav.hidden = !crafting;
       categoryNav.replaceChildren();
+      const processing = Object.entries(harvest.processing).filter(([, recipe]) => recipe.station === shop);
       let recipes;
-      if (crafting) {
+      if (query) {
+        const candidates = isSmith ? [...Object.entries(harvest.toolRecipes), ...processing] : processing;
+        const words = query.split(/\s+/);
+        recipes = candidates.filter(([kind, recipe]) => {
+          const names = [kind, ...Object.keys(recipe.needs)].map(id => harvest.items[id].name);
+          const searchable = normalize(names.join(" "));
+          return words.every(word => searchable.includes(word));
+        });
+      } else if (crafting) {
         const entries = Object.entries(harvest.toolRecipes);
         const present = new Set(entries.map(([, recipe]) => recipe.category || "Diğer"));
         const ordered = [...new Set([...categories, ...present])].filter(category => present.has(category));
@@ -150,16 +168,23 @@ window.KervanciDemirci = {
         }
         recipes = entries.filter(([, recipe]) => (recipe.category || "Diğer") === selectedCategory);
       } else {
-        recipes = Object.entries(harvest.processing).filter(([, recipe]) =>
-          recipe.station === "blacksmith" && (recipe.workshop || "furnace") === station.id);
+        recipes = isSmith ? processing.filter(([, recipe]) => (recipe.workshop || "furnace") === station.id) : processing;
       }
       const cargo = getCargo();
-      grid.replaceChildren(...recipes.map(([kind, recipe]) => recipeCard(kind, recipe, cargo, crafting)));
-      if (!recipes.length) grid.append(create("p", "", "Bu bölümde henüz tarif yok."));
+      grid.replaceChildren(...recipes.map(([kind, recipe]) => recipeCard(kind, recipe, cargo, !recipe.station)));
+      if (!recipes.length) grid.append(create("p", "", query ? "Aramana uygun tarif bulunamadı." : "Bu bölümde henüz tarif yok."));
     }
 
-    return { render, open() {
+    search.addEventListener("input", () => {
+      feedback.textContent = "";
+      render();
+    });
+
+    return { render, open(shopId) {
+      shop = shopId;
+      panel.dataset.shop = shop;
       station = stations[0];
+      search.value = "";
       feedback.textContent = "";
       render();
     } };
