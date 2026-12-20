@@ -39,22 +39,28 @@ window.KervanciSpecialAudio = (() => {
       }
       const spin = kind === "sword";
       const impact = kind === "impact";
-      const duration = impact ? .22 : spin ? .43 : .3;
+      const bite = kind === "bite";
+      const duration = bite ? .19 : impact ? .22 : spin ? .43 : .3;
       const source = context.createBufferSource();
       source.buffer = noise;
       const filter = context.createBiquadFilter();
       filter.type = "bandpass";
-      filter.Q.value = impact ? 1.1 : 2.4;
-      filter.frequency.setValueAtTime(impact ? 900 : spin ? 1900 : 650, t);
-      filter.frequency.exponentialRampToValueAtTime(impact ? 160 : spin ? 450 : 3200, t + duration);
+      filter.Q.value = bite ? .8 : impact ? 1.1 : 2.4;
+      filter.frequency.setValueAtTime(bite ? 1700 : impact ? 900 : spin ? 1900 : 650, t);
+      filter.frequency.exponentialRampToValueAtTime(bite ? 480 : impact ? 160 : spin ? 450 : 3200, t + duration);
       const gain = context.createGain();
       gain.gain.setValueAtTime(.001, t);
-      gain.gain.exponentialRampToValueAtTime(impact ? .16 : .12, t + .025);
+      gain.gain.exponentialRampToValueAtTime(bite ? .13 : impact ? .16 : .12, t + (bite ? .008 : .025));
+      if (bite) {
+        gain.gain.exponentialRampToValueAtTime(.012, t + .065);
+        gain.gain.exponentialRampToValueAtTime(.045, t + .09);
+      }
       gain.gain.exponentialRampToValueAtTime(.001, t + duration);
       source.connect(filter).connect(gain).connect(context.destination);
       source.onended = () => { source.disconnect(); filter.disconnect(); gain.disconnect(); };
       source.start(t, Math.random() * .4);
       source.stop(t + duration);
+      if (bite) return;
       const tone = context.createOscillator();
       const low = context.createGain();
       tone.type = "sine";

@@ -3403,6 +3403,7 @@
       if (playerBusy() || document.hidden) return;
       event.preventDefault();
       const result = harvest.eatHoney();
+      if (result === "ok") window.KervanciSpecialAudio.play("bite");
       combatNotice(performance.now(), {
         ok: "Bal yedin · 10 dakika boyunca toplama süresi %20 kısa.",
         active: "Balın etkisi devam ediyor.",
