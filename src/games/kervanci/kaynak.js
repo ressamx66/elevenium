@@ -295,15 +295,16 @@
     }
   }
 
-  function craftTool(kind) {
+  function craftTool(kind, cargo = []) {
     const recipe = toolRecipes[kind];
     if (!recipe) return "invalid";
     const stored = toolOrders[kind] || {};
-    const groups = [world.quick, world.bag].map(group => group.map(stack => stack && { ...stack }));
+    const inventories = [world.quick, world.bag, ...cargo];
+    const groups = inventories.map(group => group.map(stack => stack && { ...stack }));
     const contributed = { ...stored };
     let changed = false;
     for (const [input, required] of Object.entries(recipe.needs)) {
-      const amount = Math.min(required - (contributed[input] || 0), count(input));
+      const amount = Math.min(required - (contributed[input] || 0), count(input, cargo));
       if (amount <= 0) continue;
       removeItems(groups, { [input]: amount });
       contributed[input] = (contributed[input] || 0) + amount;
@@ -311,8 +312,8 @@
     }
     const complete = Object.entries(recipe.needs).every(([input, required]) => contributed[input] >= required);
     if (complete && state.dirhem >= recipe.price) {
-      const destination = groups.flat().findIndex(stack => stack?.kind === kind && stack.count < settings.stack);
-      const slots = groups.flat();
+      const slots = groups.slice(0, 2).flat();
+      const destination = slots.findIndex(stack => stack?.kind === kind && stack.count < settings.stack);
       if (destination >= 0) slots[destination].count++;
       else {
         const empty = slots.indexOf(null);
@@ -328,8 +329,7 @@
       if (!changed) return complete ? "money" : "missing";
       toolOrders[kind] = contributed;
     }
-    world.quick.splice(0, world.quick.length, ...groups[0]);
-    world.bag.splice(0, world.bag.length, ...groups[1]);
+    inventories.forEach((group, index) => group.splice(0, group.length, ...groups[index]));
     save();
     render();
     return complete && !toolOrders[kind] ? "ok" : "partial";

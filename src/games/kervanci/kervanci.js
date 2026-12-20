@@ -3267,6 +3267,7 @@
   });
 
   function renderToolRecipes() {
+    const cargo = mounts.list.filter(Boolean).map(mount => mount.inventory);
     toolPanel.replaceChildren();
     const heading = document.createElement("h3");
     heading.textContent = "Alet üretimi";
@@ -3298,10 +3299,12 @@
       name.textContent = harvest.items[kind].name;
       detail.append(name);
       const stored = harvest.toolOrders[kind] || {};
+      const recipeCargo = harvest.items[kind].tool === "pickaxe" ? cargo : [];
       for (const [input, amount] of Object.entries(recipe.needs)) {
         const line = document.createElement("div");
         line.textContent = harvest.items[input].name + " · " + (stored[input] || 0) + "/" + amount +
-          " teslim, " + harvest.count(input) + " çantada";
+          " teslim, " + harvest.count(input, recipeCargo) +
+          (harvest.items[kind].tool === "pickaxe" ? " çanta ve bineklerde" : " çantada");
         detail.append(line);
       }
       const price = document.createElement("small");
@@ -3311,7 +3314,8 @@
       craft.type = "button";
       craft.textContent = "Malzeme ver / üret";
       craft.addEventListener("click", () => {
-        const result = harvest.craftTool(kind);
+        const result = harvest.craftTool(kind, recipeCargo);
+        if (recipeCargo.length && (result === "ok" || result === "partial")) renderMount();
         document.getElementById("dirhem").textContent = state.dirhem + " dirhem";
         renderToolRecipes();
         toolPanel.querySelector("[role=status]").textContent = {
