@@ -101,9 +101,13 @@ window.KervanciRecipeTracker = {
         fee.classList.add("is-missing");
         fee.textContent += " · " + format.format(price - state.dirhem) + " d. eksik";
       }
+      const parent = harvest.pickaxeRequirement(recipe.id);
+      const unlocked = harvest.canUsePickaxe(recipe.id);
+      ready &&= unlocked;
       const status = document.createElement(ready ? "button" : "div");
       status.className = ready ? "recipe-tracker-ready" : "recipe-tracker-pending";
-      status.textContent = ready ? "✓ Üretime Hazır" : "Üretim için eksik var";
+      status.textContent = ready ? "✓ Üretime Hazır" : !unlocked ?
+        harvest.items[parent].name + " ustalığı 6/6 gerekli" : "Üretim için eksik var";
       const go = document.createElement("button");
       go.type = "button";
       go.className = "recipe-tracker-go";

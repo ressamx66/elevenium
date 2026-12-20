@@ -17,10 +17,10 @@ window.KervanciSkills = {
       node.addEventListener("click", action);
       return node;
     };
-    const status = skill => harvest.skillLevel(skill.id) ? "learned" :
-      (!skill.parent || harvest.skillLevel(skill.parent)) ? "available" : "locked";
+    const status = skill => !harvest.canUsePickaxe(skill.id) ? "locked" :
+      harvest.skillLevel(skill.id) ? "learned" : "available";
     const labels = { learned: "Öğrenildi", available: "Açılabilir", locked: "Kilitli" };
-    const speed = (id, level) => (1 / harvest.miningMultiplier(id, level, undefined, false) - 1) * 100;
+    const reduction = (id, level) => (1 - harvest.miningMultiplier(id, level, undefined, false)) * 100;
     const number = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 });
     const compact = new Intl.NumberFormat("tr-TR", { notation: "compact", maximumFractionDigits: 1 });
     const percent = value => number.format(value) + "%";
@@ -45,7 +45,7 @@ window.KervanciSkills = {
         const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
         const start = parent.x + 30, end = skill.x - 30, mid = (start + end) / 2;
         path.setAttribute("d", `M ${start} ${parent.y} C ${mid} ${parent.y}, ${mid} ${skill.y}, ${end} ${skill.y}`);
-        path.setAttribute("class", "skill-link " + (harvest.skillLevel(skill.id) ? "lit" : status(skill) === "available" ? "ready" : ""));
+        path.setAttribute("class", "skill-link " + ({ learned: "lit", available: "ready", locked: "" }[status(skill)]));
         svg.append(path);
       }
       tree.append(svg);
@@ -85,14 +85,14 @@ window.KervanciSkills = {
       const pips = el("div", "skill-pips");
       pips.setAttribute("aria-hidden", "true");
       for (let i = 0; i < 6; i++) pips.append(el("i", i < level ? "filled" : ""));
-      panel.append(pips, el("p", "skill-stat", "Mevcut hız · +" + percent(speed(skill.id, level))));
+      panel.append(pips, el("p", "skill-stat", "Mevcut süre indirimi · " + percent(reduction(skill.id, level))));
       if (level < 6) {
-        panel.append(el("p", "skill-stat", "Sonraki hız · +" + percent(speed(skill.id, level + 1))));
-        panel.append(el("p", "skill-stat", "Seviye katkısı · +" + percent(speed(skill.id, level + 1) - speed(skill.id, level))));
+        panel.append(el("p", "skill-stat", "Sonraki süre indirimi · " + percent(reduction(skill.id, level + 1))));
+        panel.append(el("p", "skill-stat", "Seviye katkısı · +" + percent(reduction(skill.id, level + 1) - reduction(skill.id, level))));
         panel.append(el("p", "skill-stat", "Maliyet · " + harvest.skillCost(skill) + " dirhem"));
       } else panel.append(el("p", "skill-stat", "Ustalık tamamlandı"));
       const xp = harvest.miningProgress.xp[skill.id] || 0;
-      const nextXp = harvest.skillUses(Math.max(2, level + 1));
+      const nextXp = harvest.skillXpTarget(skill, level + 1);
       const stats = el("section", "skill-extra");
       stats.append(el("h4", "", "Toplama ve XP"),
         el("p", "", number.format(mined(skill.id)) + " adet toplandı · " + (xp ? "1 adet / döngü" : "Henüz verim verisi yok")),
@@ -106,7 +106,7 @@ window.KervanciSkills = {
         stats.append(progress, el("p", "", "Sonraki seviye için kalan · " + Math.max(0, nextXp - xp) + " XP"));
       }
       stats.append(el("p", "", "Son toplama · " + (harvest.lastMiningXp[skill.id] ? "+" + harvest.lastMiningXp[skill.id] + " XP" : "Bu oturumda XP yok")),
-        el("p", "skill-requirement", "XP madene göre kazanılır. Seviyeyi ve hızı dirhemle geliştirirsin."));
+        el("p", "skill-requirement", "Bu kazmayla topladığın XP birikir. Yükseltmek için XP hedefine ulaş ve dirhem öde."));
       panel.append(stats);
 
       const summary = el("section", "skill-extra");
@@ -138,17 +138,17 @@ window.KervanciSkills = {
         el("p", "", "En yüksek maden · " + (highest ? harvest.items[highest].name : "—")), ore, estimate);
       panel.append(summary);
       if (currentStatus === "locked") {
-        panel.append(el("p", "skill-requirement", "Ön koşul · " + harvest.items[skill.parent].name + " seviye 1"));
+        panel.append(el("p", "skill-requirement", "Ön koşul · " + harvest.items[skill.parent].name + " 6/6"));
       }
       const upgradeLabel = level >= 6 ? "Ustalık tamamlandı" :
         (level ? "Geliştir" : "Öğren") + " (" + number.format(harvest.skillCost(skill)) + " dirhem)";
       const upgrade = button(upgradeLabel, () => {
         const result = harvest.upgradeMiningSkill(skill.id);
-        message = { ok: "Yetenek geliştirildi.", money: "Yeterli dirhemin yok.", locked: "Ön koşulu tamamla.", max: "En yüksek seviyedesin." }[result];
+        message = { ok: "Yetenek geliştirildi.", xp: "Yeterli XP yok.", money: "Yeterli dirhemin yok.", locked: "Ön koşulu tamamla.", max: "En yüksek seviyedesin." }[result];
         document.getElementById("dirhem").textContent = state.dirhem + " dirhem";
         render();
       }, "skill-upgrade");
-      upgrade.disabled = level >= 6 || currentStatus === "locked" || state.dirhem < harvest.skillCost(skill);
+      upgrade.disabled = level >= 6 || currentStatus === "locked" || xp < nextXp || state.dirhem < harvest.skillCost(skill);
       panel.append(upgrade);
       if (level < 6 && state.dirhem < harvest.skillCost(skill)) panel.append(el("p", "skill-requirement", "Dirhem yetersiz."));
       const feedback = el("p", "skill-feedback", message);

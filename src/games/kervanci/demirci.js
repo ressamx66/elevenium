@@ -110,19 +110,24 @@ window.KervanciWorkshop = {
       };
       if (crafting) {
         const canPay = state.dirhem >= recipe.price;
-        const canCraft = hasMaterials && canPay;
+        const unlocked = harvest.canUsePickaxe(kind);
+        const parent = harvest.pickaxeRequirement(kind);
+        const canCraft = hasMaterials && canPay && unlocked;
+        if (parent) card.append(create("p", unlocked ? "smith-enough" : "smith-warning",
+          harvest.items[parent].name + " ustalığı 6/6 (" + harvest.skillLevel(parent) + "/6)"));
         card.append(create("p", "smith-fee", "Üretim bedeli · " + format.format(recipe.price) + " dirhem"));
         const craft = text => () => finish(harvest.craftTool(kind, getCargo()), {
           ok: item.name + " üretildi.",
           partial: canPay ? "Malzemeler teslim edildi." : "Malzemeler teslim edildi. Üretim için dirhem yetersiz.",
           money: "Üretim ücreti için yeterli dirhemin yok.",
+          locked: "Önceki kazma ustalığı 6/6 olmalı.",
           missing: "Teslim edilecek malzeme yok.",
           full: "Ürün için çantanda yeterli yer veya taşıma kapasitesi yok."
         }, kind + " " + text);
-        const blockedReason = canPay ? "Malzeme yetersiz." : "Dirhem yetersiz.";
+        const blockedReason = !unlocked ? "Önceki kazma ustalığı 6/6 olmalı." : canPay ? "Malzeme yetersiz." : "Dirhem yetersiz.";
         run("Üret", craft("Üret"), !canCraft, blockedReason);
-        if (!canPay) card.append(create("p", "smith-warning", blockedReason));
-        if (!canCraft && canDeliver) run("Malzeme teslim et", craft("Malzeme teslim et"), false);
+        if (!canPay) card.append(create("p", "smith-warning", "Dirhem yetersiz."));
+        if (unlocked && !canCraft && canDeliver) run("Malzeme teslim et", craft("Malzeme teslim et"), false);
         if (Object.values(stored).some(Boolean)) {
           run("Malzemeyi geri al", () => finish(harvest.refundTool(kind), {
             ok: "Teslim edilen malzemeler geri alındı.",

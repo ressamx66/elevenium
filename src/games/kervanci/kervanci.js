@@ -1816,7 +1816,7 @@
     const kind = selectedKind();
     const clip = actionClips[kind];
     if (rain.pending && (kind !== "bow" || !canUseClip(clip) || document.hidden)) rain.clear();
-    if (!canUseClip(clip) || document.hidden) {
+    if (!canUseClip(clip) || !harvest.canUsePickaxe(kind) || document.hidden) {
       mining = null;
       nextSwing = null;
       swingEffectPending = false;
@@ -2733,8 +2733,9 @@
       if (node.x < camera.x - 100 || node.x > camera.x + canvas.width + 100 ||
           node.y < camera.y - 50 || node.y > camera.y + canvas.height + 50) continue;
       const level = harvest.miningKinds.indexOf(node.kind) + 1;
-      const locked = harvest.items[tool]?.tool === "pickaxe" && harvest.miningDuration(node.kind, tool) === null;
-      const duration = harvest.effectiveMiningDuration(node.kind, tool);
+      const unlocked = harvest.canUsePickaxe(tool);
+      const duration = unlocked ? harvest.effectiveMiningDuration(node.kind, tool) : null;
+      const locked = harvest.items[tool]?.tool === "pickaxe" && duration === null;
       const timeLabel = duration === null ? "" : " " + (duration / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 2 }) + " sn";
       ctx.fillStyle = locked ? "#ff7770" : "#ffe0a0";
       label(level + " " + harvest.items[node.kind].name + " " + node.hp + "/" +
@@ -2751,6 +2752,8 @@
         ctx.fillStyle = "#edbb69";
         ctx.fillRect(target.x - 21, top + 1, 42 * (1 - Math.min(1, left / mining.duration)), 4);
         label((Math.ceil(left / 100) / 10).toFixed(1) + "s", target.x, top - 4);
+      } else if (!harvest.canUsePickaxe(tool)) {
+        label("🔒 " + harvest.items[harvest.pickaxeRequirement(tool)].name + " 6/6 gerekli", target.x, top);
       } else if (harvest.miningDuration(target.kind, tool) === null) {
         const required = harvest.requiredPickaxe(target.kind);
         label(required ? "🔒 Gerekli kazma · " + harvest.items[required].name : "🔒 Toplanamaz", target.x, top);
@@ -3184,6 +3187,12 @@
     if (event.button !== 0 || playerBusy()) return;
     const now = performance.now();
     aim(event);
+    if (!harvest.canUsePickaxe(kind)) {
+      notice.textContent = "Bu kazma için " + harvest.items[harvest.pickaxeRequirement(kind)].name + " ustalığı 6/6 olmalı.";
+      notice.hidden = false;
+      noticeUntil = now + 1600;
+      return;
+    }
     const target = world.map === "rural" && aimedResource();
     if (target && kinds[target.kind].tool === "pickaxe" && harvest.miningDuration(target.kind, kind) === null) {
       showRequiredPickaxe(target, now);
@@ -3273,6 +3282,13 @@
       track.textContent = recipeTracker.isTracked(kind) ? "Eksikleri Göster" : "Takip Et";
       track.addEventListener("click", () => recipeTracker.track(kind));
       card.append(image, title, materials, fee, track);
+      const parent = harvest.pickaxeRequirement(kind);
+      if (parent) {
+        const requirement = document.createElement("p");
+        requirement.className = "recipe-location";
+        requirement.textContent = harvest.items[parent].name + " ustalığı 6/6 (" + harvest.skillLevel(parent) + "/6)";
+        card.insertBefore(requirement, fee);
+      }
       grid.append(card);
     }
   }

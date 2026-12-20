@@ -127,28 +127,35 @@
     lead: 6, tin: 8, copper: 10, iron: 14,
     silver: 18, gold: 24, agate: 32, diamond: 45
   };
-  const skillUses = level => (level - 1) * 100;
+  const skillTimeReduction = [0, 4, 9, 16, 25, 36, 50];
   const miningSkills = [
     ["pickaxe", null, 25, 51, 200], ["pickaxe2", "pickaxe", 75, 145, 200],
     ["pickaxe3", "pickaxe2", 150, 239, 200], ["pickaxe4", "pickaxe3", 250, 333, 200],
     ["pickaxe5", "pickaxe4", 400, 427, 200], ["pickaxe6", "pickaxe5", 650, 521, 200],
     ["pickaxe7", "pickaxe6", 900, 615, 200], ["pickaxe8", "pickaxe7", 1400, 709, 200]
-  ].map(([id, parent, cost, x, y]) => ({ id, parent, cost, x, y }));
+  ].map(([id, parent, cost, x, y], index) => ({ id, parent, cost, x, y, stepXp: 200 * 2 ** index }));
   // Preserve the levels earned through gathering before paid upgrades existed.
   if (!miningProgress.levels) {
     miningProgress.levels = {};
     for (const skill of miningSkills) {
       const uses = miningProgress.uses[skill.id] || 0;
-      miningProgress.levels[skill.id] = uses || !skill.parent ? Math.min(6, Math.floor(uses / 100) + 1) : 0;
+      miningProgress.levels[skill.id] = uses ? Math.min(6, Math.floor(uses / 100) + 1) : 0;
     }
     save();
   }
   function skillLevel(id) { return miningProgress.levels[id] || 0; }
-  function skillCost(skill) { return skill.cost * (skillLevel(skill.id) + 1); }
+  function skillCost(skill) { return skill.cost; }
+  function skillXpTarget(skill, level) { return skill.stepXp * level; }
+  function pickaxeRequirement(id) { return miningSkills.find(skill => skill.id === id)?.parent; }
+  function canUsePickaxe(id) {
+    const parent = pickaxeRequirement(id);
+    return !parent || skillLevel(parent) >= 6;
+  }
   function upgradeMiningSkill(id) {
     const skill = miningSkills.find(entry => entry.id === id);
     if (!skill || skillLevel(id) >= 6) return "max";
-    if (!skillLevel(id) && skill.parent && !skillLevel(skill.parent)) return "locked";
+    if (!canUsePickaxe(id)) return "locked";
+    if ((miningProgress.xp[id] || 0) < skillXpTarget(skill, skillLevel(id) + 1)) return "xp";
     const cost = skillCost(skill);
     if (state.dirhem < cost) return "money";
     state.dirhem -= cost;
@@ -159,7 +166,7 @@
   function miningMultiplier(tool, level = skillLevel(tool), now = Date.now(), supplies = true) {
     const tier = items[tool]?.tier;
     if (!tier) return 1;
-    const skill = 1 - Math.max(0, Math.min(6, level)) * .04;
+    const skill = 1 - skillTimeReduction[Math.max(0, Math.min(6, level))] / 100;
     const outfit = supplies && miningProgress.outfit ? .8 : 1;
     const honey = supplies && miningProgress.honeyUntil > now ? .8 : 1;
     return Math.max(.5, skill * outfit * honey);
@@ -327,6 +334,7 @@
   function craftTool(kind, cargo = []) {
     const recipe = toolRecipes[kind];
     if (!recipe) return "invalid";
+    if (!canUsePickaxe(kind)) return "locked";
     const stored = toolOrders[kind] || {};
     const inventories = [world.quick, world.bag, ...cargo];
     const groups = inventories.map(group => group.map(stack => stack && { ...stack }));
@@ -428,7 +436,7 @@
     const def = kinds[node.kind];
     const family = items[tool]?.tool;
     if (!family || def.tool !== family || !(node.hp > 0)) return false;
-    if (family === "pickaxe" && miningDuration(node.kind, tool) === null) return false;
+    if (family === "pickaxe" && (!canUsePickaxe(tool) || miningDuration(node.kind, tool) === null)) return false;
     if (family === "axe") {
       if (now - (world.lastHit || 0) < settings.interval) return false;
       world.lastHit = now;
@@ -682,7 +690,7 @@
     toolRecipes, toolOrders, craftTool, refundTool,
     setMountCapacityResolver(resolver) { mountCapacity = resolver; },
     miningProgress, miningXp, lastMiningXp, miningMultiplier, miningKinds, effectiveMiningDuration, requiredPickaxe,
-    skillUses, useMiningSupply, miningSkills, skillLevel, skillCost, upgradeMiningSkill,
+    skillXpTarget, pickaxeRequirement, canUsePickaxe, useMiningSupply, miningSkills, skillLevel, skillCost, upgradeMiningSkill,
     transferMount(source, mountSlots, targetIndex, half, capacityGrams) {
       const sourceSlots = source.group === "mount" ? mountSlots : world[source.group];
       const targetIsMount = Number.isInteger(targetIndex);
