@@ -6,6 +6,7 @@
   const assetRoot = "../../../assets/image/";
   const items = {
     honey: { name: "Petek bal", grams: 250, icon: "uretim/bal_petek.png" },
+    chili: { name: "Acı biber", grams: 100, icon: "uretim/biber_aci.png" },
     miningOutfit: { name: "Madenci kıyafeti", grams: 1500, icon: "madenci-kiyafeti.svg", price: 150 },
     waterskinSmall: { name: "Küçük kırba", grams: 5500, icon: "su-kirba.svg", liters: 5, price: 5 },
     waterskinMedium: { name: "Orta kırba", grams: 10500, icon: "su-kirba.svg", liters: 10, price: 20 },
@@ -99,7 +100,11 @@
   const miningProgress = world.miningProgress ||= { uses: {}, outfit: false, honeyUntil: 0 };
   const honeyCapacity = 5;
   const honeyDurationMs = 600000;
+  const chiliDurationMs = 20000;
+  const chiliSpeedMultiplier = 1.25;
   world.honeySlot ??= 0;
+  world.zSlotKind ??= "honey";
+  world.chiliUntil ??= 0;
   const lastMiningXp = {};
   const toolOrders = world.toolOrders ||= {};
   const toolRecipes = {};
@@ -191,7 +196,7 @@
   function eatHoney(now = Date.now()) {
     const thirst = state.stats.thirst;
     if (miningProgress.honeyUntil > now) return "active";
-    if (!world.honeySlot) return "empty";
+    if (!world.honeySlot || world.zSlotKind !== "honey") return "empty";
     if (thirst.current < thirst.max * .3) return "thirst";
     world.honeySlot--;
     thirst.current = window.KervanciIbadet.roundStat(thirst.current - thirst.max * .2);
@@ -200,6 +205,19 @@
     render();
     window.dispatchEvent(new CustomEvent("kervanci-stat-change", { detail: "thirst" }));
     return "ok";
+  }
+  function eatChili(now = Date.now()) {
+    if (world.chiliUntil > now) return "active";
+    if (!world.honeySlot || world.zSlotKind !== "chili") return "empty";
+    world.honeySlot--;
+    world.chiliUntil = now + chiliDurationMs;
+    save();
+    render();
+    return "ok";
+  }
+  const movementSupplyMultiplier = (now = Date.now()) => world.chiliUntil > now ? chiliSpeedMultiplier : 1;
+  function useZItem(now = Date.now()) {
+    return world.zSlotKind === "chili" ? eatChili(now) : eatHoney(now);
   }
   const miningKinds = Object.keys(miningSeconds);
   function effectiveMiningDuration(kind, tool, level) {
@@ -267,7 +285,7 @@
 
   const allSlots = () => [...world.quick, ...world.bag];
   const stackWeight = stacks => stacks.reduce((sum, stack) => sum + (stack ? items[stack.kind].grams * stack.count : 0), 0);
-  const honeyWeight = () => world.honeySlot * items.honey.grams;
+  const honeyWeight = () => world.honeySlot * items[world.zSlotKind]?.grams || 0;
   const weight = () => stackWeight(allSlots()) + honeyWeight();
   let mountCapacity = () => 0;
   function placeCraftOutput(staged, kind, amount, cargo) {
@@ -602,16 +620,21 @@
   modalQuick.setAttribute("aria-label", "Alt yuvalar");
   bagSlots.before(modalQuick);
   let drag = null;
-  const draggedHoney = () => drag && ["bag", "quick"].includes(drag.group) && getStack(drag)?.kind === "honey";
+  const zItems = ["honey", "chili"];
+  const draggedZKind = () => drag && ["bag", "quick"].includes(drag.group) ? getStack(drag)?.kind : null;
+  const canLoadZ = kind => zItems.includes(kind) && world.honeySlot < honeyCapacity &&
+    (!world.honeySlot || world.zSlotKind === kind);
   honeySlot.addEventListener("dragover", event => {
-    if (draggedHoney() && world.honeySlot < honeyCapacity) event.preventDefault();
+    if (canLoadZ(draggedZKind())) event.preventDefault();
   });
   honeySlot.addEventListener("drop", event => {
-    if (!draggedHoney()) return;
+    const kind = draggedZKind();
+    if (!canLoadZ(kind)) return;
     event.preventDefault();
     const stack = getStack(drag);
     const amount = Math.min(drag.half || event.shiftKey ? Math.floor(stack.count / 2) : stack.count, honeyCapacity - world.honeySlot);
     if (!amount) return;
+    world.zSlotKind = kind;
     world.honeySlot += amount;
     stack.count -= amount;
     if (!stack.count) world[drag.group][drag.index] = null;
@@ -621,8 +644,9 @@
   });
   honeySlot.addEventListener("click", () => {
     if (!world.honeySlot) return;
+    const kind = world.zSlotKind;
     world.honeySlot--;
-    if (!addItem("honey")) world.honeySlot++;
+    if (!addItem(kind)) world.honeySlot++;
   });
 
   function discard(entry) {
@@ -750,8 +774,10 @@
     }
     const grams = weight();
     honeySlotCount.textContent = world.honeySlot + "/" + honeyCapacity;
-    honeySlot.setAttribute("aria-label", "Z bal yuvası, " + world.honeySlot + "/" + honeyCapacity + " bal. Çantaya bir bal geri almak için tıkla.");
-    honeySlot.style.backgroundImage = world.honeySlot ? 'url("' + assetRoot + items.honey.icon + '")' : "";
+    const zName = world.zSlotKind === "chili" ? "acı biber" : "bal";
+    honeySlot.title = "Z yuvası · Bal veya acı biberden en fazla 5 adet. Çantaya bir adet geri almak için tıkla.";
+    honeySlot.setAttribute("aria-label", "Z yuvası, " + world.honeySlot + "/" + honeyCapacity + " " + zName + ". Çantaya geri almak için tıkla.");
+    honeySlot.style.backgroundImage = world.honeySlot ? 'url("' + assetRoot + items[world.zSlotKind].icon + '")' : "";
     const format = value => (value / 1000).toLocaleString("tr-TR");
     bagWeight.textContent = format(grams) + " / " + format(settings.capacityGrams) + " kg";
     bagCapacity.max = settings.capacityGrams;
@@ -769,7 +795,7 @@
     miningProgress, miningXp, lastMiningXp, miningMultiplier, miningKinds, effectiveMiningDuration, requiredPickaxe,
     nearbyFindChance, nearbyFindRadius, tryNearbyFind,
     skillXpTarget, pickaxeRequirement, canUsePickaxe, useMiningSupply, miningSkills, skillLevel, skillCost, upgradeMiningSkill,
-    eatHoney, axeInterval, honeyDurationMs,
+    eatHoney, useZItem, eatChili, canLoadZ, axeInterval, honeyDurationMs, chiliDurationMs, movementSupplyMultiplier,
     transferMount(source, mountSlots, targetIndex, half, capacityGrams) {
       const sourceSlots = source.group === "mount" ? mountSlots : world[source.group];
       const targetIsMount = Number.isInteger(targetIndex);

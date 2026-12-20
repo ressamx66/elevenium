@@ -781,10 +781,11 @@
   travelerRoad.splice(-1, 1, [maps.rural.exit.x, maps.rural.exit.y]);
   const traveler = window.KervanciTraveler.create(travelerRoad);
   const travelerCamel = { type: "camel" };
-  const travelerPrices = { axe: 15, pickaxe: 25, bow: 35, spear: 20, arrow: 1, honey: 20 };
-  const travelerInitialStock = () => ({ axe: 1, pickaxe: 1, bow: 1, spear: 1, arrow: 20, honey: 2 });
+  const travelerPrices = { axe: 15, pickaxe: 25, bow: 35, spear: 20, arrow: 1, honey: 20, chili: 20 };
+  const travelerInitialStock = () => ({ axe: 1, pickaxe: 1, bow: 1, spear: 1, arrow: 20, honey: 2, chili: 2 });
   world.travelerStock ||= travelerInitialStock();
   world.travelerStock.honey ??= 2;
+  world.travelerStock.chili ??= 2;
   function refreshTravelerStock() {
     const morningDay = Math.floor(((state.day - 1) * 1440 + state.minute - 300) / 1440);
     if (world.travelerMorning === undefined) {
@@ -1272,7 +1273,7 @@
       const beforeY = player.y;
       player.facing = (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
       const sprinting = sprintKeys.some(key => keys.has(key));
-      const speed = player.speed * (riding() ? 1.25 * mountSpecies(mounts.list[mounts.riding]).speed * caravanSpeedFactor : 1) * (sprinting ? sprintMultiplier : 1);
+      const speed = player.speed * (riding() ? 1.25 * mountSpecies(mounts.list[mounts.riding]).speed * caravanSpeedFactor : 1) * (sprinting ? sprintMultiplier : 1) * harvest.movementSupplyMultiplier();
       const step = speed * dt / Math.hypot(x, y);
       if (x && !blocked(player.x + x * step, player.y)) {
         player.x += x * step;
@@ -3416,9 +3417,13 @@
         !event.target.closest?.("input, textarea, select, [contenteditable]")) {
       if (playerBusy() || document.hidden) return;
       event.preventDefault();
-      const result = harvest.eatHoney();
+      const isChili = world.zSlotKind === "chili";
+      const result = harvest.useZItem();
       if (result === "ok") window.KervanciSpecialAudio.play("bite");
-      combatNotice(performance.now(), {
+      combatNotice(performance.now(), isChili ? {
+        ok: "Acı biber yedin · 20 saniye boyunca hareket hızı %25 artar.",
+        active: "Acı biberin etkisi devam ediyor.", empty: "Z yuvasında acı biber yok."
+      }[result] : {
         ok: "Bal yedin · 10 dakika boyunca toplama süresi %20 kısa.",
         active: "Balın etkisi devam ediyor.",
         empty: "Z yuvasında bal yok.",
@@ -3562,26 +3567,29 @@
 
   updateRegion();
   harvest.refill(Date.now(), canRefill);
-  const honeyHud = document.getElementById("honey-hud");
-  const honeyHudCount = document.getElementById("honey-hud-count");
-  const honeyHudTime = document.getElementById("honey-hud-time");
-  let shownHoneyCount = -1;
-  let shownHoneySeconds = -1;
+  const supplyHuds = [
+    { id: "honey", name: "bal", duration: harvest.honeyDurationMs, end: () => harvest.miningProgress.honeyUntil ?? 0 },
+    { id: "chili", name: "biber", duration: harvest.chiliDurationMs, end: () => world.chiliUntil ?? 0 }
+  ].map(entry => ({ ...entry, hud: document.getElementById(entry.id + "-hud"),
+    count: document.getElementById(entry.id + "-hud-count"), time: document.getElementById(entry.id + "-hud-time"), key: "" }));
   function updateHoneyHud() {
-    if (shownHoneyCount !== world.honeySlot) {
-      shownHoneyCount = world.honeySlot;
-      honeyHudCount.textContent = shownHoneyCount + " bal";
+    const now = Date.now();
+    for (const entry of supplyHuds) {
+      const seconds = Math.max(0, Math.ceil((entry.end() - now) / 1000));
+      const selected = world.zSlotKind === entry.id;
+      const count = selected ? world.honeySlot : 0;
+      const key = [seconds, selected, count].join(":");
+      if (key === entry.key) continue;
+      entry.key = key;
+      entry.hud.hidden = !selected && !seconds;
+      entry.count.textContent = count + " " + entry.name;
+      entry.hud.classList.toggle("is-active", seconds > 0);
+      const remaining = Math.min(1, seconds * 1000 / entry.duration);
+      entry.hud.style.setProperty("--supply-remaining", String(remaining));
+      entry.hud.style.setProperty("--supply-hue", String(Math.round(remaining * 82)));
+      entry.time.hidden = seconds === 0;
+      entry.time.textContent = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
     }
-    const endsAt = harvest.miningProgress.honeyUntil ?? 0;
-    const seconds = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
-    if (shownHoneySeconds === seconds) return;
-    shownHoneySeconds = seconds;
-    honeyHud.classList.toggle("is-active", seconds > 0);
-    const remaining = Math.min(1, seconds * 1000 / harvest.honeyDurationMs);
-    honeyHud.style.setProperty("--honey-remaining", String(remaining));
-    honeyHud.style.setProperty("--honey-hue", String(Math.round(remaining * 82)));
-    honeyHudTime.hidden = seconds === 0;
-    honeyHudTime.textContent = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
   }
   let previous = performance.now();
   function frame(now) {

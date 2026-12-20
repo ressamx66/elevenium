@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kervancı — Taif</title>
-  <link rel="stylesheet" href="kervanci.css?v=honey-progress">
+  <link rel="stylesheet" href="kervanci.css?v=chili-supply">
   <link rel="stylesheet" href="skills-ui.css?v=recipe-tabs">
   <link rel="stylesheet" href="demirci.css?v=craft-glow">
   <link rel="stylesheet" href="tarif-takip.css?v=compact-fee">
   <script defer src="taif.js?v=jeweler-district"></script>
   <script defer src="ibadet.js?v=tracker-balance"></script>
   <script defer src="cami.js?v=stat-precision"></script>
-  <script defer src="kaynak.js?v=honey-progress"></script>
+  <script defer src="kaynak.js?v=chili-supply"></script>
   <script defer src="demirci.js?v=pickaxe-mastery"></script>
   <script defer src="tarif-takip.js?v=pickaxe-mastery"></script>
   <script defer src="han.js?v=mount-water-status"></script>
@@ -25,7 +25,7 @@
   <script defer src="ok-toplama.js?v=2"></script>
   <script defer src="ganimet.js?v=1"></script>
   <script defer src="gezgin-kervan.js?v=2"></script>
-  <script defer src="kervanci.js?v=honey-bite"></script>
+  <script defer src="kervanci.js?v=chili-supply"></script>
 </head>
 <body>
   <main>
@@ -45,10 +45,17 @@
     </section>
     <div class="map">
       <canvas width="960" height="560" aria-label="Taif şehir haritası"></canvas>
-      <div id="honey-hud" aria-label="Petek bal">
+      <div class="supply-huds">
+      <div id="honey-hud" class="supply-hud" aria-label="Petek bal">
         <img src="../../../assets/image/uretim/bal_petek.png" alt="" draggable="false">
         <kbd>Z</kbd><span id="honey-hud-count">0 bal</span>
         <time id="honey-hud-time" aria-label="Bal etkisinin kalan süresi" hidden></time>
+      </div>
+      <div id="chili-hud" class="supply-hud" aria-label="Acı biber" hidden>
+        <img src="../../../assets/image/uretim/biber_aci.png" alt="" draggable="false">
+        <kbd>Z</kbd><span id="chili-hud-count">0 biber</span>
+        <time id="chili-hud-time" aria-label="Biber etkisinin kalan süresi" hidden></time>
+      </div>
       </div>
       <div id="special-action" role="img" aria-label="Özel saldırı · X" data-state="off">
         <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -222,7 +229,7 @@
     <h2 id="bag-title">Çanta</h2>
     <div class="bag-weight-row">
       <p id="bag-weight"></p>
-      <button id="honey-slot" type="button" title="Buraya en fazla 5 bal bırak. Bir balı çantaya geri almak için tıkla.">
+      <button id="honey-slot" type="button" title="Buraya bal veya acı biberden en fazla 5 adet bırak.">
         <span id="honey-slot-count">0/5</span>
         <kbd>Z</kbd>
       </button>

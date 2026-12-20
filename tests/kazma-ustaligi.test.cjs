@@ -85,3 +85,23 @@ test("Yakın buluntu yalnızca canlı farklı madenden, şans ve kapasite uyguns
   assert.equal(game.miningProgress.xp.pickaxe4, 45);
   assert.equal(diamond.hp, 8);
 });
+
+test("Z yuvası tek tür kabul eder ve biber hareket hızını 20 saniye artırır", () => {
+  const { game } = createGame();
+  game.world.honeySlot = 2;
+  assert.equal(game.canLoadZ("honey"), true);
+  assert.equal(game.canLoadZ("chili"), false);
+  game.world.honeySlot = 0;
+  assert.equal(game.canLoadZ("chili"), true);
+  assert.equal(game.canLoadZ("wood"), false);
+  game.world.zSlotKind = "chili";
+  game.world.honeySlot = 5;
+  assert.equal(game.canLoadZ("chili"), false);
+  assert.equal(game.useZItem(1000), "ok");
+  assert.equal(game.world.honeySlot, 4);
+  assert.equal(game.movementSupplyMultiplier(20999), 1.25);
+  assert.equal(game.useZItem(20999), "active");
+  assert.equal(game.movementSupplyMultiplier(21000), 1);
+  assert.equal(game.useZItem(21000), "ok");
+  assert.equal(game.world.honeySlot, 3);
+});
