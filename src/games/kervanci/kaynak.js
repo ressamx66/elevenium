@@ -624,24 +624,86 @@
   const draggedZKind = () => drag && ["bag", "quick"].includes(drag.group) ? getStack(drag)?.kind : null;
   const canLoadZ = kind => zItems.includes(kind) && world.honeySlot < honeyCapacity &&
     (!world.honeySlot || world.zSlotKind === kind);
+  function loadZ(source, half = false) {
+    if (!source || !["bag", "quick"].includes(source.group)) return false;
+    const stack = getStack(source);
+    if (!stack || !zItems.includes(stack.kind)) return false;
+    const requested = half ? Math.floor(stack.count / 2) : stack.count;
+    if (!requested) return false;
+    if (!world.honeySlot || world.zSlotKind === stack.kind) {
+      const amount = Math.min(requested, honeyCapacity - world.honeySlot);
+      if (!amount) return false;
+      world.zSlotKind = stack.kind;
+      world.honeySlot += amount;
+      stack.count -= amount;
+      if (!stack.count) world[source.group][source.index] = null;
+    } else {
+      // Stage the exchange so a full bag never loses either product.
+      const amount = Math.min(requested, honeyCapacity);
+      const groups = [world.quick, world.bag].map(group => group.map(slot => slot && { ...slot }));
+      const from = groups[source.group === "quick" ? 0 : 1][source.index];
+      from.count -= amount;
+      if (!from.count) groups[source.group === "quick" ? 0 : 1][source.index] = null;
+      let left = world.honeySlot;
+      for (const empty of [false, true]) for (const group of groups) {
+        for (let i = 0; i < group.length && left; i++) {
+          const slot = group[i];
+          if (empty ? slot !== null : slot?.kind !== world.zSlotKind) continue;
+          const added = Math.min(left, settings.stack - (slot?.count || 0));
+          if (!added) continue;
+          group[i] = { kind: world.zSlotKind, count: (slot?.count || 0) + added };
+          left -= added;
+        }
+      }
+      if (left) return false;
+      world.quick.splice(0, world.quick.length, ...groups[0]);
+      world.bag.splice(0, world.bag.length, ...groups[1]);
+      world.zSlotKind = stack.kind;
+      world.honeySlot = amount;
+    }
+    save();
+    render();
+    return true;
+  }
+  function unloadZ(target, half = false) {
+    if (!target || !["bag", "quick"].includes(target.group) || !world.honeySlot) return false;
+    const group = world[target.group];
+    if (target.index < 0 || target.index >= group.length) return false;
+    const slot = group[target.index];
+    const amount = half ? Math.floor(world.honeySlot / 2) : world.honeySlot;
+    if (!amount) return false;
+    if (slot && slot.kind !== world.zSlotKind) {
+      if (half || !zItems.includes(slot.kind) || slot.count > honeyCapacity) return false;
+      group[target.index] = { kind: world.zSlotKind, count: amount };
+      world.zSlotKind = slot.kind;
+      world.honeySlot = slot.count;
+    } else {
+      const moved = Math.min(amount, settings.stack - (slot?.count || 0));
+      if (!moved) return false;
+      group[target.index] = { kind: world.zSlotKind, count: (slot?.count || 0) + moved };
+      world.honeySlot -= moved;
+    }
+    save();
+    render();
+    return true;
+  }
   honeySlot.addEventListener("dragover", event => {
-    if (canLoadZ(draggedZKind())) event.preventDefault();
+    if (zItems.includes(draggedZKind()) && (canLoadZ(draggedZKind()) || world.zSlotKind !== draggedZKind())) event.preventDefault();
   });
   honeySlot.addEventListener("drop", event => {
     const kind = draggedZKind();
-    if (!canLoadZ(kind)) return;
+    if (!zItems.includes(kind)) return;
     event.preventDefault();
-    const stack = getStack(drag);
-    const amount = Math.min(drag.half || event.shiftKey ? Math.floor(stack.count / 2) : stack.count, honeyCapacity - world.honeySlot);
-    if (!amount) return;
-    world.zSlotKind = kind;
-    world.honeySlot += amount;
-    stack.count -= amount;
-    if (!stack.count) world[drag.group][drag.index] = null;
+    loadZ(drag, drag.half || event.shiftKey);
     drag = null;
-    save();
-    render();
   });
+  honeySlot.addEventListener("dragstart", event => {
+    if (!world.honeySlot) return event.preventDefault();
+    drag = { group: "z", half: event.shiftKey };
+    event.dataTransfer.setData("text/plain", "Kervancı Z");
+    event.dataTransfer.effectAllowed = "move";
+  });
+  honeySlot.addEventListener("dragend", () => { drag = null; });
   honeySlot.addEventListener("click", () => {
     if (!world.honeySlot) return;
     const kind = world.zSlotKind;
@@ -712,7 +774,9 @@
         if (!drag) return;
         event.preventDefault();
         const half = drag.half || event.shiftKey;
-        if ((drag.group === "depot") !== (entry.group === "depot")) {
+        if (drag.group === "z") {
+          unloadZ(entry, half);
+        } else if ((drag.group === "depot") !== (entry.group === "depot")) {
           depot.drop(drag, entry, half);
         } else {
           transfer(drag, entry, half);
@@ -774,8 +838,9 @@
     }
     const grams = weight();
     honeySlotCount.textContent = world.honeySlot + "/" + honeyCapacity;
+    honeySlot.draggable = Boolean(world.honeySlot);
     const zName = world.zSlotKind === "chili" ? "acı biber" : "bal";
-    honeySlot.title = "Z yuvası · Bal veya acı biberden en fazla 5 adet. Çantaya bir adet geri almak için tıkla.";
+    honeySlot.title = "Z yuvası · Bal veya acı biberden en fazla 5 adet. Çantaya sürükle veya bir adet almak için tıkla.";
     honeySlot.setAttribute("aria-label", "Z yuvası, " + world.honeySlot + "/" + honeyCapacity + " " + zName + ". Çantaya geri almak için tıkla.");
     honeySlot.style.backgroundImage = world.honeySlot ? 'url("' + assetRoot + items[world.zSlotKind].icon + '")' : "";
     const format = value => (value / 1000).toLocaleString("tr-TR");
@@ -795,7 +860,7 @@
     miningProgress, miningXp, lastMiningXp, miningMultiplier, miningKinds, effectiveMiningDuration, requiredPickaxe,
     nearbyFindChance, nearbyFindRadius, tryNearbyFind,
     skillXpTarget, pickaxeRequirement, canUsePickaxe, useMiningSupply, miningSkills, skillLevel, skillCost, upgradeMiningSkill,
-    eatHoney, useZItem, eatChili, canLoadZ, axeInterval, honeyDurationMs, chiliDurationMs, movementSupplyMultiplier,
+    eatHoney, useZItem, eatChili, canLoadZ, loadZ, unloadZ, axeInterval, honeyDurationMs, chiliDurationMs, movementSupplyMultiplier,
     transferMount(source, mountSlots, targetIndex, half, capacityGrams) {
       const sourceSlots = source.group === "mount" ? mountSlots : world[source.group];
       const targetIsMount = Number.isInteger(targetIndex);

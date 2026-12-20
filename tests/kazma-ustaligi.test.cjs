@@ -115,3 +115,36 @@ test("Z yuvası tek tür kabul eder ve biber hareket hızını 20 saniye artır�
   assert.equal(game.useZItem(21000), "ok");
   assert.equal(game.world.honeySlot, 3);
 });
+
+test("Z yuvası çantaya sürüklenir ve bal ile biber kayıpsız değiştirilir", () => {
+  const { game } = createGame();
+  const { world } = game;
+  world.honeySlot = 3;
+  world.zSlotKind = "honey";
+  world.bag[0] = { kind: "chili", count: 2 };
+  const initialWeight = game.weight();
+  assert.equal(game.loadZ({ group: "bag", index: 0 }), true);
+  assert.equal(world.zSlotKind, "chili");
+  assert.equal(world.honeySlot, 2);
+  assert.equal(game.count("honey"), 3);
+  assert.equal(game.weight(), initialWeight);
+  assert.equal(game.unloadZ({ group: "bag", index: 1 }), true);
+  assert.equal(world.bag[1].kind, "chili");
+  assert.equal(world.bag[1].count, 2);
+  assert.equal(world.honeySlot, 0);
+  assert.equal(game.weight(), initialWeight);
+});
+
+test("Z değişimi için yer yoksa envanter korunur", () => {
+  const { game } = createGame();
+  const { world } = game;
+  world.quick.fill({ kind: "wood", count: 1 });
+  world.bag.fill({ kind: "wood", count: 1 });
+  world.bag[0] = { kind: "chili", count: 10 };
+  world.honeySlot = 5;
+  world.zSlotKind = "honey";
+  assert.equal(game.loadZ({ group: "bag", index: 0 }), false);
+  assert.equal(world.bag[0].count, 10);
+  assert.equal(world.honeySlot, 5);
+  assert.equal(world.zSlotKind, "honey");
+});
