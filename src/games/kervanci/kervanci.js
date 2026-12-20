@@ -2341,7 +2341,10 @@
 
   function collectResource(target, now, tool) {
     if (!target) return;
-    const result = harvest.collect(target, Date.now(), tool);
+    const carriers = mounts.list.filter(Boolean).map(mount => ({
+      inventory: mount.inventory, capacityGrams: mountSpecies(mount).capacityGrams
+    }));
+    const result = harvest.collect(target, Date.now(), tool, carriers);
     if (result === "full") {
       notice.textContent = "Taşıma kapasiten dolu";
       notice.hidden = false;

@@ -443,7 +443,7 @@
   const groupSlots = group => group === "depot" ? depot?.items : world[group];
   const getStack = entry => groupSlots(entry.group)?.[entry.index];
 
-  function collect(node, now, tool) {
+  function collect(node, now, tool, carriers = []) {
     const def = kinds[node.kind];
     const family = items[tool]?.tool;
     if (!family || def.tool !== family || !(node.hp > 0)) return false;
@@ -452,10 +452,11 @@
       if (now - (world.lastHit || 0) < settings.interval) return false;
       world.lastHit = now;
     }
-    if (weight() + items[node.kind].grams > settings.capacityGrams) return "full";
-    const groups = [world.quick, world.bag];
-    for (const empty of [false, true]) {
-      for (const group of groups) {
+    const destinations = [{ groups: [world.quick, world.bag], room: settings.capacityGrams - weight() },
+      ...carriers.map(({ inventory, capacityGrams }) => ({ groups: [inventory], room: capacityGrams - stackWeight(inventory) }))];
+    for (const { groups, room } of destinations) {
+      if (room < items[node.kind].grams) continue;
+      for (const empty of [false, true]) for (const group of groups) {
         const index = group.findIndex(stack => empty ? !stack : stack?.kind === node.kind && stack.count < settings.stack);
         if (index < 0) continue;
         if (empty) group[index] = { kind: node.kind, count: 0 };
