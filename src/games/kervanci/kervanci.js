@@ -1840,7 +1840,15 @@
       swingEffectPending = false;
       if (clip.harvest) {
         if (world.map === "rural") {
-          if (clip.mining) startMining(now, kind);
+          if (clip.mining) {
+            const rock = aimedResource();
+            if (rock && kinds[rock.kind].tool === "pickaxe") {
+              const sound = resourceArt[rock.kind].sound;
+              if (sound) playOneShot(sound);
+              hitTimes.set(rock, now);
+            }
+            startMining(now, kind);
+          }
           else collectResource(resourceInReach(swingAngle), now, kind);
         }
       } else if (swingAge < clip.duration || rain.pending) {
@@ -2352,9 +2360,10 @@
     } else if (result) {
       hitTimes.set(target, now);
       if (kinds[target.kind].tool === "pickaxe") miningRewards.push({ node: target, at: now });
-      const sound = resourceArt[target.kind].sound;
-      sound.currentTime = 0;
-      sound.play().catch(() => {});
+      if (kinds[target.kind].tool !== "pickaxe") {
+        const sound = resourceArt[target.kind].sound;
+        if (sound) playOneShot(sound);
+      }
     }
   }
 
@@ -2727,6 +2736,9 @@
         ctx.fillStyle = "#edbb69";
         ctx.fillRect(target.x - 21, top + 1, 42 * (1 - Math.min(1, left / mining.duration)), 4);
         label((Math.ceil(left / 100) / 10).toFixed(1) + "s", target.x, top - 4);
+        if (miningRewards.some(reward => reward.node === target && now - reward.at < 850)) {
+          label("+1 XP", target.x, top - 19);
+        }
       } else if (harvest.miningDuration(target.kind, tool) === null) {
         const required = harvest.requiredPickaxe(target.kind);
         label(required ? "🔒 Gerekli kazma · " + harvest.items[required].name : "🔒 Toplanamaz", target.x, top);
