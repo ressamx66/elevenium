@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kervancı — Taif</title>
   <link rel="stylesheet" href="kervanci.css?v=short-slider">
-  <link rel="stylesheet" href="skills-ui.css?v=pickaxe-recipes">
+  <link rel="stylesheet" href="skills-ui.css?v=recipe-tabs">
   <script defer src="taif.js?v=jeweler-district"></script>
   <script defer src="ibadet.js?v=stat-precision"></script>
   <script defer src="cami.js?v=stat-precision"></script>
@@ -21,7 +21,7 @@
   <script defer src="ok-toplama.js?v=2"></script>
   <script defer src="ganimet.js?v=1"></script>
   <script defer src="gezgin-kervan.js?v=2"></script>
-  <script defer src="kervanci.js?v=pickaxe-recipes"></script>
+  <script defer src="kervanci.js?v=recipe-tabs"></script>
 </head>
 <body>
   <main>
@@ -176,11 +176,15 @@
   </dialog>
   <dialog id="recipes-dialog" aria-labelledby="recipes-title">
     <header class="skill-header">
-      <h2 id="recipes-title">Kazma tarifleri</h2>
+      <h2 id="recipes-title">Tarifler</h2>
       <form method="dialog"><button class="skill-close" aria-label="Tarifleri kapat" autofocus>✕</button></form>
     </header>
-    <p class="recipe-location">Kazmalar Taif’teki Demirci’de üretilir.</p>
-    <div class="recipe-grid" id="pickaxe-recipes"></div>
+    <div class="recipe-tabs" role="group" aria-label="Tarif kategorileri">
+      <button type="button" data-recipe-family="pickaxe" aria-controls="recipe-grid" aria-pressed="true">Kazmalar</button>
+      <button type="button" data-recipe-family="axe" aria-controls="recipe-grid" aria-pressed="false">Baltalar</button>
+    </div>
+    <p class="recipe-location">Aletler Taif’teki Demirci’de üretilir.</p>
+    <div class="recipe-grid" id="recipe-grid"></div>
   </dialog>
   <dialog id="traveler-dialog" aria-labelledby="traveler-title">
     <h2 id="traveler-title">Ticaret Kervanı · Seviye 1</h2>

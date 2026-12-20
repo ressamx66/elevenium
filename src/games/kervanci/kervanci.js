@@ -3222,17 +3222,16 @@
     skillsDialog.showModal();
   });
 
-  document.getElementById("open-recipes").addEventListener("click", () => {
-    if (playerBusy()) return;
-    keys.clear();
-    held = false;
-    mining = null;
-    nextSwing = null;
-    const grid = document.getElementById("pickaxe-recipes");
+  const recipeTabs = recipesDialog.querySelectorAll("[data-recipe-family]");
+  function renderRecipeGuide(family) {
+    for (const tab of recipeTabs) {
+      tab.setAttribute("aria-pressed", String(tab.dataset.recipeFamily === family));
+    }
+    const grid = document.getElementById("recipe-grid");
     grid.replaceChildren();
     for (const [kind, recipe] of Object.entries(harvest.toolRecipes)) {
       const item = harvest.items[kind];
-      if (item.tool !== "pickaxe") continue;
+      if (item.tool !== family) continue;
       const card = document.createElement("article");
       card.className = "recipe-card";
       const image = document.createElement("img");
@@ -3252,6 +3251,18 @@
       card.append(image, title, materials, fee);
       grid.append(card);
     }
+  }
+
+  for (const tab of recipeTabs) {
+    tab.addEventListener("click", () => renderRecipeGuide(tab.dataset.recipeFamily));
+  }
+  document.getElementById("open-recipes").addEventListener("click", () => {
+    if (playerBusy()) return;
+    keys.clear();
+    held = false;
+    mining = null;
+    nextSwing = null;
+    renderRecipeGuide("pickaxe");
     recipesDialog.showModal();
   });
 
