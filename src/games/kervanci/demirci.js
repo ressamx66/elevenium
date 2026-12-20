@@ -12,6 +12,7 @@ window.KervanciWorkshop = {
     const balance = panel.querySelector(".smith-balance");
     const heading = panel.querySelector("h3");
     const categoryNav = panel.querySelector(".smith-categories");
+    const toolTypes = [["pickaxe", "Kazma"], ["axe", "Balta"], ["shovel", "Kürek"], ["hoe", "Çapa"]];
     const hint = panel.querySelector(".smith-hint");
     const grid = panel.querySelector(".smith-grid");
     const search = panel.querySelector(".smith-search");
@@ -20,6 +21,7 @@ window.KervanciWorkshop = {
     let station = stations[0];
     let shop = "blacksmith";
     let selectedCategory = categories[0];
+    let selectedTool = "pickaxe";
     const normalize = value => value.toLocaleLowerCase("tr-TR").normalize("NFD")
       .replace(/\p{M}/gu, "").replace(/ı/g, "i");
 
@@ -29,6 +31,9 @@ window.KervanciWorkshop = {
       if (text !== undefined) node.textContent = text;
       return node;
     };
+    const toolNav = create("nav", "smith-tool-types");
+    toolNav.setAttribute("aria-label", "Alet türleri");
+    categoryNav.after(toolNav);
     function button(text, action) {
       const node = create("button", "", text);
       node.type = "button";
@@ -185,6 +190,8 @@ window.KervanciWorkshop = {
       hint.hidden = !crafting;
       categoryNav.hidden = !crafting;
       categoryNav.replaceChildren();
+      toolNav.hidden = !crafting || selectedCategory !== "Aletler";
+      toolNav.replaceChildren();
       const processing = Object.entries(harvest.processing).filter(([, recipe]) => recipe.station === shop);
       let recipes;
       if (isCarpenter) {
@@ -215,7 +222,20 @@ window.KervanciWorkshop = {
           control.setAttribute("aria-pressed", String(category === selectedCategory));
           categoryNav.append(control);
         }
+        if (selectedCategory === "Aletler") {
+          for (const [id, name] of toolTypes) {
+            const control = button(name, () => {
+              selectedTool = id;
+              feedback.textContent = "";
+              render();
+              toolNav.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+            });
+            control.setAttribute("aria-pressed", String(id === selectedTool));
+            toolNav.append(control);
+          }
+        }
         recipes = entries.filter(([, recipe]) => (recipe.category || "Diğer") === selectedCategory);
+        if (selectedCategory === "Aletler") recipes = recipes.filter(([kind]) => harvest.items[kind].tool === selectedTool);
       } else {
         recipes = isSmith ? processing.filter(([, recipe]) => (recipe.workshop || "furnace") === station.id) : processing;
       }
@@ -223,7 +243,8 @@ window.KervanciWorkshop = {
       grid.replaceChildren(...recipes.map(([kind, recipe]) => isCarpenter
         ? carpenterCard(kind, recipe, cargo)
         : recipeCard(kind, recipe, cargo, !recipe.station)));
-      if (!recipes.length) grid.append(create("p", "", query ? "Aramana uygun tarif bulunamadı." : "Bu bölümde henüz tarif yok."));
+      if (!recipes.length) grid.append(create("p", "", query ? "Aramana uygun tarif bulunamadı." :
+        selectedCategory === "Aletler" && ["shovel", "hoe"].includes(selectedTool) ? "Bu aletin tarifleri henüz hazırlanıyor." : "Bu bölümde henüz tarif yok."));
     }
 
     search.addEventListener("input", () => {
@@ -241,6 +262,7 @@ window.KervanciWorkshop = {
         if (harvest.toolRecipes[kind]) {
           station = stations[0];
           selectedCategory = recipe.category || "Diğer";
+          if (selectedCategory === "Aletler") selectedTool = harvest.items[kind].tool;
         } else if (recipe) {
           station = stations.find(entry => entry.id === (recipe.workshop || "furnace")) || stations[0];
         }
