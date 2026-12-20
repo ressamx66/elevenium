@@ -1,0 +1,84 @@
+#place-dialog:has(#blacksmith-workshop:not([hidden])) {
+  box-sizing: border-box;
+  width: min(960px, calc(100% - 1rem));
+  max-height: calc(100% - 1rem);
+  padding: clamp(.75rem, 2vw, 1.35rem);
+  overflow: auto;
+}
+.smith-toolbar { display: flex; align-items: start; flex-wrap: wrap; gap: .6rem 1rem; }
+.smith-stations {
+  display: grid;
+  flex: 1 1 340px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .45rem;
+}
+.smith-stations button {
+  display: grid;
+  gap: .3rem;
+  align-content: start;
+  min-width: 0;
+  padding: .25rem .25rem .4rem;
+  border-color: #846042;
+  background: #38271c;
+  color: #f4d6a3;
+  font-size: .85rem;
+}
+.smith-stations img {
+  display: block;
+  width: 100%;
+  height: clamp(40px, 8vw, 68px);
+  border-radius: 3px;
+  object-fit: cover;
+}
+.smith-stations button[aria-pressed="true"], .smith-categories button[aria-pressed="true"] {
+  background: #62442b;
+  border-color: #e0ae6d;
+}
+.smith-balance {
+  padding: .4rem .65rem;
+  border: 1px solid #9a7448;
+  border-radius: 6px;
+  color: #ffda90;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#smith-area-title { margin: .9rem 0 .4rem; color: #f3cf91; font-family: Georgia, serif; }
+.smith-categories:not([hidden]) { display: flex; flex-wrap: wrap; gap: .35rem; }
+.smith-categories button { padding: .3rem .7rem; color: #f4d6a3; }
+.smith-hint { margin: .45rem 0 .7rem; font-size: .83rem; color: #dec2a0; }
+.smith-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); gap: .55rem; }
+.smith-card {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+  min-width: 0;
+  padding: .6rem;
+  border: 1px solid #896243;
+  border-radius: 7px;
+  background: linear-gradient(145deg, #473023, #39281e);
+}
+.smith-item { display: flex; align-items: center; gap: .45rem; margin: 0; color: #f7deb2; }
+.smith-item img { width: 36px; height: 36px; object-fit: contain; }
+.smith-materials { list-style: none; padding: 0; margin: 0 0 auto; font-size: .83rem; }
+.smith-materials li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .1rem .35rem;
+  padding: .15rem 0;
+  border-bottom: 1px solid #74533885;
+}
+.smith-materials img { width: 22px; height: 22px; object-fit: contain; }
+.smith-materials span { color: #ecd7bc; }
+.smith-materials strong { font-variant-numeric: tabular-nums; }
+.smith-enough, .smith-delivered { color: #b9de9a; }
+.smith-missing, .smith-warning { color: #ffb58e; }
+.smith-delivered { grid-column: 2 / -1; }
+.smith-card p { margin: 0; font-size: .8rem; }
+.smith-fee { color: #ffd28b; }
+.smith-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
+.smith-actions button { padding: .3rem .55rem; color: #f7deb2; font-size: .82rem; }
+.smith-actions button:disabled { opacity: .5; cursor: default; }
+.smith-feedback:empty { display: none; }
+.smith-feedback { margin: .5rem 0; color: #ffe0a0; }
+#blacksmith-workshop button:focus-visible { outline: 2px solid #ffe0a0; outline-offset: 2px; }

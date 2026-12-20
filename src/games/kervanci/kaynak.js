@@ -81,7 +81,7 @@
     ironBar: { name: "Demir külçe", icon: "islenme_demir.png", needs: { iron: 4 }, station: "blacksmith" },
     silverBar: { name: "Gümüş külçe", icon: "islenme_gumus.png", needs: { silver: 5 }, station: "blacksmith" },
     goldBar: { name: "Altın külçe", icon: "islenme_gold.png", needs: { gold: 6 }, station: "blacksmith" },
-    bronzeBar: { name: "Tunç külçe", icon: "islenme_tunc.png", needs: { copperBar: 3, tinBar: 1 }, station: "blacksmith" },
+    bronzeBar: { name: "Tunç külçe", icon: "islenme_tunc.png", needs: { copperBar: 3, tinBar: 1 }, station: "blacksmith", workshop: "foundry" },
     cutAgate: { name: "İşlenmiş akik", icon: "islenme_akik.png", needs: { agate: 3 }, station: "jeweler" },
     cutDiamond: { name: "İşlenmiş elmas", icon: "islenme_elmas.png", needs: { diamond: 5 }, station: "jeweler" }
   };
@@ -99,19 +99,19 @@
   const toolOrders = world.toolOrders ||= {};
   const toolRecipes = {};
   const toolMaterials = [
-    ["İlkel", { wood: 60 }, 10],
-    ["İlkel", { stone: 40, wood: 20 }, 25],
-    ["Metal Külçe", { bronzeBar: 12, wood: 20 }, 60],
-    ["Metal Külçe", { ironBar: 60, wood: 20 }, 120],
-    ["Metal Külçe", { silverBar: 96, wood: 20 }, 250],
-    ["Metal Külçe", { goldBar: 160, wood: 20 }, 500],
-    ["Değerli Taş", { cutAgate: 635, ironBar: 20, wood: 20 }, 900],
-    ["Değerli Taş", { cutDiamond: 715, ironBar: 40, wood: 20 }, 1800]
+    [{ wood: 60 }, 10],
+    [{ stone: 40, wood: 20 }, 25],
+    [{ bronzeBar: 12, wood: 20 }, 60],
+    [{ ironBar: 60, wood: 20 }, 120],
+    [{ silverBar: 96, wood: 20 }, 250],
+    [{ goldBar: 160, wood: 20 }, 500],
+    [{ cutAgate: 635, ironBar: 20, wood: 20 }, 900],
+    [{ cutDiamond: 715, ironBar: 40, wood: 20 }, 1800]
   ];
-  for (const [index, [category, needs, price]] of toolMaterials.entries()) {
+  for (const [index, [needs, price]] of toolMaterials.entries()) {
     const suffix = index === 0 ? "" : index + 1;
     for (const family of ["axe", "pickaxe"]) {
-      toolRecipes[family + suffix] = { category, needs, price };
+      toolRecipes[family + suffix] = { category: "Aletler", needs, price };
     }
   }
   miningProgress.uses ||= {};

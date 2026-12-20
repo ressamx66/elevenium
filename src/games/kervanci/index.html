@@ -4,12 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kervancı — Taif</title>
-  <link rel="stylesheet" href="kervanci.css?v=short-slider">
+  <link rel="stylesheet" href="kervanci.css?v=blacksmith">
   <link rel="stylesheet" href="skills-ui.css?v=recipe-tabs">
+  <link rel="stylesheet" href="demirci.css?v=1">
   <script defer src="taif.js?v=jeweler-district"></script>
   <script defer src="ibadet.js?v=stat-precision"></script>
   <script defer src="cami.js?v=stat-precision"></script>
-  <script defer src="kaynak.js?v=all-crafting-cargo"></script>
+  <script defer src="kaynak.js?v=blacksmith"></script>
+  <script defer src="demirci.js?v=1"></script>
   <script defer src="han.js?v=mount-water-status"></script>
   <script defer src="hanci.js?v=partial-transfers"></script>
   <script defer src="skills-ui.js?v=ore-xp"></script>
@@ -21,7 +23,7 @@
   <script defer src="ok-toplama.js?v=2"></script>
   <script defer src="ganimet.js?v=1"></script>
   <script defer src="gezgin-kervan.js?v=2"></script>
-  <script defer src="kervanci.js?v=all-crafting-cargo"></script>
+  <script defer src="kervanci.js?v=blacksmith"></script>
 </head>
 <body>
   <main>
@@ -93,8 +95,16 @@
   <dialog id="place-dialog" aria-labelledby="place-name" aria-describedby="place-description">
     <h2 id="place-name"></h2>
     <p id="place-description"></p>
-    <section id="blacksmith-upgrades" aria-label="Demirci yükseltmeleri" hidden>
-      <p>Malzemeleri parça parça teslim edebilirsin. Üretim ücreti alet tamamlandığında alınır.</p>
+    <section id="blacksmith-workshop" aria-label="Demirci atölyesi" hidden>
+      <div class="smith-toolbar">
+        <nav class="smith-stations" aria-label="Çalışma bölümleri"></nav>
+        <span class="smith-balance"></span>
+      </div>
+      <h3 id="smith-area-title"></h3>
+      <nav class="smith-categories" aria-label="Üretim kategorileri"></nav>
+      <p class="smith-hint">Malzemeleri parça parça teslim edebilirsin. Ücret, üretim tamamlandığında alınır.</p>
+      <div class="smith-grid" aria-labelledby="smith-area-title"></div>
+      <p class="smith-feedback" role="status"></p>
     </section>
     <section id="carpenter-crafting" aria-label="Marangoz üretimi" hidden>
       <p id="carpenter-counts"></p>
