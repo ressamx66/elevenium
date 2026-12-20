@@ -95,6 +95,7 @@
   const slots = length => Array(length).fill(null);
   const world = state.world ||= { map: "taif", position: null, quick: slots(8), bag: slots(15), selected: 0 };
   const miningProgress = world.miningProgress ||= { uses: {}, outfit: false, honeyUntil: 0 };
+  const lastMiningXp = {};
   const toolOrders = world.toolOrders ||= {};
   const toolRecipes = {};
   const toolMaterials = [
@@ -143,14 +144,21 @@
     save();
     return "ok";
   }
-  function miningBonus(tool, now = Date.now()) {
+  function miningMultiplier(tool, level = skillLevel(tool), now = Date.now(), supplies = true) {
     const tier = items[tool]?.tier;
     if (!tier) return 1;
-    const level = Math.max(1, skillLevel(tool));
-    const skill = 1 - (level - 1) * .04;
-    const outfit = miningProgress.outfit ? .8 : 1;
-    const honey = miningProgress.honeyUntil > now ? .8 : 1;
+    const skill = 1 - (Math.max(1, level) - 1) * .04;
+    const outfit = supplies && miningProgress.outfit ? .8 : 1;
+    const honey = supplies && miningProgress.honeyUntil > now ? .8 : 1;
     return Math.max(.5, skill * outfit * honey);
+  }
+  const miningKinds = Object.keys(miningSeconds);
+  function effectiveMiningDuration(kind, tool, level) {
+    const base = miningDuration(kind, tool);
+    return base === null ? null : base * miningMultiplier(tool, level);
+  }
+  function requiredPickaxe(kind) {
+    return miningSkills.find(skill => miningDuration(kind, skill.id) !== null)?.id;
   }
   function useMiningSupply(kind) {
     if (kind === "miningOutfit") {
@@ -441,7 +449,10 @@
         if (index < 0) continue;
         if (empty) group[index] = { kind: node.kind, count: 0 };
         group[index].count++;
-      if (family === "pickaxe") miningProgress.uses[tool] = (miningProgress.uses[tool] || 0) + 1;
+        if (family === "pickaxe") {
+          miningProgress.uses[tool] = (miningProgress.uses[tool] || 0) + 1;
+          lastMiningXp[tool] = 1;
+        }
         if (--node.hp === 0) node.respawnAt = now + settings.respawnMs;
         save();
         render();
@@ -674,7 +685,8 @@
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
     recipes, craftAtCarpenter, processing, processAtStation, fitQuantity,
     toolRecipes, toolOrders, craftTool, refundTool,
-    miningProgress, miningBonus, skillUses, useMiningSupply, miningSkills, skillLevel, skillCost, upgradeMiningSkill,
+    miningProgress, lastMiningXp, miningMultiplier, miningKinds, effectiveMiningDuration, requiredPickaxe,
+    skillUses, useMiningSupply, miningSkills, skillLevel, skillCost, upgradeMiningSkill,
     transferMount(source, mountSlots, targetIndex, half, capacityGrams) {
       const sourceSlots = source.group === "mount" ? mountSlots : world[source.group];
       const targetIsMount = Number.isInteger(targetIndex);

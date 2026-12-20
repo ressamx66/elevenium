@@ -97,6 +97,10 @@
 #skills-dialog .skill-upgrade { width: 100%; margin-top: .65rem; background: linear-gradient(#896337, #654722); border-color: #d5aa64; font-weight: 700; }
 #skills-dialog button:disabled { opacity: .5; cursor: not-allowed; }
 .skill-feedback { color: #c6df9e; min-height: 1em; }
+.skill-extra { margin-top: .75rem; padding-top: .6rem; border-top: 1px solid #846440; }
+.skill-extra h4 { margin: 0; color: #f3cf91; font-size: .9rem; }
+.skill-xp { width: 100%; height: .65rem; accent-color: #d5aa64; }
+.skill-ore { width: 100%; padding: .35rem; color: inherit; background: #362719; border: 1px solid #91704a; border-radius: 4px; }
 .skill-supplies { margin-top: .8rem; border-top: 1px solid #765637; padding-top: .7rem; font-size: .85rem; }
 .skill-supplies summary { cursor: pointer; color: #dfbf89; }
 .skill-supply-row { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-top: .55rem; }

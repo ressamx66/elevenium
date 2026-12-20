@@ -3,6 +3,7 @@
 window.KervanciSkills = {
   mount({ dialog, harvest, state }) {
     let selected = "pickaxe";
+    let selectedOre = "sandstone";
     let message = "";
     const el = (tag, className, text) => {
       const node = document.createElement(tag);
@@ -19,8 +20,11 @@ window.KervanciSkills = {
     const status = skill => harvest.skillLevel(skill.id) ? "learned" :
       (!skill.parent || harvest.skillLevel(skill.parent)) ? "available" : "locked";
     const labels = { learned: "Öğrenildi", available: "Açılabilir", locked: "Kilitli" };
-    const speed = level => level ? (1 / (1 - (level - 1) * .04) - 1) * 100 : 0;
-    const percent = value => value.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "%";
+    const speed = (id, level) => (1 / harvest.miningMultiplier(id, level, undefined, false) - 1) * 100;
+    const number = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 });
+    const compact = new Intl.NumberFormat("tr-TR", { notation: "compact", maximumFractionDigits: 1 });
+    const percent = value => number.format(value) + "%";
+    const mined = id => harvest.miningProgress.uses[id] || 0;
     function icon(id, className) {
       const img = el("img", className);
       img.src = harvest.assetRoot + harvest.items[id].icon;
@@ -61,7 +65,8 @@ window.KervanciSkills = {
         node.title = harvest.items[skill.id].name + " · " + labels[status(skill)] + " · " + level + "/6";
         const medallion = el("span", "skill-medallion");
         medallion.append(icon(skill.id), el("span", "skill-state-mark", { learned: "✓", available: "✦", locked: "▣" }[status(skill)]));
-        node.append(medallion, el("span", "skill-name", harvest.items[skill.id].name), el("span", "skill-level", level + "/6"));
+        node.append(medallion, el("span", "skill-name", harvest.items[skill.id].name),
+          el("span", "skill-level", level + "/6 · " + compact.format(mined(skill.id))));
         tree.append(node);
       }
       scroll.append(tree);
@@ -80,12 +85,58 @@ window.KervanciSkills = {
       const pips = el("div", "skill-pips");
       pips.setAttribute("aria-hidden", "true");
       for (let i = 0; i < 6; i++) pips.append(el("i", i < level ? "filled" : ""));
-      panel.append(pips, el("p", "skill-stat", "Mevcut hız · +" + percent(speed(level))));
+      panel.append(pips, el("p", "skill-stat", "Mevcut hız · +" + percent(speed(skill.id, level))));
       if (level < 6) {
-        panel.append(el("p", "skill-stat", "Sonraki hız · +" + percent(speed(level + 1))));
-        panel.append(el("p", "skill-stat", "Seviye katkısı · +" + percent(speed(level + 1) - speed(level))));
+        panel.append(el("p", "skill-stat", "Sonraki hız · +" + percent(speed(skill.id, level + 1))));
+        panel.append(el("p", "skill-stat", "Seviye katkısı · +" + percent(speed(skill.id, level + 1) - speed(skill.id, level))));
         panel.append(el("p", "skill-stat", "Maliyet · " + harvest.skillCost(skill) + " dirhem"));
       } else panel.append(el("p", "skill-stat", "Ustalık tamamlandı"));
+      const xp = mined(skill.id);
+      const nextXp = harvest.skillUses(Math.max(2, level + 1));
+      const stats = el("section", "skill-extra");
+      stats.append(el("h4", "", "Toplama ve XP"),
+        el("p", "", number.format(xp) + " adet toplandı · " + (xp ? "1 adet / döngü" : "Henüz verim verisi yok")),
+        el("p", "", "Aktif hız çarpanı · " + number.format(1 / harvest.miningMultiplier(skill.id)) + "×"),
+        el("p", "", "XP · " + number.format(xp) + (level < 6 ? " / " + number.format(nextXp) : "")));
+      if (level < 6) {
+        const progress = el("progress", "skill-xp");
+        progress.max = nextXp;
+        progress.value = Math.min(xp, nextXp);
+        progress.setAttribute("aria-label", "Sonraki seviyenin XP hedefi");
+        stats.append(progress, el("p", "", "Sonraki seviye için kalan · " + Math.max(0, nextXp - xp) + " XP"));
+      }
+      stats.append(el("p", "", "Son toplama · " + (harvest.lastMiningXp[skill.id] ? "+1 XP" : "Bu oturumda XP yok")),
+        el("p", "skill-requirement", "Her ürün 1 XP kazandırır. Seviyeyi ve hızı dirhemle geliştirirsin."));
+      panel.append(stats);
+
+      const summary = el("section", "skill-extra");
+      const highest = harvest.miningKinds.filter(kind => harvest.miningDuration(kind, skill.id) !== null).at(-1);
+      const ore = el("select", "skill-ore");
+      ore.setAttribute("aria-label", "Süresi hesaplanacak maden");
+      for (const kind of harvest.miningKinds) {
+        const option = el("option", "", harvest.items[kind].name);
+        option.value = kind;
+        ore.append(option);
+      }
+      ore.value = selectedOre;
+      const estimate = el("p", "skill-stat");
+      const updateEstimate = () => {
+        selectedOre = ore.value;
+        const current = harvest.effectiveMiningDuration(selectedOre, skill.id, level);
+        if (current === null) {
+          const required = harvest.requiredPickaxe(selectedOre);
+          estimate.textContent = "X · " + (required ? "Gerekli kazma " + harvest.items[required].name : "Toplanamaz");
+          return;
+        }
+        const format = ms => number.format(ms / 1000) + " sn";
+        const next = harvest.effectiveMiningDuration(selectedOre, skill.id, level + 1);
+        estimate.textContent = "Şu an " + format(current) + (level < 6 ? " · Sonraki seviye " + format(next) : "");
+      };
+      ore.addEventListener("change", updateEstimate);
+      updateEstimate();
+      summary.append(el("h4", "", "Kazma ve maden süreleri"),
+        el("p", "", "En yüksek maden · " + (highest ? harvest.items[highest].name : "—")), ore, estimate);
+      panel.append(summary);
       if (currentStatus === "locked") {
         panel.append(el("p", "skill-requirement", "Ön koşul · " + harvest.items[skill.parent].name + " seviye 1"));
       }

@@ -745,6 +745,7 @@
   let changing = false;
   let held = false;
   let mining = null;
+  const miningRewards = [];
   let nextSwing = null;
   let drinkStartedAt = null;
   let queuedKind = null;
@@ -2311,15 +2312,15 @@
     if (!held || queuedKind !== tool || mining) return;
     const node = resourceInReach(swingAngle);
     if (!node || kinds[node.kind].tool !== "pickaxe" || node !== aimedResource()) return;
-    const duration = harvest.miningDuration(node.kind, tool);
+    const duration = harvest.effectiveMiningDuration(node.kind, tool);
     if (duration === null) {
-      notice.textContent = "Bu kazma " + harvest.items[node.kind].name.toLocaleLowerCase("tr-TR") + " toplayamaz.";
+      const required = harvest.requiredPickaxe(node.kind);
+      notice.textContent = required ? "Gerekli kazma · " + harvest.items[required].name : "Bu maden toplanamaz.";
       notice.hidden = false;
       noticeUntil = now + 1600;
       return;
     }
-    const adjusted = duration * harvest.miningBonus(tool);
-    mining = { node, tool, duration: adjusted, readyAt: now + adjusted };
+    mining = { node, tool, duration, readyAt: now + duration };
   }
 
   function updateMining(now, tool, clip) {
@@ -2328,7 +2329,8 @@
       mining = null;
       return;
     }
-    const duration = harvest.miningDuration(mining.node.kind, tool) * harvest.miningBonus(tool);
+    const duration = harvest.effectiveMiningDuration(mining.node.kind, tool);
+    if (duration === null) { mining = null; return; }
     if (duration !== mining.duration) {
       const remaining = Math.max(0, mining.readyAt - now) / mining.duration;
       mining.duration = duration;
@@ -2336,8 +2338,8 @@
     }
     if (now < mining.readyAt) return;
     collectResource(mining.node, now, tool);
-    mining.duration = harvest.miningDuration(mining.node.kind, tool) * harvest.miningBonus(tool);
-    mining.readyAt = now + mining.duration;
+    if (!active(mining.node)) { mining = null; return; }
+    mining.readyAt = now + duration;
   }
 
   function collectResource(target, now, tool) {
@@ -2349,6 +2351,7 @@
       noticeUntil = now + 1600;
     } else if (result) {
       hitTimes.set(target, now);
+      if (kinds[target.kind].tool === "pickaxe") miningRewards.push({ node: target, at: now });
       const sound = resourceArt[target.kind].sound;
       sound.currentTime = 0;
       sound.play().catch(() => {});
@@ -2692,9 +2695,50 @@
     ctx.ellipse(x, node.y + def.h * .34, def.w * .42, def.h * .11, 0, 0, Math.PI * 2);
     ctx.fill();
     const image = resourceArt[node.kind].image;
-    if (image.complete && image.naturalWidth) ctx.drawImage(image, x - def.w / 2, node.y - def.h / 2, def.w, def.h);
+    if (image.complete && image.naturalWidth) {
+      ctx.save();
+      if (def.tool === "pickaxe" && age < 120) ctx.filter = "brightness(" + (1 + .35 * (1 - age / 120)) + ")";
+      ctx.drawImage(image, x - def.w / 2, node.y - def.h / 2, def.w, def.h);
+      ctx.restore();
+    }
+    if (def.tool === "pickaxe") return;
     if (node.hp === null || node.hp >= def.max) return;
     drawHealthBar(x, node.y - def.h / 2 - 9, node.hp / def.max);
+  }
+
+  function drawMiningFeedback(now) {
+    while (miningRewards.length && now - miningRewards[0].at >= 850) miningRewards.shift();
+    if (world.map !== "rural") return;
+    ctx.save();
+    ctx.font = "600 12px system-ui";
+    ctx.textAlign = "center";
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#302219";
+    ctx.fillStyle = "#ffe0a0";
+    const label = (text, x, y) => { ctx.strokeText(text, x, y); ctx.fillText(text, x, y); };
+    const tool = selectedKind();
+    const target = actionClips[tool]?.mining ? aimedResource() : null;
+    if (target && kinds[target.kind].tool === "pickaxe") {
+      const top = target.y - kinds[target.kind].h / 2 - 10;
+      if (mining?.node === target && mining.tool === tool) {
+        const left = Math.max(0, mining.readyAt - now);
+        ctx.fillStyle = "#302219";
+        ctx.fillRect(target.x - 22, top, 44, 6);
+        ctx.fillStyle = "#edbb69";
+        ctx.fillRect(target.x - 21, top + 1, 42 * (1 - Math.min(1, left / mining.duration)), 4);
+        label((Math.ceil(left / 100) / 10).toFixed(1) + "s", target.x, top - 4);
+      } else if (harvest.miningDuration(target.kind, tool) === null) {
+        const required = harvest.requiredPickaxe(target.kind);
+        label(required ? "🔒 Gerekli kazma · " + harvest.items[required].name : "🔒 Toplanamaz", target.x, top);
+      }
+    }
+    ctx.fillStyle = "#ffe0a0";
+    for (const { node, at } of miningRewards) {
+      const progress = (now - at) / 850;
+      ctx.globalAlpha = 1 - progress;
+      label("+1 " + harvest.items[node.kind].name, node.x, node.y - kinds[node.kind].h / 2 - 32 - 19 * progress);
+    }
+    ctx.restore();
   }
 
   function drawHealthBar(x, top, ratio) {
@@ -3048,7 +3092,8 @@
       drawArrow(drop.x, drop.y, drop.angle);
       ctx.restore();
     });
-    const nodes = resources().filter(active).sort((a, b) => a.y - b.y);
+    const nodes = resources().filter(node => active(node) ||
+      kinds[node.kind].tool === "pickaxe" && now - (hitTimes.get(node) ?? -Infinity) < 120).sort((a, b) => a.y - b.y);
     const showEnemy = enemyVisible() || (world.map === "rural" && enemyDeath);
     const actors = nodes.map(node => ({ y: node.y, draw: time => drawResource(node, time) }));
     const followers = caravanFollowers();
@@ -3072,6 +3117,7 @@
     drawPlayer(now, leader);
     for (const arrow of arrows) drawArrow(arrow.x, arrow.y, arrow.angle);
     for (const actor of actors) if (actor.y > player.y) actor.draw(now);
+    drawMiningFeedback(now);
     healing.draw(ctx, player);
     defense.draw(ctx, player, Boolean(leader));
     rain.drawAir();
