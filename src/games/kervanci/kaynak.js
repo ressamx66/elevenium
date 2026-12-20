@@ -39,12 +39,12 @@
     stone: [3, 2, 1.5, 1, .9, .8, .7, .6],
     lead: [5, 3, 2, 1.5, 1, .9, .8, .7],
     tin: [10, 5, 3, 2, 1.5, 1, .9, .8],
-    copper: [30, 10, 5, 3, 2, 1.5, 1, .9],
-    iron: [null, 30, 10, 5, 3, 2, 1.5, 1],
-    silver: [null, null, 30, 10, 5, 3, 2, 1.5],
-    gold: [null, null, null, 30, 10, 5, 3, 2],
-    agate: [null, null, null, null, 30, 10, 5, 3],
-    diamond: [null, null, null, null, null, 30, 10, 5]
+    copper: [null, 10, 5, 3, 2, 1.5, 1, .9],
+    iron: [null, null, 10, 5, 3, 2, 1.5, 1],
+    silver: [null, null, null, 10, 5, 3, 2, 1.5],
+    gold: [null, null, null, null, 10, 5, 3, 2],
+    agate: [null, null, null, null, null, 10, 5, 3],
+    diamond: [null, null, null, null, null, null, 10, 5]
   };
   function miningDuration(kind, tool) {
     const seconds = miningSeconds[kind]?.[items[tool]?.tier - 1];
