@@ -789,12 +789,57 @@
   const travelerPrices = { axe: 15, pickaxe: 25, bow: 35, spear: 20, arrow: 1 };
   const travelerInitialStock = () => ({ axe: 1, pickaxe: 1, bow: 1, spear: 1, arrow: 20 });
   world.travelerStock ||= travelerInitialStock();
+  function travelerSales() {
+    if (world.travelerSales?.day !== state.day) {
+      world.travelerSales = { day: state.day, wood: 0, stone: 0 };
+      save();
+    }
+    return world.travelerSales;
+  }
+  function renderTravelerSales() {
+    const box = document.getElementById("traveler-sell");
+    box.replaceChildren();
+    const sales = travelerSales();
+    for (const kind of ["wood", "stone"]) {
+      const remaining = 50 - sales[kind];
+      const row = document.createElement("p");
+      row.textContent = harvest.items[kind].name + " · 10 adet = 1 d. · Kalan alım " + remaining + "/50 ";
+      const button = document.createElement("button");
+      button.type = "button";
+      const maximum = Math.floor(Math.min(remaining, harvest.count(kind)) / 10) * 10;
+      const amountSelect = document.createElement("select");
+      amountSelect.setAttribute("aria-label", harvest.items[kind].name + " satış miktarı");
+      for (let n = 10; n <= maximum; n += 10) {
+        const option = document.createElement("option");
+        option.value = String(n);
+        option.textContent = n + " adet";
+        amountSelect.append(option);
+      }
+      button.textContent = "Sat";
+      button.disabled = maximum < 10;
+      button.addEventListener("click", () => {
+        const current = travelerSales();
+        const amount = Number(amountSelect.value);
+        if (!amount || 50 - current[kind] < amount || !harvest.consume({ [kind]: amount })) return;
+        current[kind] += amount;
+        state.dirhem += amount / 10;
+        save();
+        harvest.render();
+        dirhemLabel.textContent = state.dirhem + " dirhem";
+        document.getElementById("traveler-feedback").textContent = "Satış tamamlandı · +" + amount / 10 + " d.";
+        renderTravelerMarket();
+      });
+      row.append(amountSelect, button);
+      box.append(row);
+    }
+  }
   const travelerOwner = () => world.map === "rural" ? traveler.members().find(member => member.leader && member.opacity >= .5) : null;
   const travelerNearby = () => {
     const owner = travelerOwner();
     return owner && Math.hypot(owner.x - player.x, owner.y - player.y) <= 90;
   };
   function renderTravelerMarket() {
+    renderTravelerSales();
     document.getElementById("traveler-money").textContent = state.dirhem + " dirhem";
     const goods = document.getElementById("traveler-goods");
     goods.replaceChildren();
