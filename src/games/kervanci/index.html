@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kervancı — Taif</title>
-  <link rel="stylesheet" href="kervanci.css?v=honey-slot">
+  <link rel="stylesheet" href="kervanci.css?v=honey-timer">
   <link rel="stylesheet" href="skills-ui.css?v=recipe-tabs">
   <link rel="stylesheet" href="demirci.css?v=craft-glow">
   <link rel="stylesheet" href="tarif-takip.css?v=compact-fee">
@@ -25,7 +25,7 @@
   <script defer src="ok-toplama.js?v=2"></script>
   <script defer src="ganimet.js?v=1"></script>
   <script defer src="gezgin-kervan.js?v=2"></script>
-  <script defer src="kervanci.js?v=honey-slot"></script>
+  <script defer src="kervanci.js?v=honey-timer"></script>
 </head>
 <body>
   <main>
@@ -45,6 +45,10 @@
     </section>
     <div class="map">
       <canvas width="960" height="560" aria-label="Taif şehir haritası"></canvas>
+      <div id="honey-hud" aria-label="Petek bal">
+        <kbd>Z</kbd><span id="honey-hud-count">0 bal</span>
+        <time id="honey-hud-time" aria-label="Bal etkisinin kalan süresi" hidden></time>
+      </div>
       <div id="special-action" role="img" aria-label="Özel saldırı · X" data-state="off">
         <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <g class="bow" transform="rotate(18 24 24)">

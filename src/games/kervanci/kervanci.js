@@ -3547,9 +3547,26 @@
 
   updateRegion();
   harvest.refill(Date.now(), canRefill);
+  const honeyHudCount = document.getElementById("honey-hud-count");
+  const honeyHudTime = document.getElementById("honey-hud-time");
+  let shownHoneyCount = -1;
+  let shownHoneySeconds = -1;
+  function updateHoneyHud() {
+    if (shownHoneyCount !== world.honeySlot) {
+      shownHoneyCount = world.honeySlot;
+      honeyHudCount.textContent = shownHoneyCount + " bal";
+    }
+    const endsAt = harvest.miningProgress.honeyUntil ?? 0;
+    const seconds = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+    if (shownHoneySeconds === seconds) return;
+    shownHoneySeconds = seconds;
+    honeyHudTime.hidden = seconds === 0;
+    honeyHudTime.textContent = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+  }
   let previous = performance.now();
   function frame(now) {
     refreshTravelerStock();
+    updateHoneyHud();
     const dt = Math.min(0.05, (now - previous) / 1000);
     if (!modalOpen() && !changing && !document.hidden && !travelerNearby()) {
       traveler.update(dt);
