@@ -156,7 +156,7 @@
   function miningMultiplier(tool, level = skillLevel(tool), now = Date.now(), supplies = true) {
     const tier = items[tool]?.tier;
     if (!tier) return 1;
-    const skill = 1 - (Math.max(1, level) - 1) * .04;
+    const skill = 1 - Math.max(0, Math.min(6, level)) * .04;
     const outfit = supplies && miningProgress.outfit ? .8 : 1;
     const honey = supplies && miningProgress.honeyUntil > now ? .8 : 1;
     return Math.max(.5, skill * outfit * honey);
