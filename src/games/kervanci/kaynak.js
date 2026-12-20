@@ -86,7 +86,7 @@
     cutDiamond: { name: "İşlenmiş elmas", icon: "islenme_elmas.png", needs: { diamond: 5 }, station: "jeweler" }
   };
   for (const [id, recipe] of Object.entries(processing)) {
-    if (recipe.station === "blacksmith") recipe.needs.wood = 1;
+    if (recipe.station === "blacksmith") recipe.needs.wood = 10;
     items[id] = {
       name: recipe.name,
       grams: recipe.station === "jeweler" ? 250 : Object.entries(recipe.needs)
@@ -117,6 +117,7 @@
       toolRecipes[family + suffix] = {
         category: "Aletler", needs: previous ? { ...needs, [previous]: 1 } : { ...needs }, price
       };
+      if (family === "pickaxe" && suffix === 3) toolRecipes[family + suffix].needs.bronzeBar = 2;
     }
   }
   miningProgress.uses ||= {};
