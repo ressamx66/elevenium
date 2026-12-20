@@ -800,7 +800,7 @@
     const box = document.getElementById("traveler-sell");
     box.replaceChildren();
     const sales = travelerSales();
-    const buyLimits = { wood: [20, 1], stone: [20, 1], limestone: [20, 1], sandstone: [20, 1], rockSalt: [20, 1], copper: [10, 3] };
+    const buyLimits = { wood: [20, 1], stone: [20, 1], limestone: [20, 1], sandstone: [20, 1], rockSalt: [20, 1], copper: [10, 3], tin: [15, 2] };
     for (const [kind, [limit, price]] of Object.entries(buyLimits)) {
       const remaining = Math.max(0, limit - (sales[kind] || 0));
       const row = document.createElement("p");
