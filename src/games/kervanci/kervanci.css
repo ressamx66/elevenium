@@ -31,6 +31,7 @@ canvas { display: block; width: 100%; height: auto; background: #c79c68; }
   pointer-events: none;
 }
 #honey-hud kbd { margin: 0; color: #ffda79; font-weight: bold; }
+#honey-hud img { width: 1.35rem; height: 1.35rem; object-fit: contain; }
 #honey-hud time { border-inline-start: 1px solid #a37c52; padding-inline-start: .4rem; color: #ffda79; }
 #special-action {
   position: absolute;
@@ -324,11 +325,13 @@ kbd { margin-inline-start: .35rem; color: #f1bd79; }
 #bag-capacity { width: 100%; accent-color: #d7ad74; }
 .bag-weight-row { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
 #honey-slot {
-  width: 3.8rem; aspect-ratio: 1; padding: 0; border-radius: 50%;
+  width: 3.8rem; aspect-ratio: 1; padding: .23rem 0; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
   border: 2px solid #e4b54f; color: #ffda79;
-  background-color: #332319; background-position: center; background-repeat: no-repeat; background-size: 80%;
-  font-weight: bold; text-shadow: 0 1px 4px #160e08, 0 0 4px #160e08;
+  background-color: #332319; background-position: center; background-repeat: no-repeat; background-size: 48%;
+  font-size: .7rem; font-weight: bold; line-height: 1;
 }
+#honey-slot kbd { margin: 0; color: inherit; }
 .item-slot {
   position: relative;
   width: 42px;

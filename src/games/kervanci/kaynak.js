@@ -554,6 +554,7 @@
   const bagWeight = document.getElementById("bag-weight");
   const bagWeightRow = bagWeight.parentElement;
   const honeySlot = document.getElementById("honey-slot");
+  const honeySlotCount = document.getElementById("honey-slot-count");
   const bagCapacity = document.getElementById("bag-capacity");
   const trash = document.createElement("button");
   trash.type = "button";
@@ -713,7 +714,8 @@
       if (entry.group === "quick") slot.setAttribute("aria-pressed", String(world.selected === entry.index));
     }
     const grams = weight();
-    honeySlot.textContent = "Z · " + world.honeySlot + "/" + honeyCapacity;
+    honeySlotCount.textContent = world.honeySlot + "/" + honeyCapacity;
+    honeySlot.setAttribute("aria-label", "Z bal yuvası, " + world.honeySlot + "/" + honeyCapacity + " bal. Çantaya bir bal geri almak için tıkla.");
     honeySlot.style.backgroundImage = world.honeySlot ? 'url("' + assetRoot + items.honey.icon + '")' : "";
     const format = value => (value / 1000).toLocaleString("tr-TR");
     bagWeight.textContent = format(grams) + " / " + format(settings.capacityGrams) + " kg";

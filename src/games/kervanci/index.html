@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kervancı — Taif</title>
-  <link rel="stylesheet" href="kervanci.css?v=honey-timer">
+  <link rel="stylesheet" href="kervanci.css?v=honey-icon">
   <link rel="stylesheet" href="skills-ui.css?v=recipe-tabs">
   <link rel="stylesheet" href="demirci.css?v=craft-glow">
   <link rel="stylesheet" href="tarif-takip.css?v=compact-fee">
   <script defer src="taif.js?v=jeweler-district"></script>
   <script defer src="ibadet.js?v=tracker-balance"></script>
   <script defer src="cami.js?v=stat-precision"></script>
-  <script defer src="kaynak.js?v=honey-slot"></script>
+  <script defer src="kaynak.js?v=honey-icon"></script>
   <script defer src="demirci.js?v=pickaxe-mastery"></script>
   <script defer src="tarif-takip.js?v=pickaxe-mastery"></script>
   <script defer src="han.js?v=mount-water-status"></script>
@@ -46,6 +46,7 @@
     <div class="map">
       <canvas width="960" height="560" aria-label="Taif şehir haritası"></canvas>
       <div id="honey-hud" aria-label="Petek bal">
+        <img src="../../../assets/image/uretim/bal_petek.png" alt="" draggable="false">
         <kbd>Z</kbd><span id="honey-hud-count">0 bal</span>
         <time id="honey-hud-time" aria-label="Bal etkisinin kalan süresi" hidden></time>
       </div>
@@ -221,7 +222,10 @@
     <h2 id="bag-title">Çanta</h2>
     <div class="bag-weight-row">
       <p id="bag-weight"></p>
-      <button id="honey-slot" type="button" aria-label="Z bal yuvası, tıklayınca bir balı çantaya geri al" title="Buraya en fazla 5 bal bırak. Bir balı çantaya geri almak için tıkla."></button>
+      <button id="honey-slot" type="button" title="Buraya en fazla 5 bal bırak. Bir balı çantaya geri almak için tıkla.">
+        <span id="honey-slot-count">0/5</span>
+        <kbd>Z</kbd>
+      </button>
     </div>
     <progress id="bag-capacity" aria-label="Taşıma ağırlığı"></progress>
     <div id="bag-slots" class="slots" aria-label="Çanta yuvaları"></div>
