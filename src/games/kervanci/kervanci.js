@@ -2359,7 +2359,7 @@
       noticeUntil = now + 1600;
     } else if (result) {
       hitTimes.set(target, now);
-      if (kinds[target.kind].tool === "pickaxe") miningRewards.push({ node: target, at: now });
+      if (kinds[target.kind].tool === "pickaxe") miningRewards.push({ node: target, at: now, xp: harvest.miningXp[target.kind] });
       if (kinds[target.kind].tool !== "pickaxe") {
         const sound = resourceArt[target.kind].sound;
         if (sound) playOneShot(sound);
@@ -2742,13 +2742,13 @@
       }
     }
     ctx.fillStyle = "#ffe0a0";
-    for (const { node, at } of miningRewards) {
+    for (const { node, at, xp } of miningRewards) {
       const progress = (now - at) / 850;
       ctx.globalAlpha = 1 - progress;
       ctx.fillStyle = "#ffe0a0";
       label("+1 " + harvest.items[node.kind].name, node.x, node.y - kinds[node.kind].h / 2 - 32 - 19 * progress);
       ctx.fillStyle = "#a8ddff";
-      label("+1 XP", node.x, node.y - kinds[node.kind].h / 2 - 48 - 19 * progress);
+      label("+" + xp + " XP", node.x, node.y - kinds[node.kind].h / 2 - 48 - 19 * progress);
     }
     ctx.restore();
   }

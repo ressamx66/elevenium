@@ -91,11 +91,11 @@ window.KervanciSkills = {
         panel.append(el("p", "skill-stat", "Seviye katkısı · +" + percent(speed(skill.id, level + 1) - speed(skill.id, level))));
         panel.append(el("p", "skill-stat", "Maliyet · " + harvest.skillCost(skill) + " dirhem"));
       } else panel.append(el("p", "skill-stat", "Ustalık tamamlandı"));
-      const xp = mined(skill.id);
+      const xp = harvest.miningProgress.xp[skill.id] || 0;
       const nextXp = harvest.skillUses(Math.max(2, level + 1));
       const stats = el("section", "skill-extra");
       stats.append(el("h4", "", "Toplama ve XP"),
-        el("p", "", number.format(xp) + " adet toplandı · " + (xp ? "1 adet / döngü" : "Henüz verim verisi yok")),
+        el("p", "", number.format(mined(skill.id)) + " adet toplandı · " + (xp ? "1 adet / döngü" : "Henüz verim verisi yok")),
         el("p", "", "Aktif hız çarpanı · " + number.format(1 / harvest.miningMultiplier(skill.id)) + "×"),
         el("p", "", "XP · " + number.format(xp) + (level < 6 ? " / " + number.format(nextXp) : "")));
       if (level < 6) {
@@ -105,8 +105,8 @@ window.KervanciSkills = {
         progress.setAttribute("aria-label", "Sonraki seviyenin XP hedefi");
         stats.append(progress, el("p", "", "Sonraki seviye için kalan · " + Math.max(0, nextXp - xp) + " XP"));
       }
-      stats.append(el("p", "", "Son toplama · " + (harvest.lastMiningXp[skill.id] ? "+1 XP" : "Bu oturumda XP yok")),
-        el("p", "skill-requirement", "Her ürün 1 XP kazandırır. Seviyeyi ve hızı dirhemle geliştirirsin."));
+      stats.append(el("p", "", "Son toplama · " + (harvest.lastMiningXp[skill.id] ? "+" + harvest.lastMiningXp[skill.id] + " XP" : "Bu oturumda XP yok")),
+        el("p", "skill-requirement", "XP madene göre kazanılır. Seviyeyi ve hızı dirhemle geliştirirsin."));
       panel.append(stats);
 
       const summary = el("section", "skill-extra");

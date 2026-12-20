@@ -115,6 +115,12 @@
     }
   }
   miningProgress.uses ||= {};
+  miningProgress.xp ||= { ...miningProgress.uses };
+  const miningXp = {
+    sandstone: 1, limestone: 2, rockSalt: 3, stone: 4,
+    lead: 6, tin: 8, copper: 10, iron: 14,
+    silver: 18, gold: 24, agate: 32, diamond: 45
+  };
   const skillUses = level => (level - 1) * 100;
   const miningSkills = [
     ["pickaxe", null, 25, 51, 200], ["pickaxe2", "pickaxe", 75, 145, 200],
@@ -451,7 +457,9 @@
         group[index].count++;
         if (family === "pickaxe") {
           miningProgress.uses[tool] = (miningProgress.uses[tool] || 0) + 1;
-          lastMiningXp[tool] = 1;
+          const xp = miningXp[node.kind] || 0;
+          miningProgress.xp[tool] = (miningProgress.xp[tool] || 0) + xp;
+          lastMiningXp[tool] = xp;
         }
         if (--node.hp === 0) node.respawnAt = now + settings.respawnMs;
         save();
@@ -685,7 +693,7 @@
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
     recipes, craftAtCarpenter, processing, processAtStation, fitQuantity,
     toolRecipes, toolOrders, craftTool, refundTool,
-    miningProgress, lastMiningXp, miningMultiplier, miningKinds, effectiveMiningDuration, requiredPickaxe,
+    miningProgress, miningXp, lastMiningXp, miningMultiplier, miningKinds, effectiveMiningDuration, requiredPickaxe,
     skillUses, useMiningSupply, miningSkills, skillLevel, skillCost, upgradeMiningSkill,
     transferMount(source, mountSlots, targetIndex, half, capacityGrams) {
       const sourceSlots = source.group === "mount" ? mountSlots : world[source.group];
