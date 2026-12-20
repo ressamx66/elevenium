@@ -140,7 +140,9 @@ window.KervanciSkills = {
       if (currentStatus === "locked") {
         panel.append(el("p", "skill-requirement", "Ön koşul · " + harvest.items[skill.parent].name + " seviye 1"));
       }
-      const upgrade = button(level ? "Geliştir" : "Öğren", () => {
+      const upgradeLabel = level >= 6 ? "Ustalık tamamlandı" :
+        (level ? "Geliştir" : "Öğren") + " (" + number.format(harvest.skillCost(skill)) + " dirhem)";
+      const upgrade = button(upgradeLabel, () => {
         const result = harvest.upgradeMiningSkill(skill.id);
         message = { ok: "Yetenek geliştirildi.", money: "Yeterli dirhemin yok.", locked: "Ön koşulu tamamla.", max: "En yüksek seviyedesin." }[result];
         document.getElementById("dirhem").textContent = state.dirhem + " dirhem";
