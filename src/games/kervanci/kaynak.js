@@ -371,12 +371,14 @@
     return toolOrders[kind] ? "partial" : "ok";
   }
 
-  function processAtStation(kind, station) {
+  function processAtStation(kind, station, cargo = []) {
     const recipe = processing[kind];
     if (!recipe || recipe.station !== station) return "invalid";
-    if (Object.entries(recipe.needs).some(([input, amount]) => count(input) < amount)) return "missing";
-    const groups = [world.quick, world.bag].map(group => group.map(stack => stack && { ...stack }));
-    removeItems(groups, recipe.needs);
+    if (Object.entries(recipe.needs).some(([input, amount]) => count(input, cargo) < amount)) return "missing";
+    const inventories = [world.quick, world.bag, ...cargo];
+    const staged = inventories.map(group => group.map(stack => stack && { ...stack }));
+    const groups = staged.slice(0, 2);
+    removeItems(staged, recipe.needs);
     if (stackWeight(groups.flat()) + items[kind].grams > settings.capacityGrams) return "full";
     let destination;
     for (const group of groups) {
@@ -396,20 +398,21 @@
       }
     }
     if (destination < 0) return "full";
-    world.quick.splice(0, world.quick.length, ...groups[0]);
-    world.bag.splice(0, world.bag.length, ...groups[1]);
+    inventories.forEach((group, index) => group.splice(0, group.length, ...staged[index]));
     save();
     render();
     return "ok";
   }
 
-  function craftAtCarpenter(kind) {
+  function craftAtCarpenter(kind, cargo = []) {
     const recipe = recipes[kind];
     if (!recipe) return null;
-    if (count("wood") < recipe.wood) return "wood";
+    if (count("wood", cargo) < recipe.wood) return "wood";
     // Stage both sides of the recipe before modifying the actual inventory.
-    const groups = [world.quick, world.bag].map(group => group.map(stack => stack && { ...stack }));
-    removeItems(groups, { wood: recipe.wood });
+    const inventories = [world.quick, world.bag, ...cargo];
+    const staged = inventories.map(group => group.map(stack => stack && { ...stack }));
+    const groups = staged.slice(0, 2);
+    removeItems(staged, { wood: recipe.wood });
     const remainingWeight = stackWeight(groups.flat());
     if (remainingWeight + items[kind].grams * recipe.amount > settings.capacityGrams) return "full";
 
@@ -427,8 +430,7 @@
     }
     if (remaining) return "full";
 
-    world.quick.splice(0, world.quick.length, ...groups[0]);
-    world.bag.splice(0, world.bag.length, ...groups[1]);
+    inventories.forEach((group, index) => group.splice(0, group.length, ...staged[index]));
     save();
     render();
     return "ok";

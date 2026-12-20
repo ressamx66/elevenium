@@ -3266,8 +3266,11 @@
     recipesDialog.showModal();
   });
 
+  function craftingCargo() {
+    return mounts.list.filter(Boolean).map(mount => mount.inventory);
+  }
   function renderToolRecipes() {
-    const cargo = mounts.list.filter(Boolean).map(mount => mount.inventory);
+    const cargo = craftingCargo();
     toolPanel.replaceChildren();
     const heading = document.createElement("h3");
     heading.textContent = "Alet üretimi";
@@ -3299,12 +3302,12 @@
       name.textContent = harvest.items[kind].name;
       detail.append(name);
       const stored = harvest.toolOrders[kind] || {};
-      const recipeCargo = harvest.items[kind].tool === "pickaxe" ? cargo : [];
+      const recipeCargo = cargo;
       for (const [input, amount] of Object.entries(recipe.needs)) {
         const line = document.createElement("div");
         line.textContent = harvest.items[input].name + " · " + (stored[input] || 0) + "/" + amount +
           " teslim, " + harvest.count(input, recipeCargo) +
-          (harvest.items[kind].tool === "pickaxe" ? " çanta ve bineklerde" : " çantada");
+          " çanta ve bineklerde";
         detail.append(line);
       }
       const price = document.createElement("small");
@@ -3351,6 +3354,7 @@
   }
 
   function renderProcessing(station) {
+    const cargo = craftingCargo();
     processingPanel.replaceChildren();
     const isSmith = station === "blacksmith";
     const heading = document.createElement("h3");
@@ -3369,14 +3373,15 @@
       image.height = 36;
       const label = document.createElement("span");
       label.textContent = Object.entries(recipe.needs).map(([input, amount]) =>
-        amount + " " + harvest.items[input].name + " (" + harvest.count(input) + ")"
+        amount + " " + harvest.items[input].name + " (" + harvest.count(input, cargo) + ")"
       ).join(" + ") + " → 1 " + recipe.name + " ";
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = "İşle";
-      button.disabled = Object.entries(recipe.needs).some(([input, amount]) => harvest.count(input) < amount);
+      button.disabled = Object.entries(recipe.needs).some(([input, amount]) => harvest.count(input, cargo) < amount);
       button.addEventListener("click", () => {
-        const result = harvest.processAtStation(kind, station);
+        const result = harvest.processAtStation(kind, station, cargo);
+        if (result === "ok") renderMount();
         renderProcessing(station);
         processingPanel.querySelector("[role=status]").textContent = result === "ok"
           ? recipe.name + " envantere eklendi."
@@ -3389,19 +3394,23 @@
   }
 
   function updateCarpenter() {
+    const cargo = craftingCargo();
     const { arrow, spear } = harvest.recipes;
     document.getElementById("arrow-recipe").textContent = arrow.wood + " odun → " + arrow.amount + " ahşap ok";
     document.getElementById("spear-recipe").textContent = spear.wood + " odun → " + spear.amount + " ahşap mızrak";
     document.getElementById("carpenter-counts").textContent =
-      "Envanterde " + harvest.count("wood") + " odun ve " + harvest.count("arrow") + " ok var.";
+      "Çanta ve bineklerde " + harvest.count("wood", cargo) + " odun ve " + harvest.count("arrow", cargo) + " ok var.";
     craftArrowsButton.textContent = arrow.amount + " ok üret";
     craftSpearButton.textContent = "Mızrak üret";
   }
 
   function craftAtCarpenter(kind) {
     if (!dialog.open || carpenterCrafting.hidden) return;
-    const result = harvest.craftAtCarpenter(kind);
-    if (result === "ok") playOneShot(woodCraft);
+    const result = harvest.craftAtCarpenter(kind, craftingCargo());
+    if (result === "ok") {
+      playOneShot(woodCraft);
+      renderMount();
+    }
     updateCarpenter();
     carpenterFeedback.textContent = {
       ok: harvest.recipes[kind].amount + " " + harvest.items[kind].name.toLocaleLowerCase("tr-TR") + " envantere eklendi.",
