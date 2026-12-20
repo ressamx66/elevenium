@@ -710,7 +710,7 @@
   const equipment = {
     axe: { height: 38, grip: [.17, .76], axis: [.38, -.67], normalized: true, mirror: -1 },
     sword: { height: 49, grip: [36, 43], axis: [48, 237], mirror: 1, mirrorWest: -1, damage: 1, specialMultiplier: 2 },
-    spear: { height: 64, grip: [14, 104], axis: [0, -100], mirror: 1, damage: 1, specialMultiplier: 2.5 },
+    spear: { height: 64, grip: [14, 148], axis: [0, -100], tip: [14, 2], mirror: 1, damage: 1, specialMultiplier: 2.5 },
     pickaxe: { height: 37, grip: [.20, .76], axis: [.38, -.67], normalized: true, mirror: 1 },
     bow: { draw: drawBow, damage: 1 }
   };
@@ -1902,7 +1902,8 @@
     const { x, y, angle } = spearPose(actionClips.spear.contactPhase);
     const ray = { x: player.x + x, y: player.y + y, dx: Math.cos(angle), dy: Math.sin(angle) };
     const spear = equipment.spear;
-    const reach = Math.hypot(...spear.axis) * spear.height / (spear.image.naturalHeight || 160);
+    const reach = Math.hypot(spear.tip[0] - spear.grip[0], spear.tip[1] - spear.grip[1]) *
+      spear.height / (spear.image.naturalHeight || 160);
     const { target, distance } = firstEnemyContact(ray);
     if (target && distance <= reach && distance < firstResourceContact(ray)) damageEnemy(now, spearImpact, target, spear.damage);
   }
