@@ -2726,6 +2726,17 @@
     ctx.fillStyle = "#ffe0a0";
     const label = (text, x, y) => { ctx.strokeText(text, x, y); ctx.fillText(text, x, y); };
     const tool = selectedKind();
+    for (const node of resources()) {
+      if (!active(node) || kinds[node.kind].tool !== "pickaxe") continue;
+      if (node.x < camera.x - 100 || node.x > camera.x + canvas.width + 100 ||
+          node.y < camera.y - 50 || node.y > camera.y + canvas.height + 50) continue;
+      const level = harvest.miningKinds.indexOf(node.kind) + 1;
+      const locked = harvest.items[tool]?.tool === "pickaxe" && harvest.miningDuration(node.kind, tool) === null;
+      ctx.fillStyle = locked ? "#ff7770" : "#ffe0a0";
+      label(level + " " + harvest.items[node.kind].name + " " + node.hp + "/" +
+        kinds[node.kind].max + " (" + harvest.miningXp[node.kind] + " XP)", node.x, node.y - kinds[node.kind].h / 2 - 26);
+    }
+    ctx.fillStyle = "#ffe0a0";
     const target = actionClips[tool]?.mining ? aimedResource() : null;
     if (target && kinds[target.kind].tool === "pickaxe") {
       const top = target.y - kinds[target.kind].h / 2 - 10;
@@ -2746,9 +2757,9 @@
       const progress = (now - at) / 850;
       ctx.globalAlpha = 1 - progress;
       ctx.fillStyle = "#ffe0a0";
-      label("+1 " + harvest.items[node.kind].name, node.x, node.y - kinds[node.kind].h / 2 - 32 - 19 * progress);
+      label("+1 " + harvest.items[node.kind].name, node.x, node.y - kinds[node.kind].h / 2 - 52 - 19 * progress);
       ctx.fillStyle = "#a8ddff";
-      label("+" + xp + " XP", node.x, node.y - kinds[node.kind].h / 2 - 48 - 19 * progress);
+      label("+" + xp + " XP", node.x, node.y - kinds[node.kind].h / 2 - 68 - 19 * progress);
     }
     ctx.restore();
   }
