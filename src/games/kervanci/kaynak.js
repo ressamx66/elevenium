@@ -98,6 +98,7 @@
   const world = state.world ||= { map: "taif", position: null, quick: slots(8), bag: slots(15), selected: 0 };
   const miningProgress = world.miningProgress ||= { uses: {}, outfit: false, honeyUntil: 0 };
   const honeyCapacity = 5;
+  const honeyDurationMs = 600000;
   world.honeySlot ??= 0;
   const lastMiningXp = {};
   const toolOrders = world.toolOrders ||= {};
@@ -181,7 +182,7 @@
     if (thirst.current < thirst.max * .3) return "thirst";
     world.honeySlot--;
     thirst.current = window.KervanciIbadet.roundStat(thirst.current - thirst.max * .2);
-    miningProgress.honeyUntil = now + 600000;
+    miningProgress.honeyUntil = now + honeyDurationMs;
     save();
     render();
     window.dispatchEvent(new CustomEvent("kervanci-stat-change", { detail: "thirst" }));
@@ -733,7 +734,7 @@
     setMountCapacityResolver(resolver) { mountCapacity = resolver; },
     miningProgress, miningXp, lastMiningXp, miningMultiplier, miningKinds, effectiveMiningDuration, requiredPickaxe,
     skillXpTarget, pickaxeRequirement, canUsePickaxe, useMiningSupply, miningSkills, skillLevel, skillCost, upgradeMiningSkill,
-    eatHoney, axeInterval,
+    eatHoney, axeInterval, honeyDurationMs,
     transferMount(source, mountSlots, targetIndex, half, capacityGrams) {
       const sourceSlots = source.group === "mount" ? mountSlots : world[source.group];
       const targetIsMount = Number.isInteger(targetIndex);

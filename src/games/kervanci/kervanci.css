@@ -33,6 +33,24 @@ canvas { display: block; width: 100%; height: auto; background: #c79c68; }
 #honey-hud kbd { margin: 0; color: #ffda79; font-weight: bold; }
 #honey-hud img { width: 1.35rem; height: 1.35rem; object-fit: contain; }
 #honey-hud time { border-inline-start: 1px solid #a37c52; padding-inline-start: .4rem; color: #ffda79; }
+#honey-hud.is-active {
+  border-color: #e4b54f;
+  box-shadow: 0 0 .55rem #ffcb6266;
+}
+#honey-hud.is-active::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  border-radius: 0 0 5px 5px;
+  background: hsl(var(--honey-hue) 78% 56%);
+  transform: scaleX(var(--honey-remaining));
+  transform-origin: left;
+  transition: transform 1s linear, background-color 1s linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  #honey-hud.is-active::after { transition: none; }
+}
 #special-action {
   position: absolute;
   right: .85rem;

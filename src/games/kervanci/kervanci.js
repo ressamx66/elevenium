@@ -3547,6 +3547,7 @@
 
   updateRegion();
   harvest.refill(Date.now(), canRefill);
+  const honeyHud = document.getElementById("honey-hud");
   const honeyHudCount = document.getElementById("honey-hud-count");
   const honeyHudTime = document.getElementById("honey-hud-time");
   let shownHoneyCount = -1;
@@ -3560,6 +3561,10 @@
     const seconds = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
     if (shownHoneySeconds === seconds) return;
     shownHoneySeconds = seconds;
+    honeyHud.classList.toggle("is-active", seconds > 0);
+    const remaining = Math.min(1, seconds * 1000 / harvest.honeyDurationMs);
+    honeyHud.style.setProperty("--honey-remaining", String(remaining));
+    honeyHud.style.setProperty("--honey-hue", String(Math.round(remaining * 82)));
     honeyHudTime.hidden = seconds === 0;
     honeyHudTime.textContent = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
   }
