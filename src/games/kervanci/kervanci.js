@@ -2366,7 +2366,7 @@
       hitTimes.set(target, now);
       if (kinds[target.kind].tool === "pickaxe") {
         miningRewards.push({ node: target, at: now, xp: harvest.miningXp[target.kind] });
-        const found = harvest.tryNearbyFind(target, tool, player, carriers);
+        const found = harvest.tryNearbyFind(target, tool, carriers);
         if (found) nearbyFindRewards.push({ ...found, at: now, x: player.x, y: player.y });
       }
       if (kinds[target.kind].tool !== "pickaxe") {

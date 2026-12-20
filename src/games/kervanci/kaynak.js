@@ -502,10 +502,10 @@
     return xp;
   }
 
-  function tryNearbyFind(source, tool, position, carriers = [], random = Math.random) {
+  function tryNearbyFind(source, tool, carriers = [], random = Math.random) {
     if (!items[tool]?.tier || kinds[source.kind]?.tool !== "pickaxe") return null;
     const nearby = world.nodes.filter(node => node !== source && node.kind !== source.kind && node.hp > 0 &&
-      kinds[node.kind]?.tool === "pickaxe" && Math.hypot(node.x - position.x, node.y - position.y) <= nearbyFindRadius);
+      kinds[node.kind]?.tool === "pickaxe" && Math.hypot(node.x - source.x, node.y - source.y) <= nearbyFindRadius);
     if (!nearby.length) return null;
     const found = nearby[Math.min(nearby.length - 1, Math.floor(random() * nearby.length))];
     if (random() >= nearbyFindChance(tool, found.kind) || !giveResource(found.kind, carriers)) return null;

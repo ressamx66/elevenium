@@ -77,13 +77,23 @@ test("Yakın buluntu yalnızca canlı farklı madenden, şans ve kapasite uyguns
   const diamond = { kind: "diamond", hp: 8, x: 100, y: 0 };
   game.world.nodes.splice(0, game.world.nodes.length, source, diamond,
     { kind: "gold", hp: 0, x: 10, y: 0 }, { kind: "silver", hp: 8, x: 500, y: 0 });
-  assert.equal(game.tryNearbyFind(source, "pickaxe4", source, [], () => .01), null);
-  const result = game.tryNearbyFind(source, "pickaxe4", source, [], () => 0);
+  assert.equal(game.tryNearbyFind(source, "pickaxe4", [], () => .01), null);
+  const result = game.tryNearbyFind(source, "pickaxe4", [], () => 0);
   assert.equal(result.kind, "diamond");
   assert.equal(result.xp, 45);
   assert.equal(game.count("diamond"), 1);
   assert.equal(game.miningProgress.xp.pickaxe4, 45);
   assert.equal(diamond.hp, 8);
+});
+
+test("Yakın buluntu mesafesi oyuncudan değil kazılan öbekten ölçülür", () => {
+  const { game } = createGame();
+  const source = { kind: "stone", hp: 8, x: 100, y: 100 };
+  const neighbor = { kind: "lead", hp: 8, x: 250, y: 100 };
+  game.world.nodes.splice(0, game.world.nodes.length, source, neighbor);
+  assert.equal(game.tryNearbyFind(source, "pickaxe", [], () => 0).kind, "lead");
+  neighbor.x = 251;
+  assert.equal(game.tryNearbyFind(source, "pickaxe", [], () => 0), null);
 });
 
 test("Z yuvası tek tür kabul eder ve biber hareket hızını 20 saniye artırır", () => {
