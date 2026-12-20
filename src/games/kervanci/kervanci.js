@@ -791,7 +791,7 @@
   refreshTravelerStock();
   function travelerSales() {
     if (world.travelerSales?.day !== state.day) {
-      world.travelerSales = { day: state.day, wood: 0, stone: 0 };
+      world.travelerSales = { day: state.day };
       save();
     }
     return world.travelerSales;
@@ -800,33 +800,34 @@
     const box = document.getElementById("traveler-sell");
     box.replaceChildren();
     const sales = travelerSales();
-    for (const kind of ["wood", "stone"]) {
-      const remaining = 50 - sales[kind];
+    const buyLimits = { wood: [20, 1], stone: [20, 1], limestone: [20, 1], sandstone: [20, 1], rockSalt: [20, 1], copper: [10, 3] };
+    for (const [kind, [limit, price]] of Object.entries(buyLimits)) {
+      const remaining = Math.max(0, limit - (sales[kind] || 0));
       const row = document.createElement("p");
-      row.textContent = harvest.items[kind].name + " · 10 adet = 1 d. · Kalan alım " + remaining + "/50 ";
+      row.textContent = harvest.items[kind].name + " · 1 adet = " + price + " d. · Kalan alım " + remaining + "/" + limit + " ";
       const button = document.createElement("button");
       button.type = "button";
-      const maximum = Math.floor(Math.min(remaining, harvest.count(kind)) / 10) * 10;
+      const maximum = Math.min(remaining, harvest.count(kind, craftingCargo()));
       const amountSelect = document.createElement("select");
       amountSelect.setAttribute("aria-label", harvest.items[kind].name + " satış miktarı");
-      for (let n = 10; n <= maximum; n += 10) {
+      for (let n = 1; n <= maximum; n++) {
         const option = document.createElement("option");
         option.value = String(n);
         option.textContent = n + " adet";
         amountSelect.append(option);
       }
       button.textContent = "Sat";
-      button.disabled = maximum < 10;
+      button.disabled = maximum < 1;
       button.addEventListener("click", () => {
         const current = travelerSales();
         const amount = Number(amountSelect.value);
-        if (!amount || 50 - current[kind] < amount || !harvest.consume({ [kind]: amount })) return;
-        current[kind] += amount;
-        state.dirhem += amount / 10;
+        if (!amount || limit - (current[kind] || 0) < amount || !harvest.consume({ [kind]: amount }, craftingCargo())) return;
+        current[kind] = (current[kind] || 0) + amount;
+        state.dirhem += amount * price;
         save();
         harvest.render();
         dirhemLabel.textContent = state.dirhem + " dirhem";
-        document.getElementById("traveler-feedback").textContent = "Satış tamamlandı · +" + amount / 10 + " d.";
+        document.getElementById("traveler-feedback").textContent = "Satış tamamlandı · +" + amount * price + " d.";
         renderTravelerMarket();
       });
       row.append(amountSelect, button);
