@@ -1,7 +1,7 @@
 "use strict";
 
 window.KervanciWorkshop = {
-  mount({ panel, harvest, state, getCargo, onChange }) {
+  mount({ panel, harvest, state, getCargo, onChange, tracker }) {
     const stations = [
       { id: "forge", name: "Üretim", image: "bina_demirci.jpg" },
       { id: "furnace", name: "Eritme Fırını", image: "bina_eritme_firini.jpg" },
@@ -66,6 +66,8 @@ window.KervanciWorkshop = {
       const item = harvest.items[kind];
       const stored = crafting ? harvest.toolOrders[kind] || {} : {};
       const card = create("article", "smith-card");
+      card.dataset.recipeId = kind;
+      card.tabIndex = -1;
       const title = create("h4", "smith-item");
       title.append(icon(item.icon), create("span", "", (crafting ? "" : "1 × ") + item.name));
       const materials = create("ul", "smith-materials");
@@ -126,6 +128,9 @@ window.KervanciWorkshop = {
           full: "Envanterde yeterli yer yok."
         }, kind + " İşle"), !hasMaterials, "Malzeme yetersiz.");
       }
+      const track = button(tracker.isTracked(kind) ? "Eksikleri Göster" : "Takip Et", () => tracker.track(kind));
+      track.className = "smith-track";
+      actions.append(track);
       card.append(actions);
       return card;
     }
@@ -135,6 +140,8 @@ window.KervanciWorkshop = {
       const wood = harvest.items.wood;
       const available = harvest.count("wood", cargo);
       const card = create("article", "smith-card");
+      card.dataset.recipeId = kind;
+      card.tabIndex = -1;
       const title = create("h4", "smith-item");
       title.append(icon(item.icon), create("span", "", recipe.amount + " × " + item.name));
       const materials = create("ul", "smith-materials");
@@ -158,6 +165,9 @@ window.KervanciWorkshop = {
       craft.disabled = available < recipe.wood;
       if (craft.disabled) craft.title = "Odun yetersiz.";
       actions.append(craft);
+      const track = button(tracker.isTracked(kind) ? "Eksikleri Göster" : "Takip Et", () => tracker.track(kind));
+      track.className = "smith-track";
+      actions.append(track);
       card.append(title, materials, actions);
       return card;
     }
@@ -221,7 +231,29 @@ window.KervanciWorkshop = {
       render();
     });
 
-    return { render, open(shopId) {
+    window.addEventListener("kervanci-recipe-tracking", () => {
+      if (!panel.hidden) render();
+    });
+
+    function focus(kind) {
+      const recipe = harvest.toolRecipes[kind] || harvest.processing[kind];
+      if (shop === "blacksmith") {
+        if (harvest.toolRecipes[kind]) {
+          station = stations[0];
+          selectedCategory = recipe.category || "Diğer";
+        } else if (recipe) {
+          station = stations.find(entry => entry.id === (recipe.workshop || "furnace")) || stations[0];
+        }
+      }
+      search.value = "";
+      render();
+      const card = [...grid.querySelectorAll("[data-recipe-id]")].find(entry => entry.dataset.recipeId === kind);
+      card?.scrollIntoView({ block: "nearest" });
+      card?.focus({ preventScroll: true });
+      return Boolean(card);
+    }
+
+    return { render, focus, open(shopId) {
       shop = shopId;
       panel.dataset.shop = shop;
       station = stations[0];

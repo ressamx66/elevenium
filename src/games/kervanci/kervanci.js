@@ -3235,7 +3235,12 @@
       const fee = document.createElement("strong");
       fee.className = "recipe-fee";
       fee.textContent = recipe.price.toLocaleString("tr-TR") + " dirhem";
-      card.append(image, title, materials, fee);
+      const track = document.createElement("button");
+      track.type = "button";
+      track.className = "recipe-track-guide";
+      track.textContent = recipeTracker.isTracked(kind) ? "Eksikleri Göster" : "Takip Et";
+      track.addEventListener("click", () => recipeTracker.track(kind));
+      card.append(image, title, materials, fee, track);
       grid.append(card);
     }
   }
@@ -3251,6 +3256,10 @@
     nextSwing = null;
     renderRecipeGuide("pickaxe");
     recipesDialog.showModal();
+    recipeTracker.moveTo(recipesDialog);
+  });
+  recipesDialog.addEventListener("close", () => {
+    if (!dialog.open) recipeTracker.moveTo(null);
   });
 
   function craftingCargo() {
@@ -3258,8 +3267,25 @@
     return [...new Set(inventories)].filter(inventory => inventory !== world.quick && inventory !== world.bag);
   }
 
+  const recipeTracker = window.KervanciRecipeTracker.mount({
+    harvest, state, save, getCargo: craftingCargo,
+    onGoToRecipe(recipe) {
+      if (nearby?.id !== recipe.shop) return false;
+      if (modalOpen() && !dialog.open && !recipesDialog.open) return false;
+      if (recipesDialog.open) recipesDialog.close();
+      openWorkshop(nearby, recipe.id);
+      return true;
+    }
+  });
+  window.addEventListener("kervanci-recipe-tracking", () => {
+    if (recipesDialog.open) {
+      const family = [...recipeTabs].find(tab => tab.getAttribute("aria-pressed") === "true")?.dataset.recipeFamily || "pickaxe";
+      renderRecipeGuide(family);
+    }
+  });
+
   const workshopUi = window.KervanciWorkshop.mount({
-    panel: workshopPanel, harvest, state, getCargo: craftingCargo,
+    panel: workshopPanel, harvest, state, getCargo: craftingCargo, tracker: recipeTracker,
     onChange(result, shop) {
       dirhemLabel.textContent = state.dirhem + " dirhem";
       if (result === "ok" || result === "partial") {
@@ -3270,6 +3296,22 @@
   });
   window.addEventListener("kervanci-inventory", () => {
     if (dialog.open && !workshopPanel.hidden) workshopUi.render();
+  });
+
+  function openWorkshop(place, kind) {
+    document.getElementById("place-name").textContent = place.name;
+    document.getElementById("place-description").textContent = place.description;
+    waterskinMarket.hidden = true;
+    animalMarket.hidden = true;
+    homeActions.hidden = true;
+    workshopPanel.hidden = false;
+    workshopUi.open(place.id);
+    if (!dialog.open) dialog.showModal();
+    recipeTracker.moveTo(dialog);
+    if (kind) workshopUi.focus(kind);
+  }
+  dialog.addEventListener("close", () => {
+    if (!recipesDialog.open) recipeTracker.moveTo(null);
   });
 
   buyDonkeyButton.addEventListener("click", () => buyMount("donkey"));
@@ -3371,6 +3413,10 @@
       }
       if (nearby.id === "well") {
         startDrinking(performance.now());
+        return;
+      }
+      if (["blacksmith", "jeweler", "carpenter"].includes(nearby.id)) {
+        openWorkshop(nearby);
         return;
       }
       document.getElementById("place-name").textContent = nearby.name;
