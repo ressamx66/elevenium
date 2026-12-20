@@ -91,7 +91,7 @@
       name: recipe.name,
       grams: recipe.station === "jeweler" ? 250 : Object.entries(recipe.needs)
         .reduce((total, [material, amount]) => total + (material === "wood" ? 0 : items[material].grams * amount), 0),
-      icon: "kaynak/" + recipe.icon
+      icon: "kaynak/" + recipe.icon + (["copperBar", "bronzeBar"].includes(id) ? "?v=20261220" : "")
     };
   }
   const slots = length => Array(length).fill(null);
