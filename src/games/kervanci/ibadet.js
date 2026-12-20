@@ -34,6 +34,7 @@
     } catch {}
     function save() {
       try { storage.setItem(key, JSON.stringify(state)); } catch {}
+      if (typeof window.dispatchEvent === "function") window.dispatchEvent(new Event("kervanci-state-saved"));
     }
     function advance(minutes) {
       state.minute += minutes;

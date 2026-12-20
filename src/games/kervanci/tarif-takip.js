@@ -169,6 +169,7 @@ window.KervanciRecipeTracker = {
       window.dispatchEvent(new Event("kervanci-recipe-tracking"));
     });
     window.addEventListener("kervanci-inventory", render);
+    window.addEventListener("kervanci-state-saved", render);
     render();
     return { render, track, moveTo, isTracked: id => state.trackedRecipeIds.includes(id) };
   }
