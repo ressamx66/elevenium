@@ -2310,16 +2310,20 @@
     return resourceInReach(Math.atan2(pointer.y + camera.y - player.y, pointer.x + camera.x - player.x));
   }
 
+  function showRequiredPickaxe(node, now) {
+    const required = harvest.requiredPickaxe(node.kind);
+    notice.textContent = required ? "Gerekli kazma · " + harvest.items[required].name : "Bu maden toplanamaz.";
+    notice.hidden = false;
+    noticeUntil = now + 1600;
+  }
+
   function startMining(now, tool) {
     if (!held || queuedKind !== tool || mining) return;
     const node = resourceInReach(swingAngle);
     if (!node || kinds[node.kind].tool !== "pickaxe" || node !== aimedResource()) return;
     const duration = harvest.effectiveMiningDuration(node.kind, tool);
     if (duration === null) {
-      const required = harvest.requiredPickaxe(node.kind);
-      notice.textContent = required ? "Gerekli kazma · " + harvest.items[required].name : "Bu maden toplanamaz.";
-      notice.hidden = false;
-      noticeUntil = now + 1600;
+      showRequiredPickaxe(node, now);
       return;
     }
     mining = { node, tool, duration, readyAt: now + duration };
@@ -3177,13 +3181,19 @@
   canvas.addEventListener("pointerdown", event => {
     const kind = selectedKind();
     const clip = actionClips[kind];
-    if (event.button !== 0 || !canUseClip(clip)) return;
+    if (event.button !== 0 || playerBusy()) return;
     const now = performance.now();
+    aim(event);
+    const target = world.map === "rural" && aimedResource();
+    if (target && kinds[target.kind].tool === "pickaxe" && harvest.miningDuration(target.kind, kind) === null) {
+      showRequiredPickaxe(target, now);
+      return;
+    }
+    if (!canUseClip(clip)) return;
     if (kind === "bow" && harvest.count("arrow") === 0) {
       showNoArrows(now);
       return;
     }
-    aim(event);
     held = true;
     if (nextSwing !== null && queuedKind === kind) return;
     queuedKind = kind;

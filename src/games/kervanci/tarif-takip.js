@@ -22,7 +22,7 @@ window.KervanciRecipeTracker = {
     if (legacyId) save();
 
     function entry(id) {
-      if (harvest.toolRecipes[id]) return { id, shop: "blacksmith", needs: harvest.toolRecipes[id].needs };
+      if (harvest.toolRecipes[id]) return { id, shop: "blacksmith", needs: harvest.toolRecipes[id].needs, price: harvest.toolRecipes[id].price };
       if (harvest.processing[id]) return { id, shop: harvest.processing[id].station, needs: harvest.processing[id].needs };
       if (harvest.recipes[id]) return { id, shop: "carpenter", needs: { wood: harvest.recipes[id].wood } };
       return null;
@@ -81,20 +81,29 @@ window.KervanciRecipeTracker = {
         materialName.textContent = harvest.items[kind].name;
         const amount = document.createElement("strong");
         amount.textContent = format.format(owned) + " / " + format.format(required);
-        label.append(materialIcon, materialName, amount);
         const detail = document.createElement("small");
         detail.textContent = (remaining ? format.format(remaining) + " kaldı" : "✓ Tamam") +
           (handed ? " · " + format.format(handed) + " teslim" : "");
+        label.append(materialIcon, materialName, detail, amount);
         const bar = document.createElement("progress");
         bar.max = 100;
         bar.value = progress;
         bar.setAttribute("aria-label", harvest.items[kind].name + " ilerlemesi");
-        row.append(label, detail, bar);
+        row.append(label, bar);
         materials.append(row);
+      }
+      const fee = document.createElement("p");
+      fee.className = "recipe-tracker-fee";
+      const price = recipe.price || 0;
+      fee.textContent = "Üretim bedeli · " + format.format(price) + " d.";
+      if (state.dirhem < price) {
+        ready = false;
+        fee.classList.add("is-missing");
+        fee.textContent += " · " + format.format(price - state.dirhem) + " d. eksik";
       }
       const status = document.createElement(ready ? "button" : "div");
       status.className = ready ? "recipe-tracker-ready" : "recipe-tracker-pending";
-      status.textContent = ready ? "✓ Üretime Hazır" : "Malzeme toplanıyor";
+      status.textContent = ready ? "✓ Üretime Hazır" : "Üretim için eksik var";
       const go = document.createElement("button");
       go.type = "button";
       go.className = "recipe-tracker-go";
@@ -111,7 +120,7 @@ window.KervanciRecipeTracker = {
         status.title = "Tarif kartına git";
         status.addEventListener("click", visit);
       }
-      card.append(heading, materials, status, go);
+      card.append(heading, materials, fee, status, go);
       return card;
     }
     function render() {
