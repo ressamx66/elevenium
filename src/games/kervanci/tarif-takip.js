@@ -5,13 +5,21 @@ window.KervanciRecipeTracker = {
     const panel = document.createElement("aside");
     panel.id = "recipe-tracker";
     panel.setAttribute("aria-label", "Tarif takip paneli");
-    panel.innerHTML = '<div class="recipe-tracker-top"><span>Tarif Takibi</span><div><button type="button" class="recipe-tracker-minimize" aria-label="Paneli küçült">−</button><button type="button" class="recipe-tracker-close" aria-label="Takibi bitir">×</button></div></div><div class="recipe-tracker-content"></div>';
+    panel.innerHTML = '<div class="recipe-tracker-top"><span>Tarif Takibi <small class="recipe-tracker-count"></small></span><div><button type="button" class="recipe-tracker-minimize" aria-label="Paneli küçült">−</button><button type="button" class="recipe-tracker-close" aria-label="Tüm takipleri bitir">×</button></div></div><p class="recipe-tracker-notice" role="status"></p><div class="recipe-tracker-content"></div>';
     document.body.append(panel);
     const content = panel.querySelector(".recipe-tracker-content");
     const minimize = panel.querySelector(".recipe-tracker-minimize");
     const close = panel.querySelector(".recipe-tracker-close");
+    const notice = panel.querySelector(".recipe-tracker-notice");
+    const counter = panel.querySelector(".recipe-tracker-count");
     const format = new Intl.NumberFormat("tr-TR");
     let minimized = false;
+    const legacyId = state.trackedRecipeId;
+    if (!Array.isArray(state.trackedRecipeIds)) {
+      state.trackedRecipeIds = typeof legacyId === "string" ? [legacyId] : [];
+    }
+    delete state.trackedRecipeId;
+    if (legacyId) save();
 
     function entry(id) {
       if (harvest.toolRecipes[id]) return { id, shop: "blacksmith", needs: harvest.toolRecipes[id].needs };
@@ -19,20 +27,19 @@ window.KervanciRecipeTracker = {
       if (harvest.recipes[id]) return { id, shop: "carpenter", needs: { wood: harvest.recipes[id].wood } };
       return null;
     }
-    function render() {
-      const recipe = entry(state.trackedRecipeId);
-      if (!recipe) {
-        panel.hidden = true;
-        if (state.trackedRecipeId) {
-          delete state.trackedRecipeId;
-          save();
-        }
-        return;
+    function trackedIds() {
+      const valid = [...new Set(state.trackedRecipeIds)].filter(id => typeof id === "string" && entry(id)).slice(0, 3);
+      if (valid.length !== state.trackedRecipeIds.length || valid.some((id, index) => id !== state.trackedRecipeIds[index])) {
+        state.trackedRecipeIds = valid;
+        save();
       }
-      panel.hidden = false;
-      panel.classList.toggle("is-minimized", minimized);
-      minimize.textContent = minimized ? "+" : "−";
-      minimize.setAttribute("aria-label", minimized ? "Paneli büyüt" : "Paneli küçült");
+      return valid;
+    }
+    function recipeCard(recipe, cargo) {
+      const card = document.createElement("article");
+      card.className = "recipe-tracker-entry";
+      card.dataset.recipeId = recipe.id;
+      card.tabIndex = -1;
       const item = harvest.items[recipe.id];
       const heading = document.createElement("div");
       heading.className = "recipe-tracker-title";
@@ -41,9 +48,20 @@ window.KervanciRecipeTracker = {
       image.alt = "";
       const name = document.createElement("strong");
       name.textContent = item.name;
-      heading.append(image, name);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "recipe-tracker-remove";
+      remove.textContent = "×";
+      remove.setAttribute("aria-label", item.name + " takibini kaldır");
+      remove.addEventListener("click", () => {
+        state.trackedRecipeIds = state.trackedRecipeIds.filter(id => id !== recipe.id);
+        save();
+        notice.textContent = "";
+        render();
+        window.dispatchEvent(new Event("kervanci-recipe-tracking"));
+      });
+      heading.append(image, name, remove);
       const materials = document.createElement("ul");
-      const cargo = getCargo();
       const delivered = harvest.toolOrders[recipe.id] || {};
       let ready = true;
       for (const [kind, required] of Object.entries(recipe.needs)) {
@@ -93,16 +111,39 @@ window.KervanciRecipeTracker = {
         status.title = "Tarif kartına git";
         status.addEventListener("click", visit);
       }
-      content.replaceChildren(heading, materials, status, go);
+      card.append(heading, materials, status, go);
+      return card;
+    }
+    function render() {
+      const ids = trackedIds();
+      panel.hidden = ids.length === 0;
+      if (!ids.length) return;
+      counter.textContent = ids.length + "/3";
+      panel.classList.toggle("is-minimized", minimized);
+      minimize.textContent = minimized ? "+" : "−";
+      minimize.setAttribute("aria-label", minimized ? "Paneli büyüt" : "Paneli küçült");
+      const cargo = getCargo();
+      content.replaceChildren(...ids.map(id => recipeCard(entry(id), cargo)));
     }
     function track(id) {
       if (!entry(id)) return;
-      state.trackedRecipeId = id;
       minimized = false;
-      save();
+      const ids = trackedIds();
+      if (!ids.includes(id)) {
+        if (ids.length >= 3) {
+          notice.textContent = "En fazla 3 tarif takip edebilirsin. Önce birini kaldır.";
+          render();
+          return;
+        }
+        state.trackedRecipeIds.push(id);
+        save();
+        window.dispatchEvent(new Event("kervanci-recipe-tracking"));
+      }
+      notice.textContent = "";
       render();
-      window.dispatchEvent(new Event("kervanci-recipe-tracking"));
-      minimize.focus({ preventScroll: true });
+      const card = [...content.querySelectorAll("[data-recipe-id]")].find(node => node.dataset.recipeId === id);
+      card?.scrollIntoView({ block: "nearest" });
+      card?.focus({ preventScroll: true });
     }
     function moveTo(dialog) {
       (dialog || document.body).append(panel);
@@ -112,13 +153,14 @@ window.KervanciRecipeTracker = {
       render();
     });
     close.addEventListener("click", () => {
-      delete state.trackedRecipeId;
+      state.trackedRecipeIds = [];
       save();
+      notice.textContent = "";
       render();
       window.dispatchEvent(new Event("kervanci-recipe-tracking"));
     });
     window.addEventListener("kervanci-inventory", render);
     render();
-    return { render, track, moveTo, isTracked: id => state.trackedRecipeId === id };
+    return { render, track, moveTo, isTracked: id => state.trackedRecipeIds.includes(id) };
   }
 };
