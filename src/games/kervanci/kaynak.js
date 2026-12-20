@@ -5,7 +5,7 @@
   const settings = { capacityGrams: 50000, stack: 100, interval: 500, respawnMs: 60000, reach: 42, swingMs: 260, shakeMs: 220 };
   const assetRoot = "../../../assets/image/";
   const items = {
-    honey: { name: "Bal", grams: 250, icon: "bal.svg", price: 12 },
+    honey: { name: "Petek bal", grams: 250, icon: "uretim/bal_petek.png" },
     miningOutfit: { name: "Madenci kıyafeti", grams: 1500, icon: "madenci-kiyafeti.svg", price: 150 },
     waterskinSmall: { name: "Küçük kırba", grams: 5500, icon: "su-kirba.svg", liters: 5, price: 5 },
     waterskinMedium: { name: "Orta kırba", grams: 10500, icon: "su-kirba.svg", liters: 10, price: 20 },
@@ -97,6 +97,8 @@
   const slots = length => Array(length).fill(null);
   const world = state.world ||= { map: "taif", position: null, quick: slots(8), bag: slots(15), selected: 0 };
   const miningProgress = world.miningProgress ||= { uses: {}, outfit: false, honeyUntil: 0 };
+  const honeyCapacity = 5;
+  world.honeySlot ??= 0;
   const lastMiningXp = {};
   const toolOrders = world.toolOrders ||= {};
   const toolRecipes = {};
@@ -168,8 +170,22 @@
     if (!tier) return 1;
     const skill = 1 - skillTimeReduction[Math.max(0, Math.min(6, level))] / 100;
     const outfit = supplies && miningProgress.outfit ? .8 : 1;
-    const honey = supplies && miningProgress.honeyUntil > now ? .8 : 1;
-    return Math.max(.5, skill * outfit * honey);
+    return Math.max(.5, skill * outfit) * (supplies ? honeyMultiplier(now) : 1);
+  }
+  const honeyMultiplier = now => miningProgress.honeyUntil > now ? .8 : 1;
+  const axeInterval = (now = Date.now()) => settings.interval * honeyMultiplier(now);
+  function eatHoney(now = Date.now()) {
+    const thirst = state.stats.thirst;
+    if (miningProgress.honeyUntil > now) return "active";
+    if (!world.honeySlot) return "empty";
+    if (thirst.current < thirst.max * .3) return "thirst";
+    world.honeySlot--;
+    thirst.current = window.KervanciIbadet.roundStat(thirst.current - thirst.max * .2);
+    miningProgress.honeyUntil = now + 600000;
+    save();
+    render();
+    window.dispatchEvent(new CustomEvent("kervanci-stat-change", { detail: "thirst" }));
+    return "ok";
   }
   const miningKinds = Object.keys(miningSeconds);
   function effectiveMiningDuration(kind, tool, level) {
@@ -190,9 +206,6 @@
         }
         miningProgress.outfit = true;
       }
-    } else if (kind === "honey") {
-      if (!consume({ honey: 1 })) return false;
-      miningProgress.honeyUntil = Date.now() + 600000;
     } else return false;
     save();
     render();
@@ -240,13 +253,14 @@
 
   const allSlots = () => [...world.quick, ...world.bag];
   const stackWeight = stacks => stacks.reduce((sum, stack) => sum + (stack ? items[stack.kind].grams * stack.count : 0), 0);
-  const weight = () => stackWeight(allSlots());
+  const honeyWeight = () => world.honeySlot * items.honey.grams;
+  const weight = () => stackWeight(allSlots()) + honeyWeight();
   let mountCapacity = () => 0;
   function placeCraftOutput(staged, kind, amount, cargo) {
     for (let index = 0; index < staged.length; index++) {
       const group = staged[index];
       const limit = index < 2 ? settings.capacityGrams : mountCapacity(cargo[index - 2]);
-      const used = index < 2 ? stackWeight(staged.slice(0, 2).flat()) : stackWeight(group);
+      const used = index < 2 ? stackWeight(staged.slice(0, 2).flat()) + honeyWeight() : stackWeight(group);
       let left = Math.min(amount, Math.floor(Math.max(0, limit - used) / items[kind].grams));
       const accepted = left;
       for (const empty of [false, true]) {
@@ -367,7 +381,7 @@
     if (!stored) return "missing";
     const groups = [world.quick, world.bag].map(group => group.map(stack => stack && { ...stack }));
     const remaining = { ...stored };
-    let room = settings.capacityGrams - stackWeight(groups.flat());
+    let room = settings.capacityGrams - stackWeight(groups.flat()) - honeyWeight();
     let changed = false;
     for (const [input, amount] of Object.entries(stored)) {
       let left = Math.min(amount, Math.floor(Math.max(0, room) / items[input].grams));
@@ -438,7 +452,7 @@
     if (!family || def.tool !== family || !(node.hp > 0)) return false;
     if (family === "pickaxe" && (!canUsePickaxe(tool) || miningDuration(node.kind, tool) === null)) return false;
     if (family === "axe") {
-      if (now - (world.lastHit || 0) < settings.interval) return false;
+      if (now - (world.lastHit || 0) < axeInterval(now)) return false;
       world.lastHit = now;
     }
     const destinations = [{ groups: [world.quick, world.bag], room: settings.capacityGrams - weight() },
@@ -538,6 +552,8 @@
   const bag = document.getElementById("bag-dialog");
   const bagSlots = document.getElementById("bag-slots");
   const bagWeight = document.getElementById("bag-weight");
+  const bagWeightRow = bagWeight.parentElement;
+  const honeySlot = document.getElementById("honey-slot");
   const bagCapacity = document.getElementById("bag-capacity");
   const trash = document.createElement("button");
   trash.type = "button";
@@ -550,6 +566,28 @@
   modalQuick.setAttribute("aria-label", "Alt yuvalar");
   bagSlots.before(modalQuick);
   let drag = null;
+  const draggedHoney = () => drag && ["bag", "quick"].includes(drag.group) && getStack(drag)?.kind === "honey";
+  honeySlot.addEventListener("dragover", event => {
+    if (draggedHoney() && world.honeySlot < honeyCapacity) event.preventDefault();
+  });
+  honeySlot.addEventListener("drop", event => {
+    if (!draggedHoney()) return;
+    event.preventDefault();
+    const stack = getStack(drag);
+    const amount = Math.min(drag.half || event.shiftKey ? Math.floor(stack.count / 2) : stack.count, honeyCapacity - world.honeySlot);
+    if (!amount) return;
+    world.honeySlot += amount;
+    stack.count -= amount;
+    if (!stack.count) world[drag.group][drag.index] = null;
+    drag = null;
+    save();
+    render();
+  });
+  honeySlot.addEventListener("click", () => {
+    if (!world.honeySlot) return;
+    world.honeySlot--;
+    if (!addItem("honey")) world.honeySlot++;
+  });
 
   function discard(entry) {
     if (entry.group === "depot" || !getStack(entry)) return false;
@@ -650,8 +688,8 @@
   }
   function moveBagView(parent) {
     drag = null;
-    if (parent) parent.append(bagWeight, bagCapacity, modalQuick, bagSlots, trash);
-    else bag.querySelector("form").before(bagWeight, bagCapacity, modalQuick, bagSlots, trash);
+    if (parent) parent.append(bagWeightRow, bagCapacity, modalQuick, bagSlots, trash);
+    else bag.querySelector("form").before(bagWeightRow, bagCapacity, modalQuick, bagSlots, trash);
   }
   function render() {
     grantStarterItem("sword", "starterSwordGranted");
@@ -675,6 +713,8 @@
       if (entry.group === "quick") slot.setAttribute("aria-pressed", String(world.selected === entry.index));
     }
     const grams = weight();
+    honeySlot.textContent = "Z · " + world.honeySlot + "/" + honeyCapacity;
+    honeySlot.style.backgroundImage = world.honeySlot ? 'url("' + assetRoot + items.honey.icon + '")' : "";
     const format = value => (value / 1000).toLocaleString("tr-TR");
     bagWeight.textContent = format(grams) + " / " + format(settings.capacityGrams) + " kg";
     bagCapacity.max = settings.capacityGrams;
@@ -691,6 +731,7 @@
     setMountCapacityResolver(resolver) { mountCapacity = resolver; },
     miningProgress, miningXp, lastMiningXp, miningMultiplier, miningKinds, effectiveMiningDuration, requiredPickaxe,
     skillXpTarget, pickaxeRequirement, canUsePickaxe, useMiningSupply, miningSkills, skillLevel, skillCost, upgradeMiningSkill,
+    eatHoney, axeInterval,
     transferMount(source, mountSlots, targetIndex, half, capacityGrams) {
       const sourceSlots = source.group === "mount" ? mountSlots : world[source.group];
       const targetIsMount = Number.isInteger(targetIndex);

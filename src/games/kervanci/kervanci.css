@@ -305,6 +305,13 @@ kbd { margin-inline-start: .35rem; color: #f1bd79; }
 #bag-dialog .slots { margin-block: .7rem; }
 #bag-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 #bag-capacity { width: 100%; accent-color: #d7ad74; }
+.bag-weight-row { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+#honey-slot {
+  width: 3.8rem; aspect-ratio: 1; padding: 0; border-radius: 50%;
+  border: 2px solid #e4b54f; color: #ffda79;
+  background-color: #332319; background-position: center; background-repeat: no-repeat; background-size: 80%;
+  font-weight: bold; text-shadow: 0 1px 4px #160e08, 0 0 4px #160e08;
+}
 .item-slot {
   position: relative;
   width: 42px;

@@ -159,7 +159,7 @@ window.KervanciSkills = {
     function supplies() {
       const section = el("details", "skill-supplies");
       section.append(el("summary", "", "Madencilik destekleri"));
-      for (const kind of ["honey", "miningOutfit"]) {
+      for (const kind of ["miningOutfit"]) {
         const item = harvest.items[kind];
         const row = el("div", "skill-supply-row");
         row.append(el("span", "", item.name));
@@ -181,13 +181,13 @@ window.KervanciSkills = {
           }
           render(true);
         }));
-        row.append(button(kind === "honey" ? "Bal tüket" : harvest.miningProgress.outfit ? "Kıyafeti çıkar" : "Kıyafeti giy", () => {
+        row.append(button(harvest.miningProgress.outfit ? "Kıyafeti çıkar" : "Kıyafeti giy", () => {
           message = harvest.useMiningSupply(kind) ? "Destek güncellendi." : "Gerekli ürün çantada yok.";
           render(true);
         }));
         section.append(row);
       }
-      section.append(el("p", "", "Bal 10 dakika sürer. Bal ve kıyafet toplama süresini azaltır."));
+      section.append(el("p", "", "Petek balı ticaret kervanından alabilirsin. Çantadaki Z yuvasına koyup Z ile yediğinde toplama süresi 10 dakika boyunca %20 kısalır."));
       return section;
     }
     function render(keepSupplies = false) {

@@ -780,9 +780,10 @@
   travelerRoad.splice(-1, 1, [maps.rural.exit.x, maps.rural.exit.y]);
   const traveler = window.KervanciTraveler.create(travelerRoad);
   const travelerCamel = { type: "camel" };
-  const travelerPrices = { axe: 15, pickaxe: 25, bow: 35, spear: 20, arrow: 1 };
-  const travelerInitialStock = () => ({ axe: 1, pickaxe: 1, bow: 1, spear: 1, arrow: 20 });
+  const travelerPrices = { axe: 15, pickaxe: 25, bow: 35, spear: 20, arrow: 1, honey: 20 };
+  const travelerInitialStock = () => ({ axe: 1, pickaxe: 1, bow: 1, spear: 1, arrow: 20, honey: 2 });
   world.travelerStock ||= travelerInitialStock();
+  world.travelerStock.honey ??= 2;
   function refreshTravelerStock() {
     const morningDay = Math.floor(((state.day - 1) * 1440 + state.minute - 300) / 1440);
     if (world.travelerMorning === undefined) {
@@ -1859,13 +1860,14 @@
       return;
     }
     if (clip.harvest && !clip.mining && world.map === "rural") {
-      const waitForContact = (world.lastHit || 0) + settings.interval - Date.now() - Math.ceil(effectAt);
+      const waitForContact = (world.lastHit || 0) + harvest.axeInterval() - Date.now() - Math.ceil(effectAt);
       if (waitForContact > 0) {
         nextSwing = now + waitForContact;
         return;
       }
     }
-    nextSwing = clip.repeat && held && world.map === "rural" ? now + clip.cooldown : null;
+    nextSwing = clip.repeat && held && world.map === "rural" ?
+      now + (clip.harvest && !clip.mining ? harvest.axeInterval() : clip.cooldown) : null;
     beginSwing(now, kind, clip, pointer && { x: pointer.x + camera.x, y: pointer.y + camera.y });
   }
 
@@ -3206,8 +3208,10 @@
     held = true;
     if (nextSwing !== null && queuedKind === kind) return;
     queuedKind = kind;
-    const readyAt = swungAt + (actionClips[swingKind]?.cooldown ?? 0);
-    nextSwing = Math.max(now + (clip.startDelay ?? 0), readyAt);
+    const lastClip = actionClips[swingKind];
+    const readyAt = swungAt + (lastClip?.harvest && !lastClip.mining ? harvest.axeInterval() : lastClip?.cooldown ?? 0);
+    const delay = clip.harvest && !clip.mining ? harvest.axeInterval() : clip.startDelay ?? 0;
+    nextSwing = Math.max(now + delay, readyAt);
   });
   window.addEventListener("pointerup", event => {
     if (event.button !== 0) return;
@@ -3394,6 +3398,19 @@
 
   window.addEventListener("keydown", event => {
     if (characterEditor.open) return;
+    if (event.code === "KeyZ" && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey &&
+        !event.target.closest?.("input, textarea, select, [contenteditable]")) {
+      if (playerBusy() || document.hidden) return;
+      event.preventDefault();
+      const result = harvest.eatHoney();
+      combatNotice(performance.now(), {
+        ok: "Bal yedin · 10 dakika boyunca toplama süresi %20 kısa.",
+        active: "Balın etkisi devam ediyor.",
+        empty: "Z yuvasında bal yok.",
+        thirst: "Bal yemek için su barın en az %30 olmalı."
+      }[result]);
+      return;
+    }
     if (event.code === "KeyV" && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey &&
         !event.target.closest?.("input, textarea, select, [contenteditable]")) {
       if (playerBusy() || document.hidden) return;
