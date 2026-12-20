@@ -74,7 +74,10 @@ window.KervanciWorkshop = {
       card.dataset.recipeId = kind;
       card.tabIndex = -1;
       const title = create("h4", "smith-item");
-      title.append(icon(item.icon), create("span", "", (crafting ? "" : "1 × ") + item.name));
+      const tier = item.tool === "pickaxe" || item.tool === "axe" ? Number(kind.match(/\d+$/)?.[0] || 1) : null;
+      const owned = tier !== null && harvest.count(kind, cargo) > 0;
+      title.append(icon(item.icon), create("span", owned ? "smith-owned" : "",
+        tier !== null ? tier + "-" + item.name : (crafting ? "" : "1 × ") + item.name));
       const materials = create("ul", "smith-materials");
       let hasMaterials = true;
       let canDeliver = false;

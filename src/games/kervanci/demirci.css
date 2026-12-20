@@ -75,6 +75,7 @@
   background: linear-gradient(145deg, #473023, #39281e);
 }
 .smith-item { display: flex; align-items: center; gap: .45rem; margin: 0; color: #f7deb2; }
+.smith-item .smith-owned { color: #a9d58c; }
 .smith-item img { width: 36px; height: 36px; object-fit: contain; }
 .smith-materials { list-style: none; padding: 0; margin: 0 0 auto; font-size: .83rem; }
 .smith-materials li {
