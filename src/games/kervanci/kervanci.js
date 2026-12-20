@@ -2722,9 +2722,11 @@
           node.y < camera.y - 50 || node.y > camera.y + canvas.height + 50) continue;
       const level = harvest.miningKinds.indexOf(node.kind) + 1;
       const locked = harvest.items[tool]?.tool === "pickaxe" && harvest.miningDuration(node.kind, tool) === null;
+      const duration = harvest.effectiveMiningDuration(node.kind, tool);
+      const timeLabel = duration === null ? "" : " " + (duration / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 2 }) + " sn";
       ctx.fillStyle = locked ? "#ff7770" : "#ffe0a0";
       label(level + " " + harvest.items[node.kind].name + " " + node.hp + "/" +
-        kinds[node.kind].max + " (" + harvest.miningXp[node.kind] + " XP)", node.x, node.y - kinds[node.kind].h / 2 - 26);
+        kinds[node.kind].max + " (" + harvest.miningXp[node.kind] + " XP)" + timeLabel, node.x, node.y - kinds[node.kind].h / 2 - 26);
     }
     ctx.fillStyle = "#ffe0a0";
     const target = actionClips[tool]?.mining ? aimedResource() : null;
