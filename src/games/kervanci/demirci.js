@@ -130,11 +130,45 @@ window.KervanciWorkshop = {
       return card;
     }
 
+    function carpenterCard(kind, recipe, cargo) {
+      const item = harvest.items[kind];
+      const wood = harvest.items.wood;
+      const available = harvest.count("wood", cargo);
+      const card = create("article", "smith-card");
+      const title = create("h4", "smith-item");
+      title.append(icon(item.icon), create("span", "", recipe.amount + " × " + item.name));
+      const materials = create("ul", "smith-materials");
+      const line = create("li", available >= recipe.wood ? "smith-enough" : "smith-missing");
+      line.append(icon(wood.icon), create("span", "", wood.name),
+        create("strong", "", format.format(available) + "/" + format.format(recipe.wood)));
+      materials.append(line);
+      const actions = create("div", "smith-actions");
+      const craft = button("Üret", () => {
+        const result = harvest.craftAtCarpenter(kind, getCargo());
+        onChange(result, shop, kind);
+        render();
+        feedback.textContent = {
+          ok: recipe.amount + " " + item.name.toLocaleLowerCase("tr-TR") + " envantere eklendi.",
+          wood: "Üretmek için yeterli odun yok.",
+          full: "Envanterde yeterli yer veya taşıma kapasitesi yok."
+        }[result] || "İşlem tamamlanamadı.";
+        (grid.querySelector('[data-action="' + kind + '"]') || search).focus({ preventScroll: true });
+      });
+      craft.dataset.action = kind;
+      craft.disabled = available < recipe.wood;
+      if (craft.disabled) craft.title = "Odun yetersiz.";
+      actions.append(craft);
+      card.append(title, materials, actions);
+      return card;
+    }
+
     function render() {
       const isSmith = shop === "blacksmith";
+      const isCarpenter = shop === "carpenter";
       const query = normalize(search.value.trim());
       balance.textContent = "🪙 " + format.format(state.dirhem) + " dirhem";
-      heading.textContent = query ? "Arama sonuçları" : isSmith ? station.name : "Değerli taş işleme";
+      balance.hidden = isCarpenter;
+      heading.textContent = query ? "Arama sonuçları" : isSmith ? station.name : isCarpenter ? "Ahşap üretimi" : "Değerli taş işleme";
       stationNav.hidden = !isSmith;
       stationButtons.forEach((control, index) => control.setAttribute("aria-pressed", String(stations[index] === station)));
       const crafting = isSmith && station.id === "forge" && !query;
@@ -143,7 +177,12 @@ window.KervanciWorkshop = {
       categoryNav.replaceChildren();
       const processing = Object.entries(harvest.processing).filter(([, recipe]) => recipe.station === shop);
       let recipes;
-      if (query) {
+      if (isCarpenter) {
+        recipes = Object.entries(harvest.recipes).filter(([kind]) => {
+          const searchable = normalize(harvest.items[kind].name + " " + harvest.items.wood.name);
+          return query.split(/\s+/).every(word => searchable.includes(word));
+        });
+      } else if (query) {
         const candidates = isSmith ? [...Object.entries(harvest.toolRecipes), ...processing] : processing;
         const words = query.split(/\s+/);
         recipes = candidates.filter(([kind, recipe]) => {
@@ -171,7 +210,9 @@ window.KervanciWorkshop = {
         recipes = isSmith ? processing.filter(([, recipe]) => (recipe.workshop || "furnace") === station.id) : processing;
       }
       const cargo = getCargo();
-      grid.replaceChildren(...recipes.map(([kind, recipe]) => recipeCard(kind, recipe, cargo, !recipe.station)));
+      grid.replaceChildren(...recipes.map(([kind, recipe]) => isCarpenter
+        ? carpenterCard(kind, recipe, cargo)
+        : recipeCard(kind, recipe, cargo, !recipe.station)));
       if (!recipes.length) grid.append(create("p", "", query ? "Aramana uygun tarif bulunamadı." : "Bu bölümde henüz tarif yok."));
     }
 

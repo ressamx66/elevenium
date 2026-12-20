@@ -10,10 +10,6 @@
   const canvas = document.querySelector("canvas");
   const ctx = canvas.getContext("2d");
   const dialog = document.getElementById("place-dialog");
-  const carpenterCrafting = document.getElementById("carpenter-crafting");
-  const craftArrowsButton = document.getElementById("craft-arrows");
-  const craftSpearButton = document.getElementById("craft-spear");
-  const carpenterFeedback = document.getElementById("carpenter-feedback");
   const workshopPanel = document.getElementById("workshop-panel");
   const skillsDialog = document.createElement("dialog");
   const recipesDialog = document.getElementById("recipes-dialog");
@@ -3264,42 +3260,18 @@
 
   const workshopUi = window.KervanciWorkshop.mount({
     panel: workshopPanel, harvest, state, getCargo: craftingCargo,
-    onChange(result) {
+    onChange(result, shop) {
       dirhemLabel.textContent = state.dirhem + " dirhem";
-      if (result === "ok" || result === "partial") renderMount();
+      if (result === "ok" || result === "partial") {
+        if (shop === "carpenter" && result === "ok") playOneShot(woodCraft);
+        renderMount();
+      }
     }
   });
   window.addEventListener("kervanci-inventory", () => {
     if (dialog.open && !workshopPanel.hidden) workshopUi.render();
   });
 
-  function updateCarpenter() {
-    const cargo = craftingCargo();
-    const { arrow, spear } = harvest.recipes;
-    document.getElementById("arrow-recipe").textContent = arrow.wood + " odun → " + arrow.amount + " ahşap ok";
-    document.getElementById("spear-recipe").textContent = spear.wood + " odun → " + spear.amount + " ahşap mızrak";
-    document.getElementById("carpenter-counts").textContent =
-      "Çanta ve bineklerde " + harvest.count("wood", cargo) + " odun ve " + harvest.count("arrow", cargo) + " ok var.";
-    craftArrowsButton.textContent = arrow.amount + " ok üret";
-    craftSpearButton.textContent = "Mızrak üret";
-  }
-
-  function craftAtCarpenter(kind) {
-    if (!dialog.open || carpenterCrafting.hidden) return;
-    const result = harvest.craftAtCarpenter(kind, craftingCargo());
-    if (result === "ok") {
-      playOneShot(woodCraft);
-      renderMount();
-    }
-    updateCarpenter();
-    carpenterFeedback.textContent = {
-      ok: harvest.recipes[kind].amount + " " + harvest.items[kind].name.toLocaleLowerCase("tr-TR") + " envantere eklendi.",
-      wood: "Üretmek için yeterli odun yok.",
-      full: "Envanterde yeterli yer veya taşıma kapasitesi yok."
-    }[result];
-  }
-  craftArrowsButton.addEventListener("click", () => craftAtCarpenter("arrow"));
-  craftSpearButton.addEventListener("click", () => craftAtCarpenter("spear"));
   buyDonkeyButton.addEventListener("click", () => buyMount("donkey"));
   travelWithCaravan();
   buyHorseButton.addEventListener("click", () => buyMount("horse"));
@@ -3404,17 +3376,12 @@
       document.getElementById("place-name").textContent = nearby.name;
       waterskinMarket.hidden = nearby.id !== "market";
       document.getElementById("place-description").textContent = nearby.description;
-      carpenterCrafting.hidden = nearby.id !== "carpenter";
-      workshopPanel.hidden = !["blacksmith", "jeweler"].includes(nearby.id);
+      workshopPanel.hidden = !["blacksmith", "jeweler", "carpenter"].includes(nearby.id);
       if (!workshopPanel.hidden) workshopUi.open(nearby.id);
       animalMarket.hidden = nearby.id !== "animals";
       if (!animalMarket.hidden) renderAnimalMarket();
       homeActions.hidden = !nearby.id.startsWith("TE-");
       if (!homeActions.hidden) renderHome(nearby);
-      if (!carpenterCrafting.hidden) {
-        carpenterFeedback.textContent = "";
-        updateCarpenter();
-      }
       dialog.showModal();
     }
   });
