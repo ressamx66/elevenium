@@ -2736,9 +2736,6 @@
         ctx.fillStyle = "#edbb69";
         ctx.fillRect(target.x - 21, top + 1, 42 * (1 - Math.min(1, left / mining.duration)), 4);
         label((Math.ceil(left / 100) / 10).toFixed(1) + "s", target.x, top - 4);
-        if (miningRewards.some(reward => reward.node === target && now - reward.at < 850)) {
-          label("+1 XP", target.x, top - 19);
-        }
       } else if (harvest.miningDuration(target.kind, tool) === null) {
         const required = harvest.requiredPickaxe(target.kind);
         label(required ? "🔒 Gerekli kazma · " + harvest.items[required].name : "🔒 Toplanamaz", target.x, top);
@@ -2748,7 +2745,10 @@
     for (const { node, at } of miningRewards) {
       const progress = (now - at) / 850;
       ctx.globalAlpha = 1 - progress;
+      ctx.fillStyle = "#ffe0a0";
       label("+1 " + harvest.items[node.kind].name, node.x, node.y - kinds[node.kind].h / 2 - 32 - 19 * progress);
+      ctx.fillStyle = "#a8ddff";
+      label("+1 XP", node.x, node.y - kinds[node.kind].h / 2 - 48 - 19 * progress);
     }
     ctx.restore();
   }
