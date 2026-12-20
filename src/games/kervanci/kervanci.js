@@ -789,6 +789,17 @@
   const travelerPrices = { axe: 15, pickaxe: 25, bow: 35, spear: 20, arrow: 1 };
   const travelerInitialStock = () => ({ axe: 1, pickaxe: 1, bow: 1, spear: 1, arrow: 20 });
   world.travelerStock ||= travelerInitialStock();
+  function refreshTravelerStock() {
+    const morningDay = Math.floor(((state.day - 1) * 1440 + state.minute - 300) / 1440);
+    if (world.travelerMorning === undefined) {
+      world.travelerMorning = morningDay;
+    } else if (world.travelerMorning !== morningDay) {
+      world.travelerMorning = morningDay;
+      world.travelerStock = travelerInitialStock();
+      save();
+    }
+  }
+  refreshTravelerStock();
   function travelerSales() {
     if (world.travelerSales?.day !== state.day) {
       world.travelerSales = { day: state.day, wood: 0, stone: 0 };
@@ -839,6 +850,7 @@
     return owner && Math.hypot(owner.x - player.x, owner.y - player.y) <= 90;
   };
   function renderTravelerMarket() {
+    refreshTravelerStock();
     renderTravelerSales();
     document.getElementById("traveler-money").textContent = state.dirhem + " dirhem";
     const goods = document.getElementById("traveler-goods");
@@ -3453,9 +3465,10 @@
   harvest.refill(Date.now(), canRefill);
   let previous = performance.now();
   function frame(now) {
+    refreshTravelerStock();
     const dt = Math.min(0.05, (now - previous) / 1000);
     if (!modalOpen() && !changing && !document.hidden && !travelerNearby()) {
-      if (traveler.update(dt)) { world.travelerStock = travelerInitialStock(); save(); }
+      traveler.update(dt);
     }
     if (enemyDeath && now - enemyDeath.at >= deathFx.duration) enemyDeath = null;
     finishDrinking(now);
