@@ -111,7 +111,10 @@
   for (const [index, [needs, price]] of toolMaterials.entries()) {
     const suffix = index === 0 ? "" : index + 1;
     for (const family of ["axe", "pickaxe"]) {
-      toolRecipes[family + suffix] = { category: "Aletler", needs, price };
+      const previous = index > 0 ? family + (index === 1 ? "" : index) : null;
+      toolRecipes[family + suffix] = {
+        category: "Aletler", needs: previous ? { ...needs, [previous]: 1 } : { ...needs }, price
+      };
     }
   }
   miningProgress.uses ||= {};
