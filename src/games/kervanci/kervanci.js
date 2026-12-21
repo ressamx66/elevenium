@@ -769,6 +769,7 @@
   });
   // Root positions in the source PNGs, in pixels.
   const treeRoots = [[124, 298], [103, 287], [49, 270], [36, 222], [32, 155], [0, 75], [39, 100], [38, 51]];
+  const treeScale = .26;
   const woodArt = new Image();
   woodArt.src = assetRoot + "kaynak/odun.png";
   function treeSound(name, volume) {
@@ -805,6 +806,8 @@
   const treeParticles = [];
   const treeOpacity = new WeakMap();
   const woodPulls = [];
+  const { canopyOpacity, woodPose } = window.KervanciTreeEffects;
+  const treeLandingEffects = window.KervanciTreeEffects.create();
 
   function treeBurst(node, now, falling = false) {
     const count = falling ? 12 : 3 + Math.floor(Math.random() * 3);
@@ -816,15 +819,27 @@
     if (treeParticles.length > 240) treeParticles.splice(0, treeParticles.length - 240);
   }
 
+  function drawTreeFrame(frame, x, root, flipped, alpha) {
+    const image = treeFrames[frame];
+    if (!image.complete || !image.naturalWidth) return;
+    const [rootX, rootY] = treeRoots[frame];
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(x, root);
+    if (flipped) ctx.scale(-1, 1);
+    ctx.drawImage(image, -rootX * treeScale, -rootY * treeScale, image.naturalWidth * treeScale, image.naturalHeight * treeScale);
+    ctx.restore();
+  }
+
   function drawTree(node, now) {
     const tree = node.tree;
     if (!tree) return;
-    const progress = tree.state === "FALLING" ? Math.min(1, Math.max(0, (Date.now() - tree.fallAt) / harvest.treeSettings.fallMs)) : 0;
+    const wallNow = Date.now();
+    const { beforeFallMs, fallMs } = harvest.treeSettings;
+    const elapsed = Math.max(0, wallNow - tree.fallAt);
     let frame = 0;
     if (tree.state === "STUMP") frame = 7;
     else if (tree.state === "FALLING") {
-      const elapsed = progress * harvest.treeSettings.fallMs;
-      const { beforeFallMs, fallMs } = harvest.treeSettings;
       frame = elapsed < beforeFallMs
         ? Math.min(2, Math.floor(elapsed / beforeFallMs * 3))
         : Math.min(6, 3 + Math.floor((elapsed - beforeFallMs) / (fallMs - beforeFallMs) * 4));
@@ -832,9 +847,7 @@
     const image = treeFrames[frame];
     if (!image.complete || !image.naturalWidth) return;
     const root = node.y + 19;
-    const scale = .26;
-    const width = image.naturalWidth * scale;
-    const height = image.naturalHeight * scale;
+    const height = image.naturalHeight * treeScale;
     const age = now - (hitTimes.get(node) ?? -Infinity);
     const shake = age < 220 && tree.state === "STANDING" ? Math.sin(age * .07) * 1.4 * (1 - age / 220) : 0;
     const overlaps = tree.state !== "STUMP" && player.y < node.y && Math.abs(player.x - node.x) < 25 &&
@@ -844,13 +857,14 @@
     const step = Math.min(1, (now - previous.time) / harvest.treeSettings.fadeMs);
     const alpha = previous.alpha + (target - previous.alpha) * step;
     treeOpacity.set(node, { alpha, time: now });
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.translate(node.x + shake, root);
-    if (tree.direction < 0 && tree.state !== "STANDING") ctx.scale(-1, 1);
-    const [rootX, rootY] = treeRoots[frame];
-    ctx.drawImage(image, -rootX * scale, -rootY * scale, width, height);
-    ctx.restore();
+    const flipped = tree.direction < 0 && tree.state !== "STANDING";
+    const landed = tree.state === "STUMP" && Number.isFinite(tree.fallAt) && elapsed >= fallMs;
+    if (landed) {
+      const canopy = canopyOpacity(elapsed - fallMs);
+      if (canopy > 0) drawTreeFrame(6, node.x, root, flipped, alpha * canopy);
+    }
+    drawTreeFrame(frame, node.x + shake, root, flipped, alpha);
+    if (landed) treeLandingEffects.draw(ctx, node, root, tree.fallAt + fallMs, wallNow, camera);
     if (tree.state === "STANDING" && tree.hits) drawHealthBar(node.x, root - height - 8, tree.hits / harvest.treeSettings.hits);
   }
 
@@ -866,14 +880,19 @@
     if (!woodArt.complete || !woodArt.naturalWidth) return;
     const wallNow = Date.now();
     for (const drop of harvest.treeDrops) {
-      const t = Math.min(1, Math.max(0, (wallNow - drop.landed) / 350));
-      const y = drop.y - Math.sin(t * Math.PI) * 10;
+      const age = wallNow - drop.landed;
+      const t = Math.min(1, Math.max(0, age / 350));
+      const pose = drop.id?.includes("-fall-") ? woodPose(age) : { alpha: 1, lift: Math.sin(t * Math.PI) * 10 };
+      const y = drop.y - pose.lift;
+      ctx.save();
+      ctx.globalAlpha = pose.alpha;
       for (let i = 0; i < Math.min(3, drop.count); i++) {
         ctx.drawImage(woodArt, drop.x - 9 + i * 3, y - 9 - i * 3, 18, 13);
       }
       ctx.fillStyle = "#ffe0a0";
       ctx.font = "bold 11px system-ui";
       ctx.fillText(String(drop.count), drop.x + 8, y - 9);
+      ctx.restore();
     }
     for (let i = treeParticles.length - 1; i >= 0; i--) {
       const p = treeParticles[i];
@@ -2982,6 +3001,7 @@
   }
 
   function draw(now) {
+    treeLandingEffects.prune(Date.now());
     if (!floors.has(world.map)) floors.set(world.map, terrain());
     ctx.save();
     ctx.translate(-camera.x, -camera.y);
