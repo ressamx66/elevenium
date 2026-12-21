@@ -865,7 +865,9 @@
     }
     drawTreeFrame(frame, node.x + shake, root, flipped, alpha);
     if (landed) treeLandingEffects.draw(ctx, node, root, tree.fallAt + fallMs, wallNow, camera);
-    if (tree.state === "STANDING" && tree.hits) drawHealthBar(node.x, root - height - 8, tree.hits / harvest.treeSettings.hits);
+    if (tree.state === "STANDING" && tree.hits) {
+      drawHealthBar(node.x, root - height - 8, node.hp / harvest.treeSettings.hits);
+    }
   }
 
   function validWoodDrop(x, y, source) {
