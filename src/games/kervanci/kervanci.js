@@ -760,8 +760,101 @@
   let rainShot = false;
   let hasArrows = harvest.count("arrow") > 0;
   window.addEventListener("kervanci-inventory", () => { hasArrows = harvest.count("arrow") > 0; });
-  const active = node => node.hp !== 0;
-  const radius = node => Math.min(kinds[node.kind].w, kinds[node.kind].h) * .32;
+  const active = node => node.kind === "wood" ? node.tree?.state === "STANDING" : node.hp !== 0;
+  const radius = node => node.kind === "wood" ? 7 : Math.min(kinds[node.kind].w, kinds[node.kind].h) * .32;
+  const treeFrames = Array.from({ length: 8 }, (_, index) => {
+    const image = new Image();
+    image.src = assetRoot + "agaclar/agac1/agac1_" + index + ".png";
+    return image;
+  });
+  // Root positions in the source PNGs, in pixels.
+  const treeRoots = [[124, 298], [103, 287], [49, 270], [36, 222], [32, 155], [0, 75], [39, 100], [38, 51]];
+  const woodArt = new Image();
+  woodArt.src = assetRoot + "kaynak/odun.png";
+  const treeFallAudio = harvest.treeSettings.fallSound ? new Audio(harvest.treeSettings.fallSound) : null;
+  const treeParticles = [];
+  const treeOpacity = new WeakMap();
+  const woodPulls = [];
+
+  function treeBurst(node, now, falling = false) {
+    const count = falling ? 12 : 3 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < count; i++) {
+      treeParticles.push({ x: node.x + (player.x - node.x) * .12, y: node.y + 10,
+        vx: (Math.random() - .5) * (falling ? 90 : 55), vy: -15 - Math.random() * 35,
+        at: now, life: 350 + Math.random() * 350, leaf: !falling && Math.random() < .12 });
+    }
+    if (treeParticles.length > 240) treeParticles.splice(0, treeParticles.length - 240);
+  }
+
+  function drawTree(node, now) {
+    const tree = node.tree;
+    if (!tree) return;
+    const progress = tree.state === "FALLING" ? Math.min(1, Math.max(0, (Date.now() - tree.fallAt) / harvest.treeSettings.fallMs)) : 0;
+    const frame = tree.state === "STUMP" ? 7 : tree.state === "FALLING" ? Math.min(6, Math.floor(progress * 7)) : 0;
+    const image = treeFrames[frame];
+    if (!image.complete || !image.naturalWidth) return;
+    const root = node.y + 19;
+    const scale = .26;
+    const width = image.naturalWidth * scale;
+    const height = image.naturalHeight * scale;
+    const age = now - (hitTimes.get(node) ?? -Infinity);
+    const shake = age < 220 && tree.state === "STANDING" ? Math.sin(age * .07) * 1.4 * (1 - age / 220) : 0;
+    const overlaps = tree.state !== "STUMP" && player.y < node.y && Math.abs(player.x - node.x) < 25 &&
+      player.y + 20 > root - height && player.y - 24 < root - 12;
+    const previous = treeOpacity.get(node) ?? { alpha: 1, time: now };
+    const target = overlaps ? .35 : 1;
+    const step = Math.min(1, (now - previous.time) / harvest.treeSettings.fadeMs);
+    const alpha = previous.alpha + (target - previous.alpha) * step;
+    treeOpacity.set(node, { alpha, time: now });
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(node.x + shake, root);
+    if (tree.direction < 0 && tree.state !== "STANDING") ctx.scale(-1, 1);
+    const [rootX, rootY] = treeRoots[frame];
+    ctx.drawImage(image, -rootX * scale, -rootY * scale, width, height);
+    ctx.restore();
+    if (tree.state === "STANDING" && tree.hits) drawHealthBar(node.x, root - height - 8, tree.hits / harvest.treeSettings.hits);
+  }
+
+  function validWoodDrop(x, y, source) {
+    if (x < 18 || y < 18 || x > maps.rural.width - 18 || y > maps.rural.height - 18) return false;
+    if (maps.rural.places.some(box => x > box.x - 12 && x < box.x + box.w + 12 &&
+        y > box.y - 12 && y < box.y + box.h + 12)) return false;
+    if ([maps.rural.exit, maps.rural.eastExit].some(exit => exit && Math.hypot(x - exit.x, y - exit.y) < 45)) return false;
+    return !world.nodes.some(node => node !== source && active(node) && Math.hypot(x - node.x, y - node.y) < radius(node) + 10);
+  }
+
+  function drawWoodDrops(now) {
+    if (!woodArt.complete || !woodArt.naturalWidth) return;
+    const wallNow = Date.now();
+    for (const drop of harvest.treeDrops) {
+      const t = Math.min(1, Math.max(0, (wallNow - drop.landed) / 350));
+      const y = drop.y - Math.sin(t * Math.PI) * 10;
+      for (let i = 0; i < Math.min(3, drop.count); i++) {
+        ctx.drawImage(woodArt, drop.x - 9 + i * 3, y - 9 - i * 3, 18, 13);
+      }
+      ctx.fillStyle = "#ffe0a0";
+      ctx.font = "bold 11px system-ui";
+      ctx.fillText(String(drop.count), drop.x + 8, y - 9);
+    }
+    for (let i = treeParticles.length - 1; i >= 0; i--) {
+      const p = treeParticles[i];
+      const t = (now - p.at) / p.life;
+      if (t >= 1) { treeParticles.splice(i, 1); continue; }
+      const seconds = (now - p.at) / 1000;
+      ctx.save();
+      ctx.globalAlpha = 1 - t;
+      ctx.fillStyle = p.leaf ? "#718b36" : "#c3975f";
+      ctx.fillRect(p.x + p.vx * seconds, p.y + p.vy * seconds + 45 * seconds * seconds, p.leaf ? 4 : 3, 2);
+      ctx.restore();
+    }
+    for (let i = woodPulls.length - 1; i >= 0; i--) {
+      const pull = woodPulls[i];
+      const t = (now - pull.at) / 300;
+      if (t >= 1) { woodPulls.splice(i, 1); continue; }
+      ctx.drawImage(woodArt, pull.x + (player.x - pull.x) * t - 8, pull.y + (player.y - pull.y) * t - 8, 16, 12);
+    }
+  }
   for (const offset of [0, -45, 45, -90, 90, -135, 135]) {
     const x = 1050 + offset;
     if (world.nodes.some(node => Math.hypot(x - node.x, banditHome.y - node.y) < bandit.radius + radius(node))) continue;
@@ -2094,13 +2187,18 @@
     const carriers = mounts.list.filter(Boolean).map(mount => ({
       inventory: mount.inventory, capacityGrams: mountSpecies(mount).capacityGrams
     }));
-    const result = harvest.collect(target, Date.now(), tool, carriers);
+    const result = harvest.collect(target, Date.now(), tool, carriers, player);
     if (result === "full") {
       notice.textContent = "Taşıma kapasiten dolu";
       notice.hidden = false;
       noticeUntil = now + 1600;
     } else if (result) {
       hitTimes.set(target, now);
+      if (target.kind === "wood") {
+        const falling = target.tree.state === "FALLING";
+        treeBurst(target, now, falling);
+        if (falling && treeFallAudio) playOneShot(treeFallAudio);
+      }
       if (kinds[target.kind].tool === "pickaxe") {
         miningRewards.push({ node: target, at: now, xp: harvest.miningXp[target.kind] });
         const found = harvest.tryNearbyFind(target, tool, carriers);
@@ -2442,6 +2540,7 @@
   }
 
   function drawResource(node, now) {
+    if (node.kind === "wood") return drawTree(node, now);
     const def = kinds[node.kind];
     const age = now - (hitTimes.get(node) ?? -Infinity);
     const shake = age < settings.shakeMs ? Math.sin((settings.shakeMs - age) * .07) * 3.5 * (1 - age / settings.shakeMs) : 0;
@@ -2871,13 +2970,14 @@
     city.places.forEach(drawPlace);
     rain.drawGround();
     if (world.map === "rural") dirhemDrops.forEach(drop => drawDirhemDrop(drop, now));
+    if (world.map === "rural") drawWoodDrops(now);
     arrowDrops.entries.forEach(drop => {
       ctx.save();
       ctx.globalAlpha = Math.min(1, Math.max(0, (drop.expires - now) / 2500));
       drawArrow(drop.x, drop.y, drop.angle);
       ctx.restore();
     });
-    const nodes = resources().filter(node => active(node) ||
+    const nodes = resources().filter(node => node.kind === "wood" || active(node) ||
       kinds[node.kind].tool === "pickaxe" && now - (hitTimes.get(node) ?? -Infinity) < 120).sort((a, b) => a.y - b.y);
     const showEnemy = enemyVisible() || (world.map === "rural" && enemyDeath);
     const actors = nodes.map(node => ({ y: node.y, draw: time => drawResource(node, time) }));
@@ -3471,6 +3571,13 @@
       return added;
     });
     rain.update(now, modalOpen() || changing || document.hidden);
+    harvest.updateTrees(Date.now(), canRefill, validWoodDrop,
+      world.map === "rural" && !playerBusy() && !document.hidden ? player : null, (count, drop) => {
+        woodPulls.push({ x: drop.x, y: drop.y, at: now });
+        notice.textContent = "+" + count + " odun";
+        notice.hidden = false;
+        noticeUntil = now + 1500;
+      });
     const kind = selectedKind();
     special.updateHud(kind, !riding() && (kind !== "bow" || hasArrows), rain.pending && kind === "bow");
     if (!notice.hidden && now >= noticeUntil) notice.hidden = true;

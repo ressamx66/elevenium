@@ -3,6 +3,8 @@
 (() => {
   const { state, save } = window.KervanciSave;
   const settings = { capacityGrams: 50000, stack: 100, interval: 500, respawnMs: 60000, reach: 42, swingMs: 260, shakeMs: 220 };
+  const treeSettings = { hits: 40, fallMs: 1800, respawnMs: 60000, dropMs: 120000, fadeMs: 200, fallSound: null };
+  const startingAxe = { item: "axe", interval: 500, power: 1, duration: 260, contactPhase: .52, treeHits: 40 };
   const assetRoot = "../../../assets/image/";
   const items = {
     honey: { name: "Petek bal", grams: 250, icon: "uretim/bal_petek.png" },
@@ -261,6 +263,101 @@
     const missingMinerals = minerals.map(([id]) => id).filter(id => !present.has(id));
     populate(rural, world.nodes, missingMinerals);
     if (dormantRocks.length || missingMinerals.length) save();
+  }
+
+  const treeDrops = world.treeDrops ||= [];
+  let treeChanged = false;
+  world.nodes.forEach((node, index) => {
+    if (node.kind !== "wood") return;
+    if (!node.tree) {
+      node.tree = { id: "tree-" + index, hits: 0, state: node.hp > 0 ? "STANDING" : "STUMP" };
+      if (node.hp > 0) node.hp = treeSettings.hits;
+      treeChanged = true;
+    }
+  });
+  if (treeChanged) save();
+
+  function hitTree(node, now, player) {
+    const tree = node.tree;
+    if (!tree || tree.state !== "STANDING" || now - (world.lastHit || 0) < startingAxe.interval * honeyMultiplier(now)) return false;
+    world.lastHit = now;
+    tree.hits = Math.min(treeSettings.hits, tree.hits + startingAxe.power);
+    node.hp = treeSettings.hits - tree.hits;
+    if ([12, 24, 36].includes(tree.hits) && !giveResource("wood")) {
+      treeDrops.push({ id: tree.id + "-hit-" + tree.hits, sourceId: tree.id, needsPlacement: true,
+        x: node.x + 16, y: node.y + 8, count: 1, expires: now + treeSettings.dropMs, landed: now });
+    }
+    if (tree.hits === 40) {
+      tree.state = "FALLING";
+      tree.fallAt = now;
+      tree.direction = player && player.x > node.x ? -1 : 1;
+      tree.dropPositions = Array.from({ length: 4 }, (_, i) => ({
+        x: node.x + tree.direction * (14 + i * 8), y: node.y + (i % 2 ? 14 : -10)
+      }));
+      node.respawnAt = now + treeSettings.fallMs + treeSettings.respawnMs;
+    }
+    save();
+    render();
+    return true;
+  }
+
+  function updateTrees(now, canRespawn = () => true, validDrop = () => true, player = null, onCollect = () => {}) {
+    let changed = false;
+    for (const node of world.nodes) {
+      const tree = node.tree;
+      if (!tree) continue;
+      if (tree.state === "FALLING" && now >= tree.fallAt + treeSettings.fallMs) {
+        const positions = (tree.dropPositions || []).map(point => findTreeDrop(node, point, validDrop));
+        if (positions.some(point => !point)) continue;
+        tree.state = "STUMP";
+        [1, 1, 2, 3].forEach((count, index) => {
+          const pos = positions[index] || node;
+          treeDrops.push({ id: tree.id + "-fall-" + index, ...pos, count,
+            landed: tree.fallAt + treeSettings.fallMs, expires: tree.fallAt + treeSettings.fallMs + treeSettings.dropMs });
+        });
+        delete tree.dropPositions;
+        changed = true;
+      }
+      if (tree.state === "STUMP" && node.respawnAt && now >= node.respawnAt && canRespawn(node)) {
+        tree.state = "STANDING";
+        tree.hits = 0;
+        node.hp = treeSettings.hits;
+        node.respawnAt = 0;
+        changed = true;
+      }
+    }
+    for (let i = treeDrops.length - 1; i >= 0; i--) {
+      const drop = treeDrops[i];
+      if (now >= drop.expires) { treeDrops.splice(i, 1); changed = true; continue; }
+      if (drop.needsPlacement) {
+        const source = world.nodes.find(node => node.tree?.id === drop.sourceId);
+        const point = source && findTreeDrop(source, drop, validDrop);
+        if (!point) continue;
+        drop.x = point.x;
+        drop.y = point.y;
+        delete drop.needsPlacement;
+        changed = true;
+      }
+      if (!player || now < drop.landed + 350 || Math.hypot(player.x - drop.x, player.y - drop.y) > 24) continue;
+      let collected = 0;
+      while (drop.count > 0 && giveResource("wood")) { drop.count--; collected++; }
+      if (collected) { changed = true; onCollect(collected, drop); }
+      if (!drop.count) treeDrops.splice(i, 1);
+    }
+    if (changed) { save(); render(); }
+  }
+
+  function findTreeDrop(node, point, valid) {
+    if (valid(point.x, point.y, node)) return point;
+    for (let radius = 12; radius <= 120; radius += 12) {
+      for (let step = 0; step < 16; step++) {
+        const angle = step * Math.PI / 8;
+        const x = node.x + Math.cos(angle) * radius;
+        const y = node.y + Math.sin(angle) * radius;
+        if (valid(x, y, node)) return { x, y };
+      }
+    }
+    return null;
   }
 
   function isOre(kind) {
@@ -548,10 +645,11 @@
     return { kind: found.kind, xp };
   }
 
-  function collect(node, now, tool, carriers = []) {
+  function collect(node, now, tool, carriers = [], player = null) {
     const def = kinds[node.kind];
     const family = items[tool]?.tool;
     if (!family || def.tool !== family || !(node.hp > 0)) return false;
+    if (node.kind === "wood") return hitTree(node, now, player);
     if (family === "pickaxe" && (!canUsePickaxe(tool) || miningDuration(node.kind, tool) === null)) return false;
     if (family === "axe") {
       if (now - (world.lastHit || 0) < axeInterval(now)) return false;
@@ -568,6 +666,7 @@
   function refill(now, canRefill = () => true) {
     let changed = false;
     for (const node of world.nodes) {
+      if (node.kind === "wood") continue;
       if (!node.respawnAt || node.respawnAt > now || !canRefill(node)) continue;
       node.hp = kinds[node.kind].max;
       node.respawnAt = 0;
@@ -964,7 +1063,7 @@
     bag.querySelector(".item-slot.is-inspected")?.classList.remove("is-inspected");
   });
   render();
-  window.KervanciKaynak = { settings, items, kinds, world, assetRoot, collect, miningDuration, refill, weight, addItem,
+  window.KervanciKaynak = { settings, treeSettings, treeDrops, startingAxe, updateTrees, items, kinds, world, assetRoot, collect, miningDuration, refill, weight, addItem,
     itemRoom, storeItem, formatWeight, stackTooltip,
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
     recipes, craftAtCarpenter, processing, processAtStation, fitQuantity,
