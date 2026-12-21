@@ -4,8 +4,8 @@ window.KervanciTreeEffects = (() => {
   const settings = {
     leafCount: [320, 480],
     leafSize: [2.5, 6.5],
-    leafLifeMs: [1500, 2400],
-    groundLeafLifeMs: [2700, 3900],
+    leafLifeMs: [3000, 4800],
+    groundLeafLifeMs: [5400, 7800],
     groundLeafChance: .12,
     canopySpread: [9, 45],
     forwardChance: .78,

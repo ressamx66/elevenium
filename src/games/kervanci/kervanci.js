@@ -865,8 +865,8 @@
       if (canopy > 0) drawTreeFrame(6, node.x, root, flipped, alpha * canopy);
     }
     drawTreeFrame(frame, node.x + shake, root, flipped, alpha);
-    if (frame === 6 || landed) {
-      const contactAt = tree.fallAt + fallMs - mainFallFrameMs;
+    if ((tree.state === "FALLING" && frame >= 5) || landed) {
+      const contactAt = tree.fallAt + beforeFallMs + 2 * mainFallFrameMs;
       treeLandingEffects.draw(ctx, node, root, contactAt, wallNow, camera);
     }
     if (tree.state === "STANDING" && tree.hits) {
