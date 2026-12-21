@@ -526,39 +526,78 @@ kbd { margin-inline-start: .35rem; color: #f1bd79; }
 }
 
 #inn-dialog {
-  width: min(900px, calc(100% - 2rem));
+  width: min(900px, calc(100% - 1rem));
   max-height: calc(100dvh - 2rem);
-  overflow: auto;
-  background: #36251a;
-  border-color: #c5a26c;
+  padding: 0;
+  overflow: hidden;
+  background: repeating-linear-gradient(94deg, #e9b97e08 0 1px, transparent 1px 9px), #392719;
+  border: 1px solid #b8884d;
+  box-shadow: 0 16px 55px #100904bd;
 }
-#inn-dialog h3 { margin: .65rem 0 .3rem; font-family: Georgia, serif; color: #f6dbad; }
-#inn-dialog p { margin: .35rem 0; }
-#inn-dialog nav, #rental-plans { display: flex; flex-wrap: wrap; gap: .4rem; margin-block: .8rem; }
-#inn-nav button[aria-pressed="true"] { border-color: #ffd583; background: #694a2c; }
-#inn-feedback { color: #ffda92; }
-#inn-feedback:not(:empty) { padding: .4rem .6rem; border-inline-start: 2px solid #c5a26c; }
-#inn-panel:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .5rem; }
+#inn-dialog[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+#inn-dialog::backdrop { background: #160e08a3; }
+.inn-banner {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem;
+  padding: .75rem 1rem; background: linear-gradient(115deg, #59381f, #2d1c12);
+  border-bottom: 1px solid #916338;
+}
+.inn-banner h2 { flex: 1 1 auto; margin: 0; font: bold clamp(22px, 4vw, 36px) Georgia, serif; color: #ffdda0; }
+#inn-balance { color: #ffda8c; font-weight: 700; white-space: nowrap; }
+#inn-dialog h3 { margin: 0; font-family: Georgia, serif; color: #f6dbad; }
+#inn-nav { display: flex; gap: .4rem; padding: .55rem .75rem; overflow-x: auto; scrollbar-width: thin; }
+#inn-nav button { flex: none; white-space: nowrap; }
+#inn-dialog button:hover:enabled { border-color: #e5b978; }
+#inn-dialog button:focus-visible { outline: 2px solid #ffe098; outline-offset: 2px; }
+#inn-dialog button:disabled { opacity: .56; cursor: not-allowed; }
+#inn-nav button[aria-pressed="true"] { border-color: #d0a262; color: #ffe2a8; background: linear-gradient(#725031, #52341e); }
+.inn-content { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 .75rem .75rem; scrollbar-width: thin; scrollbar-color: #977048 #291c13; }
+#inn-feedback { margin: .15rem .75rem .65rem; padding: .4rem .65rem; color: #ffda92; background: #2b1d14; border-inline-start: 2px solid #c5a26c; }
+#inn-feedback:empty { margin: 0; padding: 0; border: 0; }
+#inn-panel:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
 .inn-job, #rental-confirm, #depot-transfer {
-  border: 1px solid #866746;
-  border-radius: 6px;
-  padding: .65rem;
-  background: #2b1d14;
+  border: 1px solid #86613c; border-radius: 8px; padding: .75rem;
+  background: linear-gradient(135deg, #432e20, #291b13);
+  box-shadow: inset 0 1px #ca9a652c;
 }
+.inn-job { display: flex; flex-direction: column; gap: .65rem; }
+.inn-job header, .inn-job footer { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .4rem; }
+.inn-job footer { margin-top: auto; }
+.inn-job-status { padding: .12rem .45rem; border: 1px solid #9a7549; border-radius: 12px; font-size: .75rem; color: #efce9e; }
+.inn-job[data-status="ready"] .inn-job-status { color: #c4e5ad; border-color: #779357; }
+.inn-materials { margin: 0; padding: 0; list-style: none; }
+.inn-materials li { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: .5rem; padding: .2rem .35rem; border-bottom: 1px solid #96694455; }
+.inn-materials img { width: 24px; height: 24px; object-fit: contain; }
+.inn-reward { color: #ffda8c; font-size: .88rem; }
+.inn-job footer button:enabled { background: linear-gradient(#ebc17e, #b88043); color: #29190f; font-weight: 700; }
+#rental-summary { border-inline-start: 2px solid #cb9b59; background: #2a1d14; padding: .55rem .75rem; color: #eed2a8; }
+#rental-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .5rem; margin: .6rem 0; }
+#rental-plans button { display: grid; gap: .2rem; padding: .6rem; text-align: start; }
+#rental-plans span, #depot-panel > p, #depot-panel > label { color: #d9bd96; font-size: .86rem; }
+#depot-panel > label { display: block; margin-bottom: .55rem; }
 #rental-confirm button, #depot-transfer button, #depot-transfer input { margin: .2rem .3rem .2rem 0; }
 #depot-transfer input { width: 8rem; padding: .5rem; }
-.storage-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-block: .65rem; }
-.storage-columns section { min-width: 0; padding: .6rem; border: 1px solid #866746; border-radius: 6px; }
-.storage-columns progress { width: 100%; accent-color: #d7ad74; }
+.storage-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.storage-columns section { min-width: 0; padding: .65rem; border: 1px solid #86613c; border-radius: 8px; background: #23170f; }
+.storage-columns progress { width: 100%; height: .6rem; accent-color: #d7ad74; }
+.storage-columns progress[data-load="medium"] { accent-color: #eeb555; }
+.storage-columns progress[data-load="high"] { accent-color: #ee8157; }
 .storage-columns .slots { margin-block: .45rem; }
+.storage-columns :is(#bag-slots, #depot-slots) { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .3rem; }
+.storage-columns :is(#bag-slots, #depot-slots) .item-slot { width: 100%; min-width: 0; }
 #inn-dialog [hidden], #job-tracker[hidden] { display: none; }
 #depot-slots { max-height: 15rem; overflow: auto; }
-#inn-dialog form { margin-top: .75rem; }
 #job-tracker { margin-block: .7rem; padding: .5rem .65rem; border: 1px solid #866746; border-radius: 6px; }
 #job-tracker summary { cursor: pointer; color: #f6dbad; }
 #job-tracker ul { margin: .45rem 0; padding-inline-start: 1.2rem; }
 @media (max-width: 640px) {
-  .storage-columns { grid-template-columns: 1fr; }
+  #inn-panel:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+  .inn-banner { padding: .6rem .75rem; }
+  .storage-columns { gap: .35rem; }
+  .storage-columns section { padding: .35rem; }
+  .storage-columns :is(#bag-slots, #depot-slots, #inn-bag-view > .slots) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .2rem; }
+  .storage-columns .item-slot { width: 100%; min-width: 0; height: 2.1rem; }
+  #inn-bag-view .bag-weight-row { flex-wrap: wrap; }
+  #inn-bag-view #honey-slot { width: 2.3rem; font-size: .65rem; }
 }
 
 main > header { position: relative; padding-inline-end: 6rem; }

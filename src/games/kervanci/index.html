@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kervancı — Taif</title>
-  <link rel="stylesheet" href="kervanci.css?v=skill-ready">
+  <link rel="stylesheet" href="kervanci.css?v=taif-inn">
   <link rel="stylesheet" href="ticaret.css?v=caravan-slots">
   <link rel="stylesheet" href="skills-ui.css?v=recipe-tabs">
   <link rel="stylesheet" href="demirci.css?v=craft-glow">
@@ -16,7 +16,7 @@
   <script defer src="demirci.js?v=pickaxe-mastery"></script>
   <script defer src="tarif-takip.js?v=pickaxe-mastery"></script>
   <script defer src="han.js?v=mount-water-status"></script>
-  <script defer src="hanci.js?v=partial-transfers"></script>
+  <script defer src="hanci.js?v=taif-inn"></script>
   <script defer src="skills-ui.js?v=honey-slot"></script>
   <script defer src="ok-yagmuru.js?v=rain-colors"></script>
   <script defer src="ozel-ses.js?v=honey-bite"></script>
@@ -305,31 +305,36 @@
     <p id="cargo-feedback" class="cargo-feedback" role="status">Yığının yarısını taşımak için Shift tuşunu basılı tut.</p>
   </dialog>
   <dialog id="inn-dialog" aria-labelledby="inn-title">
-    <h2 id="inn-title">Taif Hancısı</h2>
+    <header class="inn-banner">
+      <h2 id="inn-title">Taif Hancısı</h2>
+      <span id="inn-balance"></span>
+      <form method="dialog"><button>Kapat <kbd>Esc</kbd></button></form>
+    </header>
     <nav id="inn-nav" aria-label="Han bölümleri"></nav>
+    <div class="inn-content">
+      <section id="inn-panel"></section>
+      <section id="depot-panel" hidden>
+        <div id="rental-summary"></div>
+        <div id="rental-plans"></div>
+        <div id="rental-confirm" hidden></div>
+        <p>Yığını hedef yuvaya sürükle. Shift + tık, yığının yarısını karşı tarafa aktarır.</p>
+        <label><input id="depot-choose-amount" type="checkbox"> Çanta ile depo arasında aktarım miktarını seç</label>
+        <div id="depot-transfer" hidden></div>
+        <div class="storage-columns">
+          <section>
+            <h3>Çanta ve alt yuvalar</h3>
+            <div id="inn-bag-view"></div>
+          </section>
+          <section>
+            <h3>Depo</h3>
+            <p id="depot-weight"></p>
+            <progress id="depot-capacity" aria-label="Depo doluluğu"></progress>
+            <div id="depot-slots" class="slots" aria-label="Depo yuvaları"></div>
+          </section>
+        </div>
+      </section>
+    </div>
     <p id="inn-feedback" role="status"></p>
-    <section id="inn-panel"></section>
-    <section id="depot-panel" hidden>
-      <div id="rental-summary"></div>
-      <div id="rental-plans"></div>
-      <div id="rental-confirm" hidden></div>
-      <p>Yığını hedef yuvaya sürükle. Shift + tık, yığının yarısını karşı tarafa aktarır.</p>
-      <label><input id="depot-choose-amount" type="checkbox"> Çanta ile depo arasında aktarım miktarını seç</label>
-      <div id="depot-transfer" hidden></div>
-      <div class="storage-columns">
-        <section>
-          <h3>Çanta ve alt yuvalar</h3>
-          <div id="inn-bag-view"></div>
-        </section>
-        <section>
-          <h3>Depo</h3>
-          <p id="depot-weight"></p>
-          <progress id="depot-capacity" aria-label="Depo doluluğu"></progress>
-          <div id="depot-slots" class="slots" aria-label="Depo yuvaları"></div>
-        </section>
-      </div>
-    </section>
-    <form method="dialog"><button>Kapat <kbd>Esc</kbd></button></form>
   </dialog>
 </body>
 </html>

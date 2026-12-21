@@ -33,6 +33,7 @@
   const kg = grams => (grams / 1000).toLocaleString("tr-TR");
   function funds() {
     get("dirhem").textContent = inn.state.dirhem + " dirhem";
+    get("inn-balance").textContent = inn.state.dirhem.toLocaleString("tr-TR") + " dirhem";
   }
   function duration(value) {
     const minutes = Math.max(0, Math.ceil(value));
@@ -70,18 +71,33 @@
     if (signature === lastJobView) return;
     lastJobView = signature;
     panel.replaceChildren();
-    for (const { job, status, progress } of entries) {
+    for (const { job, status } of entries) {
       const card = add(panel, "article", "", null);
       card.className = "inn-job";
-      add(card, "h3", job.name);
-      add(card, "p", requirements(job, false) + " · Ödül " + job.reward + " dirhem");
-      add(card, "p", statuses[status] + (status === "active" || status === "ready" ? " · " + progress : ""));
-      if (status === "available") add(card, "button", "Kabul et", () => {
+      card.dataset.status = status;
+      const heading = add(card, "header");
+      add(heading, "h3", job.name);
+      add(heading, "span", statuses[status]).className = "inn-job-status";
+      const materials = add(card, "ul");
+      materials.className = "inn-materials";
+      for (const [kind, need] of Object.entries(job.needs)) {
+        const item = inventory.items[kind];
+        const row = add(materials, "li");
+        const icon = add(row, "img");
+        icon.src = inventory.assetRoot + item.icon;
+        icon.alt = "";
+        add(row, "span", item.name);
+        const tracking = status === "active" || status === "ready";
+        add(row, "strong", tracking ? Math.min(need, inn.deliveryCount(kind)) + "/" + need : need + " adet");
+      }
+      const actions = add(card, "footer");
+      add(actions, "span", "Ödül · " + job.reward + " dirhem").className = "inn-reward";
+      if (status === "available") add(actions, "button", "Kabul et", () => {
         if (inn.accept(job.id)) feedback(job.name + " kabul edildi.");
         renderJobs();
       });
       if (status === "active" || status === "ready") {
-        const deliver = add(card, "button", "Teslim et", () => {
+        const deliver = add(actions, "button", "Teslim et", () => {
           feedback(inn.deliver(job.id) ? job.reward + " dirhem kazandın." : "Teslimat için çanta ve kervandaki toplam kaynak yetersiz.");
           funds();
           renderJobs();
@@ -103,6 +119,7 @@
     const meter = get("depot-capacity");
     meter.max = storage.capacityGrams || 1;
     meter.value = inn.storedWeight();
+    meter.dataset.load = meter.value >= meter.max * .9 ? "high" : meter.value >= meter.max * .7 ? "medium" : "low";
     get("depot-slots").hidden = !plan;
   }
 
@@ -210,6 +227,7 @@
   const tabButtons = new Map();
   function setTab(next) {
     tab = next;
+    dialog.querySelector(".inn-content").scrollTop = 0;
     for (const [id, button] of tabButtons) button.setAttribute("aria-pressed", String(id === tab));
     confirm.hidden = quantityBox.hidden = true;
     depot.hidden = next !== "depot";
@@ -226,7 +244,9 @@
   }
   for (const [id, name] of tabs) tabButtons.set(id, add(nav, "button", name, () => setTab(id)));
   for (const plan of inn.plans) {
-    add(get("rental-plans"), "button", plan.name + " · " + kg(plan.grams) + " kg · " + plan.price + " dirhem", () => chooseRental(plan));
+    const button = add(get("rental-plans"), "button", "", () => chooseRental(plan));
+    add(button, "strong", plan.name);
+    add(button, "span", kg(plan.grams) + " kg · " + plan.price + " dirhem");
   }
   inventory.connectDepot({
     items: inn.storage.items, visible, capacity: () => inn.storage.capacityGrams,
@@ -242,7 +262,7 @@
     if (visible()) renderDepot();
   });
   window.addEventListener("kervanci-inventory", renderJobs);
-  window.KervanciHanci = { isOpen: () => dialog.open, open() { dialog.showModal(); setTab("jobs"); } };
+  window.KervanciHanci = { isOpen: () => dialog.open, open() { funds(); dialog.showModal(); setTab("jobs"); } };
   funds();
   renderJobs();
 })();
