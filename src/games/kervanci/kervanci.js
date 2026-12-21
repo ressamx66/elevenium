@@ -59,6 +59,7 @@
   const mountPicker = document.getElementById("mount-picker");
   const mountPortrait = document.getElementById("mount-portrait");
   const mountLoad = document.getElementById("mount-load");
+  const caravanLoadTotal = document.getElementById("caravan-load-total");
   const cargoFeedback = document.getElementById("cargo-feedback");
   const cargoHint = cargoFeedback.textContent;
   let cargoFeedbackTimer;
@@ -294,7 +295,18 @@
   }
   mountRideButton.addEventListener("click", () => toggleRide(selectedMount));
   window.addEventListener("kervanci-delivery", renderMount);
+  function renderCaravanLoad() {
+    const load = mounts.list.filter(Boolean).reduce((total, mount) => {
+      total.used += harvest.stackWeight(mount.inventory || []);
+      total.capacity += mountSpecies(mount).capacityGrams;
+      return total;
+    }, { used: harvest.weight(), capacity: settings.capacityGrams });
+    const kg = grams => (grams / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 2 });
+    caravanLoadTotal.textContent = "Toplam: " + kg(load.used) + "/" + kg(load.capacity) + " kg";
+    caravanLoadTotal.title = "Çanta ve tüm bineklerin toplam yükü";
+  }
   function renderMount() {
+    renderCaravanLoad();
     mountPicker.replaceChildren();
     mountPicker.hidden = !mounts.list.some(Boolean);
     mountSlotsBar.replaceChildren();
@@ -3255,6 +3267,7 @@
     }
   });
   window.addEventListener("kervanci-inventory", () => {
+    renderCaravanLoad();
     if (dialog.open && !workshopPanel.hidden) workshopUi.render();
   });
 

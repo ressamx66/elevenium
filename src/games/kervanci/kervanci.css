@@ -383,6 +383,8 @@ kbd { margin-inline-start: .35rem; color: #f1bd79; }
   color: var(--cargo-gold);
   background: linear-gradient(#533821, #412b1b);
 }
+.cargo-pane #cargo-bag-title { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 3px 10px; }
+.caravan-load-total { font: 600 .78rem system-ui, sans-serif; color: #ffe1aa; }
 .cargo-scroll { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 10px; scrollbar-width: thin; scrollbar-color: #977048 #291c13; }
 #bag-home .bag-weight-row { display: grid; grid-template-columns: 1fr auto; }
 #bag-home #bag-weight { margin: 0; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; color: var(--cargo-gold); font-size: .86rem; }
