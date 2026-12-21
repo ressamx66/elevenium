@@ -1,9 +1,11 @@
 "use strict";
 
 window.KervanciTraveler = {
+  morningMinute() { return (window.KervanciIbadet?.prayers[0].hour ?? 5) * 60; },
+  morningIndex(day, minute) { return Math.floor(((day - 1) * 1440 + minute - this.morningMinute()) / 1440); },
   initialStock() { return { axe: 1, pickaxe: 1, bow: 1, spear: 1, arrow: 20, honey: 2, chili: 2 }; },
   refreshStock(world, day, minute) {
-    const morning = Math.floor(((day - 1) * 1440 + minute - 300) / 1440);
+    const morning = this.morningIndex(day, minute);
     let changed = false;
     if (!world.travelerStock || (world.travelerMorning !== undefined && world.travelerMorning !== morning)) {
       world.travelerStock = this.initialStock();

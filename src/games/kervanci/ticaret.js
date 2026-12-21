@@ -12,9 +12,15 @@
     const { world } = harvest;
     function refresh() {
       const stocked = window.KervanciTraveler.refreshStock(world, state.day, state.minute);
-      // Sale quotas follow the calendar day, while merchandise restocks at dawn.
-      const newDay = world.travelerSales?.day !== state.day;
-      if (newDay) world.travelerSales = { day: state.day };
+      const morning = window.KervanciTraveler.morningIndex(state.day, state.minute);
+      // Preserve existing daily sales when migrating an older calendar-day save.
+      if (world.travelerSales && world.travelerSales.morning === undefined) {
+        world.travelerSales = world.travelerSales.day === state.day
+          ? { ...world.travelerSales, morning } : { morning };
+        save();
+      }
+      const newDay = world.travelerSales?.morning !== morning;
+      if (newDay) world.travelerSales = { morning };
       if (stocked || newDay) save();
       return stocked || newDay;
     }
@@ -181,7 +187,9 @@
       get("traveler-money").textContent = state.dirhem.toLocaleString("tr-TR") + " dirhem";
       updateBag();
       const selling = mode === "sell";
-      get("trade-summary").textContent = selling ? "Limitler 00.00’da yenilenir" : "Fiyatlar adet başına";
+      const dawnHour = String(Math.floor(window.KervanciTraveler.morningMinute() / 60)).padStart(2, "0") + "." +
+        String(window.KervanciTraveler.morningMinute() % 60).padStart(2, "0");
+      get("trade-summary").textContent = selling ? "Limitler sabah namazında (" + dawnHour + ") yenilenir" : "Fiyatlar adet başına";
       const focusKind = document.activeElement?.closest(".trade-card")?.dataset.kind;
       const scrollTop = list.scrollTop;
       list.replaceChildren(...Object.keys(selling ? offers : prices).map(card));

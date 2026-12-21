@@ -93,7 +93,7 @@ test("Satış çantadan ve bineklerden sırayla düşer, günlük limiti aşmaz"
   assert.equal(state.dirhem, 130);
 });
 
-test("Gece yarısında alım limiti, sabah beşte mal stoğu yenilenir", () => {
+test("Alım limiti ve mal stoğu sabah namazında birlikte yenilenir", () => {
   const { market, world, state } = setup();
   world.bag[0] = { kind: "tin", count: 5 };
   assert.equal(market.transact("sell", "tin", 6), false);
@@ -102,8 +102,8 @@ test("Gece yarısında alım limiti, sabah beşte mal stoğu yenilenir", () => {
   assert.equal(market.transact("buy", "chili", 2), true);
   state.day++;
   state.minute = 0;
-  assert.equal(market.refresh(), true);
-  assert.equal(market.quote("sell", "tin").remaining, 15);
+  assert.equal(market.refresh(), false);
+  assert.equal(market.quote("sell", "tin").remaining, 12);
   assert.equal(market.quote("buy", "chili").stock, 0);
   assert.equal(market.transact("sell", "tin", 1), true);
   state.minute = 299;
@@ -111,6 +111,6 @@ test("Gece yarısında alım limiti, sabah beşte mal stoğu yenilenir", () => {
   state.minute = 300;
   assert.equal(market.refresh(), true);
   assert.equal(market.quote("buy", "chili").stock, 2);
-  assert.equal(market.quote("sell", "tin").remaining, 14);
+  assert.equal(market.quote("sell", "tin").remaining, 15);
   assert.equal(state.dirhem, 68);
 });
