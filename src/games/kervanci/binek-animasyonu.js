@@ -1,0 +1,189 @@
+"use strict";
+
+(() => {
+  const donkeyViews = [
+    { width: 18.2, height: 58, seat: [.50,.34], front: true },
+    { width: 36.8, height: 57, seat: [.44,.34], front: true },
+    { width: 62.8, height: 58, seat: [.43,.24] },
+    { width: 48.6, height: 54, seat: [.46,.24] },
+    { width: 24.9, height: 57, seat: [.50,.24] },
+    { width: 48.6, height: 54, seat: [.54,.24] },
+    { width: 62.8, height: 58, seat: [.57,.24] },
+    { width: 36.8, height: 57, seat: [.56,.34], front: true }
+  ];
+  // Visible legs in back, diagonal, profile, diagonal-front and front views.
+  // Each entry is a joint, stride offset and outline in normalized image coordinates.
+  const donkeyLegs = [
+    [
+      [[.25,.66], 0, [[.10,.65],[.43,.65],[.46,.78],[.38,1],[.13,1],[.16,.82]]],
+      [[.73,.66], 2, [[.57,.65],[.89,.65],[.84,.82],[.94,1],[.65,1],[.56,.79]]]
+    ], [
+      [[.18,.71], 2, [[.11,.68],[.25,.68],[.23,.82],[.18,.97],[.04,.96],[.07,.81]]],
+      [[.52,.64], 3, [[.47,.64],[.56,.63],[.58,.80],[.54,.83],[.45,.80]]],
+      [[.24,.68], 0, [[.20,.66],[.36,.66],[.32,.77],[.26,.86],[.35,1],[.19,1],[.17,.86]]],
+      [[.64,.59], 1, [[.59,.58],[.72,.57],[.68,.73],[.76,.85],[.62,.87],[.59,.76]]]
+    ], [
+      [[.19,.62], 2, [[.16,.61],[.27,.61],[.24,.74],[.32,.89],[.24,.90],[.18,.81],[.15,.73]]],
+      [[.62,.64], 3, [[.59,.63],[.68,.62],[.66,.79],[.70,.93],[.62,.94],[.59,.80]]],
+      [[.12,.62], 0, [[.07,.60],[.17,.61],[.20,.66],[.16,.78],[.23,1],[.14,1],[.09,.86]]],
+      [[.56,.61], 1, [[.51,.62],[.62,.59],[.61,.73],[.59,.87],[.64,1],[.55,1],[.53,.87]]]
+    ], [
+      [[.27,.54], 2, [[.22,.54],[.31,.54],[.32,.63],[.39,.74],[.30,.75],[.26,.65]]],
+      [[.64,.60], 3, [[.60,.60],[.71,.59],[.70,.77],[.75,.93],[.63,.94],[.61,.78]]],
+      [[.15,.46], 0, [[.12,.45],[.22,.46],[.19,.66],[.21,.80],[.12,.82],[.10,.70]]],
+      [[.53,.60], 1, [[.47,.60],[.59,.59],[.59,.77],[.57,.89],[.61,1],[.50,1],[.47,.83]]]
+    ], [
+      [[.19,.66], 0, [[.11,.66],[.43,.66],[.39,.80],[.42,1],[.14,1],[.14,.80]]],
+      [[.79,.66], 2, [[.57,.66],[.89,.66],[.87,.81],[.93,1],[.64,1],[.65,.82]]]
+    ]
+  ];
+  const camelViews = [
+    [72, .50, .28], [70, .44, .30], [68, .43, .22], [66, .45, .22], [70, .50, .25]
+  ];
+  // Joint and hoof coordinates in the five base views. Left-facing
+  // sprites have their own artwork and use reflected coordinates.
+  const camelLegs = [
+    [
+      [[.30,.68],0,[[.18,.68],[.43,.68],[.35,1],[.09,1]]],
+      [[.68,.68],2,[[.55,.68],[.82,.68],[.91,1],[.61,1]]]
+    ],
+    [
+      [[.12,.69],0,[[.06,.69],[.18,.69],[.17,.96],[.02,.96]]],
+      [[.24,.66],2,[[.18,.66],[.33,.66],[.37,1],[.17,1]]],
+      [[.47,.58],1,[[.40,.58],[.52,.58],[.54,.81],[.42,.81]]],
+      [[.61,.56],3,[[.54,.56],[.69,.56],[.69,.85],[.55,.85]]]
+    ],
+    [
+      [[.14,.57],0,[[.085,.57],[.17,.57],[.17,.76],[.18,1],[.07,1],[.05,.78]]],
+      [[.22,.57],2,[[.17,.57],[.29,.57],[.30,.89],[.19,.89]]],
+      [[.55,.57],1,[[.49,.57],[.58,.57],[.60,.99],[.49,.99]]],
+      [[.62,.57],3,[[.58,.57],[.68,.57],[.68,.94],[.58,.94]]]
+    ],
+    [
+      [[.13,.59],0,[[.07,.59],[.19,.59],[.19,.81],[.05,.81]]],
+      [[.25,.59],2,[[.19,.59],[.34,.59],[.38,.84],[.20,.84]]],
+      [[.48,.62],1,[[.41,.62],[.55,.62],[.56,1],[.42,1]]],
+      [[.63,.62],3,[[.56,.62],[.71,.62],[.72,.95],[.57,.95]]]
+    ],
+    [
+      [[.34,.68],0,[[.22,.68],[.47,.68],[.44,1],[.18,1]]],
+      [[.66,.68],2,[[.53,.68],[.78,.68],[.82,1],[.56,1]]]
+    ]
+  ];
+  const horseViews = [
+    [68, .50, .40], [67, .47, .39], [66, .47, .25], [65, .47, .25], [68, .50, .23]
+  ];
+  const horseLegs = [
+    [[.27,.66,.24,.99,.13],[.66,.66,.71,.99,.13]],
+    [[.18,.65,.12,.94,.08],[.30,.66,.30,.99,.08],[.52,.56,.54,.78,.07],[.65,.53,.67,.82,.07]],
+    [[.13,.56,.14,.96,.06],[.21,.57,.25,.89,.07],[.58,.53,.57,.99,.065],[.63,.54,.64,.92,.06]],
+    [[.16,.45,.15,.78,.065],[.27,.45,.33,.70,.06],[.52,.52,.52,.99,.07],[.66,.53,.68,.93,.07]],
+    [[.31,.65,.30,.99,.12],[.69,.65,.70,.99,.12]]
+  ].map(legs => legs.map(([x,y,hoofX,hoofY,radius], phase) => [
+    [x,y], [0,2,1,3][phase],
+    [[x-radius,y],[x+radius,y],[hoofX+radius,hoofY+.025],[hoofX-radius,hoofY+.025]]
+  ]));
+
+  const turnDuration = 120;
+
+  function create(assetRoot) {
+    const createSprites = prefix => Array.from({ length: 8 }, (_, index) => {
+      const image = new Image();
+      image.src = prefix + index + ".png";
+      return image;
+    });
+    const rigs = {
+      donkey: {
+        sprites: createSprites(assetRoot + "hayvan/esek_"), views: donkeyViews, legs: donkeyLegs,
+        strideLength: 7, legRotation: .24, legSwing: .11, legLift: .20
+      },
+      camel: {
+        sprites: createSprites(assetRoot + "hayvan/deve_"), views: camelViews, legs: camelLegs,
+        strideLength: 7, legRotation: .12, legSwing: .06, legLift: .10
+      },
+      horse: {
+        sprites: createSprites("horse/at_"), views: horseViews, legs: horseLegs,
+        strideLength: 7, legRotation: .24, legSwing: .11, legLift: .20
+      }
+    };
+    const rigFor = mount => rigs[mount.type] ?? rigs.donkey;
+
+    function mountView(mount, index) {
+      const rig = rigFor(mount);
+      const image = rig.sprites[index];
+      if (rig === rigs.donkey) return { image, view: rig.views[index], rig };
+      const [height, seatX, seatY] = rig.views[Math.min(index, 8 - index)];
+      return { image, rig, view: {
+        width: height * image.naturalWidth / (image.naturalHeight || 1), height,
+        seat: [index > 4 ? 1 - seatX : seatX, seatY], front: index < 2 || index === 7
+      }};
+    }
+
+    const states = new WeakMap();
+    let previousRiddenMount;
+    function stateFor(mount) {
+      if (!states.has(mount)) states.set(mount, { stride: 0, turn: null });
+      return states.get(mount);
+    }
+
+    const riddenStride = mount => stateFor(mount).stride;
+
+    function beginRide(mount) {
+      // Carry over the rider's cadence when switching mounts, as in the original animation.
+      if (previousRiddenMount && previousRiddenMount !== mount) {
+        stateFor(mount).stride = riddenStride(previousRiddenMount);
+      }
+      previousRiddenMount = mount;
+    }
+
+    function advanceRide(mount, distance) {
+      beginRide(mount);
+      const state = stateFor(mount);
+      state.stride = (state.stride + distance / rigFor(mount).strideLength) % (Math.PI * 2);
+    }
+
+    const trailStride = (mount, distance, rank) => distance / rigFor(mount).strideLength + rank;
+    const bodyBob = (stride, moving) => moving ? -.7 + Math.cos(stride * 2) * .7 : 0;
+
+    function riderSeat(view, left, top, stride, moving) {
+      const bob = bodyBob(stride, moving);
+      const sway = moving ? Math.sin(stride) * 1.1 : 0;
+      return {
+        x: left + view.seat[0] * view.width + sway,
+        y: top + view.seat[1] * view.height + bob,
+        bob,
+        tilt: sway * .025
+      };
+    }
+
+    function mountTurnPose(mount, index, now) {
+      const state = stateFor(mount);
+      let turn = state.turn;
+      if (!turn || now - turn.seen > turnDuration) {
+        turn = { from: index, to: index, started: now, seen: now };
+        state.turn = turn;
+      }
+      const progress = Math.min(1, (now - turn.started) / turnDuration);
+      if (turn.to !== index) {
+        if (turn.from === index && progress < 1) {
+          turn.from = turn.to;
+          turn.started = now - (1 - progress) * turnDuration;
+        } else {
+          if (progress >= .5) turn.from = turn.to;
+          turn.started = now;
+        }
+        turn.to = index;
+      }
+      turn.seen = now;
+      const t = Math.min(1, (now - turn.started) / turnDuration);
+      const visibleIndex = t < .5 ? turn.from : turn.to;
+      const direction = (turn.to - turn.from + 12) % 8 - 4;
+      const tilt = t < 1 ? Math.sign(direction) * Math.sin(Math.PI * t) * .075 : 0;
+      return { index: visibleIndex, tilt };
+    }
+
+    return { mountView, riddenStride, beginRide, advanceRide, trailStride, bodyBob, riderSeat, mountTurnPose };
+  }
+
+  window.KervanciMountAnimation = { create };
+})();

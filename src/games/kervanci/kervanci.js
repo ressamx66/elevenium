@@ -105,44 +105,10 @@
     return activeMounts.reduce((total, mount) => total + mountSpecies(mount).speed, 0) / activeMounts.length;
   };
   const riding = () => Number.isInteger(mounts.riding) && Boolean(mounts.list[mounts.riding]);
-  const donkeyViews = [
-    { width: 18.2, height: 58, seat: [.50,.34], front: true },
-    { width: 36.8, height: 57, seat: [.44,.34], front: true },
-    { width: 62.8, height: 58, seat: [.43,.24] },
-    { width: 48.6, height: 54, seat: [.46,.24] },
-    { width: 24.9, height: 57, seat: [.50,.24] },
-    { width: 48.6, height: 54, seat: [.54,.24] },
-    { width: 62.8, height: 58, seat: [.57,.24] },
-    { width: 36.8, height: 57, seat: [.56,.34], front: true }
-  ];
-  // Visible legs in back, diagonal, profile, diagonal-front and front views.
-  // Each entry is a joint, stride offset and outline in normalized image coordinates.
-  const donkeyLegs = [
-    [
-      [[.25,.66], 0, [[.10,.65],[.43,.65],[.46,.78],[.38,1],[.13,1],[.16,.82]]],
-      [[.73,.66], 2, [[.57,.65],[.89,.65],[.84,.82],[.94,1],[.65,1],[.56,.79]]]
-    ], [
-      [[.18,.71], 2, [[.11,.68],[.25,.68],[.23,.82],[.18,.97],[.04,.96],[.07,.81]]],
-      [[.52,.64], 3, [[.47,.64],[.56,.63],[.58,.80],[.54,.83],[.45,.80]]],
-      [[.24,.68], 0, [[.20,.66],[.36,.66],[.32,.77],[.26,.86],[.35,1],[.19,1],[.17,.86]]],
-      [[.64,.59], 1, [[.59,.58],[.72,.57],[.68,.73],[.76,.85],[.62,.87],[.59,.76]]]
-    ], [
-      [[.19,.62], 2, [[.16,.61],[.27,.61],[.24,.74],[.32,.89],[.24,.90],[.18,.81],[.15,.73]]],
-      [[.62,.64], 3, [[.59,.63],[.68,.62],[.66,.79],[.70,.93],[.62,.94],[.59,.80]]],
-      [[.12,.62], 0, [[.07,.60],[.17,.61],[.20,.66],[.16,.78],[.23,1],[.14,1],[.09,.86]]],
-      [[.56,.61], 1, [[.51,.62],[.62,.59],[.61,.73],[.59,.87],[.64,1],[.55,1],[.53,.87]]]
-    ], [
-      [[.27,.54], 2, [[.22,.54],[.31,.54],[.32,.63],[.39,.74],[.30,.75],[.26,.65]]],
-      [[.64,.60], 3, [[.60,.60],[.71,.59],[.70,.77],[.75,.93],[.63,.94],[.61,.78]]],
-      [[.15,.46], 0, [[.12,.45],[.22,.46],[.19,.66],[.21,.80],[.12,.82],[.10,.70]]],
-      [[.53,.60], 1, [[.47,.60],[.59,.59],[.59,.77],[.57,.89],[.61,1],[.50,1],[.47,.83]]]
-    ], [
-      [[.19,.66], 0, [[.11,.66],[.43,.66],[.39,.80],[.42,1],[.14,1],[.14,.80]]],
-      [[.79,.66], 2, [[.57,.66],[.89,.66],[.87,.81],[.93,1],[.64,1],[.65,.82]]]
-    ]
-  ];
-  const donkeyLayers = new Map();
-  let donkeyStride = 0;
+  const {
+    mountView, riddenStride, beginRide, advanceRide, trailStride, bodyBob, riderSeat, mountTurnPose
+  } = window.KervanciMountAnimation.create(assetRoot);
+  const mountLegLayers = new Map();
   let hoofAudio = null;
   let lastHoofPhase = -1;
   const hoofVoices = new Set();
@@ -164,7 +130,7 @@
     if (!AudioContextClass) return;
     hoofAudio ||= new AudioContextClass();
     if (hoofAudio.state === "suspended") hoofAudio.resume().catch(() => {});
-    const phase = Math.floor(donkeyStride / (Math.PI / 2)) % 4;
+    const phase = Math.floor(riddenStride(mounts.list[mounts.riding]) / (Math.PI / 2)) % 4;
     if (phase === lastHoofPhase) return;
     lastHoofPhase = phase;
     const voice = hoofAudio.createOscillator();
@@ -195,77 +161,6 @@
     return caravanBaseSpacing;
   }
   const caravanTrail = [];
-  const donkeySprites = donkeyViews.map((view, index) => {
-    const image = new Image();
-    image.src = assetRoot + "hayvan/esek_" + index + ".png";
-    return image;
-  });
-  const camelSprites = Array.from({ length: 8 }, (_, index) => {
-    const image = new Image();
-    image.src = assetRoot + "hayvan/deve_" + index + ".png";
-    return image;
-  });
-  const camelViews = [
-    [72, .50, .28], [70, .44, .30], [68, .43, .22], [66, .45, .22], [70, .50, .25]
-  ];
-  // Joint and hoof coordinates in the five base views. Left-facing
-  // sprites have their own artwork and use reflected coordinates.
-  const camelLegs = [
-    [
-      [[.30,.68],0,[[.18,.68],[.43,.68],[.35,1],[.09,1]]],
-      [[.68,.68],2,[[.55,.68],[.82,.68],[.91,1],[.61,1]]]
-    ],
-    [
-      [[.12,.69],0,[[.06,.69],[.18,.69],[.17,.96],[.02,.96]]],
-      [[.24,.66],2,[[.18,.66],[.33,.66],[.37,1],[.17,1]]],
-      [[.47,.58],1,[[.40,.58],[.52,.58],[.54,.81],[.42,.81]]],
-      [[.61,.56],3,[[.54,.56],[.69,.56],[.69,.85],[.55,.85]]]
-    ],
-    [
-      [[.14,.57],0,[[.085,.57],[.17,.57],[.17,.76],[.18,1],[.07,1],[.05,.78]]],
-      [[.22,.57],2,[[.17,.57],[.29,.57],[.30,.89],[.19,.89]]],
-      [[.55,.57],1,[[.49,.57],[.58,.57],[.60,.99],[.49,.99]]],
-      [[.62,.57],3,[[.58,.57],[.68,.57],[.68,.94],[.58,.94]]]
-    ],
-    [
-      [[.13,.59],0,[[.07,.59],[.19,.59],[.19,.81],[.05,.81]]],
-      [[.25,.59],2,[[.19,.59],[.34,.59],[.38,.84],[.20,.84]]],
-      [[.48,.62],1,[[.41,.62],[.55,.62],[.56,1],[.42,1]]],
-      [[.63,.62],3,[[.56,.62],[.71,.62],[.72,.95],[.57,.95]]]
-    ],
-    [
-      [[.34,.68],0,[[.22,.68],[.47,.68],[.44,1],[.18,1]]],
-      [[.66,.68],2,[[.53,.68],[.78,.68],[.82,1],[.56,1]]]
-    ]
-  ];
-  const horseSprites = Array.from({ length: 8 }, (_, index) => {
-    const image = new Image();
-    image.src = "horse/at_" + index + ".png";
-    return image;
-  });
-  const horseViews = [
-    [68, .50, .40], [67, .47, .39], [66, .47, .25], [65, .47, .25], [68, .50, .23]
-  ];
-  const horseLegs = [
-    [[.27,.66,.24,.99,.13],[.66,.66,.71,.99,.13]],
-    [[.18,.65,.12,.94,.08],[.30,.66,.30,.99,.08],[.52,.56,.54,.78,.07],[.65,.53,.67,.82,.07]],
-    [[.13,.56,.14,.96,.06],[.21,.57,.25,.89,.07],[.58,.53,.57,.99,.065],[.63,.54,.64,.92,.06]],
-    [[.16,.45,.15,.78,.065],[.27,.45,.33,.70,.06],[.52,.52,.52,.99,.07],[.66,.53,.68,.93,.07]],
-    [[.31,.65,.30,.99,.12],[.69,.65,.70,.99,.12]]
-  ].map(legs => legs.map(([x,y,hoofX,hoofY,radius], phase) => [
-    [x,y], [0,2,1,3][phase],
-    [[x-radius,y],[x+radius,y],[hoofX+radius,hoofY+.025],[hoofX-radius,hoofY+.025]]
-  ]));
-  function mountView(mount, index) {
-    if (mountSpecies(mount) === donkey) return { image: donkeySprites[index], view: donkeyViews[index] };
-    const isHorse = mountSpecies(mount) === horse;
-    const image = (isHorse ? horseSprites : camelSprites)[index];
-    const [height, seatX, seatY] = (isHorse ? horseViews : camelViews)[Math.min(index, 8-index)];
-    return { image, view: {
-      width: height * image.naturalWidth / (image.naturalHeight || 1), height,
-      seat: [index > 4 ? 1-seatX : seatX, seatY], front: index < 2 || index === 7
-    }};
-  }
   const mountRideButton = document.getElementById("mount-ride");
   function updateRideButton() {
     mountRideButton.textContent = riding() ? "Binekten in" : "Bu bineğe bin";
@@ -279,6 +174,7 @@
     } else {
       mounts.riding = index;
       mounts.lastRidden = index;
+      beginRide(mounts.list[index]);
     }
     renderMount();
     caravanTrail.length = 0;
@@ -631,17 +527,15 @@
     state.dirhem -= home.rent * days; record.owner = "Oyuncu"; record.endsAt = gameTime() + days * 1440;
     save(); renderHome(home); document.getElementById("dirhem").textContent = state.dirhem + " dirhem";
   }
-  // Same 45-degree sectors and horizontal mirroring as Elewar.
-  const poses = [["c", false], ["b", false], ["a", false], ["b", true],
-    ["c", true], ["d", true], ["e", false], ["d", false]];
+  const {
+    poses, walkFrames, walkFps, runFps, drinkClip, createActionClips, createEquipment,
+    eastWalkGrips, westWalkGrips, walkArmSteps, walkBodyBob, runArmSteps, runBodyBob, rightArms, heldItemPose
+  } = window.KervanciAnimation;
   const sprites = Object.fromEntries(["a", "b", "c", "d", "e"].map(letter => {
     const image = new Image();
     image.src = "../../../assets/image/kahraman/kah01" + letter + ".png";
     return [letter, image];
   }));
-  const walkFrames = 8;
-  const walkFps = 12;
-  const runFps = 18;
   const footsteps = new Audio("../../../assets/sounds/walk_cimen.mp3");
   footsteps.loop = true;
   footsteps.volume = .32;
@@ -656,54 +550,15 @@
     image.src = "../../../assets/image/kahraman/kah01-run-" + letter + ".png";
     return [letter, image];
   }));
-  // The side views use different hands from the same rig when mirrored.
-  const eastWalkGrips = [[-4.1, 15.6], [-3.6, 15.2], [-2.7, 14.6], [-1.8, 14.8],
-    [-1.4, 15.1], [-1.9, 14.8], [-2.7, 14.6], [-3.6, 15.2]];
-  const westWalkGrips = [[-8.3, 14.9], [-7.9, 14.7], [-7.1, 14.6], [-6.2, 15.3],
-    [-5.8, 15.8], [-6.2, 15.3], [-7.1, 14.6], [-7.9, 14.7]];
-  // Pixel offsets used by animation-test/generate_directional_walk.py.
-  const walkArmSteps = [1, 2, 1, 0, -1, -2, -1, 0];
-  const walkBodyBob = [0, -1, -2, -1, 0, -1, -2, -1];
-  const runArmSteps = [2, 3, 2, 0, -2, -3, -2, 0];
-  const runBodyBob = [0, -1, -2, -3, 0, -1, -2, -3];
   let gaitFrame = 0;
   let walking = false;
   let running = false;
-  // Right shoulder, grip and arm outline in the unmirrored sprite's pixels.
-  const sideArm = [[21, 70], [33, 70], [39, 78], [37, 93], [25, 96], [20, 86]];
-  const rightArms = [
-    { shoulder: [29, 73], grip: [30, 85], outline: sideArm },
-    { shoulder: [22, 67], grip: [21, 80], outline: [[12, 65], [26, 66], [32, 75], [29, 90], [15, 94], [10, 81]] },
-    { shoulder: [21, 62], grip: [13, 73], outline: [[13, 61], [26, 63], [24, 75], [17, 86], [7, 83], [5, 71]] },
-    { shoulder: [62, 58], grip: [65, 68], outline: [[59, 58], [70, 58], [73, 73], [64, 77], [59, 69]] },
-    { shoulder: [55, 68], grip: [62, 72], hidden: true },
-    { shoulder: [26, 67], grip: [21, 74], outline: [[15, 65], [28, 65], [29, 76], [24, 83], [14, 81]] },
-    { shoulder: [55, 65], grip: [60, 75], outline: [[50, 62], [63, 62], [68, 74], [64, 84], [53, 82]] },
-    { shoulder: [47, 71], grip: [47, 82], outline: [[40, 69], [53, 69], [58, 83], [53, 95], [41, 94], [36, 83]] }
-  ];
   const armLayers = new Map();
-  // Action timings are independent of item artwork and its grip coordinates.
-  const actionClips = {
-    axe: {
-      duration: settings.swingMs, cooldown: settings.interval, startDelay: settings.interval,
-      map: "rural", repeat: true, contactPhase: .52, windup: -.94, followThrough: .48,
-      harvest: true, arc: chopArc
-    },
-    sword: {
-      duration: 340, cooldown: 340, releasePhase: .23, contactPhase: .43, trailEnd: .72,
-      arc: swordArc, release: () => playOneShot(swordWhoosh), attack: strikeEnemy
-    },
-    bow: { duration: 520, cooldown: 600, releasePhase: .72, release: looseArrow },
-    spear: {
-      duration: 390, cooldown: 500, releasePhase: .24, contactPhase: .52,
-      release: () => playOneShot(spearThrust), attack: thrustEnemy
-    },
-    pickaxe: {
-      duration: 320, cooldown: settings.interval, contactPhase: .58, windup: -1.22, followThrough: .32,
-      repeat: true, harvest: true, mining: true, arc: chopArc
-    }
-  };
-  const drinkClip = { duration: 1250, liftEnd: .36, sipEnd: .71, facing: 2 };
+  const actionClips = createActionClips(settings, {
+    chopArc, swordArc, strikeEnemy, looseArrow, thrustEnemy,
+    swordRelease: () => playOneShot(swordWhoosh),
+    spearRelease: () => playOneShot(spearThrust)
+  });
   let drinkSipPlayed = false;
   const swordReach = 46;
   const swordHalfArc = Math.PI / 4;
@@ -728,13 +583,7 @@
   const woodCraft = oneShotSound("ahsap_isleme", .53);
   const sandBurst = oneShotSound("kum_dagilma", .52);
   const drinkSip = oneShotSound("su_yudum", .5);
-  const equipment = {
-    axe: { height: 38, grip: [.17, .76], axis: [.38, -.67], normalized: true, mirror: -1 },
-    sword: { height: 49, grip: [36, 43], axis: [48, 237], mirror: 1, mirrorWest: -1, damage: 1, specialMultiplier: 2 },
-    spear: { height: 64, grip: [14, 148], axis: [0, -100], tip: [14, 2], mirror: 1, damage: 1, specialMultiplier: 2.5 },
-    pickaxe: { height: 37, grip: [.20, .76], axis: [.38, -.67], normalized: true, mirror: 1 },
-    bow: { draw: drawBow, damage: 1 }
-  };
+  const equipment = createEquipment(drawBow);
   for (const [kind, item] of Object.entries(harvest.items)) {
     if (!item.tool || kind === item.tool) continue;
     actionClips[kind] = actionClips[item.tool];
@@ -1204,7 +1053,7 @@
       walking = player.x !== beforeX || player.y !== beforeY;
       if (walking && riding()) {
         const distance = Math.hypot(player.x - beforeX, player.y - beforeY);
-        donkeyStride = (donkeyStride + distance / 7) % (Math.PI * 2);
+        advanceRide(mounts.list[mounts.riding], distance);
         recordCaravanStep(distance);
         if (!document.hidden) travelWithCaravan(dt);
       }
@@ -1322,8 +1171,8 @@
     ctx.strokeRect(center - 46, y + h + 4, 92, 68);
   }
 
-  function splitDonkeyLegs(image, index) {
-    if (donkeyLayers.has(image)) return donkeyLayers.get(image);
+  function splitMountLegs(image, index, legDefinitions) {
+    if (mountLegLayers.has(image)) return mountLegLayers.get(image);
     const width = image.naturalWidth;
     const height = image.naturalHeight;
     const makeLayer = () => {
@@ -1338,9 +1187,6 @@
     bodyContext.globalCompositeOperation = "destination-out";
     const mirrored = index > 4;
     const orient = x => mirrored ? 1 - x : x;
-    let legDefinitions = donkeyLegs;
-    if (image === camelSprites[index]) legDefinitions = camelLegs;
-    if (image === horseSprites[index]) legDefinitions = horseLegs;
     const legs = legDefinitions[mirrored ? 8 - index : index].map(([[x, y], phase, outline]) => {
       const leg = makeLayer();
       const legContext = leg.getContext("2d");
@@ -1356,7 +1202,7 @@
       return { layer: leg, x: orient(x), y, phase };
     });
     const layers = { body, legs };
-    donkeyLayers.set(image, layers);
+    mountLegLayers.set(image, layers);
     return layers;
   }
 
@@ -1396,43 +1242,16 @@
       const to = caravanTrail[segment];
       const fraction = (distance - from.distance) / (to.distance - from.distance);
       const heading = Math.atan2(to.y - from.y, to.x - from.x);
+      const mount = animals[rank - 1];
       followers.push({
         x: from.x + (to.x - from.x) * fraction,
         y: from.y + (to.y - from.y) * fraction,
         index: banditFacing(heading),
-        mount: animals[rank - 1],
-        stride: distance / 7 + rank
+        mount,
+        stride: trailStride(mount, distance, rank)
       });
     }
     return followers;
-  }
-
-  const mountTurnDuration = 120;
-  const mountTurns = new WeakMap();
-
-  function mountTurnPose(mount, index, now) {
-    let turn = mountTurns.get(mount);
-    if (!turn || now - turn.seen > mountTurnDuration) {
-      turn = { from: index, to: index, started: now, seen: now };
-      mountTurns.set(mount, turn);
-    }
-    const progress = Math.min(1, (now - turn.started) / mountTurnDuration);
-    if (turn.to !== index) {
-      if (turn.from === index && progress < 1) {
-        turn.from = turn.to;
-        turn.started = now - (1 - progress) * mountTurnDuration;
-      } else {
-        if (progress >= .5) turn.from = turn.to;
-        turn.started = now;
-      }
-      turn.to = index;
-    }
-    turn.seen = now;
-    const t = Math.min(1, (now - turn.started) / mountTurnDuration);
-    const visibleIndex = t < .5 ? turn.from : turn.to;
-    const direction = (turn.to - turn.from + 12) % 8 - 4;
-    const tilt = t < 1 ? Math.sign(direction) * Math.sin(Math.PI * t) * .075 : 0;
-    return { index: visibleIndex, tilt };
   }
 
   function drawTurningMount({ x, y, turn: { index, tilt } }, drawPose) {
@@ -1448,8 +1267,8 @@
     ctx.restore();
   }
 
-  function drawCaravanDonkey({ x, y, stride, mount }, index, moving = walking) {
-    const { view, image } = mountView(mount, index);
+  function drawCaravanMount({ x, y, stride, mount }, index, moving = walking) {
+    const { view, image, rig } = mountView(mount, index);
     if (!image.complete || !image.naturalWidth) return;
     ctx.save();
     ctx.translate(x, y);
@@ -1459,7 +1278,7 @@
     ctx.fill();
     const left = -view.width / 2;
     const top = 14 - view.height;
-    if (moving) drawWalkingDonkey(image, index, view, left, top, -.7 + Math.cos(stride * 2) * .7, stride);
+    if (moving) drawWalkingMount(image, index, view, rig, left, top, bodyBob(stride, moving), stride);
     else ctx.drawImage(image, left, top, view.width, view.height);
     ctx.restore();
   }
@@ -1485,7 +1304,7 @@
     if (!image.complete || !image.naturalWidth) return null;
     const points = caravanHitchPoints[mount.type] ?? caravanHitchPoints.donkey;
     const [rearX, rearY, halterX, halterY] = points[Math.min(index, 8 - index)];
-    const bob = walking ? -.7 + Math.cos(stride * 2) * .7 : 0;
+    const bob = bodyBob(stride, walking);
     const anchor = (u, v) => ({
       x: x + ((index > 4 ? 1 - u : u) - .5) * view.width,
       y: y + 14 - (1 - v) * view.height + bob
@@ -1536,10 +1355,9 @@
     ctx.restore();
   }
 
-  function drawWalkingDonkey(image, index, view, left, top, bob, stride) {
-    const { body, legs } = splitDonkeyLegs(image, index);
+  function drawWalkingMount(image, index, view, rig, left, top, bob, stride) {
+    const { body, legs } = splitMountLegs(image, index, rig.legs);
     const heading = index * Math.PI / 4;
-    const camel = image === camelSprites[index];
     for (const leg of legs) {
       const cycle = stride + leg.phase * Math.PI / 2;
       const swing = Math.cos(cycle);
@@ -1548,9 +1366,9 @@
       const jointY = leg.y * view.height;
       ctx.save();
       ctx.translate(left + jointX, top + jointY + bob);
-      ctx.rotate(Math.sin(heading) * swing * (camel ? .12 : .24));
+      ctx.rotate(Math.sin(heading) * swing * rig.legRotation);
       // Shorten the projected leg during its airborne phase.
-      ctx.scale(1, 1 + Math.cos(heading) * swing * (camel ? .06 : .11) - lift * (camel ? .10 : .20) -
+      ctx.scale(1, 1 + Math.cos(heading) * swing * rig.legSwing - lift * rig.legLift -
         bob / Math.max(12, view.height - jointY));
       ctx.drawImage(leg.layer, -jointX, -jointY, view.width, view.height);
       ctx.restore();
@@ -1558,17 +1376,14 @@
     ctx.drawImage(body, left, top + bob, view.width, view.height);
   }
 
-  function drawMountedPlayer(now, mount, index) {
-    const { view, image: animal } = mountView(mount, index);
+  function drawMountedPlayer(now, { mount, stride }, index) {
+    const { view, image: animal, rig } = mountView(mount, index);
     const [letter, flip] = poses[(index + 6) % 8];
     const rider = sprites[letter];
     if (!animal.complete || !animal.naturalWidth || !rider.complete || !rider.naturalWidth) return;
     const left = -view.width / 2;
     const top = 14 - view.height;
-    const bob = walking ? -.7 + Math.cos(donkeyStride * 2) * .7 : 0;
-    const riderSway = walking ? Math.sin(donkeyStride) * 1.1 : 0;
-    const seatX = left + view.seat[0] * view.width + riderSway;
-    const seatY = top + view.seat[1] * view.height + bob;
+    const { x: seatX, y: seatY, bob, tilt } = riderSeat(view, left, top, stride, walking);
     const width = 42 * rider.naturalWidth / rider.naturalHeight;
     ctx.save();
     ctx.translate(player.x, player.y);
@@ -1596,12 +1411,12 @@
       ctx.restore();
     };
     if (view.front) drawLegs();
-    if (walking) drawWalkingDonkey(animal, index, view, left, top, bob, donkeyStride);
+    if (walking) drawWalkingMount(animal, index, view, rig, left, top, bob, stride);
     else ctx.drawImage(animal, left, top, view.width, view.height);
     if (!view.front) drawLegs(index !== 4);
     ctx.save();
     ctx.translate(seatX, seatY);
-    ctx.rotate(riderSway * .025);
+    ctx.rotate(tilt);
     ctx.scale(flip ? -1 : 1, 1);
     const torsoHeight = Math.floor(rider.naturalHeight * .72);
     ctx.drawImage(rider, 0, 0, rider.naturalWidth, torsoHeight,
@@ -1612,7 +1427,7 @@
 
   function drawPlayer(now, leader) {
     if (leader) {
-      drawTurningMount(leader, index => drawMountedPlayer(now, leader.mount, index));
+      drawTurningMount(leader, index => drawMountedPlayer(now, leader, index));
       return;
     }
     const action = special.active;
@@ -1660,7 +1475,7 @@
       }
       if (tool) {
         const grip = walkingGrip(facing, flip, index, frameWidth, frameHeight, sheet === runSheet);
-        drawHeldItem(tool, ...grip, facing * Math.PI / 4 + .18, facing);
+        drawHeldItem(tool, ...grip, facing * Math.PI / 4 + heldItemPose.restAngleOffset, facing);
       }
       ctx.scale(flip ? -1 : 1, 1);
       ctx.drawImage(sheet, index * frameWidth, 0, frameWidth, frameHeight,
@@ -2361,8 +2176,9 @@
     const restingAngle = facing * Math.PI / 4;
     const spin = special.active?.kind === "sword" ? special.active : null;
     const arc = spin ? Math.sin(spin.direction - restingAngle) : phase === null ? 0 : clip.arc(phase, clip);
-    const armRotation = arc * .72;
-    const angle = spin?.direction ?? (phase === null ? restingAngle + .18 : swingAngle + arc);
+    const armRotation = arc * heldItemPose.swingArmRotation;
+    const bodyRotation = arc * heldItemPose.swingBodyRotation;
+    const angle = spin?.direction ?? (phase === null ? restingAngle + heldItemPose.restAngleOffset : swingAngle + arc);
     const drawSprite = art => {
       ctx.save();
       ctx.scale(sign * scale, scale);
@@ -2370,6 +2186,7 @@
       ctx.restore();
     };
 
+    // At rest the character covers the item. In motion the visible arm overlays the body.
     if (phase === null) {
       drawHeldItem(tool, gx, gy, angle, facing);
       drawSprite(image);
@@ -2378,13 +2195,13 @@
 
     const layers = hidden ? null : splitArm(image, facing);
     ctx.translate(0, 16);
-    ctx.rotate(arc * .14);
+    ctx.rotate(bodyRotation);
     ctx.translate(0, -16);
     ctx.save();
     ctx.translate(sx, sy);
     ctx.rotate(armRotation);
     ctx.translate(-sx, -sy);
-    const itemAngle = angle - armRotation - arc * .14;
+    const itemAngle = angle - armRotation - bodyRotation;
     if (!spin && clip.trailEnd && phase > clip.releasePhase && phase < clip.trailEnd) {
       ctx.beginPath();
       ctx.arc(gx, gy, 39, itemAngle - .66, itemAngle);
@@ -2428,13 +2245,12 @@
   }
 
   function drawSpearPlayer(image, facing, flip, phase) {
-    const { shoulder, hidden } = rightArms[facing];
+    const { shoulder, hidden, spearBehindBody } = rightArms[facing];
     const scale = 48 / image.naturalHeight;
     const sign = flip ? -1 : 1;
     const [sx, sy] = [(shoulder[0] - image.naturalWidth / 2) * scale * sign, shoulder[1] * scale - 24];
     const { x, y, angle } = spearPose(phase);
     const layers = hidden ? null : splitArm(image, facing);
-    const armBehind = facing >= 5 || hidden;
     const drawArm = () => {
       ctx.save();
       ctx.lineCap = "round";
@@ -2451,12 +2267,12 @@
       ctx.fill();
       ctx.restore();
     };
-    if (armBehind) drawArm();
+    if (spearBehindBody) drawArm();
     ctx.save();
     ctx.scale(sign * scale, scale);
     ctx.drawImage(layers?.body ?? image, -image.naturalWidth / 2, -image.naturalHeight / 2);
     ctx.restore();
-    if (!armBehind) drawArm();
+    if (!spearBehindBody) drawArm();
   }
 
   function drawHeldItem(tool, x, y, angle, facing) {
@@ -2567,7 +2383,7 @@
     ctx.drawImage(image, -width / 2, -24, width, 48);
     ctx.restore();
 
-    // The bow hand holds steady while the string hand pulls toward the body.
+    // Draw the grip, string hand and bow in front of the character sprite.
     const stringX = x - dx * bowStringX(pull);
     const stringY = y - dy * bowStringX(pull);
     ctx.save();
@@ -2809,7 +2625,7 @@
     ctx.globalAlpha = member.opacity;
     const index = banditFacing(member.heading);
     if (!member.leader) {
-      drawCaravanDonkey({ ...member, mount: travelerCamel }, index, !travelerNearby() && !travelerDialog.open);
+      drawCaravanMount({ ...member, mount: travelerCamel }, index, !travelerNearby() && !travelerDialog.open);
     } else {
       const image = banditSprites[index];
       if (image.complete && image.naturalWidth) {
@@ -3067,14 +2883,14 @@
     const actors = nodes.map(node => ({ y: node.y, draw: time => drawResource(node, time) }));
     const followers = caravanFollowers();
     const leader = riding() && drinkStartedAt === null ? {
-      x: player.x, y: player.y, mount: mounts.list[mounts.riding], stride: donkeyStride
+      x: player.x, y: player.y, mount: mounts.list[mounts.riding], stride: riddenStride(mounts.list[mounts.riding])
     } : null;
     if (leader) leader.turn = mountTurnPose(leader.mount, (player.facing + 2) % 8, now);
     for (const follower of followers) follower.turn = mountTurnPose(follower.mount, follower.index, now);
     // Mount sprites cover the rope wherever their silhouettes overlap it.
     drawCaravanRopes(leader, followers);
     for (const follower of followers) {
-      actors.push({ y: follower.y, draw: () => drawTurningMount(follower, index => drawCaravanDonkey(follower, index)) });
+      actors.push({ y: follower.y, draw: () => drawTurningMount(follower, index => drawCaravanMount(follower, index)) });
     }
     if (showEnemy) actors.push({ y: enemy.y, draw: drawEnemy });
     if (enemyVisible(bandit)) actors.push({ y: bandit.y, draw: drawBandit });
