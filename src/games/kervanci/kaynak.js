@@ -513,8 +513,15 @@
   function awardMiningXp(tool, kind) {
     miningProgress.uses[tool] = (miningProgress.uses[tool] || 0) + 1;
     const xp = miningXp[kind] || 0;
-    miningProgress.xp[tool] = (miningProgress.xp[tool] || 0) + xp;
+    const previous = miningProgress.xp[tool] || 0;
+    miningProgress.xp[tool] = previous + xp;
     lastMiningXp[tool] = xp;
+    const skill = miningSkills.find(entry => entry.id === tool);
+    const level = skillLevel(tool);
+    if (skill && level < 6 && canUsePickaxe(tool) && previous < skillXpTarget(skill, level + 1) &&
+        previous + xp >= skillXpTarget(skill, level + 1)) {
+      window.dispatchEvent(new CustomEvent("kervanci-skill-ready", { detail: { tool, level: level + 1 } }));
+    }
     return xp;
   }
 

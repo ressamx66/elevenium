@@ -9,17 +9,29 @@ function createGame() {
     dataset: {}, style: {}, append() {}, before() {}, after() {}, addEventListener() {}, setAttribute() {}
   });
   const state = { dirhem: 1000, stats: { thirst: { current: 29, max: 100 } } };
+  const events = [];
   const window = {
     KervanciSave: { state, save() {} },
     KervanciMaps: { rural: { width: 4000, height: 4000, exit: { x: 0, y: 0 }, enemySpawn: { x: 0, y: 0 } } },
-    dispatchEvent() {}
+    dispatchEvent(event) { events.push(event); }
   };
   runInNewContext(readFileSync(join(__dirname, "../src/games/kervanci/ibadet.js"), "utf8"), { window });
   runInNewContext(readFileSync(join(__dirname, "../src/games/kervanci/kaynak.js"), "utf8"), {
     window, document: { getElementById: element, createElement: element }, Event, CustomEvent
   });
-  return { game: window.KervanciKaynak, state };
+  return { game: window.KervanciKaynak, state, events };
 }
+
+test("Yetenek bildirimi yalnızca sonraki XP eşiği ilk kez geçildiğinde oluşur", () => {
+  const { game, events } = createGame();
+  game.miningProgress.xp.pickaxe = 199;
+  assert.equal(game.collect({ kind: "stone", hp: 2 }, 1000, "pickaxe"), true);
+  assert.equal(game.collect({ kind: "stone", hp: 2 }, 2000, "pickaxe"), true);
+  const notices = events.filter(event => event.type === "kervanci-skill-ready");
+  assert.equal(notices.length, 1);
+  assert.equal(notices[0].detail.tool, "pickaxe");
+  assert.equal(notices[0].detail.level, 1);
+});
 
 test("Binekler arası aktarım yarım yığını ve hedef ağırlığını korur", () => {
   const { game } = createGame();

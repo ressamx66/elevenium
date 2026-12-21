@@ -3150,11 +3150,27 @@
   });
 
   const skillsUi = window.KervanciSkills.mount({ dialog: skillsDialog, harvest, state });
+  const skillsButton = document.getElementById("open-skills");
+  const skillReadyNotice = document.getElementById("skill-ready-notice");
+  let skillNoticeTimer;
+  window.addEventListener("kervanci-skill-ready", event => {
+    const { tool, level } = event.detail;
+    skillReadyNotice.textContent = "Ustalık eşiğine ulaştın! · " + harvest.items[tool].name + " " + level + "/6";
+    skillReadyNotice.hidden = false;
+    skillsButton.classList.add("is-skill-ready");
+    skillsButton.setAttribute("aria-label", "Yetenek ağacı · Yeni seviye için XP hazır");
+    clearTimeout(skillNoticeTimer);
+    skillNoticeTimer = setTimeout(() => { skillReadyNotice.hidden = true; }, 4500);
+  });
 
   function renderSkills() { skillsUi.render(); }
 
-  document.getElementById("open-skills").addEventListener("click", () => {
+  skillsButton.addEventListener("click", () => {
     if (playerBusy()) return;
+    skillsButton.classList.remove("is-skill-ready");
+    skillsButton.removeAttribute("aria-label");
+    skillReadyNotice.hidden = true;
+    clearTimeout(skillNoticeTimer);
     keys.clear();
     held = false;
     mining = null;

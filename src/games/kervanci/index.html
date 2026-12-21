@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kervancı — Taif</title>
-  <link rel="stylesheet" href="kervanci.css?v=caravan-inventory">
+  <link rel="stylesheet" href="kervanci.css?v=skill-ready">
   <link rel="stylesheet" href="ticaret.css?v=1">
   <link rel="stylesheet" href="skills-ui.css?v=recipe-tabs">
   <link rel="stylesheet" href="demirci.css?v=craft-glow">
@@ -12,7 +12,7 @@
   <script defer src="taif.js?v=jeweler-district"></script>
   <script defer src="ibadet.js?v=tracker-balance"></script>
   <script defer src="cami.js?v=stat-precision"></script>
-  <script defer src="kaynak.js?v=caravan-inventory"></script>
+  <script defer src="kaynak.js?v=skill-ready"></script>
   <script defer src="demirci.js?v=pickaxe-mastery"></script>
   <script defer src="tarif-takip.js?v=pickaxe-mastery"></script>
   <script defer src="han.js?v=mount-water-status"></script>
@@ -27,7 +27,7 @@
   <script defer src="ganimet.js?v=1"></script>
   <script defer src="gezgin-kervan.js?v=stock-refresh"></script>
   <script defer src="ticaret.js?v=sale-slider"></script>
-  <script defer src="kervanci.js?v=caravan-inventory"></script>
+  <script defer src="kervanci.js?v=skill-ready"></script>
 </head>
 <body>
   <main>
@@ -47,6 +47,7 @@
     </section>
     <div class="map">
       <canvas width="960" height="560" aria-label="Taif şehir haritası"></canvas>
+      <div id="skill-ready-notice" role="status" hidden></div>
       <div class="supply-huds">
       <div id="honey-hud" class="supply-hud" aria-label="Petek bal">
         <img src="../../../assets/image/uretim/bal_petek.png" alt="" draggable="false">

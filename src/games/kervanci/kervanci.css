@@ -14,6 +14,22 @@ h1, h2 { font-family: Georgia, serif; }
 h1 { margin: .4rem 0 0; font-size: clamp(1.7rem, 5vw, 2.75rem); }
 h1 span { display: block; font: .9rem system-ui, sans-serif; color: #d6ba98; }
 .map { position: relative; border: 1px solid #a37c52; border-radius: 10px; overflow: hidden; }
+#skill-ready-notice {
+  position: absolute; top: 12%; left: 50%; transform: translateX(-50%); z-index: 5;
+  width: max-content; max-width: 90%; text-align: center; pointer-events: none;
+  padding: .65rem 1.2rem; border: 1px solid #e5b66e; border-radius: 8px;
+  background: linear-gradient(#51351eeb, #2c1c12eb); color: #ffe2a2;
+  font: bold clamp(17px, 3vw, 30px) Georgia, serif; text-shadow: 0 2px 4px #1b1009;
+  box-shadow: 0 0 22px #d9984866;
+}
+#open-skills.is-skill-ready { animation: skill-ready-glow 1.4s ease-in-out infinite; border-color: #edc36d; color: #ffe1a1; }
+@keyframes skill-ready-glow {
+  0%, 100% { box-shadow: 0 0 3px #dba04d55; }
+  50% { box-shadow: 0 0 15px 3px #e8b259aa; background-color: #80582c; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #open-skills.is-skill-ready { animation: none; box-shadow: 0 0 8px #e8b259aa; }
+}
 canvas { display: block; width: 100%; height: auto; background: #c79c68; }
 .supply-huds {
   position: absolute;
