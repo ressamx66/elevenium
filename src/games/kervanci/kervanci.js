@@ -435,12 +435,13 @@
       slot.className = "mount-item-slot";
       slot.draggable = Boolean(stack);
       if (stack) {
+        const item = harvest.items[stack.kind];
+        slot.dataset.toolIcon = item.tool || "";
         const image = document.createElement("img");
-        image.src = assetRoot + harvest.items[stack.kind].icon;
+        image.src = assetRoot + item.icon;
         image.alt = "";
         image.draggable = false;
         const count = document.createElement("span");
-        const item = harvest.items[stack.kind];
         count.textContent = item.liters ? format(stack.waterLiters || 0) + "/" + item.liters + " L" : stack.count;
         slot.append(image, count);
       }

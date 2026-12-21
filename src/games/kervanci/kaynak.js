@@ -926,6 +926,7 @@
     for (const { slot, image, count, entry } of controls) {
       const stack = getStack(entry);
       slot.draggable = Boolean(stack);
+      slot.dataset.toolIcon = stack ? items[stack.kind].tool || "" : "";
       image.hidden = !stack;
       if (stack) image.src = assetRoot + items[stack.kind].icon;
       slot.title = stackTooltip(stack);

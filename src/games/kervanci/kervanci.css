@@ -403,6 +403,27 @@ kbd { margin-inline-start: .35rem; color: #f1bd79; }
 .item-slot > * { pointer-events: none; }
 .item-slot span { position: absolute; inset: auto 4px 0 auto; color: #fff6e1; text-shadow: 0 1px 3px #150d08; }
 
+[data-tool-icon]:not([data-tool-icon=""]) { overflow: hidden; }
+:is(#bag-dialog, #traveler-bag-view, .inventory-bar, .storage-columns) [data-tool-icon]:not([data-tool-icon=""]) > img {
+  position: absolute;
+  inset: 7% 5% auto;
+  width: 90%;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px #160d07a0);
+}
+:is(#bag-dialog, #traveler-bag-view, .inventory-bar, .storage-columns) [data-tool-icon]:not([data-tool-icon=""]) > span:not(:empty) {
+  z-index: 1;
+  inset: auto 2px 2px auto;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: #21130bed;
+  color: #fff0d0;
+  font-size: clamp(9px, 1.4vw, 12px);
+}
+
 #bag-dialog {
   --cargo-gold: #f4d096;
   --cargo-muted: #d3b892;
