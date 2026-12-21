@@ -403,8 +403,8 @@ kbd { margin-inline-start: .35rem; color: #f1bd79; }
 .item-slot > * { pointer-events: none; }
 .item-slot span { position: absolute; inset: auto 4px 0 auto; color: #fff6e1; text-shadow: 0 1px 3px #150d08; }
 
-[data-tool-icon]:not([data-tool-icon=""]) { overflow: hidden; }
-:is(#bag-dialog, #traveler-bag-view, .inventory-bar, .storage-columns) [data-tool-icon]:not([data-tool-icon=""]) > img {
+:is([data-tool-icon]:not([data-tool-icon=""]), [data-weapon-icon]:not([data-weapon-icon=""])) { overflow: hidden; }
+:is(#bag-dialog, #traveler-bag-view, .inventory-bar, .storage-columns) :is([data-tool-icon]:not([data-tool-icon=""]), [data-weapon-icon]:not([data-weapon-icon=""])) > img {
   position: absolute;
   inset: 7% 5% auto;
   width: 90%;
@@ -414,7 +414,7 @@ kbd { margin-inline-start: .35rem; color: #f1bd79; }
   pointer-events: none;
   filter: drop-shadow(0 2px 2px #160d07a0);
 }
-:is(#bag-dialog, #traveler-bag-view, .inventory-bar, .storage-columns) [data-tool-icon]:not([data-tool-icon=""]) > span:not(:empty) {
+:is(#bag-dialog, #traveler-bag-view, .inventory-bar, .storage-columns) :is([data-tool-icon]:not([data-tool-icon=""]), [data-weapon-icon]:not([data-weapon-icon=""])) > span:not(:empty) {
   z-index: 1;
   inset: auto 2px 2px auto;
   padding: 0 3px;

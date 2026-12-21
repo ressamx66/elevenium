@@ -927,6 +927,7 @@
       const stack = getStack(entry);
       slot.draggable = Boolean(stack);
       slot.dataset.toolIcon = stack ? items[stack.kind].tool || "" : "";
+      slot.dataset.weaponIcon = stack && ["sword", "bow", "spear"].includes(stack.kind) ? stack.kind : "";
       image.hidden = !stack;
       if (stack) image.src = assetRoot + items[stack.kind].icon;
       slot.title = stackTooltip(stack);

@@ -437,6 +437,7 @@
       if (stack) {
         const item = harvest.items[stack.kind];
         slot.dataset.toolIcon = item.tool || "";
+        slot.dataset.weaponIcon = ["sword", "bow", "spear"].includes(stack.kind) ? stack.kind : "";
         const image = document.createElement("img");
         image.src = assetRoot + item.icon;
         image.alt = "";
