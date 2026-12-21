@@ -514,19 +514,25 @@
     return false;
   }
 
-  function awardMiningXp(tool, kind) {
-    miningProgress.uses[tool] = (miningProgress.uses[tool] || 0) + 1;
-    const xp = miningXp[kind] || 0;
-    const previous = miningProgress.xp[tool] || 0;
-    miningProgress.xp[tool] = previous + xp;
-    lastMiningXp[tool] = xp;
+  function changeMiningXp(tool, amount) {
     const skill = miningSkills.find(entry => entry.id === tool);
+    if (!skill || !Number.isSafeInteger(amount)) return null;
+    const previous = miningProgress.xp[tool] || 0;
+    const total = Math.max(0, previous + amount);
+    if (!Number.isSafeInteger(total)) return null;
+    miningProgress.xp[tool] = total;
     const level = skillLevel(tool);
-    if (skill && level < 6 && canUsePickaxe(tool) && previous < skillXpTarget(skill, level + 1) &&
-        previous + xp >= skillXpTarget(skill, level + 1)) {
+    if (level < 6 && canUsePickaxe(tool) && previous < skillXpTarget(skill, level + 1) &&
+        total >= skillXpTarget(skill, level + 1)) {
       window.dispatchEvent(new CustomEvent("kervanci-skill-ready", { detail: { tool, level: level + 1 } }));
     }
-    return xp;
+    return { total, change: total - previous };
+  }
+
+  function awardMiningXp(tool, kind) {
+    miningProgress.uses[tool] = (miningProgress.uses[tool] || 0) + 1;
+    const result = changeMiningXp(tool, miningXp[kind] || 0);
+    return lastMiningXp[tool] = result?.change ?? 0;
   }
 
   function tryNearbyFind(source, tool, carriers = [], random = Math.random) {
@@ -964,7 +970,7 @@
     recipes, craftAtCarpenter, processing, processAtStation, fitQuantity,
     toolRecipes, toolOrders, craftTool, refundTool,
     setMountCapacityResolver(resolver) { mountCapacity = resolver; },
-    miningProgress, miningXp, lastMiningXp, miningMultiplier, miningKinds, effectiveMiningDuration, requiredPickaxe,
+    miningProgress, miningXp, lastMiningXp, changeMiningXp, miningMultiplier, miningKinds, effectiveMiningDuration, requiredPickaxe,
     nearbyFindChance, nearbyFindRadius, tryNearbyFind,
     skillXpTarget, pickaxeRequirement, canUsePickaxe, useMiningSupply, miningSkills, skillLevel, skillCost, upgradeMiningSkill,
     eatHoney, useZItem, eatChili, canLoadZ, loadZ, unloadZ, axeInterval, honeyDurationMs, chiliDurationMs, movementSupplyMultiplier,

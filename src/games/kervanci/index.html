@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kervancı — Taif</title>
-  <link rel="stylesheet" href="kervanci.css?v=weapon-slot-icons">
+  <link rel="stylesheet" href="kervanci.css?v=command-panel">
   <link rel="stylesheet" href="ticaret.css?v=caravan-slots">
   <link rel="stylesheet" href="skills-ui.css?v=recipe-tabs">
   <link rel="stylesheet" href="demirci.css?v=craft-glow">
@@ -12,7 +12,7 @@
   <script defer src="taif.js?v=jeweler-district"></script>
   <script defer src="ibadet.js?v=tracker-balance"></script>
   <script defer src="cami.js?v=stat-precision"></script>
-  <script defer src="kaynak.js?v=weapon-slot-icons"></script>
+  <script defer src="kaynak.js?v=command-panel"></script>
   <script defer src="demirci.js?v=pickaxe-mastery"></script>
   <script defer src="tarif-takip.js?v=pickaxe-mastery"></script>
   <script defer src="han.js?v=mount-water-status"></script>
@@ -27,7 +27,7 @@
   <script defer src="ganimet.js?v=1"></script>
   <script defer src="gezgin-kervan.js?v=stock-refresh"></script>
   <script defer src="ticaret.js?v=caravan-slots-fix"></script>
-  <script defer src="kervanci.js?v=traveler-interaction"></script>
+  <script defer src="kervanci.js?v=command-shortcut-fix"></script>
 </head>
 <body>
   <main>
@@ -36,6 +36,7 @@
       <h1>Kervancı <span id="region">Taif · Hicaz · MS 7. yüzyıl</span></h1>
       <button id="open-character-editor" type="button" aria-haspopup="dialog">Karakter</button>
       <button id="open-skills" type="button" aria-haspopup="dialog">Yetenek ağacı</button>
+      <button id="open-command" type="button" aria-haspopup="dialog">Komut paneli</button>
       <button id="open-recipes" type="button" aria-haspopup="dialog" aria-controls="recipes-dialog">Tarifler</button>
       <button id="open-improvements" type="button" aria-haspopup="dialog">Geliştirmeler</button>
     </header>
@@ -97,12 +98,28 @@
       <div id="mount-slots-bar" class="mount-slots-bar" aria-label="Binek yuvaları"></div>
     </div>
     <p id="caravan-water-status" role="status" hidden></p>
-    <p class="controls">WASD veya ok tuşlarıyla yürü · Shift basılıyken koş · F ile bineğe bin/in · E ile etkileşime geç · 1–8 ile yuva seç · Sol tıkla veya basılı tut · X ile özel saldırı · C ile şifa · V ile savunma · Esc ile kapat</p>
+    <p class="controls">WASD veya ok tuşlarıyla yürü · Shift basılıyken koş · F ile bineğe bin/in · E ile etkileşime geç · 1–8 ile yuva seç · Sol tıkla veya basılı tut · X ile özel saldırı · C ile şifa · V ile savunma · Ctrl + É ile komut panelini aç · Esc ile kapat</p>
     <details id="job-tracker" hidden>
       <summary>Aktif iş ilanları</summary>
       <ul id="tracked-jobs"></ul>
     </details>
   </main>
+  <dialog id="command-dialog" aria-labelledby="command-title">
+    <div class="command-header">
+      <h2 id="command-title">Komut paneli</h2>
+      <form method="dialog"><button type="submit" aria-label="Komut panelini kapat">Kapat <kbd>Esc</kbd></button></form>
+    </div>
+    <form id="command-form">
+      <label for="command-input">Komut</label>
+      <div class="command-input-row">
+        <input id="command-input" type="text" placeholder="/yt_seviye_kazma_2 50"
+          aria-describedby="command-help" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus>
+        <button type="submit">Çalıştır</button>
+      </div>
+      <p id="command-help"><code>/yt_seviye_kazma_N XP</code> komutunda N yerine kazma kademesini (1–8) yaz. XP azaltmak için eksi değer gir.</p>
+      <p id="command-result" role="status"></p>
+    </form>
+  </dialog>
   <dialog id="character-editor" aria-labelledby="character-editor-title">
     <div class="character-editor-toolbar">
       <h2 id="character-editor-title">Karakter düzenleme</h2>

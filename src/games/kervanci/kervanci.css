@@ -194,6 +194,24 @@ dialog p { line-height: 1.55; }
 button { padding: .55rem .8rem; border: 1px solid #bf9563; border-radius: 5px; background: #513722; cursor: pointer; }
 kbd { margin-inline-start: .35rem; color: #f1bd79; }
 
+#command-dialog { width: min(520px, calc(100% - 2rem)); }
+.command-header, .command-input-row { display: flex; align-items: center; gap: .65rem; }
+.command-header { justify-content: space-between; margin-bottom: 1rem; }
+.command-header button { white-space: nowrap; }
+#command-form label { display: block; margin-bottom: .35rem; }
+#command-input {
+  flex: 1;
+  min-width: 0;
+  padding: .55rem .65rem;
+  border: 1px solid #bf9563;
+  border-radius: 5px;
+  background: #21170f;
+  color: inherit;
+  font: 1rem monospace;
+}
+#command-help { color: #d6ba98; font-size: .85rem; }
+#command-result { min-height: 1.55em; margin-bottom: 0; color: #f1bd79; }
+
 .status-bar {
   display: flex;
   flex-wrap: wrap;

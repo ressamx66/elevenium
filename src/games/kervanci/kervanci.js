@@ -12,6 +12,7 @@
   const dialog = document.getElementById("place-dialog");
   const workshopPanel = document.getElementById("workshop-panel");
   const skillsDialog = document.createElement("dialog");
+  const commandDialog = document.getElementById("command-dialog");
   const recipesDialog = document.getElementById("recipes-dialog");
   const improvementsDialog = document.getElementById("improvements-dialog");
   skillsDialog.id = "skills-dialog";
@@ -38,7 +39,7 @@
   const inn = window.KervanciHanci;
   const characterEditor = document.getElementById("character-editor");
   const characterEditorFrame = document.getElementById("character-editor-frame");
-  const modalOpen = () => travelerDialog.open || skillsDialog.open || recipesDialog.open || improvementsDialog.open || characterEditor.open || dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
+  const modalOpen = () => commandDialog.open || travelerDialog.open || skillsDialog.open || recipesDialog.open || improvementsDialog.open || characterEditor.open || dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
   const playerBusy = () => modalOpen() || changing || drinkStartedAt !== null;
   const prompt = document.getElementById("prompt");
   const keys = new Set();
@@ -3170,7 +3171,9 @@
   const skillReadyNotice = document.getElementById("skill-ready-notice");
   let skillNoticeTimer;
   let pendingSkillNotice;
+  let displayedSkillNotice;
   function showSkillReady({ tool, level }) {
+    displayedSkillNotice = { tool, level };
     skillReadyNotice.textContent = "Ustalık eşiğine ulaştın! · " + harvest.items[tool].name + " " + level + "/6";
     skillReadyNotice.hidden = false;
     skillsButton.classList.add("is-skill-ready");
@@ -3184,26 +3187,98 @@
   });
   skillsDialog.addEventListener("close", () => {
     if (pendingSkillNotice) {
-      const { tool, level } = pendingSkillNotice;
-      if (harvest.skillLevel(tool) < level) showSkillReady(pendingSkillNotice);
+      if (skillNoticeStillReady(pendingSkillNotice)) showSkillReady(pendingSkillNotice);
       pendingSkillNotice = null;
     }
   });
+
+  function skillNoticeStillReady({ tool, level }) {
+    const skill = harvest.miningSkills.find(entry => entry.id === tool);
+    return harvest.skillLevel(tool) < level && harvest.miningProgress.xp[tool] >= harvest.skillXpTarget(skill, level);
+  }
+
+  function clearSkillReady() {
+    displayedSkillNotice = null;
+    skillsButton.classList.remove("is-skill-ready");
+    skillsButton.removeAttribute("aria-label");
+    skillReadyNotice.hidden = true;
+    clearTimeout(skillNoticeTimer);
+  }
 
   function renderSkills() { skillsUi.render(); }
 
   skillsButton.addEventListener("click", () => {
     if (playerBusy()) return;
-    skillsButton.classList.remove("is-skill-ready");
-    skillsButton.removeAttribute("aria-label");
-    skillReadyNotice.hidden = true;
-    clearTimeout(skillNoticeTimer);
+    clearSkillReady();
     keys.clear();
     held = false;
     mining = null;
     nextSwing = null;
     renderSkills();
     skillsDialog.showModal();
+  });
+
+  const commandInput = document.getElementById("command-input");
+  const commandResult = document.getElementById("command-result");
+  const pickaxeCommands = new Map(harvest.miningSkills.map(({ id }) =>
+    ["/yt_seviye_kazma_" + harvest.items[id].tier, id]));
+  const xpNumber = new Intl.NumberFormat("tr-TR");
+  const signedXpNumber = new Intl.NumberFormat("tr-TR", { signDisplay: "exceptZero" });
+
+  document.getElementById("command-form").addEventListener("submit", event => {
+    event.preventDefault();
+    const [command, amount, ...extra] = commandInput.value.trim().split(/\s+/);
+    const tool = pickaxeCommands.get(command);
+    if (!tool) {
+      commandResult.textContent = "Kazma komutunu 1 ile 8 arasında bir kademe numarasıyla gir.";
+      return;
+    }
+    if (!/^[+-]?\d+$/.test(amount) || extra.length) {
+      commandResult.textContent = "Komuttan sonra tek bir tam sayı gir. Örnek: " + command + " 50";
+      return;
+    }
+    const result = harvest.changeMiningXp(tool, Number(amount));
+    if (!result) {
+      commandResult.textContent = "XP miktarı veya toplam XP çok büyük.";
+      return;
+    }
+    if (result.change) {
+      save();
+      if (displayedSkillNotice?.tool === tool && !skillNoticeStillReady(displayedSkillNotice)) clearSkillReady();
+      if (skillsDialog.open) renderSkills();
+    }
+    commandResult.textContent = harvest.items[tool].name + " · " + signedXpNumber.format(result.change) +
+      " XP · Toplam " + xpNumber.format(result.total) + " XP";
+    commandInput.focus();
+    commandInput.select();
+  });
+
+  function handleCommandShortcut(event) {
+    if (!event.ctrlKey || event.altKey || event.metaKey ||
+        (!["Backquote", "IntlBackslash"].includes(event.code) && event.key?.toLowerCase() !== "é")) return false;
+    event.preventDefault();
+    if (!event.repeat) {
+      if (commandDialog.open) commandDialog.close();
+      else {
+        keys.clear();
+        held = false;
+        mining = null;
+        nextSwing = null;
+        commandDialog.showModal();
+        commandInput.focus();
+      }
+    }
+    return true;
+  }
+
+  document.getElementById("open-command").addEventListener("click", () => {
+    if (playerBusy()) return;
+    keys.clear();
+    held = false;
+    mining = null;
+    nextSwing = null;
+    commandDialog.showModal();
+    commandInput.focus();
   });
 
   const recipeTabs = recipesDialog.querySelectorAll("[data-recipe-family]");
@@ -3357,6 +3432,7 @@
 
   characterEditorFrame.addEventListener("load", () => {
     characterEditorFrame.contentDocument?.addEventListener("keydown", event => {
+      if (characterEditor.open && handleCommandShortcut(event)) return;
       if (event.key === "Escape" && characterEditor.open && !event.defaultPrevented) {
         event.preventDefault();
         characterEditor.close();
@@ -3365,7 +3441,7 @@
   });
 
   window.addEventListener("keydown", event => {
-    if (characterEditor.open) return;
+    if (handleCommandShortcut(event) || commandDialog.open || characterEditor.open) return;
     if (event.code === "KeyZ" && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey &&
         !event.target.closest?.("input, textarea, select, [contenteditable]")) {
       if (playerBusy() || document.hidden) return;
