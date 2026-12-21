@@ -61,6 +61,15 @@ test("Bal su ihtiyacını artırır ve süresi dolana kadar yeniden yenemez", ()
   assert.equal(game.miningMultiplier("pickaxe", 6, 601000), .5);
 });
 
+test("Bal susuzluğu maksimuma bağlı olmadan 20 puan azaltır", () => {
+  const { game, state } = createGame();
+  game.world.honeySlot = 1;
+  state.stats.thirst.max = 150;
+  state.stats.thirst.current = 45;
+  assert.equal(game.eatHoney(1000), "ok");
+  assert.equal(state.stats.thirst.current, 25);
+});
+
 test("Yakın maden bulma şansı kazma ve maden derecesi farkına göre düşer", () => {
   const { game } = createGame();
   assert.equal(game.nearbyFindChance("pickaxe4", "iron"), .03);

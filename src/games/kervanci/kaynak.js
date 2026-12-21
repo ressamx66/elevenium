@@ -199,7 +199,7 @@
     if (!world.honeySlot || world.zSlotKind !== "honey") return "empty";
     if (thirst.current < thirst.max * .3) return "thirst";
     world.honeySlot--;
-    thirst.current = window.KervanciIbadet.roundStat(thirst.current - thirst.max * .2);
+    thirst.current = window.KervanciIbadet.roundStat(Math.max(0, thirst.current - 20));
     miningProgress.honeyUntil = now + honeyDurationMs;
     save();
     render();
