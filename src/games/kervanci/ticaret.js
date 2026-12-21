@@ -147,20 +147,16 @@
         controls.textContent = offer.reason;
         controls.classList.add("trade-unavailable");
       } else if (selling || offer.stock >= 10) {
-        const input = make(selling ? "select" : "input");
+        const input = make("input");
         input.setAttribute("aria-label", item.name + " miktarı");
-        if (selling) {
-          for (let n = 1; n <= offer.max; n++) input.append(new Option(n + " adet", n));
-        } else {
-          input.type = "range";
-          input.min = "1";
-          input.max = String(offer.max);
-          input.value = "1";
-        }
+        input.type = "range";
+        input.min = "1";
+        input.max = String(offer.max);
+        input.value = "1";
         const total = make("small");
         function setAmount() {
           amount = Number(input.value);
-          total.textContent = (selling ? "+" : amount + " adet · ") + amount * offer.price + " d.";
+          total.textContent = amount + " adet · " + (selling ? "+" : "") + amount * offer.price + " d.";
         }
         input.addEventListener("input", setAmount);
         setAmount();
