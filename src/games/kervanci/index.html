@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kervancı — Taif</title>
-  <link rel="stylesheet" href="kervanci.css?v=caravan-market">
+  <link rel="stylesheet" href="kervanci.css?v=caravan-inventory">
   <link rel="stylesheet" href="ticaret.css?v=1">
   <link rel="stylesheet" href="skills-ui.css?v=recipe-tabs">
   <link rel="stylesheet" href="demirci.css?v=craft-glow">
@@ -12,7 +12,7 @@
   <script defer src="taif.js?v=jeweler-district"></script>
   <script defer src="ibadet.js?v=tracker-balance"></script>
   <script defer src="cami.js?v=stat-precision"></script>
-  <script defer src="kaynak.js?v=caravan-market"></script>
+  <script defer src="kaynak.js?v=caravan-inventory"></script>
   <script defer src="demirci.js?v=pickaxe-mastery"></script>
   <script defer src="tarif-takip.js?v=pickaxe-mastery"></script>
   <script defer src="han.js?v=mount-water-status"></script>
@@ -27,7 +27,7 @@
   <script defer src="ganimet.js?v=1"></script>
   <script defer src="gezgin-kervan.js?v=stock-refresh"></script>
   <script defer src="ticaret.js?v=sale-slider"></script>
-  <script defer src="kervanci.js?v=caravan-market"></script>
+  <script defer src="kervanci.js?v=caravan-inventory"></script>
 </head>
 <body>
   <main>
@@ -259,27 +259,49 @@
     </div>
   </dialog>
   <dialog id="bag-dialog" aria-labelledby="bag-title">
-    <h2 id="bag-title">Çanta</h2>
-    <div class="bag-weight-row">
-      <p id="bag-weight"></p>
-      <button id="honey-slot" type="button" title="Buraya bal veya acı biberden en fazla 5 adet bırak.">
-        <span id="honey-slot-count">0/5</span>
-        <kbd>Z</kbd>
-      </button>
+    <header class="cargo-header">
+      <h2 id="bag-title">Kervan Envanteri</h2>
+      <form method="dialog"><button>Kapat <kbd>Esc</kbd></button></form>
+    </header>
+    <nav id="mount-picker" aria-label="Kervandaki binekler" hidden></nav>
+    <div class="cargo-columns">
+      <section class="cargo-pane" aria-labelledby="cargo-bag-title">
+        <h3 id="cargo-bag-title">Çantan</h3>
+        <div class="cargo-scroll" id="bag-home">
+          <div class="bag-weight-row">
+            <p id="bag-weight"></p>
+            <button id="honey-slot" type="button" title="Buraya bal veya acı biberden en fazla 5 adet bırak.">
+              <span id="honey-slot-count">0/5</span>
+              <kbd>Z</kbd>
+            </button>
+          </div>
+          <progress id="bag-capacity" aria-label="Çanta ağırlığı"></progress>
+          <div id="bag-slots" class="slots" aria-label="Çanta yuvaları"></div>
+          <div id="cargo-discard" hidden>
+            <span></span>
+            <button type="button">Sil</button>
+            <button type="button">Vazgeç</button>
+          </div>
+        </div>
+      </section>
+      <section class="cargo-pane" id="mount-panel" aria-labelledby="mount-title" hidden>
+        <h3 id="mount-title">Binek Yükü</h3>
+        <div class="cargo-scroll">
+          <div class="mount-profile">
+            <img id="mount-portrait" alt="">
+            <div>
+              <p id="mount-capacity"></p>
+              <progress id="mount-load" aria-label="Binek yükü"></progress>
+              <button type="button" id="mount-ride">Bu bineğe bin</button>
+            </div>
+          </div>
+          <div id="mount-slots" class="slots" aria-label="Binek envanter yuvaları"></div>
+          <p id="mount-caravan-speed" class="mount-caravan-speed"></p>
+          <div id="mount-water-status" class="mount-water-status"></div>
+        </div>
+      </section>
     </div>
-    <progress id="bag-capacity" aria-label="Taşıma ağırlığı"></progress>
-    <div id="bag-slots" class="slots" aria-label="Çanta yuvaları"></div>
-    <p>Yuvalar arasında sürükle. Yığının yarısını taşımak için Shift tuşunu basılı tut.</p>
-    <form method="dialog"><button>Kapat <kbd>Esc</kbd></button></form>
-  </dialog>
-  <dialog id="mount-dialog" aria-labelledby="mount-title">
-    <h2 id="mount-title">Binek Envanteri</h2>
-    <p id="mount-capacity"></p>
-    <p id="mount-caravan-speed" class="mount-caravan-speed"></p>
-    <div id="mount-water-status" class="mount-water-status"></div>
-    <div id="mount-slots" class="slots" aria-label="Binek envanter yuvaları"></div>
-    <p>Bineğin yük yuvaları</p>
-    <form method="dialog"><button>Kapat <kbd>Esc</kbd></button></form>
+    <p id="cargo-feedback" class="cargo-feedback" role="status">Yığının yarısını taşımak için Shift tuşunu basılı tut.</p>
   </dialog>
   <dialog id="inn-dialog" aria-labelledby="inn-title">
     <h2 id="inn-title">Taif Hancısı</h2>

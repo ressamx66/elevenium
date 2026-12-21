@@ -21,6 +21,22 @@ function createGame() {
   return { game: window.KervanciKaynak, state };
 }
 
+test("Binekler arası aktarım yarım yığını ve hedef ağırlığını korur", () => {
+  const { game } = createGame();
+  const donkey = [{ kind: "wood", count: 7 }, { kind: "waterskinSmall", count: 1, waterLiters: 3.5 }];
+  const horse = [{ kind: "stone", count: 4 }, null, null];
+  const source = { group: "mount", index: 0 };
+  assert.equal(game.transferMount(source, horse, 1, true, 6000, donkey), true);
+  assert.equal(horse[1].count, 2);
+  assert.equal(donkey[0].count, 5);
+  assert.equal(game.transferMount(source, horse, 1, false, 6000, donkey), false);
+  assert.equal(horse[1].count, 2);
+  assert.equal(donkey[0].count, 5);
+  assert.equal(game.transferMount({ group: "mount", index: 1 }, horse, 2, true, 12000, donkey), true);
+  assert.equal(horse[2].waterLiters, 3.5);
+  assert.equal(donkey[1], null);
+});
+
 test("Kazma üretimi ve kullanımı önceki ustalıkla açılır, XP ilgili kazmaya yazılır", () => {
   const { game, state } = createGame();
   const rock = { kind: "stone", hp: 3 };

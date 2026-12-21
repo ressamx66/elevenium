@@ -554,25 +554,60 @@
 
   // The Elewar slot rules: merge matching stacks, cap at 100, and round splits down.
   function transfer(source, target, half) {
+    if (!canTransfer(source, target, half)) return false;
+    const from = getStack(source);
+    const to = getStack(target);
+    const sourceSlots = groupSlots(source.group);
+    const targetSlots = groupSlots(target.group);
+    if (to && from.kind !== to.kind) {
+      sourceSlots[source.index] = to;
+      targetSlots[target.index] = from;
+    } else {
+      const moved = Math.min(splitCount(from, half), stackRoom(from, to));
+      targetSlots[target.index] = { ...from, count: (to?.count || 0) + moved };
+      from.count -= moved;
+      if (!from.count) sourceSlots[source.index] = null;
+    }
+    save();
+    render();
+    return true;
+  }
+
+  const splitCount = (stack, half) => half && !items[stack.kind].liters ? Math.floor(stack.count / 2) : stack.count;
+  const stackRoom = (from, to) => (items[from.kind].liters ? 1 : settings.stack) - (to?.count || 0);
+  function canTransfer(source, target, half) {
     if ((source.group === "depot" || target.group === "depot") &&
         (!depot?.visible() || source.group !== target.group)) return false;
     if (source.group === target.group && source.index === target.index) return false;
     const from = getStack(source);
     const to = getStack(target);
     if (!from) return false;
-    const sourceSlots = groupSlots(source.group);
-    const targetSlots = groupSlots(target.group);
-    if (to && from.kind !== to.kind) {
-      if (half) return false;
-      sourceSlots[source.index] = to;
-      targetSlots[target.index] = from;
-    } else {
-      const moved = Math.min(half && !items[from.kind].liters ? Math.floor(from.count / 2) : from.count, (items[from.kind].liters ? 1 : settings.stack) - (to?.count || 0));
-      if (!moved) return false;
-      targetSlots[target.index] = { ...from, count: (to?.count || 0) + moved };
-      from.count -= moved;
-      if (!from.count) sourceSlots[source.index] = null;
-    }
+    return to && from.kind !== to.kind ? !half : Math.min(splitCount(from, half), stackRoom(from, to)) > 0;
+  }
+
+  function mountTransferPlan(source, mountSlots, target, half, capacityGrams, sourceMountSlots = mountSlots) {
+    const fromSlots = source.group === "mount" ? sourceMountSlots : world[source.group];
+    const toMount = Number.isInteger(target);
+    const toSlots = toMount ? mountSlots : world[target.group];
+    const index = toMount ? target : target.index;
+    if (!fromSlots || !toSlots || !Number.isInteger(index) || index < 0 || index >= toSlots.length ||
+        (fromSlots === toSlots && source.index === index)) return null;
+    const from = fromSlots[source.index];
+    const to = toSlots[index];
+    if (!from || (to && (to.kind !== from.kind || items[from.kind].liters))) return null;
+    const room = fromSlots === toSlots ? Infinity : toMount
+      ? capacityGrams - stackWeight(toSlots) : settings.capacityGrams - weight();
+    const amount = fitQuantity(splitCount(from, half), from.kind, stackRoom(from, to), room);
+    return amount ? { fromSlots, toSlots, from, to, index, amount } : null;
+  }
+
+  function transferMount(source, mountSlots, target, half, capacityGrams, sourceMountSlots) {
+    const plan = mountTransferPlan(source, mountSlots, target, half, capacityGrams, sourceMountSlots);
+    if (!plan) return false;
+    const { fromSlots, toSlots, from, to, index, amount } = plan;
+    toSlots[index] = { ...from, count: (to?.count || 0) + amount };
+    from.count -= amount;
+    if (!from.count) fromSlots[source.index] = null;
     save();
     render();
     return true;
@@ -612,6 +647,7 @@
   }
 
   const bag = document.getElementById("bag-dialog");
+  const discardPrompt = document.getElementById("cargo-discard");
   const bagSlots = document.getElementById("bag-slots");
   const bagWeight = document.getElementById("bag-weight");
   const bagWeightRow = bagWeight.parentElement;
@@ -629,6 +665,25 @@
   modalQuick.setAttribute("aria-label", "Alt yuvalar");
   bagSlots.before(modalQuick);
   let drag = null;
+  function clearInventoryDrag() {
+    drag = null;
+    window.dispatchEvent(new Event("kervanci-inventory-drag-end"));
+  }
+  let pendingDiscard = null;
+  function cancelDiscard() {
+    pendingDiscard = null;
+    discardPrompt.hidden = true;
+  }
+  discardPrompt.addEventListener("click", event => {
+    if (!event.target.matches("button") || !pendingDiscard) return;
+    const { entry, stack, count } = pendingDiscard;
+    if (event.target === discardPrompt.querySelector("button") &&
+        getStack(entry) === stack && stack.count === count) {
+      discard(entry);
+      window.dispatchEvent(new CustomEvent("kervanci-cargo-feedback", { detail: { message: items[stack.kind].name + " silindi." } }));
+    }
+    cancelDiscard();
+  });
   const zItems = ["honey", "chili"];
   const draggedZKind = () => drag && ["bag", "quick"].includes(drag.group) ? getStack(drag)?.kind : null;
   const canLoadZ = kind => zItems.includes(kind) && world.honeySlot < honeyCapacity &&
@@ -749,6 +804,10 @@
       slot.append(image, count);
       parent.append(slot);
       slot.addEventListener("click", event => {
+        if (bag.open) {
+          bag.querySelector(".item-slot.is-inspected")?.classList.remove("is-inspected");
+          slot.classList.toggle("is-inspected", Boolean(getStack(entry)));
+        }
         if (event.shiftKey && depot?.visible()) {
           depot.split(entry);
         } else if (event.shiftKey && bag.open && group !== "depot") {
@@ -766,29 +825,38 @@
       slot.addEventListener("dragstart", event => {
         if ((!bag.open && !depot?.visible() && !bagSlots.closest("#traveler-dialog[open]")) || !getStack(entry)) return event.preventDefault();
         drag = { ...entry, half: event.shiftKey };
+        slot.classList.add("is-dragging");
         window.dispatchEvent(new CustomEvent("kervanci-inventory-drag", { detail: drag }));
         event.dataTransfer.setData("text/plain", "Kervancı");
         event.dataTransfer.effectAllowed = "move";
       });
       slot.addEventListener("dragend", () => {
-        drag = null;
-        window.dispatchEvent(new Event("kervanci-inventory-drag-end"));
+        slot.classList.remove("is-dragging");
+        clearInventoryDrag();
       });
       slot.addEventListener("dragover", event => {
         if (!drag) return;
         event.preventDefault();
+        const valid = drag.group === "z" || entry.group === "depot" || drag.group === "depot" ||
+          canTransfer(drag, entry, drag.half || event.shiftKey);
+        slot.dataset.dropState = valid ? "ready" : "blocked";
         event.dataTransfer.dropEffect = "move";
       });
+      slot.addEventListener("dragleave", () => { delete slot.dataset.dropState; });
       slot.addEventListener("drop", event => {
         if (!drag) return;
         event.preventDefault();
+        delete slot.dataset.dropState;
         const half = drag.half || event.shiftKey;
         if (drag.group === "z") {
           unloadZ(entry, half);
         } else if ((drag.group === "depot") !== (entry.group === "depot")) {
           depot.drop(drag, entry, half);
         } else {
-          transfer(drag, entry, half);
+          const moved = transfer(drag, entry, half);
+          if (bag.open) window.dispatchEvent(new CustomEvent("kervanci-cargo-feedback", {
+            detail: { message: moved ? "Eşya taşındı." : "Bu yuvaya taşınamadı.", blocked: !moved }
+          }));
         }
         drag = null;
       });
@@ -796,16 +864,24 @@
     });
   }
   trash.addEventListener("dragover", event => {
-    if (!drag || drag.group === "depot") return;
+    if (!drag || !["bag", "quick"].includes(drag.group)) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
     trash.classList.add("is-target");
   });
   trash.addEventListener("dragleave", () => trash.classList.remove("is-target"));
   trash.addEventListener("drop", event => {
-    if (!drag || drag.group === "depot") return;
+    if (!drag || !["bag", "quick"].includes(drag.group)) return;
     event.preventDefault();
-    discard(drag);
+    if (bag.open && getStack(drag)) {
+      const stack = getStack(drag);
+      pendingDiscard = { entry: drag, stack, count: stack.count };
+      discardPrompt.querySelector("span").textContent = stack.count + " adet " + items[stack.kind].name + " silinsin mi?";
+      discardPrompt.hidden = false;
+      discardPrompt.querySelectorAll("button")[1].focus();
+    } else {
+      discard(drag);
+    }
     drag = null;
     trash.classList.remove("is-target");
   });
@@ -822,7 +898,7 @@
   function moveBagView(parent) {
     drag = null;
     if (parent) parent.append(bagWeightRow, bagCapacity, modalQuick, bagSlots, trash);
-    else bag.querySelector("form").before(bagWeightRow, bagCapacity, modalQuick, bagSlots, trash);
+    else discardPrompt.before(bagWeightRow, bagCapacity, modalQuick, bagSlots, trash);
   }
   function render() {
     grantStarterItem("sword", "starterSwordGranted");
@@ -856,10 +932,15 @@
     bagWeight.textContent = format(grams) + " / " + format(settings.capacityGrams) + " kg";
     bagCapacity.max = settings.capacityGrams;
     bagCapacity.value = grams;
+    bagCapacity.dataset.load = grams >= settings.capacityGrams * .9 ? "high" : grams >= settings.capacityGrams * .7 ? "medium" : "low";
     depot?.changed();
     window.dispatchEvent(new Event("kervanci-inventory"));
   }
-  bag.addEventListener("close", () => { drag = null; });
+  bag.addEventListener("close", () => {
+    drag = null;
+    cancelDiscard();
+    bag.querySelector(".item-slot.is-inspected")?.classList.remove("is-inspected");
+  });
   render();
   window.KervanciKaynak = { settings, items, kinds, world, assetRoot, collect, miningDuration, refill, weight, addItem,
     itemRoom, storeItem, formatWeight,
@@ -871,34 +952,6 @@
     nearbyFindChance, nearbyFindRadius, tryNearbyFind,
     skillXpTarget, pickaxeRequirement, canUsePickaxe, useMiningSupply, miningSkills, skillLevel, skillCost, upgradeMiningSkill,
     eatHoney, useZItem, eatChili, canLoadZ, loadZ, unloadZ, axeInterval, honeyDurationMs, chiliDurationMs, movementSupplyMultiplier,
-    transferMount(source, mountSlots, targetIndex, half, capacityGrams) {
-      const sourceSlots = source.group === "mount" ? mountSlots : world[source.group];
-      const targetIsMount = Number.isInteger(targetIndex);
-      const targetSlots = targetIsMount ? mountSlots : world[targetIndex.group];
-      const targetIndexValue = targetIsMount ? targetIndex : targetIndex.index;
-      if (!sourceSlots || !targetSlots || !Number.isInteger(targetIndexValue) ||
-          targetIndexValue < 0 || targetIndexValue >= targetSlots.length ||
-          (sourceSlots === targetSlots && source.index === targetIndexValue)) return false;
-      const from = sourceSlots?.[source.index];
-      const to = targetSlots?.[targetIndexValue];
-      if (!from || (to && to.kind !== from.kind)) return false;
-      let amount = Math.min(half && !items[from.kind].liters ? Math.floor(from.count / 2) : from.count, (items[from.kind].liters ? 1 : settings.stack) - (to?.count || 0));
-      if (targetIsMount && source.group !== "mount") {
-        amount = fitQuantity(amount, from.kind, Infinity, capacityGrams - stackWeight(mountSlots));
-      }
-      if (source.group === "mount" && !targetIsMount) {
-        amount = fitQuantity(amount, from.kind, Infinity, settings.capacityGrams - weight());
-      }
-      if (!amount) return false;
-      if (targetIsMount && source.group !== "mount" && stackWeight(mountSlots) + items[from.kind].grams * amount > capacityGrams) return false;
-      if (source.group === "mount" && !targetIsMount &&
-          weight() + items[from.kind].grams * amount > settings.capacityGrams) return false;
-      targetSlots[targetIndexValue] = { ...from, count: (to?.count || 0) + amount };
-      from.count -= amount;
-      if (!from.count) sourceSlots[source.index] = null;
-      save();
-      render();
-      return true;
-    }
+    transferMount, mountTransferPlan, clearInventoryDrag
   };
 })();

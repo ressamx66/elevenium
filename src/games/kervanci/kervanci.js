@@ -23,7 +23,6 @@
   const buyDonkeyButton = document.getElementById("buy-donkey");
   const animalMarketFeedback = document.getElementById("animal-market-feedback");
   const mountSlotsBar = document.getElementById("mount-slots-bar");
-  const mountDialog = document.getElementById("mount-dialog");
   const travelerDialog = document.getElementById("traveler-dialog");
   const bagDialog = document.getElementById("bag-dialog");
   const mountSlots = document.getElementById("mount-slots");
@@ -56,23 +55,34 @@
   mounts.list.forEach((mount, index) => {
     if (mount) mount.inventory ||= index === 0 ? mounts.inventory : Array(8).fill(null);
   });
-  const mountPanel = document.createElement("section");
-  mountPanel.id = "mount-panel";
-  const mountPicker = document.createElement("div");
-  mountPicker.className = "slots";
-  mountPanel.append(mountPicker, document.getElementById("mount-title"), mountCapacity, mountCaravanSpeed, mountWaterStatus, mountSlots);
-  mountPanel.hidden = true;
-  bagDialog.append(mountPanel);
-  mountDialog.remove();
-  const bagMountPicker = document.createElement("div");
-  bagMountPicker.className = "slots";
-  bagDialog.querySelector("h2").after(bagMountPicker);
+  const mountPanel = document.getElementById("mount-panel");
+  const mountPicker = document.getElementById("mount-picker");
+  const mountPortrait = document.getElementById("mount-portrait");
+  const mountLoad = document.getElementById("mount-load");
+  const cargoFeedback = document.getElementById("cargo-feedback");
+  const cargoHint = cargoFeedback.textContent;
+  let cargoFeedbackTimer;
+  function showCargoFeedback(message, blocked = false) {
+    clearTimeout(cargoFeedbackTimer);
+    cargoFeedback.textContent = message;
+    cargoFeedback.dataset.state = blocked ? "blocked" : "ready";
+    cargoFeedbackTimer = setTimeout(resetCargoFeedback, 2800);
+  }
+  function resetCargoFeedback() {
+    clearTimeout(cargoFeedbackTimer);
+    cargoFeedback.textContent = cargoHint;
+    delete cargoFeedback.dataset.state;
+  }
+  window.addEventListener("kervanci-cargo-feedback", event => {
+    showCargoFeedback(event.detail.message, event.detail.blocked);
+  });
   function selectMount(index) {
     selectedMount = index;
     mounts.list[index].inventory ||= Array(8).fill(null);
     mounts.inventory = mounts.list[index].inventory;
     document.getElementById("mount-title").textContent = "Binek " + (index + 1) + " · " + mountSpecies(mounts.list[index]).name;
     mountPanel.hidden = false;
+    resetCargoFeedback();
     bagDialog.classList.add("with-mount");
     renderMountInventory();
     if (!bagDialog.open) bagDialog.showModal();
@@ -254,9 +264,7 @@
       seat: [index > 4 ? 1-seatX : seatX, seatY], front: index < 2 || index === 7
     }};
   }
-  const mountRideButton = document.createElement("button");
-  mountRideButton.type = "button";
-  mountPanel.prepend(mountRideButton);
+  const mountRideButton = document.getElementById("mount-ride");
   function updateRideButton() {
     mountRideButton.textContent = riding() ? "Binekten in" : "Bu bineğe bin";
   }
@@ -288,7 +296,7 @@
   window.addEventListener("kervanci-delivery", renderMount);
   function renderMount() {
     mountPicker.replaceChildren();
-    bagMountPicker.replaceChildren();
+    mountPicker.hidden = !mounts.list.some(Boolean);
     mountSlotsBar.replaceChildren();
     mounts.list.forEach((mount, index) => {
       const slot = document.createElement("div");
@@ -333,79 +341,67 @@
       if (mount) {
         const selector = document.createElement("button");
         selector.type = "button";
-        selector.textContent = "Binek " + (index + 1);
+        const icon = document.createElement("img");
+        icon.src = species.icon;
+        icon.alt = "";
+        icon.draggable = false;
+        selector.dataset.mountIndex = index;
+        selector.setAttribute("aria-pressed", String(!mountPanel.hidden && index === selectedMount));
+        selector.append(icon, species.name + " " + (index + 1));
         selector.addEventListener("click", () => selectMount(index));
-        selector.title = "Yükü bu bineğe sürükle. Shift ile yarısını aktar.";
-        selector.addEventListener("dragover", event => {
-          if (!window.__kervanciMountDrag) return;
-          event.preventDefault();
-          event.dataTransfer.dropEffect = "move";
+        selector.title = "Bu bineği seç veya yükü doğrudan buraya bırak.";
+        cargoDropTarget(selector, source => {
+          const inventory = mount.inventory;
+          const from = dragStack(source);
+          if (!from || source.mountIndex === index) return null;
+          const matching = inventory.findIndex(stack => stack?.kind === from.kind &&
+            !harvest.items[from.kind].liters && stack.count < harvest.settings.stack);
+          const target = matching >= 0 ? matching : inventory.indexOf(null);
+          return [inventory, target, species.capacityGrams];
         });
-        selector.addEventListener("drop", event => {
-          event.preventDefault();
-          const source = window.__kervanciMountDrag;
-          const from = mounts.list[source?.mountIndex]?.inventory;
-          if (!from || source.mountIndex === index) return;
-          const stack = from[source.index];
-          if (!stack) return;
-          const requested = !harvest.items[stack.kind].liters && (source.half || event.shiftKey) ? Math.floor(stack.count / 2) : stack.count;
-          const target = mount.inventory ||= Array(8).fill(null);
-          const destination = target.findIndex(item => item?.kind === stack.kind && item.count < (harvest.items[stack.kind].liters ? 1 : harvest.settings.stack));
-          const targetSlot = destination >= 0 ? destination : target.indexOf(null);
-          const room = (harvest.items[stack.kind].liters ? 1 : harvest.settings.stack) - (target[targetSlot]?.count || 0);
-          const amount = harvest.fitQuantity(requested, stack.kind, room, species.capacityGrams - harvest.stackWeight(target));
-          if (amount && targetSlot >= 0) {
-            target[targetSlot] = { ...stack, count: (target[targetSlot]?.count || 0) + amount };
-            stack.count -= amount;
-            if (!stack.count) from[source.index] = null;
-            save();
-            renderMountInventory();
-          }
-          window.__kervanciMountDrag = null;
-        });
-        bagMountPicker.append(selector);
-        const rightSelector = selector.cloneNode(true);
-        rightSelector.addEventListener("click", () => selectMount(index));
-        rightSelector.addEventListener("dragover", event => {
-          if (window.__kervanciMountDrag) event.preventDefault();
-        });
-        rightSelector.addEventListener("drop", event => {
-          event.preventDefault();
-          selector.dispatchEvent(new DragEvent("drop", { shiftKey: event.shiftKey }));
-        });
-        mountPicker.append(rightSelector);
+        mountPicker.append(selector);
       }
       mountSlotsBar.append(slot);
     });
   }
   function renderMountInventory() {
     updateRideButton();
-    const species = mountSpecies(mounts.list[selectedMount]);
-    const used = harvest.stackWeight(mounts.inventory) / 1000;
-    mountCapacity.textContent = used.toLocaleString("tr-TR") + " / " + species.capacityGrams / 1000 + " kg";
-    const travelledHours = mounts.list[selectedMount]?.travelSinceWater || 0;
+    const mount = mounts.list[selectedMount];
+    const species = mountSpecies(mount);
+    const used = harvest.stackWeight(mounts.inventory);
+    mountPortrait.src = species.icon;
+    mountCapacity.textContent = "Yük · " + (used / 1000).toLocaleString("tr-TR") + " / " + species.capacityGrams / 1000 + " kg";
+    mountLoad.max = species.capacityGrams;
+    mountLoad.value = used;
+    mountLoad.dataset.load = used >= species.capacityGrams * .9 ? "high" : used >= species.capacityGrams * .7 ? "medium" : "low";
+    mountPicker.querySelectorAll("button").forEach(tab =>
+      tab.setAttribute("aria-pressed", String(!mountPanel.hidden && Number(tab.dataset.mountIndex) === selectedMount)));
+    const travelledHours = mount?.travelSinceWater || 0;
     const remainingHours = Math.max(0, species.waterHours - travelledHours);
-    const remainingRealMinutes = remainingHours * 5;
-    const waterState = travelledHours >= species.waterHours ? "Susadı" : travelledHours >= species.waterHours * .8 ? "Su yaklaşıyor" : "Yeterli";
+    const remainingRealMinutes = remainingHours * secondsPerHour / 60;
+    const waterState = travelledHours >= species.waterHours ? "Kritik · Su gerekli" : travelledHours >= species.waterHours * caravanWaterWarning ? "Azalan" : "Yeterli";
     const percentage = Math.max(0, Math.min(100, remainingHours / species.waterHours * 100));
     const heading = document.createElement("div");
     heading.className = "mount-water-heading";
     const waterLabel = document.createElement("span");
     waterLabel.textContent = "Su durumu · " + waterState + " · %" + Math.round(percentage);
     const speedLabel = document.createElement("strong");
-    speedLabel.textContent = "Binek hızı " + species.speed.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "×";
+    const format = value => value.toLocaleString("tr-TR", { maximumFractionDigits: 2 });
+    const slowdown = Math.round((1 - mountWaterSpeedFactor(travelledHours, species)) * 100);
+    speedLabel.textContent = "Binek hızı " + format(species.speed * caravanSpeedFactor) + "×";
     const water = caravanWaterTotals();
-    mountCaravanSpeed.textContent = "Kervan su miktarı " + water.current.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "/" + water.capacity.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " litre · Kervan ortalama hızı " + caravanSpeedMultiplier().toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "×";
+    mountCaravanSpeed.textContent = "Kervan suyu " + format(water.current) + " / " + format(water.capacity) +
+      " L · Ortalama hız " + format(caravanSpeedMultiplier()) + "×";
     heading.append(waterLabel, speedLabel);
     const bar = document.createElement("progress");
     bar.max = 100;
     bar.value = percentage;
     bar.setAttribute("aria-label", "Susamaya kalan su seviyesi");
-    bar.className = percentage <= 0 ? "water-empty" : percentage <= 20 ? "water-low" : "water-good";
+    mountWaterStatus.dataset.water = percentage <= 0 ? "critical" : percentage <= 20 ? "low" : "good";
     const details = document.createElement("small");
-    details.textContent = "Susamaya kalan " +
-      remainingRealMinutes.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) +
-      " gerçek dakika · Su ihtiyacı " + species.water + " · tüketim " + species.waterLiters + " litre";
+    details.textContent = "Susamaya kalan " + format(remainingRealMinutes) +
+      " dk yol · Tüketim " + species.waterLiters + " L / " + species.waterHours + " oyun saati" +
+      (slowdown ? " · Bu hayvanın kervan hızına etkisi −%" + slowdown : "");
     const waterActions = document.createElement("div");
     waterActions.className = "mount-water-actions";
     const giveOne = document.createElement("button");
@@ -429,36 +425,32 @@
       if (stack) {
         const image = document.createElement("img");
         image.src = assetRoot + harvest.items[stack.kind].icon;
-        image.alt = harvest.items[stack.kind].name;
+        image.alt = "";
         image.draggable = false;
-        slot.append(image, document.createTextNode(harvest.items[stack.kind].liters
-          ? " " + (stack.waterLiters || 0).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "/" + harvest.items[stack.kind].liters + " L"
-          : " × " + stack.count));
+        const count = document.createElement("span");
+        const item = harvest.items[stack.kind];
+        count.textContent = item.liters ? format(stack.waterLiters || 0) + "/" + item.liters + " L" : stack.count;
+        slot.append(image, count);
+        slot.title = item.name + " · " + count.textContent + " · " + harvest.formatWeight(item.grams * stack.count);
       }
-      slot.title = stack ? stack.kind + " · " + stack.count : "Boş yuva";
+      if (!stack) slot.title = "Boş yuva";
+      slot.addEventListener("click", () => {
+        mountSlots.querySelector(".is-inspected")?.classList.remove("is-inspected");
+        slot.classList.toggle("is-inspected", Boolean(stack));
+      });
       slot.setAttribute("aria-label", (index + 1) + ". binek yuvası · " + slot.title);
       slot.addEventListener("dragstart", event => {
         if (!stack) return event.preventDefault();
         event.dataTransfer.setData("text/plain", "Kervancı");
         event.dataTransfer.effectAllowed = "move";
-        slot.dataset.dragHalf = String(event.shiftKey);
-        window.__kervanciMountDrag = { group: "mount", mountIndex: selectedMount, index, half: event.shiftKey };
+        slot.classList.add("is-dragging");
+        mountDrag = { group: "mount", mountIndex: selectedMount, index, half: event.shiftKey };
       });
-      slot.addEventListener("dragend", () => { window.__kervanciMountDrag = null; });
-      slot.addEventListener("dragover", event => {
-        if (!window.__kervanciInventoryDrag && !window.__kervanciMountDrag) return;
-        event.preventDefault();
-        event.dataTransfer.dropEffect = "move";
+      slot.addEventListener("dragend", () => {
+        slot.classList.remove("is-dragging");
+        mountDrag = null;
       });
-      slot.addEventListener("drop", event => {
-        event.preventDefault();
-        const source = window.__kervanciMountDrag || window.__kervanciInventoryDrag;
-        if (!source) return;
-        harvest.transferMount(source, mounts.inventory, index, source.half || event.shiftKey, species.capacityGrams);
-        window.__kervanciMountDrag = null;
-        window.__kervanciInventoryDrag = null;
-        renderMountInventory();
-      });
+      cargoDropTarget(slot, () => [mounts.inventory, index, species.capacityGrams]);
       mountSlots.append(slot);
     });
   }
@@ -543,29 +535,51 @@
     renderAnimalMarket();
     document.getElementById("dirhem").textContent = state.dirhem + " dirhem";
   }
-  window.addEventListener("kervanci-inventory-drag", event => {
-    window.__kervanciInventoryDrag = event.detail;
-  });
-  window.addEventListener("kervanci-inventory-drag-end", () => {
-    window.__kervanciInventoryDrag = null;
-  });
-  document.addEventListener("dragover", event => {
-    if (window.__kervanciMountDrag && event.target.closest?.(".item-slot")) {
-      event.preventDefault();
-      event.dataTransfer.dropEffect = "move";
-    }
-  }, true);
-  document.addEventListener("drop", event => {
-    const target = event.target.closest?.(".item-slot");
-    const source = window.__kervanciMountDrag;
-    if (!source || !target || target.dataset.inventoryGroup === "depot") return;
+  let bagDrag = null;
+  let mountDrag = null;
+  window.addEventListener("kervanci-inventory-drag", event => { bagDrag = event.detail; });
+  window.addEventListener("kervanci-inventory-drag-end", () => { bagDrag = null; });
+  const mountCargo = source => mounts.list[source.mountIndex]?.inventory;
+  const dragStack = source => source.group === "mount" ? mountCargo(source)?.[source.index] : harvest.getStack(source);
+  function cargoDrop(target, event, destination, commit) {
+    const source = mountDrag || bagDrag;
+    if (!source) return;
     event.preventDefault();
-    harvest.transferMount(source, mounts.inventory, {
-      group: target.dataset.inventoryGroup,
-      index: Number(target.dataset.inventoryIndex)
-    }, source.half || event.shiftKey);
-    window.__kervanciMountDrag = null;
-    renderMountInventory();
+    const stack = dragStack(source);
+    const half = source.half || event.shiftKey;
+    const plan = destination && harvest.mountTransferPlan(source, destination[0], destination[1],
+      half, destination[2], mountCargo(source));
+    if (!commit) {
+      event.dataTransfer.dropEffect = "move";
+      target.dataset.dropState = plan ? "ready" : "blocked";
+      return;
+    }
+    delete target.dataset.dropState;
+    const moved = plan && harvest.transferMount(source, destination[0], destination[1], half, destination[2], mountCargo(source));
+    if (moved) {
+      renderMount();
+      renderMountInventory();
+      showCargoFeedback(plan.amount + " adet " + harvest.items[stack.kind].name + " taşındı.");
+    } else {
+      showCargoFeedback("Aktarılamadı. Yuvayı, miktarı ve taşıma sınırını kontrol et.", true);
+    }
+    mountDrag = null;
+    harvest.clearInventoryDrag();
+    bagDialog.querySelector(".is-dragging")?.classList.remove("is-dragging");
+  }
+  function cargoDropTarget(target, getDestination) {
+    for (const type of ["dragover", "drop"]) target.addEventListener(type, event => {
+      const source = mountDrag || bagDrag;
+      if (source) cargoDrop(target, event, getDestination(source), type === "drop");
+    });
+    target.addEventListener("dragleave", () => { delete target.dataset.dropState; });
+  }
+  for (const type of ["dragover", "drop"]) bagDialog.addEventListener(type, event => {
+    const target = event.target.closest(".item-slot[data-inventory-group]");
+    if (!mountDrag || !target) return;
+    const entry = { group: target.dataset.inventoryGroup, index: Number(target.dataset.inventoryIndex) };
+    cargoDrop(target, event, [mountCargo(mountDrag), entry, 0], type === "drop");
+    if (type === "drop") event.stopPropagation();
   }, true);
   const gameTime = () => (state.day - 1) * 1440 + state.minute;
   function homeRecord(home) {
@@ -976,6 +990,10 @@
   const caravanMaximumSlowdown = .3;
   const caravanSlowdownHours = 2;
   let caravanSpeedFactor = 1;
+  function mountWaterSpeedFactor(hours, species) {
+    const overdue = Math.min(caravanSlowdownHours, Math.max(0, hours - species.waterHours));
+    return 1 - caravanMaximumSlowdown * overdue / caravanSlowdownHours;
+  }
 
   function travelWithCaravan(seconds = 0) {
     let speedFactor = 1;
@@ -1003,8 +1021,7 @@
       const label = species.name + " " + (index + 1);
       if (hours >= species.waterHours) {
         thirsty.push(label);
-        speedFactor = Math.min(speedFactor, 1 - caravanMaximumSlowdown *
-          (hours - species.waterHours) / caravanSlowdownHours);
+        speedFactor = Math.min(speedFactor, mountWaterSpeedFactor(hours, species));
       } else if (hours >= species.waterHours * caravanWaterWarning) {
         needsWater.push(label);
       }
@@ -1059,11 +1076,15 @@
       if (remaining <= 0) break;
     }
     const given = needed - remaining;
+    if (given <= 0) return;
     mount.travelSinceWater = Math.max(0, hours - given * species.waterHours / species.waterLiters);
+    travelWithCaravan();
     harvest.render();
     renderMountInventory();
     renderMount();
     storePosition();
+    showCargoFeedback(species.name + " · " +
+      given.toLocaleString("tr-TR", { maximumFractionDigits: 3 }) + " L su verildi.");
   }
 
   function caravanWaterTotals() {
@@ -3261,6 +3282,10 @@
   bagDialog.addEventListener("close", () => {
     mountPanel.hidden = true;
     bagDialog.classList.remove("with-mount");
+    mountPicker.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+    mountDrag = null;
+    bagDrag = null;
+    resetCargoFeedback();
   });
   renderMount();
   homeRent.addEventListener("click", () => nearby && rentHome(nearby));
