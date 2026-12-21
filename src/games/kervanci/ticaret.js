@@ -65,7 +65,7 @@
   }
 
   function mount(options) {
-    const { dialog, harvest, state, onTrade } = options;
+    const { dialog, harvest, state, onTrade, getCargo } = options;
     const market = create(options);
     const get = id => dialog.querySelector("#" + id);
     const bag = get("traveler-bag-view");
