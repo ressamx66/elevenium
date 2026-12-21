@@ -2,7 +2,7 @@
 
 window.KervanciTreeEffects = (() => {
   const settings = {
-    leafCount: [80, 120],
+    leafCount: [320, 480],
     leafSize: [2.5, 6.5],
     leafLifeMs: [1500, 2400],
     groundLeafLifeMs: [2700, 3900],
@@ -154,7 +154,8 @@ window.KervanciTreeEffects = (() => {
 
     function prune(wallNow) {
       for (const [node, burst] of bursts) {
-        if (node.tree.state !== "STUMP" || wallNow - burst.landedAt >= maxAge) bursts.delete(node);
+        const { state } = node.tree;
+        if ((state !== "FALLING" && state !== "STUMP") || wallNow - burst.landedAt >= maxAge) bursts.delete(node);
       }
     }
 

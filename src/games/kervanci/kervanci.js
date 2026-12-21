@@ -836,13 +836,14 @@
     if (!tree) return;
     const wallNow = Date.now();
     const { beforeFallMs, fallMs } = harvest.treeSettings;
+    const mainFallFrameMs = (fallMs - beforeFallMs) / 4;
     const elapsed = Math.max(0, wallNow - tree.fallAt);
     let frame = 0;
     if (tree.state === "STUMP") frame = 7;
     else if (tree.state === "FALLING") {
       frame = elapsed < beforeFallMs
         ? Math.min(2, Math.floor(elapsed / beforeFallMs * 3))
-        : Math.min(6, 3 + Math.floor((elapsed - beforeFallMs) / (fallMs - beforeFallMs) * 4));
+        : Math.min(6, 3 + Math.floor((elapsed - beforeFallMs) / mainFallFrameMs));
     }
     const image = treeFrames[frame];
     if (!image.complete || !image.naturalWidth) return;
@@ -864,7 +865,10 @@
       if (canopy > 0) drawTreeFrame(6, node.x, root, flipped, alpha * canopy);
     }
     drawTreeFrame(frame, node.x + shake, root, flipped, alpha);
-    if (landed) treeLandingEffects.draw(ctx, node, root, tree.fallAt + fallMs, wallNow, camera);
+    if (frame === 6 || landed) {
+      const contactAt = tree.fallAt + fallMs - mainFallFrameMs;
+      treeLandingEffects.draw(ctx, node, root, contactAt, wallNow, camera);
+    }
     if (tree.state === "STANDING" && tree.hits) {
       drawHealthBar(node.x, root - height - 8, node.hp / harvest.treeSettings.hits);
     }
