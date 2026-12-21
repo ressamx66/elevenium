@@ -771,7 +771,37 @@
   const treeRoots = [[124, 298], [103, 287], [49, 270], [36, 222], [32, 155], [0, 75], [39, 100], [38, 51]];
   const woodArt = new Image();
   woodArt.src = assetRoot + "kaynak/odun.png";
-  const treeFallAudio = harvest.treeSettings.fallSound ? new Audio(harvest.treeSettings.fallSound) : null;
+  function treeSound(name, volume) {
+    const audio = new Audio("../../../assets/sounds/agac/" + name + ".mp3");
+    audio.preload = "auto";
+    audio.volume = volume;
+    return audio;
+  }
+
+  const treeAudio = {
+    hits: [1, 2, 3].map(index => treeSound("balta_vurma" + index, .58)),
+    lowHealth: treeSound("agac_az_can", .42),
+    finalHit: treeSound("balta_sonvurus", .62),
+    beforeFall: treeSound("agac_devrilme_oncesi", .55),
+    fall: treeSound("agac_devrilme", .65)
+  };
+
+  function playTreeHit(node, falling) {
+    if (!falling) {
+      const hits = treeAudio.hits;
+      playOneShot(hits[Math.floor(Math.random() * hits.length)]);
+      if (node.hp < 10 && treeAudio.lowHealth.paused) playOneShot(treeAudio.lowHealth);
+      return;
+    }
+
+    playOneShot(treeAudio.finalHit);
+    const beforeFall = treeAudio.beforeFall.cloneNode();
+    beforeFall.volume = treeAudio.beforeFall.volume;
+    beforeFall.addEventListener("ended", () => {
+      if (world.map === "rural" && !changing) playOneShot(treeAudio.fall);
+    }, { once: true });
+    playOneShot(beforeFall);
+  }
   const treeParticles = [];
   const treeOpacity = new WeakMap();
   const woodPulls = [];
@@ -2197,14 +2227,12 @@
       if (target.kind === "wood") {
         const falling = target.tree.state === "FALLING";
         treeBurst(target, now, falling);
-        if (falling && treeFallAudio) playOneShot(treeFallAudio);
-      }
-      if (kinds[target.kind].tool === "pickaxe") {
+        playTreeHit(target, falling);
+      } else if (kinds[target.kind].tool === "pickaxe") {
         miningRewards.push({ node: target, at: now, xp: harvest.miningXp[target.kind] });
         const found = harvest.tryNearbyFind(target, tool, carriers);
         if (found) nearbyFindRewards.push({ ...found, at: now, x: player.x, y: player.y });
-      }
-      if (kinds[target.kind].tool !== "pickaxe") {
+      } else {
         const sound = resourceArt[target.kind].sound;
         if (sound) playOneShot(sound);
       }

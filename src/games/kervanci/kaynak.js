@@ -3,7 +3,7 @@
 (() => {
   const { state, save } = window.KervanciSave;
   const settings = { capacityGrams: 50000, stack: 100, interval: 500, respawnMs: 60000, reach: 42, swingMs: 260, shakeMs: 220 };
-  const treeSettings = { hits: 40, fallMs: 1800, respawnMs: 60000, dropMs: 120000, fadeMs: 200, fallSound: null };
+  const treeSettings = { hits: 40, fallMs: 1800, respawnMs: 60000, dropMs: 120000, fadeMs: 200 };
   const startingAxe = { item: "axe", interval: 500, power: 1, duration: 260, contactPhase: .52, treeHits: 40 };
   const assetRoot = "../../../assets/image/";
   const items = {
@@ -54,7 +54,7 @@
     return seconds == null ? null : Math.round(seconds * 1000);
   }
   const kinds = {
-    wood: { tool: "axe", count: 40, max: 10, image: "kaynak/k-agac.png", w: 56, h: 57, sound: "topla_agac.mp3" },
+    wood: { tool: "axe", count: 40, max: 10, image: "kaynak/k-agac.png", w: 56, h: 57 },
     food: { tool: "axe", count: 12, max: 5, image: "kaynak/k-berry.png", w: 64, h: 34, sound: "topla_berry.mp3" }
   };
   // Stable resource IDs keep existing map nodes and inventory stacks compatible.
