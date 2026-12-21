@@ -1110,12 +1110,13 @@
     }, { current: 0, capacity: 0 });
   }
 
-  const waterskinMarket = document.createElement("section");
-  waterskinMarket.hidden = true;
-  const waterskinFeedback = document.createElement("p");
-  const waterskinTitle = document.createElement("h3");
-  waterskinTitle.textContent = "Su ve kırbalar";
-  waterskinMarket.append(waterskinTitle);
+  const waterskinMarket = document.getElementById("waterskin-market");
+  const waterskinGrid = waterskinMarket.querySelector(".waterskin-market-grid");
+  const waterskinFeedback = document.getElementById("waterskin-market-feedback");
+  const waterskinBalance = document.getElementById("waterskin-market-balance");
+  const updateWaterskinBalance = () => {
+    waterskinBalance.textContent = state.dirhem.toLocaleString("tr-TR") + " dirhem";
+  };
   const waterskinMessages = [
     "Kırbalar tertemiz ve kupkuru teslim edildi. Suyunu kuyudan çekiver, esnafın da bir sınırı var.",
     "Biz deri satarız, su değil! Çöle çıkmadan kuyuya bir uğra da kum yutmayasın.",
@@ -1127,6 +1128,7 @@
     "Kırbalar boş verildi. Unutma: Kuyudan su doldurmak bedava, çölde susuz kalmak ise oldukça pahalı."
   ];
   const waterskinWarning = document.createElement("dialog");
+  waterskinWarning.className = "waterskin-market-warning";
   waterskinWarning.setAttribute("aria-label", "Esnafın hatırlatması");
   const waterskinWarningText = document.createElement("p");
   const waterskinWarningForm = document.createElement("form");
@@ -1138,9 +1140,21 @@
   document.body.append(waterskinWarning);
   for (const [kind, item] of Object.entries(harvest.items)) {
     if (!item.liters) continue;
+    const card = document.createElement("article");
+    card.className = "waterskin-market-card";
+    const image = document.createElement("img");
+    image.src = assetRoot + item.icon;
+    image.alt = "";
+    const name = document.createElement("h4");
+    name.textContent = item.name;
+    const capacity = document.createElement("p");
+    capacity.textContent = item.liters + " litre";
+    const price = document.createElement("strong");
+    price.textContent = item.price + " dirhem";
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = item.name + " · " + item.liters + " litre · " + item.price + " dirhem";
+    button.textContent = "Satın al";
+    button.setAttribute("aria-label", item.name + " satın al");
     button.addEventListener("click", () => {
       const slot = harvest.world.bag.indexOf(null);
       if (state.dirhem < item.price || slot < 0 || harvest.weight() + item.grams > harvest.settings.capacityGrams) {
@@ -1156,14 +1170,14 @@
       save();
       harvest.render();
       document.getElementById("dirhem").textContent = state.dirhem + " dirhem";
+      updateWaterskinBalance();
       waterskinFeedback.textContent = item.name + " boş olarak çantana eklendi.";
       waterskinWarningText.textContent = message;
       waterskinWarning.showModal();
     });
-    waterskinMarket.append(button);
+    card.append(image, name, capacity, price, button);
+    waterskinGrid.append(card);
   }
-  waterskinMarket.append(waterskinFeedback);
-  dialog.querySelector("form").before(waterskinMarket);
 
   function update(dt) {
     if (riding() && !caravanTrail.length) seedCaravanTrail();
@@ -3443,6 +3457,10 @@
       }
       document.getElementById("place-name").textContent = nearby.name;
       waterskinMarket.hidden = nearby.id !== "market";
+      if (!waterskinMarket.hidden) {
+        waterskinFeedback.textContent = "";
+        updateWaterskinBalance();
+      }
       document.getElementById("place-description").textContent = nearby.description;
       workshopPanel.hidden = !["blacksmith", "jeweler", "carpenter"].includes(nearby.id);
       if (!workshopPanel.hidden) workshopUi.open(nearby.id);

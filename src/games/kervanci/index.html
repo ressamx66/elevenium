@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kervancı — Taif</title>
-  <link rel="stylesheet" href="kervanci.css?v=taif-inn">
+  <link rel="stylesheet" href="kervanci.css?v=general-market">
   <link rel="stylesheet" href="ticaret.css?v=caravan-slots">
   <link rel="stylesheet" href="skills-ui.css?v=recipe-tabs">
   <link rel="stylesheet" href="demirci.css?v=craft-glow">
@@ -27,7 +27,7 @@
   <script defer src="ganimet.js?v=1"></script>
   <script defer src="gezgin-kervan.js?v=stock-refresh"></script>
   <script defer src="ticaret.js?v=caravan-slots"></script>
-  <script defer src="kervanci.js?v=skill-ready-levels"></script>
+  <script defer src="kervanci.js?v=general-market"></script>
 </head>
 <body>
   <main>
@@ -113,6 +113,15 @@
   <dialog id="place-dialog" aria-labelledby="place-name" aria-describedby="place-description">
     <h2 id="place-name"></h2>
     <p id="place-description"></p>
+    <section id="waterskin-market" aria-labelledby="waterskin-market-title" hidden>
+      <header class="waterskin-market-heading">
+        <h3 id="waterskin-market-title">Kırbalar</h3>
+        <span id="waterskin-market-balance"></span>
+      </header>
+      <p class="waterskin-market-hint">Kırbalar boş satılır. Kuyudan doldurabilirsin.</p>
+      <div class="waterskin-market-grid"></div>
+      <p id="waterskin-market-feedback" role="status"></p>
+    </section>
     <section id="workshop-panel" aria-label="Atölye tarifleri" hidden>
       <div class="smith-toolbar">
         <nav class="smith-stations" aria-label="Çalışma bölümleri"></nav>
