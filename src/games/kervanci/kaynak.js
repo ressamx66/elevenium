@@ -315,6 +315,13 @@
   const formatWeight = grams => grams >= 1000
     ? (grams / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 2 }) + " kg"
     : grams + " g";
+  const stackTooltip = stack => {
+    if (!stack || !items[stack.kind]) return "Boş yuva";
+    const item = items[stack.kind];
+    return item.name + " · Adet: " + stack.count
+      + "\nBirim ağırlık: " + formatWeight(item.grams)
+      + "\nToplam ağırlık: " + formatWeight(item.grams * stack.count);
+  };
   const countIn = (slots, kind) => slots.reduce((total, stack) => total + (stack?.kind === kind ? stack.count : 0), 0);
   const count = (kind, cargo = []) => countIn(allSlots(), kind) +
     cargo.reduce((total, slots) => total + countIn(slots, kind), 0);
@@ -910,11 +917,7 @@
       slot.draggable = Boolean(stack);
       image.hidden = !stack;
       if (stack) image.src = assetRoot + items[stack.kind].icon;
-      slot.title = stack
-        ? items[stack.kind].name + " · Adet: " + stack.count
-          + "\nBirim ağırlık: " + formatWeight(items[stack.kind].grams)
-          + "\nToplam ağırlık: " + formatWeight(items[stack.kind].grams * stack.count)
-        : "Boş yuva";
+      slot.title = stackTooltip(stack);
       slot.setAttribute("aria-label", (entry.index + 1) + ". yuva · " + slot.title);
       count.textContent = stack && items[stack.kind].liters
         ? (stack.waterLiters || 0).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "/" + items[stack.kind].liters + " L"
@@ -943,7 +946,7 @@
   });
   render();
   window.KervanciKaynak = { settings, items, kinds, world, assetRoot, collect, miningDuration, refill, weight, addItem,
-    itemRoom, storeItem, formatWeight,
+    itemRoom, storeItem, formatWeight, stackTooltip,
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
     recipes, craftAtCarpenter, processing, processAtStation, fitQuantity,
     toolRecipes, toolOrders, craftTool, refundTool,

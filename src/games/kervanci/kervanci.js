@@ -431,9 +431,8 @@
         const item = harvest.items[stack.kind];
         count.textContent = item.liters ? format(stack.waterLiters || 0) + "/" + item.liters + " L" : stack.count;
         slot.append(image, count);
-        slot.title = item.name + " · " + count.textContent + " · " + harvest.formatWeight(item.grams * stack.count);
       }
-      if (!stack) slot.title = "Boş yuva";
+      slot.title = harvest.stackTooltip(stack);
       slot.addEventListener("click", () => {
         mountSlots.querySelector(".is-inspected")?.classList.remove("is-inspected");
         slot.classList.toggle("is-inspected", Boolean(stack));
