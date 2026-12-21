@@ -30,16 +30,16 @@ test("Ağaç aralıklı kesilir, ödüller bir kez oluşur ve kısmi toplanır",
     if ([12, 24, 36].includes(hit)) assert.equal(game.count("wood"), hit / 12);
   }
   assert.equal(tree.tree.state, "FALLING");
-  game.updateTrees(now + 1800);
+  game.updateTrees(now + game.treeSettings.fallMs);
   assert.equal(tree.tree.state, "STUMP");
   assert.equal(game.treeDrops.reduce((sum, drop) => sum + drop.count, 0), 7);
-  game.updateTrees(now + 2000);
+  game.updateTrees(now + game.treeSettings.fallMs + 200);
   assert.equal(game.treeDrops.length, 4);
   game.world.bag.fill({ kind: "stone", count: 100 });
   game.world.quick.fill({ kind: "stone", count: 1 });
   game.world.quick[0] = { kind: "wood", count: 46 };
   game.world.bag.fill(null);
-  game.updateTrees(now + 2500, () => false, () => true, game.treeDrops.at(-1));
+  game.updateTrees(now + game.treeSettings.fallMs + 700, () => false, () => true, game.treeDrops.at(-1));
   assert.equal(game.count("wood") <= 50, true);
   game.updateTrees(now + 200000);
   assert.equal(tree.tree.state, "STANDING");

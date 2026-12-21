@@ -820,7 +820,15 @@
     const tree = node.tree;
     if (!tree) return;
     const progress = tree.state === "FALLING" ? Math.min(1, Math.max(0, (Date.now() - tree.fallAt) / harvest.treeSettings.fallMs)) : 0;
-    const frame = tree.state === "STUMP" ? 7 : tree.state === "FALLING" ? Math.min(6, Math.floor(progress * 7)) : 0;
+    let frame = 0;
+    if (tree.state === "STUMP") frame = 7;
+    else if (tree.state === "FALLING") {
+      const elapsed = progress * harvest.treeSettings.fallMs;
+      const { beforeFallMs, fallMs } = harvest.treeSettings;
+      frame = elapsed < beforeFallMs
+        ? Math.min(2, Math.floor(elapsed / beforeFallMs * 3))
+        : Math.min(6, 3 + Math.floor((elapsed - beforeFallMs) / (fallMs - beforeFallMs) * 4));
+    }
     const image = treeFrames[frame];
     if (!image.complete || !image.naturalWidth) return;
     const root = node.y + 19;

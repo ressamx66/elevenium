@@ -3,7 +3,9 @@
 (() => {
   const { state, save } = window.KervanciSave;
   const settings = { capacityGrams: 50000, stack: 100, interval: 500, respawnMs: 60000, reach: 42, swingMs: 260, shakeMs: 220 };
-  const treeSettings = { hits: 40, fallMs: 1800, respawnMs: 60000, dropMs: 120000, fadeMs: 200 };
+  const treeSettings = {
+    hits: 40, beforeFallMs: 3480, fallMs: 9504, respawnMs: 60000, dropMs: 120000, fadeMs: 200
+  };
   const startingAxe = { item: "axe", interval: 500, power: 1, duration: 260, contactPhase: .52, treeHits: 40 };
   const assetRoot = "../../../assets/image/";
   const items = {
