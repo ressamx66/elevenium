@@ -127,6 +127,7 @@
 }
 .trade-heading h3 { font: 700 20px Georgia, serif; color: #f7d398; margin: 0; }
 .trade-heading span { color: var(--muted); font-size: 12px; text-align: right; }
+.trade-bag .trade-heading { justify-content: flex-start; gap: 10px; flex-wrap: wrap; }
 .trade-bag-scroll, #trade-list {
   overflow: auto;
   scrollbar-width: thin;

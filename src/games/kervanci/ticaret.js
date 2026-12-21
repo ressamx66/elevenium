@@ -122,8 +122,10 @@
       const capacity = bag.querySelector("#bag-capacity");
       const ratio = capacity.value / capacity.max;
       capacity.dataset.load = ratio >= .9 ? "high" : ratio >= .7 ? "medium" : "low";
-      const slots = [...harvest.world.quick, ...harvest.world.bag];
-      get("trade-load").textContent = slots.filter(Boolean).length + " / " + slots.length + " yuva";
+      const slots = [...harvest.world.quick, ...harvest.world.bag, ...getCargo().flat()];
+      const load = get("trade-load");
+      load.textContent = slots.filter(Boolean).length + "/" + slots.length + " yuva";
+      load.title = "Çanta ve tüm bineklerde dolu / toplam yuva";
       selectSlot(selected);
     }
 
