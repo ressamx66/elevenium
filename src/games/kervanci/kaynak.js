@@ -318,9 +318,15 @@
   const countIn = (slots, kind) => slots.reduce((total, stack) => total + (stack?.kind === kind ? stack.count : 0), 0);
   const count = (kind, cargo = []) => countIn(allSlots(), kind) +
     cargo.reduce((total, slots) => total + countIn(slots, kind), 0);
-  function addItem(kind, amount = 1) {
+  function itemRoom(kind, amount = Infinity) {
+    const space = allSlots().reduce((total, slot) => total +
+      (!slot ? settings.stack : slot.kind === kind ? settings.stack - slot.count : 0), 0);
+    return fitQuantity(amount, kind, space, settings.capacityGrams - weight());
+  }
+  // Like consume(), leave saving and rendering to the transaction owner.
+  function storeItem(kind, amount) {
     if (!items[kind] || !Number.isInteger(amount) || amount < 1) return 0;
-    let left = fitQuantity(amount, kind, Infinity, settings.capacityGrams - weight());
+    let left = itemRoom(kind, amount);
     const requested = left;
     for (const empty of [false, true]) {
       for (const group of [world.quick, world.bag]) {
@@ -334,7 +340,10 @@
         }
       }
     }
-    const added = requested - left;
+    return requested - left;
+  }
+  function addItem(kind, amount = 1) {
+    const added = storeItem(kind, amount);
     if (added) { save(); render(); }
     return added;
   }
@@ -755,7 +764,7 @@
         }
       });
       slot.addEventListener("dragstart", event => {
-        if ((!bag.open && !depot?.visible()) || !getStack(entry)) return event.preventDefault();
+        if ((!bag.open && !depot?.visible() && !bagSlots.closest("#traveler-dialog[open]")) || !getStack(entry)) return event.preventDefault();
         drag = { ...entry, half: event.shiftKey };
         window.dispatchEvent(new CustomEvent("kervanci-inventory-drag", { detail: drag }));
         event.dataTransfer.setData("text/plain", "Kervancı");
@@ -853,6 +862,7 @@
   bag.addEventListener("close", () => { drag = null; });
   render();
   window.KervanciKaynak = { settings, items, kinds, world, assetRoot, collect, miningDuration, refill, weight, addItem,
+    itemRoom, storeItem, formatWeight,
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
     recipes, craftAtCarpenter, processing, processAtStation, fitQuantity,
     toolRecipes, toolOrders, craftTool, refundTool,

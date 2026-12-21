@@ -4,14 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kervancı — Taif</title>
-  <link rel="stylesheet" href="kervanci.css?v=chili-supply">
+  <link rel="stylesheet" href="kervanci.css?v=caravan-market">
+  <link rel="stylesheet" href="ticaret.css?v=1">
   <link rel="stylesheet" href="skills-ui.css?v=recipe-tabs">
   <link rel="stylesheet" href="demirci.css?v=craft-glow">
   <link rel="stylesheet" href="tarif-takip.css?v=compact-fee">
   <script defer src="taif.js?v=jeweler-district"></script>
   <script defer src="ibadet.js?v=tracker-balance"></script>
   <script defer src="cami.js?v=stat-precision"></script>
-  <script defer src="kaynak.js?v=honey-thirst-points"></script>
+  <script defer src="kaynak.js?v=caravan-market"></script>
   <script defer src="demirci.js?v=pickaxe-mastery"></script>
   <script defer src="tarif-takip.js?v=pickaxe-mastery"></script>
   <script defer src="han.js?v=mount-water-status"></script>
@@ -25,7 +26,8 @@
   <script defer src="ok-toplama.js?v=2"></script>
   <script defer src="ganimet.js?v=1"></script>
   <script defer src="gezgin-kervan.js?v=stock-refresh"></script>
-  <script defer src="kervanci.js?v=stock-refresh"></script>
+  <script defer src="ticaret.js?v=1"></script>
+  <script defer src="kervanci.js?v=caravan-market"></script>
 </head>
 <body>
   <main>
@@ -214,16 +216,47 @@
     <div class="recipe-grid" id="recipe-grid"></div>
   </dialog>
   <dialog id="traveler-dialog" aria-labelledby="traveler-title">
-    <h2 id="traveler-title">Ticaret Kervanı · Seviye 1</h2>
-    <small>(Mallar her sabah namazında yenilenir.)</small>
-    <p id="traveler-money"></p>
+    <header class="trade-banner">
+      <div>
+        <div class="trade-title">
+          <h2 id="traveler-title">Ticaret Kervanı</h2>
+          <span>Seviye 1</span>
+        </div>
+        <p><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17h20M5 21h14M6 17a6 6 0 0 1 12 0M12 3v4M3 7l3 3m15-3-3 3M1 13l2 1m20-1-2 1"/></svg>Mallar her sabah 05.00’te yenilenir.</p>
+      </div>
+      <strong id="traveler-money"></strong>
+      <form method="dialog"><button type="submit" aria-label="Kapat (Esc)" title="Kapat (Esc)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
+      </button></form>
+    </header>
     <div class="traveler-columns">
-      <section><h3>Çantan</h3><div id="traveler-bag-view"></div></section>
-      <section><h3>Kervanın ürünleri</h3><div id="traveler-goods"></div></section>
+      <section class="trade-bag" aria-labelledby="trade-bag-title">
+        <div class="trade-heading">
+          <h3 id="trade-bag-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5V3q3-2 6 0v2M7 5h10a4 4 0 0 1 4 4v10q0 3-3 3H6q-3 0-3-3V9a4 4 0 0 1 4-4ZM3 9l7 3m4 0 7-3M8 17h8"/><rect x="10" y="10" width="4" height="4" rx="1"/></svg>Çantan</h3>
+          <span id="trade-load"></span>
+        </div>
+        <div class="trade-bag-scroll">
+          <div id="traveler-bag-view"></div>
+          <div id="trade-item" aria-live="polite"></div>
+        </div>
+      </section>
+      <section class="trade-market" aria-labelledby="trade-market-title">
+        <div class="trade-heading">
+          <h3 id="trade-market-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l3-6h14l3 6a3 3 0 0 1-5 2 3 3 0 0 1-5 0 3 3 0 0 1-5 0 3 3 0 0 1-5-2Zm2 3v9h16v-9M9 21v-6h6v6M7 10l2-7m8 7-2-7"/></svg>Kervan Pazarı</h3>
+          <span id="trade-summary"></span>
+          <p id="traveler-feedback" role="status" aria-live="polite"></p>
+        </div>
+        <div id="trade-list" role="tabpanel" aria-labelledby="trade-buy" tabindex="0"></div>
+        <div class="trade-tabs" role="tablist" aria-label="Ticaret işlemi">
+          <button type="button" role="tab" id="trade-buy" aria-controls="trade-list" aria-selected="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18l-2 9H5ZM12 2v12m-5-5 5 5 5-5"/></svg>Satın Al
+          </button>
+          <button type="button" role="tab" id="trade-sell" aria-controls="trade-list" aria-selected="false" tabindex="-1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4m10 0h4l-2 9H5l-2-9M12 15V2M7 7l5-5 5 5"/></svg>Kervana Sat
+          </button>
+        </div>
+      </section>
     </div>
-    <p id="traveler-feedback" role="status" aria-live="polite"></p>
-    <section><h3>Kervana sat</h3><div id="traveler-sell"></div></section>
-    <form method="dialog"><button>Kapat <kbd>Esc</kbd></button></form>
   </dialog>
   <dialog id="bag-dialog" aria-labelledby="bag-title">
     <h2 id="bag-title">Çanta</h2>

@@ -781,140 +781,24 @@
   travelerRoad.splice(-1, 1, [maps.rural.exit.x, maps.rural.exit.y]);
   const traveler = window.KervanciTraveler.create(travelerRoad);
   const travelerCamel = { type: "camel" };
-  const travelerPrices = { axe: 15, pickaxe: 25, bow: 35, spear: 20, arrow: 1, honey: 20, chili: 20 };
-  function refreshTravelerStock() {
-    if (window.KervanciTraveler.refreshStock(world, state.day, state.minute)) save();
-  }
-  refreshTravelerStock();
-  function travelerSales() {
-    if (world.travelerSales?.day !== state.day) {
-      world.travelerSales = { day: state.day };
-      save();
+  const travelerMarket = window.KervanciTrade.mount({
+    dialog: travelerDialog, harvest, state, save, getCargo: craftingCargo,
+    onTrade() {
+      dirhemLabel.textContent = state.dirhem + " dirhem";
+      renderMount();
     }
-    return world.travelerSales;
-  }
-  function renderTravelerSales() {
-    const box = document.getElementById("traveler-sell");
-    box.replaceChildren();
-    const sales = travelerSales();
-    const buyLimits = { wood: [20, 1], stone: [20, 1], limestone: [20, 1], sandstone: [20, 1], rockSalt: [20, 1], copper: [10, 3], tin: [15, 2] };
-    for (const [kind, [limit, price]] of Object.entries(buyLimits)) {
-      const remaining = Math.max(0, limit - (sales[kind] || 0));
-      const row = document.createElement("p");
-      row.textContent = harvest.items[kind].name + " · 1 adet = " + price + " d. · Kalan alım " + remaining + "/" + limit + " ";
-      const button = document.createElement("button");
-      button.type = "button";
-      const maximum = Math.min(remaining, harvest.count(kind, craftingCargo()));
-      const amountSelect = document.createElement("select");
-      amountSelect.setAttribute("aria-label", harvest.items[kind].name + " satış miktarı");
-      for (let n = 1; n <= maximum; n++) {
-        const option = document.createElement("option");
-        option.value = String(n);
-        option.textContent = n + " adet";
-        amountSelect.append(option);
-      }
-      button.textContent = "Sat";
-      button.disabled = maximum < 1;
-      button.addEventListener("click", () => {
-        const current = travelerSales();
-        const amount = Number(amountSelect.value);
-        if (!amount || limit - (current[kind] || 0) < amount || !harvest.consume({ [kind]: amount }, craftingCargo())) return;
-        current[kind] = (current[kind] || 0) + amount;
-        state.dirhem += amount * price;
-        save();
-        harvest.render();
-        dirhemLabel.textContent = state.dirhem + " dirhem";
-        document.getElementById("traveler-feedback").textContent = "Satış tamamlandı · +" + amount * price + " d.";
-        renderTravelerMarket();
-      });
-      row.append(amountSelect, button);
-      box.append(row);
-    }
-  }
+  });
   const travelerOwner = () => world.map === "rural" ? traveler.members().find(member => member.leader && member.opacity >= .5) : null;
   const travelerNearby = () => {
     const owner = travelerOwner();
     return owner && Math.hypot(owner.x - player.x, owner.y - player.y) <= 90;
   };
-  function renderTravelerMarket() {
-    refreshTravelerStock();
-    renderTravelerSales();
-    document.getElementById("traveler-money").textContent = state.dirhem + " dirhem";
-    const goods = document.getElementById("traveler-goods");
-    goods.replaceChildren();
-    for (const [kind, price] of Object.entries(travelerPrices)) {
-      const row = document.createElement("div");
-      row.className = "traveler-good";
-      const picture = document.createElement("img");
-      picture.src = assetRoot + harvest.items[kind].icon;
-      picture.alt = "";
-      const info = document.createElement("div");
-      const name = document.createElement("strong");
-      name.textContent = harvest.items[kind].name;
-      const details = document.createElement("small");
-      details.textContent = price + " dirhem · " + (world.travelerStock[kind] || 0) + " adet";
-      info.append(name, details);
-      const controls = document.createElement("div");
-      controls.className = "traveler-controls";
-      const stock = world.travelerStock[kind] || 0;
-      const affordable = Math.min(stock, Math.floor(state.dirhem / price));
-      const quantity = document.createElement("input");
-      quantity.type = "range";
-      quantity.min = "1";
-      quantity.max = String(Math.max(1, affordable));
-      quantity.disabled = affordable < 1;
-      quantity.value = "1";
-      quantity.setAttribute("aria-label", harvest.items[kind].name + " miktarı");
-      const quantityLabel = document.createElement("small");
-      const buy = document.createElement("button");
-      buy.type = "button";
-      function updateQuantity() {
-        const n = Number(quantity.value);
-        quantityLabel.textContent = n + " adet · " + (n * price) + " d.";
-        buy.textContent = "Satın al";
-      }
-      quantity.addEventListener("input", updateQuantity);
-      updateQuantity();
-      if (stock >= 10) {
-        const sliderGroup = document.createElement("div");
-        sliderGroup.className = "traveler-slider";
-        sliderGroup.append(quantity, quantityLabel);
-        controls.append(sliderGroup);
-      }
-      controls.append(buy);
-      buy.disabled = affordable < 1;
-      buy.addEventListener("click", () => {
-        const feedback = document.getElementById("traveler-feedback");
-        if (!(world.travelerStock[kind] > 0)) return;
-        const amount = Math.min(Number(quantity.value), world.travelerStock[kind]);
-        const cost = amount * price;
-        if (state.dirhem < cost) { feedback.textContent = "Yeterli dirhemin yok."; return; }
-        const slots = [...world.quick, ...world.bag];
-        const space = slots.reduce((total, slot) => total + (!slot ? harvest.settings.stack : slot.kind === kind ? harvest.settings.stack - slot.count : 0), 0);
-        const weightSpace = Math.floor((harvest.settings.capacityGrams - harvest.weight()) / harvest.items[kind].grams);
-        if (space < amount || weightSpace < amount) { feedback.textContent = "Çantanda yeterli yer veya taşıma kapasitesi yok."; return; }
-        if (harvest.addItem(kind, amount) !== amount) return;
-        state.dirhem -= cost;
-        world.travelerStock[kind] -= amount;
-        save();
-        dirhemLabel.textContent = state.dirhem + " dirhem";
-        feedback.textContent = harvest.items[kind].name + " çantana eklendi.";
-        renderTravelerMarket();
-      });
-      row.append(picture, info, controls);
-      goods.append(row);
-    }
-  }
   function openTravelerMarket() {
     keys.clear();
     held = false;
     nextSwing = null;
-    document.getElementById("traveler-feedback").textContent = "";
-    harvest.moveBagView(document.getElementById("traveler-bag-view"));
-    renderTravelerMarket();
-    travelerDialog.showModal();
+    travelerMarket.open();
   }
-  travelerDialog.addEventListener("close", () => harvest.moveBagView(null));
   // Shoulder, hand and arm outline in normalized sprite coordinates.
   const banditArms = [
     [[.83,.37,.90,.65, [[.77,.34],[1,.35],[1,.70],[.81,.72],[.81,.51]]],
@@ -3582,7 +3466,6 @@
   }
   let previous = performance.now();
   function frame(now) {
-    refreshTravelerStock();
     updateHoneyHud();
     const dt = Math.min(0.05, (now - previous) / 1000);
     if (!modalOpen() && !changing && !document.hidden && !travelerNearby()) {
