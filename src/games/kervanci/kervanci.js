@@ -3415,9 +3415,9 @@
       startSpecial(performance.now());
       return;
     }
-    if (event.code === "KeyF" && !event.repeat && !playerBusy() &&
+    if ((event.code === "KeyF" || event.key?.toLowerCase() === "f") && !event.repeat && !playerBusy() &&
         !event.ctrlKey && !event.altKey && !event.metaKey &&
-        !event.target.closest("input, textarea, select, [contenteditable]")) {
+        !event.target.closest?.("input, textarea, select, [contenteditable]")) {
       if (travelerNearby()) {
         event.preventDefault();
         openTravelerMarket();
