@@ -815,10 +815,10 @@
       renderMount();
     }
   });
-  const travelerOwner = () => world.map === "rural" ? traveler.members().find(member => member.leader && member.opacity >= .5) : null;
   const travelerNearby = () => {
-    const owner = travelerOwner();
-    return owner && Math.hypot(owner.x - player.x, owner.y - player.y) <= 90;
+    if (world.map !== "rural") return false;
+    return traveler.members().some(member => member.opacity >= .15 &&
+      Math.hypot(member.x - player.x, member.y - player.y) <= 160);
   };
   function openTravelerMarket() {
     keys.clear();
