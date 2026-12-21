@@ -1,6 +1,27 @@
 "use strict";
 
 window.KervanciTraveler = {
+  initialStock() { return { axe: 1, pickaxe: 1, bow: 1, spear: 1, arrow: 20, honey: 2, chili: 2 }; },
+  refreshStock(world, day, minute) {
+    const morning = Math.floor(((day - 1) * 1440 + minute - 300) / 1440);
+    let changed = false;
+    if (!world.travelerStock || (world.travelerMorning !== undefined && world.travelerMorning !== morning)) {
+      world.travelerStock = this.initialStock();
+      changed = true;
+    }
+    // Give existing saves the newly introduced chili stock once.
+    if (world.travelerStockVersion !== 1) {
+      world.travelerStock.chili = 2;
+      world.travelerStock.honey ??= 2;
+      world.travelerStockVersion = 1;
+      changed = true;
+    }
+    if (world.travelerMorning !== morning) {
+      world.travelerMorning = morning;
+      changed = true;
+    }
+    return changed;
+  },
   create(points) {
     const segments = [];
     let total = 0;

@@ -782,19 +782,8 @@
   const traveler = window.KervanciTraveler.create(travelerRoad);
   const travelerCamel = { type: "camel" };
   const travelerPrices = { axe: 15, pickaxe: 25, bow: 35, spear: 20, arrow: 1, honey: 20, chili: 20 };
-  const travelerInitialStock = () => ({ axe: 1, pickaxe: 1, bow: 1, spear: 1, arrow: 20, honey: 2, chili: 2 });
-  world.travelerStock ||= travelerInitialStock();
-  world.travelerStock.honey ??= 2;
-  world.travelerStock.chili ??= 2;
   function refreshTravelerStock() {
-    const morningDay = Math.floor(((state.day - 1) * 1440 + state.minute - 300) / 1440);
-    if (world.travelerMorning === undefined) {
-      world.travelerMorning = morningDay;
-    } else if (world.travelerMorning !== morningDay) {
-      world.travelerMorning = morningDay;
-      world.travelerStock = travelerInitialStock();
-      save();
-    }
+    if (window.KervanciTraveler.refreshStock(world, state.day, state.minute)) save();
   }
   refreshTravelerStock();
   function travelerSales() {

@@ -28,3 +28,16 @@ test("Ganimetsiz gezgin bir dakika sonra yeniden başlar", () => {
   traveler.update(2);
   assert.equal(traveler.members().length, 1);
 });
+
+test("Eski kayıtta biber bir kez tanıtılır ve tüm stok sabah yenilenir", () => {
+  const world = { travelerStock: { honey: 2, chili: 0, arrow: 3 }, travelerMorning: 0 };
+  assert.equal(window.KervanciTraveler.refreshStock(world, 1, 360), true);
+  assert.equal(world.travelerStock.chili, 2);
+  world.travelerStock.chili = 0;
+  assert.equal(window.KervanciTraveler.refreshStock(world, 1, 400), false);
+  assert.equal(world.travelerStock.chili, 0);
+  assert.equal(window.KervanciTraveler.refreshStock(world, 2, 300), true);
+  assert.equal(world.travelerStock.chili, 2);
+  assert.equal(world.travelerStock.honey, 2);
+  assert.equal(world.travelerStock.arrow, 20);
+});
