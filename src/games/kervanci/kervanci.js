@@ -864,7 +864,17 @@
       const canopy = canopyOpacity(elapsed - fallMs);
       if (canopy > 0) drawTreeFrame(6, node.x, root, flipped, alpha * canopy);
     }
-    drawTreeFrame(frame, node.x + shake, root, flipped, alpha);
+    // Blend the early falling frames around their shared root.
+    if (tree.state === "FALLING" && frame < 4 && treeFrames[frame + 1].complete && treeFrames[frame + 1].naturalWidth) {
+      const framePosition = elapsed < beforeFallMs
+        ? elapsed / beforeFallMs * 3
+        : 3 + (elapsed - beforeFallMs) / mainFallFrameMs;
+      const blend = Math.max(0, Math.min(1, framePosition - frame));
+      drawTreeFrame(frame, node.x + shake, root, flipped, alpha * (1 - blend));
+      drawTreeFrame(frame + 1, node.x + shake, root, flipped, alpha * blend);
+    } else {
+      drawTreeFrame(frame, node.x + shake, root, flipped, alpha);
+    }
     if ((tree.state === "FALLING" && frame >= 5) || landed) {
       const contactAt = tree.fallAt + beforeFallMs + 2 * mainFallFrameMs;
       treeLandingEffects.draw(ctx, node, root, contactAt, wallNow, camera);
