@@ -3153,14 +3153,25 @@
   const skillsButton = document.getElementById("open-skills");
   const skillReadyNotice = document.getElementById("skill-ready-notice");
   let skillNoticeTimer;
-  window.addEventListener("kervanci-skill-ready", event => {
-    const { tool, level } = event.detail;
+  let pendingSkillNotice;
+  function showSkillReady({ tool, level }) {
     skillReadyNotice.textContent = "Ustalık eşiğine ulaştın! · " + harvest.items[tool].name + " " + level + "/6";
     skillReadyNotice.hidden = false;
     skillsButton.classList.add("is-skill-ready");
     skillsButton.setAttribute("aria-label", "Yetenek ağacı · Yeni seviye için XP hazır");
     clearTimeout(skillNoticeTimer);
     skillNoticeTimer = setTimeout(() => { skillReadyNotice.hidden = true; }, 4500);
+  }
+  window.addEventListener("kervanci-skill-ready", event => {
+    if (skillsDialog.open) pendingSkillNotice = event.detail;
+    else showSkillReady(event.detail);
+  });
+  skillsDialog.addEventListener("close", () => {
+    if (pendingSkillNotice) {
+      const { tool, level } = pendingSkillNotice;
+      if (harvest.skillLevel(tool) < level) showSkillReady(pendingSkillNotice);
+      pendingSkillNotice = null;
+    }
   });
 
   function renderSkills() { skillsUi.render(); }

@@ -33,6 +33,15 @@ test("Yetenek bildirimi yalnızca sonraki XP eşiği ilk kez geçildiğinde olu�
   assert.equal(notices[0].detail.level, 1);
 });
 
+test("Biriken XP sonraki ara seviyeye yetiyorsa yükseltmede tekrar bildirilir", () => {
+  const { game, events } = createGame();
+  game.miningProgress.xp.pickaxe = 600;
+  assert.equal(game.upgradeMiningSkill("pickaxe"), "ok");
+  assert.equal(game.upgradeMiningSkill("pickaxe"), "ok");
+  const notices = events.filter(event => event.type === "kervanci-skill-ready");
+  assert.deepEqual(notices.map(event => event.detail.level), [2, 3]);
+});
+
 test("Binekler arası aktarım yarım yığını ve hedef ağırlığını korur", () => {
   const { game } = createGame();
   const donkey = [{ kind: "wood", count: 7 }, { kind: "waterskinSmall", count: 1, waterLiters: 3.5 }];

@@ -182,6 +182,10 @@
     state.dirhem -= cost;
     miningProgress.levels[id] = skillLevel(id) + 1;
     save();
+    const nextLevel = skillLevel(id) + 1;
+    if (nextLevel <= 6 && (miningProgress.xp[id] || 0) >= skillXpTarget(skill, nextLevel)) {
+      window.dispatchEvent(new CustomEvent("kervanci-skill-ready", { detail: { tool: id, level: nextLevel } }));
+    }
     return "ok";
   }
   function miningMultiplier(tool, level = skillLevel(tool), now = Date.now(), supplies = true) {
