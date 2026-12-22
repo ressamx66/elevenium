@@ -832,6 +832,15 @@
         [3, 3, 111, 268], [3.5, 4, 85, 203], [4, 5, 72, 157]
       ],
       stump: ["kok", 39, 44]
+    },
+    {
+      family: "zeytin",
+      prefix: "zeytin",
+      fall: [
+        [0, 0, 132, 391], [1, 1, 116, 367], [2, 2, 117, 323],
+        [3, 3, 115, 266], [3.5, 4, 96, 189], [4, 5, 78, 161]
+      ],
+      stump: ["kok", 39, 44]
     }
   ].map((definition, index) => {
     const { family = `agac${index + 1}`, prefix = `${family}_`, scale = .26, fall, stump } = definition;
