@@ -762,16 +762,18 @@
   window.addEventListener("kervanci-inventory", () => { hasArrows = harvest.count("arrow") > 0; });
   const active = node => node.kind === "wood" ? node.tree?.state === "STANDING" : node.hp !== 0;
   const radius = node => node.kind === "wood" ? 7 : Math.min(kinds[node.kind].w, kinds[node.kind].h) * .32;
-  function loadTreeFrame(family, prefix, name, rootX, rootY, degrees = 0, version = "") {
+  function loadTreeFrame(folder, prefix, name, rootX, rootY, degrees = 0) {
     const image = new Image();
-    image.src = assetRoot + `agaclar/${family}/${prefix}${name}.png${version}`;
+    image.src = assetRoot + `agaclar/${folder}/${prefix}${name}.png`;
     return { image, rootX, rootY, angle: degrees * Math.PI / 180 };
   }
   // Each fall entry gives its start on the shared animation timeline and its root in pixels.
   const treeArt = [
     {
+      family: "hurma",
+      tier: 3,
       fall: [
-        [0, 0, 124, 298], [.5, "0b", 115, 295, 0, "?v=2"],
+        [0, 0, 124, 298], [.5, "0b", 115, 295],
         [1, 1, 103, 287], [1.5, "1b", 60, 282],
         [2, 2, 49, 270], [2.5, "2b", 31, 242],
         [3, 3, 36, 222], [3.5, "3b", 33, 184],
@@ -780,6 +782,8 @@
       stump: [7, 38, 51]
     },
     {
+      family: "sidre",
+      tier: 2,
       fall: [
         [0, 0, 116, 238], [1, 1, 101, 234], [2, "1b", 101, 234, 15],
         [3, 3, 36, 232], [3 + 1 / 3, "3b", 36, 232, 15], [3 + 2 / 3, 4, 34, 203],
@@ -788,6 +792,8 @@
       stump: [7, 39, 49]
     },
     {
+      family: "akasya",
+      tier: 1,
       fall: [
         [0, 0, 147, 330], [.5, "0b", 85, 320],
         [1, 1, 90, 319], [2, 2, 43, 284], [2.5, "2b", 39, 251],
@@ -797,6 +803,7 @@
     },
     {
       family: "cam",
+      tier: 4,
       prefix: "agac-cam",
       scale: .52,
       fall: [
@@ -808,6 +815,7 @@
     },
     {
       family: "salkim",
+      tier: 6,
       prefix: "agac-salkim",
       fall: [
         [0, 0, 165, 381], [1, 1, 126, 369], [2, 2, 84, 345],
@@ -817,6 +825,7 @@
     },
     {
       family: "sakura",
+      tier: 7,
       prefix: "agac-sakura",
       fall: [
         [0, 0, 120, 350], [1, 1, 85, 311], [2, 2, 81, 286],
@@ -826,6 +835,7 @@
     },
     {
       family: "baobap",
+      tier: 8,
       prefix: "boabap",
       fall: [
         [0, 0, 130, 404], [1, 1, 121, 372], [2, 2, 116, 319],
@@ -835,17 +845,17 @@
     },
     {
       family: "zeytin",
-      prefix: "zeytin",
+      tier: 5,
       fall: [
         [0, 0, 132, 391], [1, 1, 116, 367], [2, 2, 117, 323],
         [3, 3, 115, 266], [3.5, 4, 96, 189], [4, 5, 78, 161]
       ],
       stump: ["kok", 39, 44]
     }
-  ].map((definition, index) => {
-    const { family = `agac${index + 1}`, prefix = `${family}_`, scale = .26, fall, stump } = definition;
-    const frames = fall.map(([start, ...art]) => ({ start, ...loadTreeFrame(family, prefix, ...art) }));
-    return { family, scale: scale * 2, frames, stump: loadTreeFrame(family, prefix, ...stump), fallen: frames[frames.length - 1] };
+  ].map(({ family, tier, prefix = family, scale = .26, fall, stump }) => {
+    const folder = `T${tier}-${family}`;
+    const frames = fall.map(([start, ...art]) => ({ start, ...loadTreeFrame(folder, prefix, ...art) }));
+    return { family, scale: scale * 2, frames, stump: loadTreeFrame(folder, prefix, ...stump), fallen: frames[frames.length - 1] };
   });
   const treeArtByNode = new Map(world.nodes.filter(node => node.kind === "wood")
     .map((node, index) => [node, treeArt[index % treeArt.length]]));
