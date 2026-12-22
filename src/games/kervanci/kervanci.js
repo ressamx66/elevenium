@@ -764,7 +764,9 @@
   const radius = node => node.kind === "wood" ? 7 : Math.min(kinds[node.kind].w, kinds[node.kind].h) * .32;
   function loadTreeFrame(family, name, rootX, rootY, degrees = 0, version = "") {
     const image = new Image();
-    image.src = assetRoot + `agaclar/${family}/${family}_${name}.png${version}`;
+    image.src = family === "cam"
+      ? assetRoot + `agaclar/cam/agac-cam${name}.png${version}`
+      : assetRoot + `agaclar/${family}/${family}_${name}.png${version}`;
     return { image, rootX, rootY, angle: degrees * Math.PI / 180 };
   }
   // Each fall entry gives its start on the shared animation timeline and its root in pixels.
@@ -786,15 +788,32 @@
         [4, "5c", 24, 125, -15], [5, 6, 24, 125]
       ],
       stump: [7, 39, 49]
+    },
+    {
+      fall: [
+        [0, 0, 147, 330], [.5, "0b", 85, 320],
+        [1, 1, 90, 319], [2, 2, 43, 284], [2.5, "2b", 39, 251],
+        [3, 3, 42, 231], [4, 4, 26, 196], [5, 5, 20, 177]
+      ],
+      stump: [7, 38, 51]
+    },
+    {
+      family: "cam",
+      scale: .52,
+      fall: [
+        [0, 0, 65, 231], [1, 1, 58, 228], [2, 2, 50, 220],
+        [3, 3, 35, 204], [3.25, 4, 27, 191], [3.5, 5, 30, 167],
+        [3.75, 6, 27, 143], [4, 7, 25, 90]
+      ],
+      stump: [8, 39, 44]
     }
-  ].map(({ fall, stump }, index) => {
-    const family = `agac${index + 1}`;
+  ].map(({ family, scale = .26, fall, stump }, index) => {
+    family ??= `agac${index + 1}`;
     const frames = fall.map(([start, ...art]) => ({ start, ...loadTreeFrame(family, ...art) }));
-    return { frames, stump: loadTreeFrame(family, ...stump), fallen: frames[frames.length - 1] };
+    return { family, scale, frames, stump: loadTreeFrame(family, ...stump), fallen: frames[frames.length - 1] };
   });
   const treeArtByNode = new Map(world.nodes.filter(node => node.kind === "wood")
     .map((node, index) => [node, treeArt[index % treeArt.length]]));
-  const treeScale = .26;
   const woodArt = new Image();
   woodArt.src = assetRoot + "kaynak/odun.png";
   function treeSound(name, volume) {
@@ -844,14 +863,14 @@
     if (treeParticles.length > 240) treeParticles.splice(0, treeParticles.length - 240);
   }
 
-  function drawTreeFrame({ image, rootX, rootY, angle }, x, root, flipped, alpha) {
+  function drawTreeFrame({ image, rootX, rootY, angle }, x, root, flipped, alpha, scale) {
     if (!image.complete || !image.naturalWidth) return;
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.translate(x, root);
     if (flipped) ctx.scale(-1, 1);
     if (angle) ctx.rotate(angle);
-    ctx.drawImage(image, -rootX * treeScale, -rootY * treeScale, image.naturalWidth * treeScale, image.naturalHeight * treeScale);
+    ctx.drawImage(image, -rootX * scale, -rootY * scale, image.naturalWidth * scale, image.naturalHeight * scale);
     ctx.restore();
   }
 
@@ -877,7 +896,7 @@
     const { image } = displayFrame;
     if (!image.complete || !image.naturalWidth) return;
     const root = node.y + 19;
-    const height = image.naturalHeight * treeScale;
+    const height = image.naturalHeight * art.scale;
     const age = now - (hitTimes.get(node) ?? -Infinity);
     const shake = age < 220 && tree.state === "STANDING" ? Math.sin(age * .07) * 1.4 * (1 - age / 220) : 0;
     const overlaps = tree.state !== "STUMP" && player.y < node.y && Math.abs(player.x - node.x) < 25 &&
@@ -891,12 +910,12 @@
     const landed = tree.state === "STUMP" && Number.isFinite(tree.fallAt) && elapsed >= fallMs;
     if (landed) {
       const canopy = canopyOpacity(elapsed - fallMs);
-      if (canopy > 0) drawTreeFrame(art.fallen, node.x, root, flipped, alpha * canopy);
+      if (canopy > 0) drawTreeFrame(art.fallen, node.x, root, flipped, alpha * canopy, art.scale);
     }
-    drawTreeFrame(displayFrame, node.x + shake, root, flipped, alpha);
+    drawTreeFrame(displayFrame, node.x + shake, root, flipped, alpha, art.scale);
     const contactAt = tree.fallAt + beforeFallMs + mainFallFrameMs;
     if ((tree.state === "FALLING" && wallNow >= contactAt) || landed) {
-      treeLandingEffects.draw(ctx, node, root, contactAt, wallNow, camera);
+      treeLandingEffects.draw(ctx, node, root, contactAt, wallNow, camera, art.family === "agac3", art.family === "cam");
     }
     if (tree.state === "STANDING" && tree.hits) {
       drawHealthBar(node.x, root - height - 8, node.hp / harvest.treeSettings.hits);

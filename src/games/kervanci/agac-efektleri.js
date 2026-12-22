@@ -89,7 +89,9 @@ window.KervanciTreeEffects = (() => {
       ctx.fillRect(-size / 2, -.6, size, 1.2);
     } else {
       const width = size * (.72 + .28 * Math.abs(flutter));
-      ctx.drawImage(sprite, -width / 2, -size / 3, width, size * 2 / 3);
+      const height = particle.pine ? size * .24 : particle.palm ? size * .34 : size * 2 / 3;
+      const length = particle.pine ? width * 1.8 : particle.palm ? width * 2.2 : width;
+      ctx.drawImage(sprite, -length / 2, -height / 2, length, height);
     }
     ctx.restore();
   }
@@ -107,7 +109,7 @@ window.KervanciTreeEffects = (() => {
     let dustSprite;
     const maxAge = Math.max(settings.leafLifeMs[1], settings.groundLeafLifeMs[1]);
 
-    function draw(ctx, node, rootY, landedAt, wallNow, camera) {
+    function draw(ctx, node, rootY, landedAt, wallNow, camera, palm = false, pine = false) {
       const age = wallNow - landedAt;
       const margin = settings.viewMargin;
       if (age < 0 || age >= maxAge ||
@@ -116,6 +118,10 @@ window.KervanciTreeEffects = (() => {
       if (!bursts.has(node)) {
         if (bursts.size >= settings.maxBursts) return;
         bursts.set(node, makeBurst(node.x, rootY, node.tree.direction < 0 ? -1 : 1, landedAt));
+        bursts.get(node).particles.forEach(particle => {
+          particle.palm = palm;
+          particle.pine = pine;
+        });
       }
       const burst = bursts.get(node);
       dustSprite ||= makeSprite(24, surface => {
@@ -132,8 +138,40 @@ window.KervanciTreeEffects = (() => {
       for (const particle of burst.particles) {
         if (age >= particle.lifespan) continue;
         burst.particles[live++] = particle;
-        if (!particle.chip && !leafSprites.has(particle.color)) {
-          leafSprites.set(particle.color, makeSprite(16, surface => {
+        const spriteKey = (particle.pine ? "pine:" : particle.palm ? "palm:" : "leaf:") + particle.color;
+        if (!particle.chip && !leafSprites.has(spriteKey)) {
+          leafSprites.set(spriteKey, makeSprite(32, surface => {
+            if (particle.pine) {
+              surface.strokeStyle = particle.color;
+              surface.lineWidth = 2;
+              surface.beginPath();
+              for (let i = 0; i < 5; i++) {
+                surface.moveTo(3 + i * 2, 23);
+                surface.quadraticCurveTo(14, 16 + i, 29 - i * 2, 5 + i * 4);
+              }
+              surface.stroke();
+              return;
+            }
+            if (particle.palm) {
+              surface.strokeStyle = particle.color;
+              surface.lineWidth = 1.5;
+              surface.beginPath();
+              surface.moveTo(2, 22);
+              surface.quadraticCurveTo(16, 12, 30, 10);
+              surface.stroke();
+              for (let i = 0; i < 7; i++) {
+                const x = 6 + i * 3.2;
+                const y = 20 - i * 1.5;
+                surface.beginPath();
+                surface.moveTo(x, y);
+                surface.lineTo(x + 3, y - 9 + i * .6);
+                surface.moveTo(x, y);
+                surface.lineTo(x + 6, y + 6 - i * .4);
+                surface.stroke();
+              }
+              return;
+            }
+            surface.scale(2, 2);
             surface.fillStyle = particle.color;
             surface.beginPath();
             surface.moveTo(1, 10);
@@ -147,7 +185,7 @@ window.KervanciTreeEffects = (() => {
             surface.stroke();
           }));
         }
-        drawParticle(ctx, particle, age, leafSprites.get(particle.color));
+        drawParticle(ctx, particle, age, leafSprites.get(spriteKey));
       }
       burst.particles.length = live;
     }
