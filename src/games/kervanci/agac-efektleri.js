@@ -44,7 +44,7 @@ window.KervanciTreeEffects = (() => {
   function makeBurst(rootX, rootY, direction, landedAt, family) {
     const particles = [];
     const colors = family === "sakura" ? sakuraColors : leafColors;
-    const palm = family === "akasya";
+    const palm = family === "hurma";
     const pine = family === "cam";
     const leafSpread = family === "baobap" ? baobapLeafSpread : 1;
     const addParticle = (x, y, size, lifespan, color, chip = false) => {

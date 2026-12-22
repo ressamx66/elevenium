@@ -770,19 +770,17 @@
   // Each fall entry gives its start on the shared animation timeline and its root in pixels.
   const treeArt = [
     {
-      family: "hurma",
+      family: "sidre",
       tier: 3,
+      prefix: "yeni_sidre",
       fall: [
-        [0, 0, 124, 298], [.5, "0b", 115, 295],
-        [1, 1, 103, 287], [1.5, "1b", 60, 282],
-        [2, 2, 49, 270], [2.5, "2b", 31, 242],
-        [3, 3, 36, 222], [3.5, "3b", 33, 184],
-        [4, 4, 32, 155], [5, 5, 0, 75], [6, 6, 39, 100]
+        [0, 0, 96, 259], [1, 1, 77, 244], [2, 2, 81, 212],
+        [3, 3, 73, 159], [3.5, 4, 68, 130], [4, 5, 52, 97]
       ],
-      stump: [7, 38, 51]
+      stump: [6, 39, 44]
     },
     {
-      family: "sidre",
+      family: "akasya",
       tier: 2,
       fall: [
         [0, 0, 116, 238], [1, 1, 101, 234], [2, "1b", 101, 234, 15],
@@ -792,7 +790,7 @@
       stump: [7, 39, 49]
     },
     {
-      family: "akasya",
+      family: "hurma",
       tier: 1,
       fall: [
         [0, 0, 147, 330], [.5, "0b", 85, 320],
