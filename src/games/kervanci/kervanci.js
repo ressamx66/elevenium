@@ -621,6 +621,7 @@
   let drinkStartedAt = null;
   let queuedKind = null;
   let swungAt = -Infinity;
+  let swingTreeTarget = null;
   let swingKind = null;
   let swingAngle = null;
   let aimTarget = null;
@@ -1835,7 +1836,12 @@
             }
             startMining(now, kind);
           }
-          else collectResource(resourceInReach(swingAngle), now, kind);
+          else {
+            const target = resourceInReach(swingAngle);
+            const contactAt = target && target === swingTreeTarget
+              ? performance.timeOrigin + swungAt + effectAt : Date.now();
+            collectResource(target, now, kind, contactAt);
+          }
         }
       } else if (swingAge < clip.duration || rain.pending) {
         clip.release(now);
@@ -1850,20 +1856,37 @@
       nextSwing = null;
       return;
     }
+    let start = now;
+    let interval = clip.cooldown;
+    const tree = clip.harvest && !clip.mining && world.map === "rural" ? aimedResource() : null;
+    const treeTarget = tree?.kind === "wood" ? tree : null;
     if (clip.harvest && !clip.mining && world.map === "rural") {
-      const waitForContact = (world.lastHit || 0) + harvest.axeInterval() - Date.now() - Math.ceil(effectAt);
-      if (waitForContact > 0) {
-        nextSwing = now + waitForContact;
+      if (treeTarget && !harvest.treeCutProfile(treeTarget, kind)) {
+        showRequiredAxe(treeTarget, now);
+        nextSwing = null;
+        return;
+      }
+      interval = harvest.axeInterval(Date.now(), treeTarget, kind);
+      if (treeTarget) {
+        // Keep the scheduled cadence across normal frame delays without replaying missed swings.
+        start = Math.max(nextSwing, now - 32, (world.lastHit || 0) + interval - performance.timeOrigin - effectAt);
+      } else {
+        start = Math.max(now, now + (world.lastHit || 0) + interval - Date.now() - Math.ceil(effectAt));
+      }
+      if (start > now) {
+        nextSwing = start;
         return;
       }
     }
     nextSwing = clip.repeat && held && world.map === "rural" ?
-      now + (clip.harvest && !clip.mining ? harvest.axeInterval() : clip.cooldown) : null;
-    beginSwing(now, kind, clip, pointer && { x: pointer.x + camera.x, y: pointer.y + camera.y });
+      start + interval : null;
+    beginSwing(start, kind, clip, pointer && { x: pointer.x + camera.x, y: pointer.y + camera.y });
+    swingTreeTarget = treeTarget;
   }
 
   function beginSwing(now, kind, clip, point) {
     swungAt = now;
+    swingTreeTarget = null;
     swingKind = kind;
     rainShot = rain.pending;
     swingAngle = point && (point.x !== player.x || point.y !== player.y)
@@ -2341,12 +2364,24 @@
     mining.readyAt = now + duration;
   }
 
-  function collectResource(target, now, tool) {
+  function showRequiredAxe(node, now) {
+    const minimumTier = (harvest.treeTiers.get(node) ?? 2) - 1;
+    const required = harvest.items["axe" + (minimumTier > 1 ? minimumTier : "")];
+    notice.textContent = "Gerekli balta · " + required.name + " veya daha üstü";
+    notice.hidden = false;
+    noticeUntil = now + 1600;
+  }
+
+  function collectResource(target, now, tool, contactAt = Date.now()) {
     if (!target) return;
+    if (target.kind === "wood" && harvest.items[tool]?.tool === "axe" && !harvest.treeCutProfile(target, tool)) {
+      showRequiredAxe(target, now);
+      return;
+    }
     const carriers = mounts.list.filter(Boolean).map(mount => ({
       inventory: mount.inventory, capacityGrams: mountSpecies(mount).capacityGrams
     }));
-    const result = harvest.collect(target, Date.now(), tool, carriers, player);
+    const result = harvest.collect(target, contactAt, tool, carriers, player);
     if (result === "full") {
       notice.textContent = "Taşıma kapasiten dolu";
       notice.hidden = false;
@@ -3212,6 +3247,11 @@
       return;
     }
     if (!canUseClip(clip)) return;
+    const treeTarget = target?.kind === "wood" && clip.harvest && !clip.mining ? target : null;
+    if (treeTarget && !harvest.treeCutProfile(treeTarget, kind)) {
+      showRequiredAxe(treeTarget, now);
+      return;
+    }
     if (kind === "bow" && harvest.count("arrow") === 0) {
       showNoArrows(now);
       return;
@@ -3220,8 +3260,10 @@
     if (nextSwing !== null && queuedKind === kind) return;
     queuedKind = kind;
     const lastClip = actionClips[swingKind];
-    const readyAt = swungAt + (lastClip?.harvest && !lastClip.mining ? harvest.axeInterval() : lastClip?.cooldown ?? 0);
-    const delay = clip.harvest && !clip.mining ? harvest.axeInterval() : clip.startDelay ?? 0;
+    const readyAt = swungAt + (lastClip?.harvest && !lastClip.mining
+      ? (treeTarget ? 0 : harvest.axeInterval()) : lastClip?.cooldown ?? 0);
+    const delay = treeTarget ? harvest.axeInterval(Date.now(), treeTarget, kind) - clip.duration * clip.contactPhase
+      : clip.harvest && !clip.mining ? harvest.axeInterval() : clip.startDelay ?? 0;
     nextSwing = Math.max(now + delay, readyAt);
   });
   window.addEventListener("pointerup", event => {

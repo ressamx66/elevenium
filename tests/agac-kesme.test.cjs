@@ -21,20 +21,21 @@ function createGame() {
 
 test("Ağaç aralıklı kesilir, ödüller bir kez oluşur ve kısmi toplanır", () => {
   const game = createGame();
-  const tree = game.world.nodes.find(node => node.kind === "wood");
+  const tree = [...game.treeTiers].find(([, tier]) => tier === 1)[0];
   let now = 1000000;
   for (let hit = 1; hit <= 40; hit++) {
     assert.equal(game.collect(tree, now, "axe", [], { x: tree.x - 10 }), true);
     assert.equal(game.collect(tree, now + 1, "axe"), false);
     now += 500;
-    if ([12, 24, 36].includes(hit)) assert.equal(game.count("wood"), hit / 12);
+    if (hit === 19) assert.equal(game.count("wood"), 0);
+    if (hit === 20) assert.equal(game.count("wood"), 1);
   }
   assert.equal(tree.tree.state, "FALLING");
   game.updateTrees(now + game.treeSettings.fallMs);
   assert.equal(tree.tree.state, "STUMP");
-  assert.equal(game.treeDrops.reduce((sum, drop) => sum + drop.count, 0), 7);
+  assert.equal(game.treeDrops.reduce((sum, drop) => sum + drop.count, 0), 3);
   game.updateTrees(now + game.treeSettings.fallMs + 200);
-  assert.equal(game.treeDrops.length, 4);
+  assert.equal(game.treeDrops.length, 3);
   game.world.bag.fill({ kind: "stone", count: 100 });
   game.world.quick.fill({ kind: "stone", count: 1 });
   game.world.quick[0] = { kind: "wood", count: 46 };
@@ -44,6 +45,59 @@ test("Ağaç aralıklı kesilir, ödüller bir kez oluşur ve kısmi toplanır",
   game.updateTrees(now + 200000);
   assert.equal(tree.tree.state, "STANDING");
   assert.equal(game.treeDrops.length, 0);
+});
+
+test("Kesim tablosu tüm balta ve ağaç eşleşmelerine uygulanır", () => {
+  const game = createGame();
+  const durations = [20000, 18000, 16200, 14580, 13122, 11810, 10629, 9566];
+  const rewards = [[1, 3], [2, 5], [3, 7], [3, 9], [4, 11], [4, 13], [5, 15], [5, 20]];
+  for (let treeTier = 1; treeTier <= 8; treeTier++) {
+    const tree = [...game.treeTiers].find(([, tier]) => tier === treeTier)[0];
+    for (let axeTier = 1; axeTier <= 8; axeTier++) {
+      const tool = axeTier === 1 ? "axe" : "axe" + axeTier;
+      const advantage = axeTier - treeTier;
+      const start = 1000000;
+      Object.assign(tree.tree, { hits: 0, cutWoodGranted: 0, state: "STANDING" });
+      tree.hp = game.treeSettings.hits;
+      game.world.lastHit = 0;
+      game.treeDrops.length = 0;
+      if (advantage < -1) {
+        assert.equal(game.treeCutProfile(tree, tool), null);
+        assert.equal(game.collect(tree, start, tool), false);
+        assert.equal(tree.tree.hits, 0);
+        assert.equal(game.world.lastHit, 0);
+        continue;
+      }
+      const duration = advantage === -1 ? 30000 : durations[advantage];
+      const [during, after] = advantage === -1 ? [1, 1] : rewards[advantage];
+      const profile = game.treeCutProfile(tree, tool);
+      assert.equal(profile.duration, duration);
+      game.world.bag.fill(null);
+      game.world.quick.fill(null);
+      for (let hit = 1; hit <= 40; hit++) {
+        assert.equal(tree.tree.state, "STANDING");
+        assert.equal(game.collect(tree, start + hit * duration / 40, tool), true);
+      }
+      assert.equal(tree.tree.fallAt, start + duration);
+      assert.equal(game.count("wood" + treeTier), during);
+      const landedAt = tree.tree.fallAt + game.treeSettings.fallMs;
+      game.updateTrees(landedAt - 1, () => false);
+      assert.equal(game.treeDrops.length, 0);
+      game.updateTrees(landedAt, () => false);
+      assert.equal(game.treeDrops.reduce((total, drop) => total + drop.count, 0), after);
+    }
+  }
+});
+
+test("Çantaya sığmayan kesim odunu yere düşer ve türünü korur", () => {
+  const game = createGame();
+  const tree = [...game.treeTiers].find(([, tier]) => tier === 1)[0];
+  game.world.bag[0] = { kind: "wood", count: 50 };
+  for (let hit = 1; hit <= 20; hit++) assert.equal(game.collect(tree, 1000000 + hit * 500, "axe"), true);
+  assert.equal(game.count("wood1"), 0);
+  assert.equal(game.treeDrops.length, 1);
+  assert.equal(game.treeDrops[0].kind, "wood1");
+  assert.equal(game.treeDrops[0].count, 1);
 });
 
 test("Her ağacın odunu kendi görseliyle toplanır ve odun olarak harcanır", () => {

@@ -6,7 +6,8 @@
   const treeSettings = {
     hits: 40, beforeFallMs: 3480, fallMs: 9504, respawnMs: 60000, dropMs: 120000, fadeMs: 200
   };
-  const startingAxe = { item: "axe", interval: 500, power: 1, duration: 260, contactPhase: .52, treeHits: 40 };
+  // Pairs of wood rewards during cutting and after the fall, indexed by tier advantage.
+  const treeCutRewards = [[1, 3], [2, 5], [3, 7], [3, 9], [4, 11], [4, 13], [5, 15], [5, 20]];
   const assetRoot = "../../../assets/image/";
   const items = {
     honey: { name: "Petek bal", grams: 250, icon: "uretim/bal_petek.png" },
@@ -44,7 +45,7 @@
     const tier = index + 1;
     const suffix = tier === 1 ? "" : tier;
     items["axe" + suffix] = {
-      name: material + " balta", grams: 1000, icon: "alet/balta_" + tier + "-" + file + ".png", tool: "axe"
+      name: material + " balta", grams: 1000, icon: "alet/balta_" + tier + "-" + file + ".png", tool: "axe", axeTier: tier
     };
     items["pickaxe" + suffix] = {
       name: material + " kazma", grams: 1000,
@@ -214,7 +215,8 @@
     return Math.max(.5, skill * outfit) * (supplies ? honeyMultiplier(now) : 1);
   }
   const honeyMultiplier = now => miningProgress.honeyUntil > now ? .8 : 1;
-  const axeInterval = (now = Date.now()) => settings.interval * honeyMultiplier(now);
+  const axeInterval = (now = Date.now(), node, tool) =>
+    (treeCutProfile(node, tool)?.interval ?? settings.interval) * honeyMultiplier(now);
   function eatHoney(now = Date.now()) {
     const thirst = state.stats.thirst;
     if (miningProgress.honeyUntil > now) return "active";
@@ -285,6 +287,14 @@
   const treeTiers = new Map(world.nodes.filter(node => node.kind === "wood")
     .map((node, index) => [node, treeTierOrder[index % treeTierOrder.length]]));
   const treeWoodKind = node => treeWoodKinds[treeTiers.get(node) - 1] || "wood";
+  function treeCutProfile(node, tool) {
+    if (node?.kind !== "wood" || items[tool]?.tool !== "axe") return null;
+    const advantage = items[tool].axeTier - (treeTiers.get(node) ?? 1);
+    if (advantage < -1) return null;
+    const duration = advantage === -1 ? 30000 : Math.round(20000 * .9 ** advantage);
+    const [cutWood, fallWood] = advantage === -1 ? [1, 1] : treeCutRewards[advantage];
+    return { duration, interval: duration / treeSettings.hits, cutWood, fallWood };
+  }
   let treeChanged = false;
   world.nodes.forEach((node, index) => {
     if (node.kind !== "wood") return;
@@ -296,22 +306,33 @@
   });
   if (treeChanged) save();
 
-  function hitTree(node, now, player) {
+  function hitTree(node, now, tool, player) {
     const tree = node.tree;
-    if (!tree || tree.state !== "STANDING" || now - (world.lastHit || 0) < startingAxe.interval * honeyMultiplier(now)) return false;
+    if (!tree || tree.state !== "STANDING") return false;
+    const profile = treeCutProfile(node, tool);
+    if (!profile || now - (world.lastHit || 0) + .001 < profile.interval * honeyMultiplier(now)) return false;
     world.lastHit = now;
-    tree.hits = Math.min(treeSettings.hits, tree.hits + startingAxe.power);
+    // Old saves had already paid one piece on hits 12, 24 and 36.
+    tree.cutWoodGranted ??= Math.floor(tree.hits / 12);
+    tree.hits = Math.min(treeSettings.hits, tree.hits + 1);
     node.hp = treeSettings.hits - tree.hits;
     const kind = treeWoodKind(node);
-    if ([12, 24, 36].includes(tree.hits) && !giveResource(kind)) {
-      treeDrops.push({ id: tree.id + "-hit-" + tree.hits, kind, sourceId: tree.id, needsPlacement: true,
-        x: node.x + 16, y: node.y + 8, count: 1, expires: now + treeSettings.dropMs, landed: now });
+    const earned = Math.min(profile.cutWood, Math.floor(tree.hits * (profile.cutWood + 1) / treeSettings.hits));
+    let overflow = 0;
+    while (tree.cutWoodGranted < earned) {
+      tree.cutWoodGranted++;
+      if (!giveResource(kind)) overflow++;
     }
-    if (tree.hits === 40) {
+    if (overflow) {
+      treeDrops.push({ id: tree.id + "-hit-" + tree.hits, kind, sourceId: tree.id, needsPlacement: true,
+        x: node.x + 16, y: node.y + 8, count: overflow, expires: now + treeSettings.dropMs, landed: now });
+    }
+    if (tree.hits === treeSettings.hits) {
       tree.state = "FALLING";
       tree.fallAt = now;
       tree.direction = player && player.x > node.x ? -1 : 1;
-      tree.dropPositions = Array.from({ length: 4 }, (_, i) => ({
+      tree.fallWood = profile.fallWood;
+      tree.dropPositions = Array.from({ length: Math.min(4, profile.fallWood) }, (_, i) => ({
         x: node.x + tree.direction * (14 + i * 8), y: node.y + (i % 2 ? 14 : -10)
       }));
       node.respawnAt = now + treeSettings.fallMs + treeSettings.respawnMs;
@@ -327,20 +348,24 @@
       const tree = node.tree;
       if (!tree) continue;
       if (tree.state === "FALLING" && now >= tree.fallAt + treeSettings.fallMs) {
+        const fallWood = tree.fallWood ?? 7;
         const positions = (tree.dropPositions || []).map(point => findTreeDrop(node, point, validDrop));
         if (positions.some(point => !point)) continue;
         tree.state = "STUMP";
-        [1, 1, 2, 3].forEach((count, index) => {
-          const pos = positions[index] || node;
+        const piles = positions.length ? positions : [node];
+        piles.forEach((pos, index) => {
+          const count = Math.floor(fallWood / piles.length) + (index < fallWood % piles.length ? 1 : 0);
           treeDrops.push({ id: tree.id + "-fall-" + index, kind: treeWoodKind(node), ...pos, count,
             landed: tree.fallAt + treeSettings.fallMs, expires: tree.fallAt + treeSettings.fallMs + treeSettings.dropMs });
         });
         delete tree.dropPositions;
+        delete tree.fallWood;
         changed = true;
       }
       if (tree.state === "STUMP" && node.respawnAt && now >= node.respawnAt && canRespawn(node)) {
         tree.state = "STANDING";
         tree.hits = 0;
+        tree.cutWoodGranted = 0;
         node.hp = treeSettings.hits;
         node.respawnAt = 0;
         changed = true;
@@ -676,7 +701,7 @@
     const def = kinds[node.kind];
     const family = items[tool]?.tool;
     if (!family || def.tool !== family || !(node.hp > 0)) return false;
-    if (node.kind === "wood") return hitTree(node, now, player);
+    if (node.kind === "wood") return hitTree(node, now, tool, player);
     if (family === "pickaxe" && (!canUsePickaxe(tool) || miningDuration(node.kind, tool) === null)) return false;
     if (family === "axe") {
       if (now - (world.lastHit || 0) < axeInterval(now)) return false;
@@ -1090,7 +1115,7 @@
     bag.querySelector(".item-slot.is-inspected")?.classList.remove("is-inspected");
   });
   render();
-  window.KervanciKaynak = { settings, treeSettings, treeDrops, startingAxe, updateTrees, items, kinds, world, assetRoot, collect, miningDuration, refill, weight, addItem,
+  window.KervanciKaynak = { settings, treeSettings, treeDrops, treeCutProfile, updateTrees, items, kinds, world, assetRoot, collect, miningDuration, refill, weight, addItem,
     treeTiers, treeWoodKinds,
     itemRoom, storeItem, formatWeight, stackTooltip,
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
