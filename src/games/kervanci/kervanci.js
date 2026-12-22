@@ -762,11 +762,9 @@
   window.addEventListener("kervanci-inventory", () => { hasArrows = harvest.count("arrow") > 0; });
   const active = node => node.kind === "wood" ? node.tree?.state === "STANDING" : node.hp !== 0;
   const radius = node => node.kind === "wood" ? 7 : Math.min(kinds[node.kind].w, kinds[node.kind].h) * .32;
-  function loadTreeFrame(family, name, rootX, rootY, degrees = 0, version = "") {
+  function loadTreeFrame(family, prefix, name, rootX, rootY, degrees = 0, version = "") {
     const image = new Image();
-    image.src = family === "cam"
-      ? assetRoot + `agaclar/cam/agac-cam${name}.png${version}`
-      : assetRoot + `agaclar/${family}/${family}_${name}.png${version}`;
+    image.src = assetRoot + `agaclar/${family}/${prefix}${name}.png${version}`;
     return { image, rootX, rootY, angle: degrees * Math.PI / 180 };
   }
   // Each fall entry gives its start on the shared animation timeline and its root in pixels.
@@ -799,6 +797,7 @@
     },
     {
       family: "cam",
+      prefix: "agac-cam",
       scale: .52,
       fall: [
         [0, 0, 65, 231], [1, 1, 58, 228], [2, 2, 50, 220],
@@ -806,11 +805,29 @@
         [3.75, 6, 27, 143], [4, 7, 25, 90]
       ],
       stump: [8, 39, 44]
+    },
+    {
+      family: "salkim",
+      prefix: "agac-salkim",
+      fall: [
+        [0, 0, 165, 381], [1, 1, 126, 369], [2, 2, 84, 345],
+        [3, 3, 60, 304], [3.5, 4, 60, 243], [4, 5, 50, 168]
+      ],
+      stump: ["kok", 39, 44]
+    },
+    {
+      family: "sakura",
+      prefix: "agac-sakura",
+      fall: [
+        [0, 0, 120, 350], [1, 1, 85, 311], [2, 2, 81, 286],
+        [3, 3, 73, 252], [3.5, 4, 73, 196], [4, 5, 59, 134]
+      ],
+      stump: ["kok", 39, 44]
     }
-  ].map(({ family, scale = .26, fall, stump }, index) => {
-    family ??= `agac${index + 1}`;
-    const frames = fall.map(([start, ...art]) => ({ start, ...loadTreeFrame(family, ...art) }));
-    return { family, scale, frames, stump: loadTreeFrame(family, ...stump), fallen: frames[frames.length - 1] };
+  ].map((definition, index) => {
+    const { family = `agac${index + 1}`, prefix = `${family}_`, scale = .26, fall, stump } = definition;
+    const frames = fall.map(([start, ...art]) => ({ start, ...loadTreeFrame(family, prefix, ...art) }));
+    return { family, scale, frames, stump: loadTreeFrame(family, prefix, ...stump), fallen: frames[frames.length - 1] };
   });
   const treeArtByNode = new Map(world.nodes.filter(node => node.kind === "wood")
     .map((node, index) => [node, treeArt[index % treeArt.length]]));
@@ -915,7 +932,7 @@
     drawTreeFrame(displayFrame, node.x + shake, root, flipped, alpha, art.scale);
     const contactAt = tree.fallAt + beforeFallMs + mainFallFrameMs;
     if ((tree.state === "FALLING" && wallNow >= contactAt) || landed) {
-      treeLandingEffects.draw(ctx, node, root, contactAt, wallNow, camera, art.family === "agac3", art.family === "cam");
+      treeLandingEffects.draw(ctx, node, root, contactAt, wallNow, camera, art.family);
     }
     if (tree.state === "STANDING" && tree.hits) {
       drawHealthBar(node.x, root - height - 8, node.hp / harvest.treeSettings.hits);

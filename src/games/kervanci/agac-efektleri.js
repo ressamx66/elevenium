@@ -23,6 +23,7 @@ window.KervanciTreeEffects = (() => {
     viewMargin: 120
   };
   const leafColors = ["#48531e", "#59692a", "#6d7c32", "#84923a", "#a1a74d"];
+  const sakuraColors = ["#ad4777", "#d36b9a", "#eb8eb5", "#f5abc9", "#ffd5e4"];
   const chipColors = ["#815b31", "#a47848", "#bd945b"];
   const randomBetween = ([min, max]) => min + Math.random() * (max - min);
   const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -39,22 +40,25 @@ window.KervanciTreeEffects = (() => {
     return { alpha: 1 - (1 - unit(age / settings.woodRevealMs)) ** 2, lift: bounce * settings.woodBounceHeight };
   }
 
-  function makeBurst(rootX, rootY, direction, landedAt) {
+  function makeBurst(rootX, rootY, direction, landedAt, family) {
     const particles = [];
+    const colors = family === "sakura" ? sakuraColors : leafColors;
+    const palm = family === "agac3";
+    const pine = family === "cam";
     const addParticle = (x, y, size, lifespan, color, chip = false) => {
       const lift = randomBetween(settings.liftSpeed);
       const height = 2 + Math.random() * 8;
       const drift = randomBetween(settings.driftSpeed);
       const side = Math.random() < settings.forwardChance ? direction : -direction;
       const airtime = (lift + Math.sqrt(lift ** 2 + 2 * settings.gravity * height)) / settings.gravity;
-      particles.push({ x, y, size, lifespan, color, chip, height, lift, airtime, vx: side * drift,
+      particles.push({ x, y, size, lifespan, color, chip, palm, pine, height, lift, airtime, vx: side * drift,
         vy: (Math.random() - .5) * 37, angle: Math.random() * Math.PI * 2, spin: (Math.random() - .5) * 14 });
     };
     const count = Math.round(randomBetween(settings.leafCount));
     for (let i = 0; i < count; i++) {
       const lifespan = Math.random() < settings.groundLeafChance ? settings.groundLeafLifeMs : settings.leafLifeMs;
       addParticle(rootX + randomBetween(settings.canopySpread) * direction, rootY - 3 - Math.random() * 16,
-        randomBetween(settings.leafSize), randomBetween(lifespan), pick(leafColors));
+        randomBetween(settings.leafSize), randomBetween(lifespan), pick(colors));
     }
     for (let i = 0; i < settings.chipCount; i++) {
       addParticle(rootX + direction * (4 + Math.random() * 30), rootY - Math.random() * 8,
@@ -109,7 +113,7 @@ window.KervanciTreeEffects = (() => {
     let dustSprite;
     const maxAge = Math.max(settings.leafLifeMs[1], settings.groundLeafLifeMs[1]);
 
-    function draw(ctx, node, rootY, landedAt, wallNow, camera, palm = false, pine = false) {
+    function draw(ctx, node, rootY, landedAt, wallNow, camera, family) {
       const age = wallNow - landedAt;
       const margin = settings.viewMargin;
       if (age < 0 || age >= maxAge ||
@@ -117,11 +121,7 @@ window.KervanciTreeEffects = (() => {
           node.y < camera.y - margin || node.y > camera.y + ctx.canvas.height + margin) return;
       if (!bursts.has(node)) {
         if (bursts.size >= settings.maxBursts) return;
-        bursts.set(node, makeBurst(node.x, rootY, node.tree.direction < 0 ? -1 : 1, landedAt));
-        bursts.get(node).particles.forEach(particle => {
-          particle.palm = palm;
-          particle.pine = pine;
-        });
+        bursts.set(node, makeBurst(node.x, rootY, node.tree.direction < 0 ? -1 : 1, landedAt, family));
       }
       const burst = bursts.get(node);
       dustSprite ||= makeSprite(24, surface => {
