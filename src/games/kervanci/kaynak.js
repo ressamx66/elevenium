@@ -168,7 +168,7 @@
     const difference = grade - tier;
     return difference >= 3 ? .01 : difference >= 1 ? .02 : .03;
   }
-  const skillTimeReduction = [0, 4, 9, 16, 25, 36, 50];
+  const skillTimeReduction = [0, 2, 4, 7, 10, 14, 18];
   const miningSkills = [
     ["pickaxe", null, 25, 51, 200], ["pickaxe2", "pickaxe", 75, 145, 200],
     ["pickaxe3", "pickaxe2", 150, 239, 200], ["pickaxe4", "pickaxe3", 250, 333, 200],

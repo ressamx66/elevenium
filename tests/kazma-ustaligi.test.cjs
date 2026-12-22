@@ -69,9 +69,9 @@ test("Kazma üretimi ve kullanımı önceki ustalıkla açılır, XP ilgili kazm
   assert.equal(game.upgradeMiningSkill("pickaxe"), "xp");
 
   game.miningProgress.xp.pickaxe = 1200;
-  for (const reduction of [.96, .91, .84, .75, .64, .5]) {
+  for (const reduction of [.98, .96, .93, .9, .86, .82]) {
     assert.equal(game.upgradeMiningSkill("pickaxe"), "ok");
-    assert.equal(game.miningMultiplier("pickaxe"), reduction);
+    assert.ok(Math.abs(game.miningMultiplier("pickaxe") - reduction) < 1e-9);
   }
   assert.equal(state.dirhem, 850);
   assert.equal(game.miningProgress.xp.pickaxe, 1200);
@@ -111,10 +111,10 @@ test("Bal su ihtiyacını artırır ve süresi dolana kadar yeniden yenemez", ()
   assert.equal(state.stats.thirst.current, 10);
   assert.equal(game.world.honeySlot, 1);
   assert.equal(game.axeInterval(1000), 400);
-  assert.equal(game.miningMultiplier("pickaxe", 6, 1000), .4);
+  assert.ok(Math.abs(game.miningMultiplier("pickaxe", 6, 1000) - .656) < 1e-9);
   assert.equal(game.eatHoney(2000), "active");
   assert.equal(game.axeInterval(601000), 500);
-  assert.equal(game.miningMultiplier("pickaxe", 6, 601000), .5);
+  assert.ok(Math.abs(game.miningMultiplier("pickaxe", 6, 601000) - .82) < 1e-9);
 });
 
 test("Bal susuzluğu maksimuma bağlı olmadan 20 puan azaltır", () => {

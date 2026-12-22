@@ -51,7 +51,7 @@ test("Ağaç aralıklı kesilir, ödüller bir kez oluşur ve kısmi toplanır",
   assert.equal(game.upgradeMiningSkill("axe2"), "locked");
   game.changeMiningXp("axe", 180);
   assert.equal(game.upgradeMiningSkill("axe"), "ok");
-  assert.equal(game.axeInterval(now, tree, "axe"), 480);
+  assert.equal(game.axeInterval(now, tree, "axe"), 490);
   assert.equal(game.treeCutProfile(tree, "axe").fallWood, 3);
 });
 
