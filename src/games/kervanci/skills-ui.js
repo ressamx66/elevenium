@@ -120,6 +120,15 @@ window.KervanciSkills = {
       panel.append(stats);
 
       if (!isAxe) panel.append(miningSummary(skill, level));
+      else {
+        const summary = el("section", "skill-extra");
+        summary.append(el("h4", "", "Ağaç XP değerleri"));
+        harvest.treeWoodKinds.forEach((kind, index) => {
+          summary.append(el("p", "", harvest.items[kind].name + " · " +
+            number.format(harvest.treeXp[index]) + " XP"));
+        });
+        panel.append(summary);
+      }
       if (currentStatus === "locked") {
         panel.append(el("p", "skill-requirement", "Ön koşul · " + harvest.items[skill.parent].name + " 6/6"));
       }

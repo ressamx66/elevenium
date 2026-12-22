@@ -155,6 +155,7 @@
     lead: 6, tin: 8, copper: 10, iron: 14,
     silver: 18, gold: 24, agate: 32, diamond: 45
   };
+  const treeXp = [27, 40, 40, 56, 72, 96, 128, 180];
   // Bonus-find grades describe mineral rarity independently of the minimum mining tool.
   const nearbyFindGrades = {
     sandstone: 1, limestone: 1, rockSalt: 1, stone: 1, lead: 2, tin: 2,
@@ -341,7 +342,7 @@
     }
     if (tree.hits === treeSettings.hits) {
       tree.state = "FALLING";
-      awardToolXp(tool, 20 * 2 ** ((treeTiers.get(node) ?? 1) - 1));
+      awardToolXp(tool, treeXp[(treeTiers.get(node) ?? 1) - 1]);
       tree.fallAt = now;
       tree.direction = player && player.x > node.x ? -1 : 1;
       tree.fallWood = profile.fallWood;
@@ -1141,7 +1142,7 @@
   });
   render();
   window.KervanciKaynak = { settings, treeSettings, treeDrops, treeCutProfile, updateTrees, items, kinds, world, assetRoot, collect, miningDuration, refill, weight, addItem,
-    treeTiers, treeWoodKinds,
+    treeTiers, treeWoodKinds, treeXp,
     itemRoom, storeItem, formatWeight, stackTooltip,
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
     recipes, craftAtCarpenter, processing, processAtStation, fitQuantity,

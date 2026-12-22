@@ -963,9 +963,6 @@
     if ((tree.state === "FALLING" && wallNow >= contactAt) || landed) {
       treeLandingEffects.draw(ctx, node, root, contactAt, wallNow, camera, art.family);
     }
-    if (tree.state === "STANDING" && tree.hits) {
-      drawHealthBar(node.x, root - height - 8, node.hp / harvest.treeSettings.hits);
-    }
   }
 
   function validWoodDrop(x, y, source) {
@@ -2768,6 +2765,23 @@
     const label = (text, x, y) => { ctx.strokeText(text, x, y); ctx.fillText(text, x, y); };
     const tool = selectedKind();
     for (const node of resources()) {
+      if (node.kind === "wood" && node.tree?.state === "STANDING" &&
+          Math.hypot(node.x - player.x, node.y - player.y) <= 110) {
+        const tier = harvest.treeTiers.get(node) ?? 1;
+        const art = treeArtByTier.get(tier) ?? treeArt[0];
+        const height = art.frames[0].image.naturalHeight * art.scale;
+        const center = node.y + 19 - height / 2;
+        const name = harvest.items[harvest.treeWoodKinds[tier - 1]].name.replace(/ odunu$/, "");
+        const profile = harvest.treeCutProfile(node, tool);
+        const max = harvest.treeSettings.hits;
+        ctx.fillStyle = "#ffe0a0";
+        label(name, node.x, center - 12);
+        label(node.hp + "/" + max + (profile ? " · " + (profile.duration * harvest.axeMultiplier(tool) / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " sn" : ""),
+          node.x, center + 2);
+        drawHealthBar(node.x, center + 7, node.hp / max);
+        ctx.fillStyle = "#ffe0a0";
+        continue;
+      }
       if (!active(node) || kinds[node.kind].tool !== "pickaxe") continue;
       if (Math.hypot(node.x - player.x, node.y - player.y) > 110) continue;
       if (node.x < camera.x - 100 || node.x > camera.x + canvas.width + 100 ||
