@@ -762,13 +762,18 @@
   window.addEventListener("kervanci-inventory", () => { hasArrows = harvest.count("arrow") > 0; });
   const active = node => node.kind === "wood" ? node.tree?.state === "STANDING" : node.hp !== 0;
   const radius = node => node.kind === "wood" ? 7 : Math.min(kinds[node.kind].w, kinds[node.kind].h) * .32;
-  const treeFrames = Array.from({ length: 8 }, (_, index) => {
+  const treeFrames = [0, 1, 2, 3, 4, 5, 6, 7, "0b", "1b", "2b", "3b"].map(name => {
     const image = new Image();
-    image.src = assetRoot + "agaclar/agac1/agac1_" + index + ".png";
+    const version = name === "0b" ? "?v=2" : "";
+    image.src = assetRoot + "agaclar/agac1/agac1_" + name + ".png" + version;
     return image;
   });
   // Root positions in the source PNGs, in pixels.
-  const treeRoots = [[124, 298], [103, 287], [49, 270], [36, 222], [32, 155], [0, 75], [39, 100], [38, 51]];
+  const treeRoots = [
+    [124, 298], [103, 287], [49, 270], [36, 222], [32, 155], [0, 75], [39, 100], [38, 51],
+    [115, 295], [60, 282], [31, 242], [33, 184]
+  ];
+  const treeInbetweenFrames = [8, 9, 10, 11];
   const treeScale = .26;
   const woodArt = new Image();
   woodArt.src = assetRoot + "kaynak/odun.png";
@@ -839,13 +844,21 @@
     const mainFallFrameMs = (fallMs - beforeFallMs) / 4;
     const elapsed = Math.max(0, wallNow - tree.fallAt);
     let frame = 0;
+    let displayFrame = 0;
     if (tree.state === "STUMP") frame = 7;
     else if (tree.state === "FALLING") {
-      frame = elapsed < beforeFallMs
-        ? Math.min(2, Math.floor(elapsed / beforeFallMs * 3))
-        : Math.min(6, 3 + Math.floor((elapsed - beforeFallMs) / mainFallFrameMs));
+      const framePosition = elapsed < beforeFallMs
+        ? elapsed / beforeFallMs * 3
+        : 3 + (elapsed - beforeFallMs) / mainFallFrameMs;
+      frame = Math.min(6, Math.floor(framePosition));
+      if (frame < treeInbetweenFrames.length && framePosition - frame >= .5) {
+        const intermediate = treeInbetweenFrames[frame];
+        const image = treeFrames[intermediate];
+        if (image.complete && image.naturalWidth) displayFrame = intermediate;
+      }
     }
-    const image = treeFrames[frame];
+    displayFrame ||= frame;
+    const image = treeFrames[displayFrame];
     if (!image.complete || !image.naturalWidth) return;
     const root = node.y + 19;
     const height = image.naturalHeight * treeScale;
@@ -864,19 +877,9 @@
       const canopy = canopyOpacity(elapsed - fallMs);
       if (canopy > 0) drawTreeFrame(6, node.x, root, flipped, alpha * canopy);
     }
-    // Blend the early falling frames around their shared root.
-    if (tree.state === "FALLING" && frame < 4 && treeFrames[frame + 1].complete && treeFrames[frame + 1].naturalWidth) {
-      const framePosition = elapsed < beforeFallMs
-        ? elapsed / beforeFallMs * 3
-        : 3 + (elapsed - beforeFallMs) / mainFallFrameMs;
-      const blend = Math.max(0, Math.min(1, framePosition - frame));
-      drawTreeFrame(frame, node.x + shake, root, flipped, alpha * (1 - blend));
-      drawTreeFrame(frame + 1, node.x + shake, root, flipped, alpha * blend);
-    } else {
-      drawTreeFrame(frame, node.x + shake, root, flipped, alpha);
-    }
-    if ((tree.state === "FALLING" && frame >= 5) || landed) {
-      const contactAt = tree.fallAt + beforeFallMs + 2 * mainFallFrameMs;
+    drawTreeFrame(displayFrame, node.x + shake, root, flipped, alpha);
+    if ((tree.state === "FALLING" && frame >= 4) || landed) {
+      const contactAt = tree.fallAt + beforeFallMs + mainFallFrameMs;
       treeLandingEffects.draw(ctx, node, root, contactAt, wallNow, camera);
     }
     if (tree.state === "STANDING" && tree.hits) {
