@@ -83,6 +83,25 @@ test("Kazma üretimi ve kullanımı önceki ustalıkla açılır, XP ilgili kazm
   assert.equal(game.upgradeMiningSkill("pickaxe2"), "xp");
 });
 
+test("Taş balta Akasya odunu ister ve eski siparişte fazla kalan malzeme iade edilir", () => {
+  const { game, state } = createGame();
+  game.toolOrders.axe2 = { wood: 20, stone: 40, axe: 1 };
+  const cargo = [[{ kind: "stone", count: 10 }, { kind: "wood1", count: 20 }]];
+
+  assert.equal(game.craftTool("axe2", cargo), "partial");
+  assert.equal(game.count("wood1", cargo), 20);
+  assert.equal(game.count("axe2", cargo), 0);
+
+  cargo[0][0] = { kind: "wood2", count: 20 };
+  assert.equal(game.craftTool("axe2", cargo), "ok");
+  assert.equal(game.count("axe2", cargo), 1);
+  assert.equal(state.dirhem, 975);
+  assert.equal(game.toolOrders.axe2.wood, 20);
+  assert.equal(game.refundTool("axe2"), "ok");
+  assert.equal(game.count("wood"), 20);
+  assert.equal(game.toolOrders.axe2, undefined);
+});
+
 test("Bal su ihtiyacını artırır ve süresi dolana kadar yeniden yenemez", () => {
   const { game, state } = createGame();
   game.world.honeySlot = 2;

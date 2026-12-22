@@ -137,12 +137,23 @@
     [{ cutAgate: 635, ironBar: 20, wood: 20 }, 900],
     [{ cutDiamond: 715, ironBar: 40, wood: 20 }, 1800]
   ];
+  const axeMaterials = [
+    { wood1: 10 },
+    { wood2: 20, stone: 50 },
+    { wood3: 32, bronzeBar: 4 },
+    { wood4: 40, ironBar: 30 },
+    { wood5: 120, silverBar: 36 },
+    { wood6: 240, goldBar: 60 },
+    { wood7: 480, cutAgate: 240 },
+    { wood8: 960, cutDiamond: 288 }
+  ];
   for (const [index, [needs, price]] of toolMaterials.entries()) {
     const suffix = index === 0 ? "" : index + 1;
     for (const family of ["axe", "pickaxe"]) {
       const previous = index > 0 ? family + (index === 1 ? "" : index) : null;
+      const materials = family === "axe" ? axeMaterials[index] : needs;
       toolRecipes[family + suffix] = {
-        category: "Aletler", needs: previous ? { ...needs, [previous]: 1 } : { ...needs }, price
+        category: "Aletler", needs: previous ? { ...materials, [previous]: 1 } : { ...materials }, price
       };
       if (family === "pickaxe" && suffix === 3) toolRecipes[family + suffix].needs.bronzeBar = 2;
     }
@@ -563,10 +574,18 @@
       changed = true;
     }
     const complete = Object.entries(recipe.needs).every(([input, required]) => contributed[input] >= required);
-    if (complete && state.dirhem >= recipe.price) {
+    const crafted = complete && state.dirhem >= recipe.price;
+    if (crafted) {
       if (!placeCraftOutput(groups, kind, 1, cargo)) return "full";
       state.dirhem -= recipe.price;
-      delete toolOrders[kind];
+      // Materials already delivered under an older recipe remain available for refund.
+      const surplus = {};
+      for (const [input, amount] of Object.entries(contributed)) {
+        const remaining = amount - (recipe.needs[input] || 0);
+        if (remaining > 0) surplus[input] = remaining;
+      }
+      if (Object.keys(surplus).length) toolOrders[kind] = surplus;
+      else delete toolOrders[kind];
     } else {
       if (!changed) return complete ? "money" : "missing";
       toolOrders[kind] = contributed;
@@ -574,7 +593,7 @@
     inventories.forEach((group, index) => group.splice(0, group.length, ...groups[index]));
     save();
     render();
-    return complete && !toolOrders[kind] ? "ok" : "partial";
+    return crafted ? "ok" : "partial";
   }
 
   function refundTool(kind) {
