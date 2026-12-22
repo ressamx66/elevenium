@@ -45,3 +45,33 @@ test("Ağaç aralıklı kesilir, ödüller bir kez oluşur ve kısmi toplanır",
   assert.equal(tree.tree.state, "STANDING");
   assert.equal(game.treeDrops.length, 0);
 });
+
+test("Her ağacın odunu kendi görseliyle toplanır ve odun olarak harcanır", () => {
+  const game = createGame();
+  const trees = game.world.nodes.filter(node => node.kind === "wood").slice(0, 8);
+  const now = 1000000;
+  assert.equal(trees.length, 8);
+  trees.forEach((node, index) => {
+    const x = index * 100;
+    Object.assign(node.tree, {
+      state: "FALLING", fallAt: now - game.treeSettings.fallMs,
+      dropPositions: [{ x, y: 0 }, { x, y: 0 }, { x, y: 0 }, { x, y: 0 }]
+    });
+  });
+  game.updateTrees(now);
+  const expected = ["sidre", "akasya", "hurma", "cam", "salkim", "sakura", "boabap", "zeytin"];
+  const tiers = [3, 2, 1, 4, 6, 7, 8, 5];
+  for (const [index, family] of expected.entries()) {
+    const tier = tiers[index];
+    const kind = "wood" + tier;
+    const x = index * 100;
+    assert(game.treeDrops.some(drop => drop.x === x && drop.kind === kind));
+    assert(readFileSync(join(__dirname, "../assets/image", game.items[kind].icon)).length > 0);
+    assert.equal(game.items[kind].icon, "kaynak/odun/T" + tier + "od_" + family + ".png");
+    game.updateTrees(now + 400, () => false, () => true, { x, y: 0 });
+    assert.equal(game.count(kind), 7);
+    assert.equal(game.count("wood"), 7);
+    assert.equal(game.consume({ wood: 7 }), true);
+    assert.equal(game.count(kind), 0);
+  }
+});

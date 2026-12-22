@@ -853,12 +853,14 @@
   ].map(({ family, tier, prefix = family, scale = .26, fall, stump }) => {
     const folder = `T${tier}-${family}`;
     const frames = fall.map(([start, ...art]) => ({ start, ...loadTreeFrame(folder, prefix, ...art) }));
-    return { family, scale: scale * 2, frames, stump: loadTreeFrame(folder, prefix, ...stump), fallen: frames[frames.length - 1] };
+    return { family, tier, scale: scale * 2, frames, stump: loadTreeFrame(folder, prefix, ...stump), fallen: frames[frames.length - 1] };
   });
-  const treeArtByNode = new Map(world.nodes.filter(node => node.kind === "wood")
-    .map((node, index) => [node, treeArt[index % treeArt.length]]));
-  const woodArt = new Image();
-  woodArt.src = assetRoot + "kaynak/odun.png";
+  const treeArtByTier = new Map(treeArt.map(art => [art.tier, art]));
+  const woodImages = new Map(["wood", ...harvest.treeWoodKinds].map(kind => {
+    const image = new Image();
+    image.src = assetRoot + harvest.items[kind].icon;
+    return [kind, image];
+  }));
   function treeSound(name, volume) {
     const audio = new Audio("../../../assets/sounds/agac/" + name + ".mp3");
     audio.preload = "auto";
@@ -924,7 +926,7 @@
     const { beforeFallMs, fallMs } = harvest.treeSettings;
     const mainFallFrameMs = (fallMs - beforeFallMs) / 4;
     const elapsed = Math.max(0, wallNow - tree.fallAt);
-    const art = treeArtByNode.get(node) ?? treeArt[0];
+    const art = treeArtByTier.get(harvest.treeTiers.get(node)) ?? treeArt[0];
     let displayFrame = art.frames[0];
     if (tree.state === "STUMP") displayFrame = art.stump;
     else if (tree.state === "FALLING") {
@@ -974,9 +976,10 @@
   }
 
   function drawWoodDrops(now) {
-    if (!woodArt.complete || !woodArt.naturalWidth) return;
     const wallNow = Date.now();
     for (const drop of harvest.treeDrops) {
+      const woodArt = woodImages.get(drop.kind) ?? woodImages.get("wood");
+      if (!woodArt.complete || !woodArt.naturalWidth) continue;
       const age = wallNow - drop.landed;
       const t = Math.min(1, Math.max(0, age / 350));
       const pose = drop.id?.includes("-fall-") ? woodPose(age) : { alpha: 1, lift: Math.sin(t * Math.PI) * 10 };
@@ -1006,6 +1009,8 @@
       const pull = woodPulls[i];
       const t = (now - pull.at) / 300;
       if (t >= 1) { woodPulls.splice(i, 1); continue; }
+      const woodArt = woodImages.get(pull.kind) ?? woodImages.get("wood");
+      if (!woodArt.complete || !woodArt.naturalWidth) continue;
       ctx.drawImage(woodArt, pull.x + (player.x - pull.x) * t - 8, pull.y + (player.y - pull.y) * t - 8, 16, 12);
     }
   }
@@ -3726,7 +3731,7 @@
     rain.update(now, modalOpen() || changing || document.hidden);
     harvest.updateTrees(Date.now(), canRefill, validWoodDrop,
       world.map === "rural" && !playerBusy() && !document.hidden ? player : null, (count, drop) => {
-        woodPulls.push({ x: drop.x, y: drop.y, at: now });
+        woodPulls.push({ x: drop.x, y: drop.y, at: now, kind: drop.kind });
         notice.textContent = "+" + count + " odun";
         notice.hidden = false;
         noticeUntil = now + 1500;

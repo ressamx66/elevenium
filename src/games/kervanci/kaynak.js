@@ -22,6 +22,20 @@
     wood: { name: "Odun", grams: 1000, icon: "kaynak/odun.png" },
     food: { name: "Berry", grams: 100, icon: "kaynak/berry.png" }
   };
+  const treeWoodKinds = [
+    ["Hurma", "hurma"], ["Akasya", "akasya"], ["Sidre", "sidre"], ["Çam", "cam"],
+    ["Zeytin", "zeytin"], ["Salkım", "salkim"], ["Sakura", "sakura"], ["Boabap", "boabap"]
+  ]
+    .map(([name, file], index) => {
+      const tier = index + 1;
+      const kind = "wood" + tier;
+      items[kind] = {
+        ...items.wood, name: "T" + tier + " " + name + " odunu",
+        icon: "kaynak/odun/T" + tier + "od_" + file + ".png", material: "wood"
+      };
+      return kind;
+    });
+  const treeTierOrder = [3, 2, 1, 4, 6, 7, 8, 5];
   const toolTiers = [
     ["Ahşap", "agac"], ["Taş", "stone"], ["Tunç", "tunc"], ["Demir", "demir"],
     ["Gümüş", "gumus"], ["Altın", "altin"], ["Akik", "akik"], ["Elmas", "dia"]
@@ -268,6 +282,9 @@
   }
 
   const treeDrops = world.treeDrops ||= [];
+  const treeTiers = new Map(world.nodes.filter(node => node.kind === "wood")
+    .map((node, index) => [node, treeTierOrder[index % treeTierOrder.length]]));
+  const treeWoodKind = node => treeWoodKinds[treeTiers.get(node) - 1] || "wood";
   let treeChanged = false;
   world.nodes.forEach((node, index) => {
     if (node.kind !== "wood") return;
@@ -285,8 +302,9 @@
     world.lastHit = now;
     tree.hits = Math.min(treeSettings.hits, tree.hits + startingAxe.power);
     node.hp = treeSettings.hits - tree.hits;
-    if ([12, 24, 36].includes(tree.hits) && !giveResource("wood")) {
-      treeDrops.push({ id: tree.id + "-hit-" + tree.hits, sourceId: tree.id, needsPlacement: true,
+    const kind = treeWoodKind(node);
+    if ([12, 24, 36].includes(tree.hits) && !giveResource(kind)) {
+      treeDrops.push({ id: tree.id + "-hit-" + tree.hits, kind, sourceId: tree.id, needsPlacement: true,
         x: node.x + 16, y: node.y + 8, count: 1, expires: now + treeSettings.dropMs, landed: now });
     }
     if (tree.hits === 40) {
@@ -314,7 +332,7 @@
         tree.state = "STUMP";
         [1, 1, 2, 3].forEach((count, index) => {
           const pos = positions[index] || node;
-          treeDrops.push({ id: tree.id + "-fall-" + index, ...pos, count,
+          treeDrops.push({ id: tree.id + "-fall-" + index, kind: treeWoodKind(node), ...pos, count,
             landed: tree.fallAt + treeSettings.fallMs, expires: tree.fallAt + treeSettings.fallMs + treeSettings.dropMs });
         });
         delete tree.dropPositions;
@@ -331,6 +349,12 @@
     for (let i = treeDrops.length - 1; i >= 0; i--) {
       const drop = treeDrops[i];
       if (now >= drop.expires) { treeDrops.splice(i, 1); changed = true; continue; }
+      if (!drop.kind) {
+        const sourceId = drop.sourceId || drop.id?.replace(/-(?:hit|fall)-\d+$/, "");
+        const source = world.nodes.find(node => node.tree && node.tree.id === sourceId);
+        drop.kind = treeWoodKind(source);
+        changed = true;
+      }
       if (drop.needsPlacement) {
         const source = world.nodes.find(node => node.tree?.id === drop.sourceId);
         const point = source && findTreeDrop(source, drop, validDrop);
@@ -342,7 +366,7 @@
       }
       if (!player || now < drop.landed + 350 || Math.hypot(player.x - drop.x, player.y - drop.y) > 24) continue;
       let collected = 0;
-      while (drop.count > 0 && giveResource("wood")) { drop.count--; collected++; }
+      while (drop.count > 0 && giveResource(drop.kind)) { drop.count--; collected++; }
       if (collected) { changed = true; onCollect(collected, drop); }
       if (!drop.count) treeDrops.splice(i, 1);
     }
@@ -425,7 +449,8 @@
       + "\nBirim ağırlık: " + formatWeight(item.grams)
       + "\nToplam ağırlık: " + formatWeight(item.grams * stack.count);
   };
-  const countIn = (slots, kind) => slots.reduce((total, stack) => total + (stack?.kind === kind ? stack.count : 0), 0);
+  const matchesMaterial = (stack, kind) => stack && (stack.kind === kind || items[stack.kind]?.material === kind);
+  const countIn = (slots, kind) => slots.reduce((total, stack) => total + (matchesMaterial(stack, kind) ? stack.count : 0), 0);
   const count = (kind, cargo = []) => countIn(allSlots(), kind) +
     cargo.reduce((total, slots) => total + countIn(slots, kind), 0);
   function itemRoom(kind, amount = Infinity) {
@@ -486,7 +511,7 @@
       let remaining = required;
       for (const group of groups) {
         for (let i = 0; remaining && i < group.length; i++) {
-          if (group[i]?.kind !== kind) continue;
+          if (!matchesMaterial(group[i], kind)) continue;
           const removed = Math.min(group[i].count, remaining);
           group[i].count -= removed;
           remaining -= removed;
@@ -1066,6 +1091,7 @@
   });
   render();
   window.KervanciKaynak = { settings, treeSettings, treeDrops, startingAxe, updateTrees, items, kinds, world, assetRoot, collect, miningDuration, refill, weight, addItem,
+    treeTiers, treeWoodKinds,
     itemRoom, storeItem, formatWeight, stackTooltip,
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
     recipes, craftAtCarpenter, processing, processAtStation, fitQuantity,
