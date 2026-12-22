@@ -41,6 +41,8 @@
 .skill-eyebrow { color: #cfac78; font-size: .7rem; letter-spacing: .15em; text-transform: uppercase; }
 .skill-close { border-radius: 50%; width: 2.3rem; height: 2.3rem; padding: 0; }
 .skill-section-title { margin: .9rem 0 .6rem; }
+.skill-branches { display: flex; flex-wrap: wrap; gap: .4rem; }
+.skill-branches button[aria-pressed="true"] { border-color: #edc36d; color: #ffe1a1; }
 .skill-section-title h3, .skill-detail h3 { margin: 0; font-family: Georgia, serif; color: #f3cf91; }
 .skill-section-title span { font-size: .86rem; color: #e9c078; }
 .skill-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(235px, 26%); gap: .8rem; align-items: stretch; }

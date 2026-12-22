@@ -127,16 +127,7 @@
   const lastMiningXp = {};
   const toolOrders = world.toolOrders ||= {};
   const toolRecipes = {};
-  const toolMaterials = [
-    [{ wood: 60 }, 10],
-    [{ stone: 40, wood: 20 }, 25],
-    [{ bronzeBar: 12, wood: 20 }, 60],
-    [{ ironBar: 60, wood: 20 }, 120],
-    [{ silverBar: 96, wood: 20 }, 250],
-    [{ goldBar: 160, wood: 20 }, 500],
-    [{ cutAgate: 635, ironBar: 20, wood: 20 }, 900],
-    [{ cutDiamond: 715, ironBar: 40, wood: 20 }, 1800]
-  ];
+  const toolPrices = [10, 25, 60, 120, 250, 500, 900, 1800];
   const axeMaterials = [
     { wood1: 10 },
     { wood2: 20, stone: 50 },
@@ -147,15 +138,14 @@
     { wood7: 480, cutAgate: 240 },
     { wood8: 960, cutDiamond: 288 }
   ];
-  for (const [index, [needs, price]] of toolMaterials.entries()) {
+  for (const [index, price] of toolPrices.entries()) {
     const suffix = index === 0 ? "" : index + 1;
     for (const family of ["axe", "pickaxe"]) {
       const previous = index > 0 ? family + (index === 1 ? "" : index) : null;
-      const materials = family === "axe" ? axeMaterials[index] : needs;
+      const materials = axeMaterials[index];
       toolRecipes[family + suffix] = {
         category: "Aletler", needs: previous ? { ...materials, [previous]: 1 } : { ...materials }, price
       };
-      if (family === "pickaxe" && suffix === 3) toolRecipes[family + suffix].needs.bronzeBar = 2;
     }
   }
   miningProgress.uses ||= {};
@@ -185,6 +175,10 @@
     ["pickaxe5", "pickaxe4", 400, 427, 200], ["pickaxe6", "pickaxe5", 650, 521, 200],
     ["pickaxe7", "pickaxe6", 900, 615, 200], ["pickaxe8", "pickaxe7", 1400, 709, 200]
   ].map(([id, parent, cost, x, y], index) => ({ id, parent, cost, x, y, stepXp: 200 * 2 ** index }));
+  const axeSkills = miningSkills.map(({ id, parent, ...skill }) => ({
+    ...skill, id: id.replace("pickaxe", "axe"), parent: parent?.replace("pickaxe", "axe")
+  }));
+  const toolSkills = [...miningSkills, ...axeSkills];
   // Preserve the levels earned through gathering before paid upgrades existed.
   if (!miningProgress.levels) {
     miningProgress.levels = {};
@@ -202,10 +196,14 @@
     const parent = pickaxeRequirement(id);
     return !parent || skillLevel(parent) >= 6;
   }
+  function canUpgradeToolSkill(id) {
+    const parent = toolSkills.find(skill => skill.id === id)?.parent;
+    return !parent || skillLevel(parent) >= 6;
+  }
   function upgradeMiningSkill(id) {
-    const skill = miningSkills.find(entry => entry.id === id);
+    const skill = toolSkills.find(entry => entry.id === id);
     if (!skill || skillLevel(id) >= 6) return "max";
-    if (!canUsePickaxe(id)) return "locked";
+    if (!canUpgradeToolSkill(id)) return "locked";
     if ((miningProgress.xp[id] || 0) < skillXpTarget(skill, skillLevel(id) + 1)) return "xp";
     const cost = skillCost(skill);
     if (state.dirhem < cost) return "money";
@@ -226,8 +224,11 @@
     return Math.max(.5, skill * outfit) * (supplies ? honeyMultiplier(now) : 1);
   }
   const honeyMultiplier = now => miningProgress.honeyUntil > now ? .8 : 1;
-  const axeInterval = (now = Date.now(), node, tool) =>
-    (treeCutProfile(node, tool)?.interval ?? settings.interval) * honeyMultiplier(now);
+  const axeMultiplier = (tool, level = skillLevel(tool)) => 1 - skillTimeReduction[level] / 100;
+  const axeInterval = (now = Date.now(), node, tool) => {
+    const profile = treeCutProfile(node, tool);
+    return (profile ? profile.interval * axeMultiplier(tool) : settings.interval) * honeyMultiplier(now);
+  };
   function eatHoney(now = Date.now()) {
     const thirst = state.stats.thirst;
     if (miningProgress.honeyUntil > now) return "active";
@@ -321,7 +322,7 @@
     const tree = node.tree;
     if (!tree || tree.state !== "STANDING") return false;
     const profile = treeCutProfile(node, tool);
-    if (!profile || now - (world.lastHit || 0) + .001 < profile.interval * honeyMultiplier(now)) return false;
+    if (!profile || now - (world.lastHit || 0) + .001 < axeInterval(now, node, tool)) return false;
     world.lastHit = now;
     // Old saves had already paid one piece on hits 12, 24 and 36.
     tree.cutWoodGranted ??= Math.floor(tree.hits / 12);
@@ -340,6 +341,7 @@
     }
     if (tree.hits === treeSettings.hits) {
       tree.state = "FALLING";
+      awardToolXp(tool, 20 * 2 ** ((treeTiers.get(node) ?? 1) - 1));
       tree.fallAt = now;
       tree.direction = player && player.x > node.x ? -1 : 1;
       tree.fallWood = profile.fallWood;
@@ -683,14 +685,14 @@
   }
 
   function changeMiningXp(tool, amount) {
-    const skill = miningSkills.find(entry => entry.id === tool);
+    const skill = toolSkills.find(entry => entry.id === tool);
     if (!skill || !Number.isSafeInteger(amount)) return null;
     const previous = miningProgress.xp[tool] || 0;
     const total = Math.max(0, previous + amount);
     if (!Number.isSafeInteger(total)) return null;
     miningProgress.xp[tool] = total;
     const level = skillLevel(tool);
-    if (level < 6 && canUsePickaxe(tool) && previous < skillXpTarget(skill, level + 1) &&
+    if (level < 6 && canUpgradeToolSkill(tool) && previous < skillXpTarget(skill, level + 1) &&
         total >= skillXpTarget(skill, level + 1)) {
       window.dispatchEvent(new CustomEvent("kervanci-skill-ready", { detail: { tool, level: level + 1 } }));
     }
@@ -698,8 +700,12 @@
   }
 
   function awardMiningXp(tool, kind) {
+    return awardToolXp(tool, miningXp[kind] || 0);
+  }
+
+  function awardToolXp(tool, amount) {
     miningProgress.uses[tool] = (miningProgress.uses[tool] || 0) + 1;
-    const result = changeMiningXp(tool, miningXp[kind] || 0);
+    const result = changeMiningXp(tool, amount);
     return lastMiningXp[tool] = result?.change ?? 0;
   }
 
@@ -1143,7 +1149,8 @@
     setMountCapacityResolver(resolver) { mountCapacity = resolver; },
     miningProgress, miningXp, lastMiningXp, changeMiningXp, miningMultiplier, miningKinds, effectiveMiningDuration, requiredPickaxe,
     nearbyFindChance, nearbyFindRadius, tryNearbyFind,
-    skillXpTarget, pickaxeRequirement, canUsePickaxe, useMiningSupply, miningSkills, skillLevel, skillCost, upgradeMiningSkill,
+    skillXpTarget, pickaxeRequirement, canUsePickaxe, useMiningSupply, miningSkills, axeSkills, toolSkills, canUpgradeToolSkill,
+    skillLevel, skillCost, upgradeMiningSkill, axeMultiplier,
     eatHoney, useZItem, eatChili, canLoadZ, loadZ, unloadZ, axeInterval, honeyDurationMs, chiliDurationMs, movementSupplyMultiplier,
     transferMount, mountTransferPlan, clearInventoryDrag
   };

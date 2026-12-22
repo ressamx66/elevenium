@@ -1861,6 +1861,8 @@
     const tree = clip.harvest && !clip.mining && world.map === "rural" ? aimedResource() : null;
     const treeTarget = tree?.kind === "wood" ? tree : null;
     if (clip.harvest && !clip.mining && world.map === "rural") {
+      // A fast repeat must not replace a swing before its contact frame.
+      if (swingEffectPending && swingTreeTarget) return;
       if (treeTarget && !harvest.treeCutProfile(treeTarget, kind)) {
         showRequiredAxe(treeTarget, now);
         nextSwing = null;
@@ -3309,8 +3311,8 @@
   });
 
   function skillNoticeStillReady({ tool, level }) {
-    const skill = harvest.miningSkills.find(entry => entry.id === tool);
-    return harvest.skillLevel(tool) < level && harvest.miningProgress.xp[tool] >= harvest.skillXpTarget(skill, level);
+    const skill = harvest.toolSkills.find(entry => entry.id === tool);
+    return !!skill && harvest.skillLevel(tool) < level && harvest.miningProgress.xp[tool] >= harvest.skillXpTarget(skill, level);
   }
 
   function clearSkillReady() {

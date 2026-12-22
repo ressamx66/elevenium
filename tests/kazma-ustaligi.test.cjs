@@ -75,7 +75,7 @@ test("Kazma üretimi ve kullanımı önceki ustalıkla açılır, XP ilgili kazm
   }
   assert.equal(state.dirhem, 850);
   assert.equal(game.miningProgress.xp.pickaxe, 1200);
-  const cargo = [[{ kind: "stone", count: 40 }, { kind: "wood", count: 20 }]];
+  const cargo = [[{ kind: "stone", count: 50 }, { kind: "wood2", count: 20 }, { kind: "pickaxe", count: 1 }]];
   assert.equal(game.craftTool("pickaxe2", cargo), "ok");
   assert.equal(game.skillLevel("pickaxe2"), 0);
   assert.equal(game.collect(rock, 2000, "pickaxe2"), true);

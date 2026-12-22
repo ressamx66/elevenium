@@ -31,6 +31,8 @@ test("Ağaç aralıklı kesilir, ödüller bir kez oluşur ve kısmi toplanır",
     if (hit === 20) assert.equal(game.count("wood"), 1);
   }
   assert.equal(tree.tree.state, "FALLING");
+  assert.equal(game.miningProgress.xp.axe, 20);
+  assert.equal(game.miningProgress.uses.axe, 1);
   game.updateTrees(now + game.treeSettings.fallMs);
   assert.equal(tree.tree.state, "STUMP");
   assert.equal(game.treeDrops.reduce((sum, drop) => sum + drop.count, 0), 3);
@@ -45,6 +47,12 @@ test("Ağaç aralıklı kesilir, ödüller bir kez oluşur ve kısmi toplanır",
   game.updateTrees(now + 200000);
   assert.equal(tree.tree.state, "STANDING");
   assert.equal(game.treeDrops.length, 0);
+  assert.equal(game.miningProgress.xp.axe, 20);
+  assert.equal(game.upgradeMiningSkill("axe2"), "locked");
+  game.changeMiningXp("axe", 180);
+  assert.equal(game.upgradeMiningSkill("axe"), "ok");
+  assert.equal(game.axeInterval(now, tree, "axe"), 480);
+  assert.equal(game.treeCutProfile(tree, "axe").fallWood, 3);
 });
 
 test("Kesim tablosu tüm balta ve ağaç eşleşmelerine uygulanır", () => {
