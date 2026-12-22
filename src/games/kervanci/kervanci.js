@@ -845,7 +845,7 @@
   ].map((definition, index) => {
     const { family = `agac${index + 1}`, prefix = `${family}_`, scale = .26, fall, stump } = definition;
     const frames = fall.map(([start, ...art]) => ({ start, ...loadTreeFrame(family, prefix, ...art) }));
-    return { family, scale, frames, stump: loadTreeFrame(family, prefix, ...stump), fallen: frames[frames.length - 1] };
+    return { family, scale: scale * 2, frames, stump: loadTreeFrame(family, prefix, ...stump), fallen: frames[frames.length - 1] };
   });
   const treeArtByNode = new Map(world.nodes.filter(node => node.kind === "wood")
     .map((node, index) => [node, treeArt[index % treeArt.length]]));
@@ -934,7 +934,7 @@
     const height = image.naturalHeight * art.scale;
     const age = now - (hitTimes.get(node) ?? -Infinity);
     const shake = age < 220 && tree.state === "STANDING" ? Math.sin(age * .07) * 1.4 * (1 - age / 220) : 0;
-    const overlaps = tree.state !== "STUMP" && player.y < node.y && Math.abs(player.x - node.x) < 25 &&
+    const overlaps = tree.state !== "STUMP" && player.y < node.y && Math.abs(player.x - node.x) < 50 &&
       player.y + 20 > root - height && player.y - 24 < root - 12;
     const previous = treeOpacity.get(node) ?? { alpha: 1, time: now };
     const target = overlaps ? .35 : 1;
