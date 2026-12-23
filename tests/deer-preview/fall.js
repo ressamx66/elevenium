@@ -160,7 +160,7 @@
     ctx.fillStyle = "#efb872"; ctx.fillRect(0,-.8,len,.88);
     ctx.fillStyle = "#403330";
     ctx.beginPath();ctx.moveTo(-3,0);ctx.lineTo(3,-2.3);ctx.lineTo(3,2.3);ctx.fill();
-    ctx.fillStyle = "#a52e21";
+    ctx.fillStyle = "#e8d8b5";
     ctx.beginPath();ctx.moveTo(len*.68,0);ctx.lineTo(len,-3);ctx.lineTo(len,3);ctx.fill();
     ctx.fillStyle = "#fff2ce";ctx.fillRect(len-2,-2.4,1.3,4.8);
     ctx.restore();
