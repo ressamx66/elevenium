@@ -64,7 +64,12 @@
     document.getElementById("game-clock").textContent = "Gün " + state.day + " · " + hh + ":" + mm;
     const current = book.current();
     const notice = document.getElementById("prayer-notice");
-    const message = current < 0 ? "Sabah vakti bekleniyor" : prayers[current].name + " vakti girdi";
+    const warnings = {
+      sunrise: "Kerahat vaktinde namaz kılınmaz, 07.45’ten itibaren sabah namazının kazasını kılabilirsiniz.",
+      noon: "Kerahat vaktindesiniz. 12.00’den itibaren öğle namazını kılabilirsiniz.",
+      afternoon: "Sadece ikindinin farzını kılabilirsiniz, lütfen geciktirmeyiniz."
+    };
+    const message = warnings[book.prayerMode()] || (current < 0 ? "Namaz vakti bekleniyor" : prayers[current].name + " vakti girdi");
     if (notice.textContent !== message) notice.textContent = message;
     window.dispatchEvent(new Event("kervanci-clock"));
   }
@@ -79,24 +84,26 @@
   function showReward(index) {
     if (!dialog.open) return;
     const bonus = index === "bonus";
+    const morningMakeup = index === 0 && state.daily.morningMakeup;
     if (bonus ? !book.bonusReady() : !book.pending(index)) return;
     title.textContent = bonus ? "Günün beş vaktini tamamladın." : prayers[index].name + " duası";
     content.replaceChildren();
     const instructions = bonus
       ? "Ödülünü almak için bir dua seç. Seçtiğin özelliğin maksimum kapasitesi 1 artar."
-      : "Ödülünü almak için aşağıdaki dua düğmesine bas. " +
+      : morningMakeup ? "Sabah kazası duanı tamamlamak için dua düğmesine bas." : "Ödülünü almak için aşağıdaki dua düğmesine bas. " +
         attributes[prayers[index].stat][0] + " kapasiten 1 artar. Mevcut değerin aynı kalır.";
     element("p", instructions, content, "prayer-instructions");
     const choices = element("div", "", content, "prayer-list");
     const day = state.day;
     const options = bonus ? ["energy", "thirst", "health", "strength", "hunger"] : [prayers[index].stat];
     for (const stat of options) {
-      button(bonus ? attributes[stat][3] : prayers[index].dua, choices, () => {
+      button(bonus ? attributes[stat][3] : morningMakeup ?
+        "Ya Rabbi, vaktinde kılamadığım sabah namazım için beni bağışla." : prayers[index].dua, choices, () => {
         if (state.day !== day) return;
         const before = state.stats[stat].max;
         if (!book.claim(index, stat)) return;
         renderStats(state.stats[stat].max > before ? stat : undefined);
-        const announcement = state.stats[stat].max > before
+        const announcement = morningMakeup ? "Günlük seri bozulmadı." : state.stats[stat].max > before
           ? attributes[stat][0] + " kapasitesi +1"
           : attributes[stat][0] + " kapasitesi üst sınırda.";
         if (!bonus && book.bonusReady()) {
@@ -129,6 +136,11 @@
         return;
       }
       started = false;
+      if (state.daily.rewards[index]) {
+        renderMosque();
+        element("p", "Günlük seri bozulmadı.", content, "reward-message");
+        return;
+      }
       rewardTimer = setTimeout(() => {
         rewardTimer = null;
         if (dialog.open && state.day === day && selected === index) showReward(index);
@@ -144,6 +156,13 @@
     content.replaceChildren();
     const tabs = element("div", "", content, "prayer-tabs");
     const current = book.current();
+    const mode = book.prayerMode();
+    const warnings = {
+      sunrise: "Kerahat vaktinde namaz kılınmaz, 07.45’ten itibaren sabah namazının kazasını kılabilirsiniz.",
+      noon: "Kerahat vaktindesiniz. 12.00’den itibaren öğle namazını kılabilirsiniz.",
+      afternoon: "Sadece ikindinin farzını kılabilirsiniz, lütfen geciktirmeyiniz.",
+    };
+    if (warnings[mode]) element("p", warnings[mode], content, "prayer-instructions");
     prayers.forEach((prayer, index) => {
       let status = "Vakti gelmedi";
       if (book.complete(index)) status = "Tamamlandı";
@@ -162,7 +181,10 @@
     const prayer = prayers[selected];
     element("h3", prayer.name, content);
     const list = element("div", "", content, "prayer-list");
-    prayer.parts.forEach((label, index) => {
+    const special = selected === current && (mode === "makeup" || mode === "afternoon");
+    const parts = special ? [mode === "makeup" ? "Sabah namazının kazası" : "4 rekât ikindi farzı"] : prayer.parts;
+    parts.forEach((label, index) => {
+      if (special) index = state.daily.progress[selected];
       const done = index < state.daily.progress[selected];
       const part = button((done ? "✓ " : "") + label, list, () => runPart(index, part));
       part.disabled = done || !started || selected !== current || index !== state.daily.progress[selected] || timer !== null;
@@ -199,12 +221,15 @@
   function advance(minutes) {
     const oldDay = state.day;
     const oldPrayer = book.current();
+    const oldMode = book.prayerMode();
     book.advance(minutes);
     renderClock();
     if (dialog.open && (oldDay !== state.day || (started && oldPrayer !== book.current()))) {
       cancelRun();
       renderMosque();
-    } else if (dialog.open && title.textContent === "Cami" && oldPrayer !== book.current() && rewardTimer === null) {
+    } else if (dialog.open && title.textContent === "Cami" &&
+        (oldPrayer !== book.current() || oldMode !== book.prayerMode()) && rewardTimer === null) {
+      if (oldMode !== book.prayerMode()) cancelRun();
       renderMosque();
     }
     book.save();

@@ -32,6 +32,12 @@
       const saved = JSON.parse(storage.getItem(key));
       if (saved && saved.stats && saved.daily && Number.isFinite(saved.minute)) state = saved;
     } catch {}
+    const prayerDay = () => state.day - (state.minute < 300 ? 1 : 0);
+    state.daily.day ??= prayerDay();
+    function syncPrayerDay() {
+      if (state.daily.day === prayerDay()) return;
+      state.daily = { ...daily(), day: prayerDay() };
+    }
     function save() {
       try { storage.setItem(key, JSON.stringify(state)); } catch {}
       if (typeof window.dispatchEvent === "function") window.dispatchEvent(new Event("kervanci-state-saved"));
@@ -41,28 +47,43 @@
       if (state.minute >= 1440) {
         state.day += Math.floor(state.minute / 1440);
         state.minute %= 1440;
-        state.daily = daily();
       }
+      syncPrayerDay();
     }
     function current() {
+      if (state.minute < 300) return 4;
+      if (state.minute >= 420 && state.minute < 465 || state.minute >= 675 && state.minute < 720) return -1;
+      if (state.minute >= 465 && state.minute < 675) return complete(0) ? -1 : 0;
       return prayers.findLastIndex(prayer => state.minute >= prayer.hour * 60);
+    }
+    function prayerMode() {
+      if (state.minute >= 420 && state.minute < 465) return "sunrise";
+      if (state.minute >= 675 && state.minute < 720) return "noon";
+      if (state.minute >= 465 && state.minute < 675) return "makeup";
+      if (state.minute >= 1035 && state.minute < 1080) return "afternoon";
+      return "normal";
     }
     const complete = index => state.daily.progress[index] === prayers[index].parts.length;
     const pending = index => complete(index) && !state.daily.rewards[index];
     const bonusReady = () => !state.daily.bonus && prayers.every((_, i) => complete(i) && state.daily.rewards[i]);
+    function recordPrayer(index) {
+      const ap = state.resolvePoints ||= { balance: 0, streak: 0, last: null };
+      const ordinal = (prayerDay() - 1) * prayers.length + index;
+      if (ap.last === ordinal) return;
+      ap.streak = ap.last === ordinal - 1 ? ap.streak + 1 : 1;
+      ap.last = ordinal;
+      if (ap.streak % 5 === 0) ap.balance += 1;
+      if (ap.streak % 40 === 0) ap.balance += 2;
+    }
     function finishPart(day, index, part) {
       if (day !== state.day || index !== current() || complete(index) || part !== state.daily.progress[index]) return false;
       state.daily.progress[index]++;
-      if (complete(index)) {
-        const ap = state.resolvePoints ||= { balance: 0, streak: 0, last: null };
-        const ordinal = (day - 1) * prayers.length + index;
-        if (ap.last !== ordinal) {
-          ap.streak = ap.last === ordinal - 1 ? ap.streak + 1 : 1;
-          ap.last = ordinal;
-          if (ap.streak % 5 === 0) ap.balance += 1;
-          if (ap.streak % 40 === 0) ap.balance += 2;
-        }
+      if (prayerMode() === "makeup" && index === 0 || prayerMode() === "afternoon" && index === 2) {
+        state.daily.progress[index] = prayers[index].parts.length;
+        if (index === 0) state.daily.morningMakeup = true;
+        else state.daily.rewards[index] = true;
       }
+      if (complete(index) && !(index === 0 && state.daily.morningMakeup)) recordPrayer(index);
       save();
       return true;
     }
@@ -74,6 +95,11 @@
       } else {
         if (!pending(index) || prayers[index].stat !== stat) return false;
         state.daily.rewards[index] = true;
+        if (index === 0 && state.daily.morningMakeup) {
+          recordPrayer(index);
+          save();
+          return true;
+        }
       }
       state.stats[stat].max = Math.min(settings.capacityLimit, state.stats[stat].max + 1);
       save();
@@ -87,7 +113,7 @@
       save();
       return Math.round((health.current - before) * 100) / 100;
     }
-    return { state, save, advance, current, complete, pending, bonusReady, finishPart, claim, heal };
+    return { state, save, advance, current, prayerMode, complete, pending, bonusReady, finishPart, claim, heal };
   }
 
   window.KervanciIbadet = { settings, attributes, prayers, create, formatStat, roundStat };
