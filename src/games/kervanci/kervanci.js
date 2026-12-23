@@ -641,6 +641,12 @@
   if (loot.prune(dirhemDrops, Date.now())) save();
   const resources = () => world.map === "rural" ? world.nodes : [];
   const enemyHome = maps.rural.enemySpawn;
+  const deerAnimation = window.KervanciDeerAnimation;
+  const deerSprites = { atlas: new Image(), east: new Image() };
+  deerSprites.atlas.src = assetRoot + "hayvan/geyik1/deer_walk_8dir_6frames_128.png";
+  deerSprites.east.src = assetRoot + "hayvan/geyik1/deer_walk_east_row_fixed.png";
+  const deer = deerAnimation.createPatrol({ x: maps.rural.exit.x - 190, y: maps.rural.exit.y - 95 },
+    (x, y) => !resourceBlocks(x, y, 12));
   const enemyStats = { hp: 3, speed: 94, sight: 156, leash: 260, reach: 37, windup: 420, recover: 1100, damage: 5, reward: 3 };
   const deathFx = { duration: 560, collapse: 240, coinRelease: 165, coinFlight: 240 };
   const sandColors = ["#885739", "#b67b51", "#d9ac72", "#e8c590"];
@@ -3204,6 +3210,7 @@
     if (showEnemy) actors.push({ y: enemy.y, draw: drawEnemy });
     if (enemyVisible(bandit)) actors.push({ y: bandit.y, draw: drawBandit });
     if (world.map === "rural") {
+      actors.push({ y: deer.y, draw: time => drawDeer(time) });
       for (const member of traveler.members()) actors.push({ y: member.y, draw: () => drawTraveler(member) });
     }
     actors.sort((a, b) => a.y - b.y);
@@ -3215,6 +3222,19 @@
     healing.draw(ctx, player);
     defense.draw(ctx, player, Boolean(leader));
     rain.drawAir();
+    ctx.restore();
+  }
+
+  function drawDeer(now) {
+    const { atlas, east } = deerSprites;
+    if (atlas.naturalWidth !== 768 || atlas.naturalHeight !== 1024 ||
+        east.naturalWidth !== 768 || east.naturalHeight !== 128) return;
+    ctx.save();
+    ctx.fillStyle = "#37261755";
+    ctx.beginPath();
+    ctx.ellipse(deer.x, deer.y, 22, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    deerAnimation.draw(ctx, deerSprites, deer.walker.frame(now), deer.x, deer.y, .65);
     ctx.restore();
   }
 
@@ -3771,6 +3791,8 @@
     updateDefenseHud();
     special.update(now, modalOpen() || changing || document.hidden);
     update(dt);
+    const deerCanWalk = world.map === "rural" && !modalOpen() && !changing && !document.hidden;
+    deer.update(deerCanWalk ? dt : 0, now);
     collectDirhems(now);
     updateFootsteps();
     updateHooves();
