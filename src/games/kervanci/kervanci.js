@@ -646,7 +646,12 @@
   for (const [pose, sprite] of Object.entries(deerSprites)) {
     sprite.src = assetRoot + "hayvan/geyik1/deer_" + pose + "_v2.png";
   }
+  for (const weapon of Object.keys(deerAnimation.fallClips)) {
+    const sprite = deerSprites[weapon] = new Image();
+    sprite.src = assetRoot + "hayvan/geyik1/deer_fall_" + weapon + ".png";
+  }
   const deerRadius = 12;
+  const deerBody = { height: 19, radiusX: 17, radiusY: 20 };
   const deer = deerAnimation.createPatrol({ x: maps.rural.exit.x - 190, y: maps.rural.exit.y - 95 },
     (x, y) => x >= deerRadius && y >= deerRadius &&
       x <= maps.rural.width - deerRadius && y <= maps.rural.height - deerRadius &&
@@ -712,7 +717,9 @@
   });
   const banditFacing = heading => (Math.round(heading / (Math.PI / 4)) + 10) % 8;
   const enemies = [enemy, bandit];
+  const combatTargets = [...enemies, deer];
   const enemyVisible = (target = enemy) => world.map === "rural" && target.hp > 0;
+  const targetVisible = target => target === deer ? world.map === "rural" && !deer.fall : enemyVisible(target);
   let enemyDeath = null;
   const selectedKind = () => world.quick[world.selected]?.kind;
   const rain = window.KervanciArrowRain.create({
@@ -721,12 +728,12 @@
     onImpact: () => playOneShot(rainImpactSound)
   });
   const special = window.KervanciSpecial.create({
-    world, player, enemies, visible: enemyVisible, blocked,
+    world, player, enemies: combatTargets, visible: targetVisible, blocked,
     hud: document.getElementById("special-action"),
     sound: kind => window.KervanciSpecialAudio.play(kind),
     hit: (kind, target, damage, now) => {
       window.KervanciSpecialAudio.play("impact");
-      damageEnemy(now, null, target, damage);
+      hitCombatTarget(target, kind, now, null, damage);
     }
   });
   const healing = window.KervanciHealing.create({
@@ -1909,8 +1916,8 @@
   }
 
   function strikeEnemy(now) {
-    for (const target of enemies) {
-      if (enemyVisible(target)) strikeTarget(target, now);
+    for (const target of combatTargets) {
+      if (targetVisible(target)) strikeTarget(target, now);
     }
   }
 
@@ -1919,11 +1926,20 @@
     const dy = enemy.y - player.y;
     const distance = Math.hypot(dx, dy);
     if (distance > swordReach + enemy.radius) return;
+    if (!swordArcContains(dx, dy, enemy.radius) &&
+        !(enemy === deer && swordArcContains(dx, dy - deerBody.height, deerBody.radiusX))) return;
+    if (enemy === deer && distance > 0) {
+      const ray = { x: player.x, y: player.y, dx: dx / distance, dy: dy / distance };
+      if (firstResourceContact(ray) <= Math.max(0, distance - enemy.radius)) return;
+    }
+    hitCombatTarget(enemy, "sword", now, swordImpact, equipment.sword.damage);
+  }
+
+  function swordArcContains(dx, dy, radius) {
     const angle = Math.atan2(dy, dx) - swingAngle;
     const offset = Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle)));
-    const targetSpread = Math.asin(Math.min(enemy.radius / Math.max(distance, 1), 1));
-    if (offset > swordHalfArc + targetSpread) return;
-    damageEnemy(now, swordImpact, enemy, equipment.sword.damage);
+    const spread = Math.asin(Math.min(radius / Math.max(Math.hypot(dx, dy), 1), 1));
+    return offset <= swordHalfArc + spread;
   }
 
   function thrustEnemy(now) {
@@ -1933,7 +1949,17 @@
     const reach = Math.hypot(spear.tip[0] - spear.grip[0], spear.tip[1] - spear.grip[1]) *
       spear.height / (spear.image.naturalHeight || 160);
     const { target, distance } = firstEnemyContact(ray);
-    if (target && distance <= reach && distance < firstResourceContact(ray)) damageEnemy(now, spearImpact, target, spear.damage);
+    if (target && distance <= reach && distance < firstResourceContact(ray)) {
+      hitCombatTarget(target, "spear", now, spearImpact, spear.damage);
+    }
+  }
+
+  function hitCombatTarget(target, weapon, now, sound, damage) {
+    if (target !== deer) {
+      damageEnemy(now, sound, target, damage);
+    } else if (damage > 0 && deer.hit(weapon, now) && sound) {
+      playOneShot(sound);
+    }
   }
 
   function damageEnemy(now, impactSound, target, damage = 1) {
@@ -2045,10 +2071,10 @@
   }
 
   function hitRainArea(center, radius, damage, now) {
-    for (const target of enemies) {
-      if (!enemyVisible(target)) continue;
+    for (const target of combatTargets) {
+      if (!targetVisible(target)) continue;
       const dx = target.x - center.x, dy = target.y - center.y;
-      if (dx * dx + dy * dy <= radius * radius) damageEnemy(now, null, target, damage);
+      if (dx * dx + dy * dy <= radius * radius) hitCombatTarget(target, "arrow", now, null, damage);
     }
   }
 
@@ -2109,9 +2135,9 @@
   function firstEnemyContact(ray) {
     let target = null;
     let distance = Infinity;
-    for (const candidate of enemies) {
-      if (!enemyVisible(candidate)) continue;
-      const hit = rayContact(ray, candidate.x, candidate.y, candidate.radius);
+    for (const candidate of combatTargets) {
+      if (!targetVisible(candidate)) continue;
+      const hit = candidate === deer ? deerRayContact(ray) : rayContact(ray, candidate.x, candidate.y, candidate.radius);
       if (hit < distance) {
         target = candidate;
         distance = hit;
@@ -2120,14 +2146,18 @@
     return { target, distance };
   }
 
+  function deerRayContact(ray) {
+    return window.KervanciArrowDrops.contact(ray, deer.x, deer.y - deerBody.height, deerBody.radiusX, deerBody.radiusY);
+  }
+
   function firstArrowEnemyContact(ray) {
     let target = null, distance = Infinity;
-    for (const candidate of enemies) {
-      if (!enemyVisible(candidate)) continue;
+    for (const candidate of combatTargets) {
+      if (!targetVisible(candidate)) continue;
       // Sprite bodies extend above the ground anchor used for movement collisions.
-      const hit = candidate === bandit
-        ? window.KervanciArrowDrops.contact(ray, candidate.x, candidate.y - 30, 13, 33)
-        : window.KervanciArrowDrops.contact(ray, candidate.x, candidate.y - 8, 17, 15);
+      const hit = candidate === deer ? deerRayContact(ray) :
+        window.KervanciArrowDrops.contact(ray, candidate.x, candidate.y - (candidate === bandit ? 30 : 8),
+          candidate === bandit ? 13 : 17, candidate === bandit ? 33 : 15);
       if (hit < distance) { target = candidate; distance = hit; }
     }
     return { target, distance };
@@ -2143,7 +2173,7 @@
       if (distance <= step && distance < obstacle) {
         arrowDrops.drop(arrow.x + arrow.dx * distance, arrow.y + arrow.dy * distance, arrow.angle, now);
         arrows.splice(i, 1);
-        damageEnemy(now, arrowImpact, target, equipment.bow.damage);
+        hitCombatTarget(target, "arrow", now, arrowImpact, equipment.bow.damage);
         continue;
       }
       const travel = Math.min(step, obstacle);
@@ -3230,13 +3260,30 @@
   }
 
   function drawDeer(now) {
-    const frame = deer.walker.frame(now);
+    const frame = deer.frame(now);
     const sprite = deerSprites[frame.running ? "run" : frame.pose];
     if (!sprite.complete || !sprite.naturalWidth) return;
     ctx.save();
     deerAnimation.drawShadow(ctx, deerSprites, frame, deer.x, deer.y, .65);
     deerAnimation.draw(ctx, deerSprites, frame, deer.x, deer.y, .65);
+    if (deer.fall) drawDeerDust(deer.fall);
     ctx.restore();
+  }
+
+  function drawDeerDust(fall) {
+    for (const [frame, offset, count] of deerAnimation.fallClips[fall.weapon].contacts) {
+      const age = (fall.elapsed - frame / deerAnimation.fallFps) / .45;
+      if (age < 0 || age >= 1) continue;
+      ctx.globalAlpha = .26 * (1 - age) ** 2;
+      for (let i = 0; i < count; i++) {
+        const x = deer.x + offset * fall.dx + Math.sin(i * 45.1) * (3 + age * 21);
+        const y = deer.y + offset * fall.dy * .5 - (2 + i % 6) * Math.sin(age * 2.55);
+        ctx.fillStyle = sandColors[i % sandColors.length];
+        ctx.beginPath();
+        ctx.arc(x, y, 1 + age * 2 + i % 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
   }
 
   function toggleBag() {
@@ -3278,8 +3325,9 @@
       noticeUntil = now + 1600;
       return;
     }
-    const target = world.map === "rural" && aimedResource();
-    if (target && kinds[target.kind].tool === "pickaxe" && harvest.miningDuration(target.kind, kind) === null) {
+    const target = clip?.harvest && world.map === "rural" && aimedResource();
+    if (clip?.mining && target && kinds[target.kind].tool === "pickaxe" &&
+        harvest.miningDuration(target.kind, kind) === null) {
       showRequiredPickaxe(target, now);
       return;
     }

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geyik · Vurulma ve düşüş testi</title>
+<style>
+  * { box-sizing:border-box }
+  :root { color-scheme:dark; --gold:#f3c37f; --muted:#c4b7a1; --edge:#534837 }
+  body { margin:0; color:#fff2db; background:#181613; font:15px/1.4 system-ui,sans-serif }
+  main { width:min(940px,95%); margin:clamp(14px,4vh,44px) auto }
+  header, .row, nav, .timeline, .controls { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+  header, nav, .controls { justify-content:space-between }
+  header { margin:12px 0 }
+  #weapon button { min-width:78px }
+  nav, .timeline, .controls { font-size:14px; color:var(--muted) }
+  nav strong { font-size:12px; letter-spacing:2px; color:var(--gold) }
+  a { color:inherit; text-underline-offset:4px }
+  h1 { margin:0; font:bold clamp(23px,4vw,34px)/1.15 Georgia,serif }
+  .group { display:flex; gap:4px; background:#24201b; border-radius:9px; padding:4px }
+  button, select { font:inherit; border:1px solid var(--edge); border-radius:6px; color:inherit; background:#302a22; padding:8px 12px; cursor:pointer }
+  .group button { font-size:14px; border-color:transparent; background:transparent; color:var(--muted) }
+  button:hover, select:hover { border-color:var(--gold); color:#fff }
+  button[aria-pressed=true], #replay { background:var(--gold); color:#271909; border-color:var(--gold); font-weight:600 }
+  .player { border-radius:12px; overflow:hidden; background:#25211d; border:1px solid var(--edge) }
+  .scene { position:relative }
+  canvas { display:block; width:100%; height:auto }
+  #phase { position:absolute; top:12px; left:12px; padding:5px 10px; border-radius:6px; color:#ffefd2; background:#322014bf; font-size:13px }
+  .timeline { padding:13px 16px 6px; font-variant-numeric:tabular-nums }
+  input { accent-color:var(--gold); cursor:pointer }
+  #seek { flex:1; min-width:100px }
+  #counter { min-width:96px; text-align:right }
+  .controls { padding:7px 16px 16px }
+  #play { min-width:98px }
+  #directions { margin-top:14px; display:grid; grid-template-columns:repeat(8,1fr); gap:6px }
+  #directions button { padding:6px 0 9px; font-size:13px }
+  #directions span { display:block; font-size:21px }
+  footer { margin:14px 0; font-size:13px; color:var(--muted); text-align:center }
+  @media(max-width:750px) {
+    #directions { grid-template-columns:repeat(4,1fr) }
+    .controls, .timeline { padding-inline:8px }
+    .row { gap:5px }
+    button { padding:7px 9px }
+    #phase { font-size:11px; top:5px; left:5px }
+    #stage { width:130%; margin-left:-15% }
+  }
+</style>
+<main>
+  <nav><strong>KERVANCI &nbsp; / &nbsp; GEYİK</strong><a href="index.html">Yürüyüş ve koşu →</a></nav>
+  <header>
+    <h1>Vurulma ve düşüş</h1>
+    <div class="group" id="weapon" role="group" aria-label="Silah">
+      <button data-weapon="sword" aria-pressed="true">Kılıç</button>
+      <button data-weapon="spear" aria-pressed="false">Mızrak</button>
+      <button data-weapon="arrow" aria-pressed="false">Ok</button>
+    </div>
+    <div class="group" id="motion" role="group" aria-label="Vurulma öncesi hareket">
+      <button data-mode="idle">Duruş</button>
+      <button data-mode="walk" aria-pressed="true">Yürüyüş</button>
+      <button data-mode="run">Koşu</button>
+    </div>
+  </header>
+  <section class="player" aria-label="Düşüş oynatıcı">
+    <div class="scene">
+      <canvas id="stage" width="1880" height="760" aria-label="Geyiğin seçilen yöndeki düşüşü"></canvas>
+      <output id="phase">Yükleniyor…</output>
+    </div>
+    <div class="timeline">
+      <span id="clip">Kılıç · 1 sn</span><input type="range" id="seek" min="1" max="12" value="1" aria-label="Düşüş karesi">
+      <output id="counter">— / 12 kare</output>
+    </div>
+    <div class="controls">
+      <div class="row">
+        <button id="replay">↻ Tekrar vur</button>
+        <button id="prev" aria-label="Önceki kare" title="Önceki kare">◀</button>
+        <button id="play">Duraklat</button>
+        <button id="next" aria-label="Sonraki kare" title="Sonraki kare">▶</button>
+      </div>
+      <div class="row">
+        <label><input id="loop" type="checkbox" checked> Döngü</label>
+        <select id="rate" aria-label="Oynatma hızı">
+          <option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option>
+        </select>
+      </div>
+    </div>
+  </section>
+  <div id="directions" role="group" aria-label="Geyiğin baktığı yön"></div>
+  <footer>12 kare/sn &nbsp; | &nbsp; Boşluk ile duraklat, ← → ile kareleri incele.</footer>
+</main>
+<script src="../../src/games/kervanci/geyik-animasyonu.js"></script>
+<script src="fall.js?v=3"></script>
+</html>

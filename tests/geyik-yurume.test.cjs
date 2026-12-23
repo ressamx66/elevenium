@@ -116,3 +116,57 @@ test("Yaklaşan oyuncudan kaçar, engeli dolanır ve güvenli mesafede yürür",
   assert.deepEqual([patrol.x, patrol.y], frozen);
   assert.equal(patrol.walker.frame(now + 50).pose, "idle");
 });
+
+test("Geyik devriye alanına dönerken engel boyunca seçtiği yönü korur", () => {
+  const canMove = (x, y) => y >= .45 * (150 - x);
+  const patrol = deer.createPatrol({ x: 0, y: 0 }, canMove);
+  patrol.x = 150;
+  const rows = new Set();
+  for (let frame = 1; frame <= 90; frame++) {
+    const now = frame * 1000 / 60;
+    patrol.update(1 / 60, now);
+    rows.add(patrol.frame(now).row);
+    assert.ok(canMove(patrol.x, patrol.y));
+  }
+  assert.deepEqual([...rows], [5]);
+  assert.ok(Math.hypot(patrol.x, patrol.y) < 125);
+});
+
+test("Geyik her silah ve yön için doğru düşüş karelerini oynatır, son karede kalır", () => {
+  const arms = { arrow: 18, sword: 12, spear: 15 };
+  const directions = [[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
+  for (const [weapon, count] of Object.entries(arms)) {
+    for (const [row, [dx, dy]] of directions.entries()) {
+      const patrol = deer.createPatrol({ x: 150, y: 150 }, () => false);
+      patrol.walker.update(dx, dy, 0, true);
+      assert.equal(patrol.hit(weapon, 0), true);
+      assert.equal(patrol.hit("arrow", 0), false);
+      patrol.update(0, 2000);
+      assert.equal(patrol.frame(2000).column, 0);
+      for (let i = 0; i < count; i++) {
+        assert.deepEqual(patrol.frame(2000), {
+          pose: weapon, row, column: i, sx: i * 128, sy: row * 128
+        });
+        patrol.update((i === 0 ? 1.01 : 1) / 12, 2000);
+      }
+      patrol.update(2, 4000);
+      assert.equal(patrol.frame(4000).column, count - 1);
+      assert.deepEqual([patrol.x, patrol.y], [150, 150]);
+    }
+  }
+});
+
+test("Düşüşten sonra geyik oyuncu uzaklaştığında yeniden doğar", () => {
+  const home = { x: 150, y: 150 };
+  const patrol = deer.createPatrol(home, () => true);
+  patrol.walker.update(1, 0, 0, true);
+  assert.equal(patrol.hit("spear", 0), true);
+  patrol.update(1.25, 1250, home);
+  assert.ok(patrol.x < home.x);
+  patrol.update(30, 31250, home);
+  assert.ok(patrol.fall);
+  patrol.update(.05, 31300, { x: 10, y: 150 });
+  assert.equal(patrol.fall, null);
+  assert.deepEqual([patrol.x, patrol.y], [150, 150]);
+  assert.equal(patrol.frame(31300).pose, "idle");
+});

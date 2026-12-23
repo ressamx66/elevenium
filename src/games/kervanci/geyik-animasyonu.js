@@ -7,6 +7,12 @@
   const runColumns = 8;
   const rows = 8;
   const frameMs = 125;
+  const fallFps = 12;
+  const fallClips = {
+    arrow: { frames: 18, contacts: [[10, 16, 10], [13, -8, 18]] },
+    sword: { frames: 12, contacts: [[7, 8, 18], [8, -11, 12]] },
+    spear: { frames: 15, contacts: [[7, -13, 14], [11, 10, 16]] }
+  };
   const directions = ["Kuzey", "Kuzeydoğu", "Doğu", "Güneydoğu", "Güney", "Güneybatı", "Batı", "Kuzeybatı"];
   const eastRow = 2;
   const westRow = 6;
@@ -51,16 +57,69 @@
 
   function createPatrol(home, canMove) {
     const walker = createWalker({ useNewWalk: true });
-    const deer = { ...home, walker };
+    const deer = { ...home, walker, radius: 12, fall: null };
     const headings = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
     const detours = [0, 1, -1, 2, -2, 3, -3, 4];
     const patrolRadius = 125;
     const alertDistance = 120;
     const safeDistance = 220;
+    const fleeSpeed = 180;
     let heading = 6;
+    let guidedHeading = null;
     let fleeing = false;
     let walkingFor = 1.8;
     let restingFor = 0;
+    const respawnDelay = 30;
+
+    deer.hit = (weapon, now) => {
+      if (deer.fall || !Object.hasOwn(fallClips, weapon)) return false;
+      const pose = walker.frame(now);
+      const [dx, dy] = headings[pose.row];
+      const length = Math.hypot(dx, dy);
+      deer.fall = { weapon, row: pose.row, elapsed: 0, dx: dx / length, dy: dy / length,
+        momentum: pose.running ? 44 : pose.pose === "walk" ? 25 : 0 };
+      return true;
+    };
+
+    deer.frame = now => {
+      if (!deer.fall) return walker.frame(now);
+      const { weapon, row, elapsed } = deer.fall;
+      const column = Math.min(fallClips[weapon].frames - 1, Math.floor(elapsed * fallFps));
+      return { pose: weapon, row, column, sx: column * cell, sy: row * cell };
+    };
+
+    function fallOffset(fall, elapsed) {
+      const ease = duration => 1 - (1 - Math.min(1, elapsed / duration)) ** 2;
+      const { weapon, dx, dy, momentum } = fall;
+      let forward = momentum * ease(.98);
+      let lateral = 0;
+      if (weapon === "sword") {
+        forward = momentum * .36 * ease(.5);
+        lateral = (dx < -.1 ? -1 : 1) * 12 * ease(7 / fallFps);
+      } else if (weapon === "spear") {
+        forward = momentum * .26 * ease(2 / fallFps) - 19 * ease(8 / fallFps);
+      }
+      return { x: forward * dx - lateral * dy, y: forward * dy + lateral * dx };
+    }
+
+    function updateFall(dt, now, player) {
+      const fall = deer.fall;
+      const before = fallOffset(fall, fall.elapsed);
+      fall.elapsed += dt;
+      const after = fallOffset(fall, fall.elapsed);
+      const x = deer.x + after.x - before.x, y = deer.y + after.y - before.y;
+      if (canMove(x, y)) Object.assign(deer, { x, y });
+      const duration = fallClips[fall.weapon].frames / fallFps;
+      if (fall.elapsed < duration + respawnDelay || !canMove(home.x, home.y) ||
+          (player && Math.hypot(player.x - home.x, player.y - home.y) < alertDistance)) return;
+      Object.assign(deer, home, { fall: null });
+      heading = 6;
+      guidedHeading = null;
+      fleeing = false;
+      walkingFor = 1.8;
+      restingFor = .65;
+      walker.update(0, 0, now);
+    }
     function move(row, step, now, running, allowsPosition) {
       const [dx, dy] = headings[row];
       const distance = step / Math.hypot(dx, dy);
@@ -71,7 +130,30 @@
       walker.update(dx, dy, now, running);
       return true;
     }
+
+    function steer(preferred, step, now, running, allowsPosition) {
+      // Keep a valid detour as long as it stays within 45° of the goal.
+      // Retrying the direct path every frame can alternate rows along an edge.
+      if (guidedHeading !== null) {
+        const difference = Math.abs(guidedHeading - preferred);
+        if (Math.min(difference, rows - difference) <= 1 &&
+            move(guidedHeading, step, now, running, allowsPosition)) return true;
+      }
+      for (const turn of detours) {
+        const row = (preferred + turn + rows) % rows;
+        if (move(row, step, now, running, allowsPosition)) {
+          guidedHeading = row;
+          return true;
+        }
+      }
+      guidedHeading = null;
+      return false;
+    }
     deer.update = (dt, now, player) => {
+      if (deer.fall) {
+        if (dt > 0) updateFall(dt, now, player);
+        return;
+      }
       if (dt <= 0) {
         walker.update(0, 0, now);
         return;
@@ -82,7 +164,7 @@
         restingFor = 0;
         const away = rowForMovement(deer.x - player.x, deer.y - player.y) ?? heading;
         const fartherFromPlayer = (x, y) => Math.hypot(x - player.x, y - player.y) > playerDistance;
-        if (!detours.some(turn => move((away + turn + rows) % rows, 200 * dt, now, true, fartherFromPlayer))) {
+        if (!steer(away, fleeSpeed * dt, now, true, fartherFromPlayer)) {
           walker.update(0, 0, now);
         }
         return;
@@ -97,11 +179,14 @@
         const toward = rowForMovement(home.x - deer.x, home.y - deer.y);
         const closerToHome = (x, y) => Math.hypot(x - home.x, y - home.y) < homeDistance &&
           (!player || Math.hypot(x - player.x, y - player.y) >= alertDistance);
-        if (!detours.some(turn => move((toward + turn + rows) % rows, 42 * dt, now, false, closerToHome))) {
+        if (steer(toward, 42 * dt, now, false, closerToHome)) {
+          heading = guidedHeading;
+        } else {
           walker.update(0, 0, now);
         }
         return;
       }
+      guidedHeading = null;
       const withinPatrol = (x, y) => Math.hypot(x - home.x, y - home.y) <= patrolRadius;
       for (let i = 0; i < headings.length; i++) {
         if (move(heading, 42 * dt, now, false, withinPatrol)) {
@@ -172,7 +257,8 @@
       cell, cell, x - center * scale, groundY - groundAnchor(frame) * scale, cell * scale, cell * scale);
   }
 
-  const api = { cell, columns, walkColumns, runColumns, rows, directions, createWalker, createPatrol, draw, drawShadow, rowForMovement };
+  const api = { cell, columns, walkColumns, runColumns, rows, directions, fallFps, fallClips,
+    createWalker, createPatrol, draw, drawShadow, rowForMovement };
   if (typeof module === "object") module.exports = api;
   else window.KervanciDeerAnimation = api;
 })();
