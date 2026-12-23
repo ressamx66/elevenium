@@ -2,7 +2,7 @@
 <html lang="tr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Geyik yürüme testi</title>
+<title>Geyik animasyon testi</title>
 <style>
   body { margin: 2rem auto; max-width: 720px; padding: 0 1rem; background: #221e18; color: #f4e6cd; font: 1rem system-ui; }
   canvas { width: 100%; max-width: 640px; height: auto; display: block; border: 1px solid #8b7857; border-radius: 8px; }
@@ -10,10 +10,14 @@
   button[aria-pressed="true"] { background: #72593a; }
   #directions { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0; }
 </style>
-<h1>Geyik yürüme testi</h1>
-<p>Ok tuşları veya WASD ile hareket et. İki tuş çapraz yön seçer. Düğmeler geyiği yerinde yürütür.</p>
+<h1>Geyik animasyon testi</h1>
+<p>Ok tuşları veya WASD ile hareket et. İki tuş çapraz yön seçer. Yön düğmeleri animasyonu yerinde oynatır.</p>
+<button type="button" id="run-toggle" aria-pressed="false">Koşu</button>
+<button type="button" id="pause">Duraklat</button>
+<button type="button" id="next">Sonraki kare</button>
+<span id="frame-number"></span>
 <canvas id="stage" width="640" height="400" aria-label="Geyik animasyon önizlemesi"></canvas>
 <div id="directions" aria-label="Yön seçimi"></div>
 <p id="status" aria-live="polite">Sprite yükleniyor.</p>
-<script src="../../src/games/kervanci/geyik-animasyonu.js"></script>
-<script src="preview.js"></script>
+<script src="../../src/games/kervanci/geyik-animasyonu.js?v=walk2"></script>
+<script src="preview.js?v=walk2"></script>

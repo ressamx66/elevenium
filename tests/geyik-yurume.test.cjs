@@ -21,6 +21,42 @@ test("Geyik 8 FPS hızında altı kareyi döndürür ve durunca yönünü korur"
   assert.deepEqual(walker.frame(3100), { row: 2, column: 0, sx: 0, sy: 256 });
 });
 
+test("Koşu sekiz kareyi 12 FPS hızında oynatır ve doğuda koşu atlasını kullanır", () => {
+  const walker = deer.createWalker();
+  walker.update(1, 0, 100, true);
+  assert.equal(walker.frame(183).column, 0);
+  assert.equal(walker.frame(184).column, 1);
+  const lastFrame = walker.frame(766);
+  assert.equal(lastFrame.column, 7);
+  assert.equal(walker.frame(767).column, 0);
+
+  const calls = [];
+  const ctx = { drawImage(...args) { calls.push(args); } };
+  deer.draw(ctx, { east: "east-walk", run: "run-atlas" }, lastFrame, 320, 240);
+  assert.deepEqual(calls[0], ["run-atlas", 896, 256, 128, 128, 256, 126, 128, 128]);
+  walker.update(1, 0, 800);
+  assert.deepEqual(walker.frame(800), { row: 2, column: 0, sx: 0, sy: 256 });
+});
+
+test("Yeni yürüyüş, duruş ve koşu aynı doğu satırını ve zemin hizasını kullanır", () => {
+  const walker = deer.createWalker({ useNewWalk: true });
+  const sprites = { walk: "walk", idle: "idle", run: "run" };
+  const calls = [];
+  const ctx = { drawImage(...args) { calls.push(args); } };
+  walker.update(1, 0, 0);
+  for (let i = 0; i <= 16; i++) {
+    const frame = walker.frame(i * 62.5);
+    deer.draw(ctx, sprites, frame, 320, 240);
+    assert.deepEqual(calls.at(-1), ["walk", i % 16 * 128, 256, 128, 128, 256, 126, 128, 128]);
+  }
+  walker.update(0, 0, 1100);
+  deer.draw(ctx, sprites, walker.frame(3000), 320, 240);
+  assert.deepEqual(calls.at(-1), ["idle", 0, 256, 128, 128, 256, 126, 128, 128]);
+  walker.update(1, 0, 3100, true);
+  deer.draw(ctx, sprites, walker.frame(3100), 320, 240);
+  assert.deepEqual(calls.at(-1), ["run", 0, 256, 128, 128, 256, 126, 128, 128]);
+});
+
 test("Kırsaldaki geyik hareket yönünü izler, duraklar ve engellerden geçmez", () => {
   const home = { x: 1600, y: 600 };
   const patrol = deer.createPatrol(home, (x, y) => x >= 1575 && y >= 575);
@@ -55,4 +91,28 @@ test("Zemin hizası sabit kalır ve yan kareler gövde merkezine hizalanır", ()
     assert.deepEqual(call.slice(0, 5), ["east-strip", column * 128, 0, 128, 128]);
   });
   assert.deepEqual(calls.slice(36, 42).map(call => call[5]), [246, 248, 248, 247, 247, 249]);
+});
+
+test("Yaklaşan oyuncudan kaçar, engeli dolanır ve güvenli mesafede yürür", () => {
+  const home = { x: 1600, y: 600 };
+  const player = { x: 1510, y: 600 };
+  const canMove = (x, y) => x <= 1800 && !(x > home.x && Math.abs(y - home.y) < 5);
+  const patrol = deer.createPatrol(home, canMove);
+  patrol.update(.05, 50, player);
+  assert.equal(patrol.walker.frame(50).running, true);
+  assert.equal(patrol.walker.frame(50).row, 3);
+  assert.ok(patrol.x > home.x && patrol.y > home.y);
+  let now = 50;
+  while (Math.hypot(patrol.x - player.x, patrol.y - player.y) < 220 && now < 2000) {
+    patrol.update(.05, now += 50, player);
+    assert.equal(patrol.walker.frame(now).running, true);
+    assert.ok(canMove(patrol.x, patrol.y));
+  }
+  assert.ok(Math.hypot(patrol.x - player.x, patrol.y - player.y) >= 220);
+  patrol.update(.05, now += 50, player);
+  assert.equal(patrol.walker.frame(now).pose, "walk");
+  const frozen = [patrol.x, patrol.y];
+  patrol.update(0, now + 50, patrol);
+  assert.deepEqual([patrol.x, patrol.y], frozen);
+  assert.equal(patrol.walker.frame(now + 50).pose, "idle");
 });
