@@ -2,13 +2,14 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Kervancı — Taif</title>
-  <link rel="stylesheet" href="kervanci.css?v=command-panel">
+  <link rel="stylesheet" href="kervanci.css?v=fullscreen">
   <link rel="stylesheet" href="ticaret.css?v=caravan-slots">
   <link rel="stylesheet" href="skills-ui.css?v=axe-mastery">
   <link rel="stylesheet" href="demirci.css?v=craft-glow">
   <link rel="stylesheet" href="tarif-takip.css?v=compact-fee">
+  <link rel="stylesheet" href="ekran.css?v=1">
   <script defer src="taif.js?v=jeweler-district"></script>
   <script defer src="ibadet.js?v=makeup-prayer"></script>
   <script defer src="cami.js?v=makeup-prayer"></script>
@@ -30,41 +31,91 @@
   <script defer src="animasyon.js?v=mustafa-spear"></script>
   <script defer src="mustafa-animasyon.js?v=mustafa-bow"></script>
   <script defer src="binek-animasyonu.js?v=1"></script>
-  <script defer src="agac-efektleri.js?v=9"></script>
+  <script defer src="agac-efektleri.js?v=10"></script>
   <script defer src="geyik-animasyonu.js?v=6"></script>
-  <script defer src="kervanci.js?v=mustafa-bow"></script>
+  <script defer src="ekran.js?v=1"></script>
+  <script defer src="kervanci.js?v=fullscreen"></script>
 </head>
 <body>
-  <main>
-    <header>
-      <a href="../../../index.html#oyunlarim-vitrin">← Oyunlarım</a>
-      <h1>Kervancı <span id="region">Taif · Hicaz · MS 7. yüzyıl</span></h1>
-      <button id="open-skills" type="button" aria-haspopup="dialog">Yetenek ağacı</button>
-      <button id="open-command" type="button" aria-haspopup="dialog">Komut paneli</button>
-      <button id="open-recipes" type="button" aria-haspopup="dialog" aria-controls="recipes-dialog">Tarifler</button>
-      <button id="open-improvements" type="button" aria-haspopup="dialog">Geliştirmeler</button>
-      <button id="open-character-select" type="button" aria-haspopup="dialog">Karakter</button>
-    </header>
-    <section class="status-bar" aria-label="Karakter ve oyun zamanı">
+  <main aria-label="Kervancı">
+    <section class="player-hud" aria-label="Karakter durumu">
+      <button id="portrait" type="button" aria-label="Karakter seç" aria-haspopup="dialog" title="Karakter seç">
+        <img alt="" draggable="false" src="../../../assets/image/kahraman/kah01a.png">
+      </button>
       <div id="stats"></div>
-      <span id="dirhem"></span>
-      <time id="game-clock"></time>
-      <span id="prayer-notice" role="status"></span>
     </section>
+    <header class="location-hud">
+      <div>
+        <h1 id="region">Taif</h1>
+        <time id="game-clock"></time>
+      </div>
+      <span id="prayer-notice" role="status"></span>
+    </header>
+    <div class="game-tools">
+      <span id="dirhem"></span>
+      <button id="fullscreen" type="button" aria-keyshortcuts="Alt+Enter" aria-label="Tam ekran">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="expand" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
+          <path class="shrink" d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/>
+        </svg>
+        <span>Tam ekran</span>
+      </button>
+      <details id="game-menu">
+        <summary aria-label="Oyun menüsü" title="Oyun menüsü">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          <span>Menü</span>
+        </summary>
+        <nav class="menu-panel" aria-label="Oyun menüsü">
+          <strong>Kervancı</strong>
+          <small>Hicaz · MS 7. yüzyıl</small>
+          <button id="open-character-select" type="button" aria-haspopup="dialog">Karakter</button>
+          <button id="open-skills" type="button" aria-haspopup="dialog">Yetenek ağacı</button>
+          <button id="open-recipes" type="button" aria-haspopup="dialog" aria-controls="recipes-dialog">Tarifler</button>
+          <button id="open-improvements" type="button" aria-haspopup="dialog">Geliştirmeler</button>
+          <button id="open-command" type="button" aria-haspopup="dialog">Komut paneli</button>
+          <details class="controls">
+            <summary>Tuşlar</summary>
+            <dl>
+              <dt>WASD / Oklar</dt><dd>Yürü</dd>
+              <dt>Shift</dt><dd>Koş</dd>
+              <dt>E</dt><dd>Etkileşim</dd>
+              <dt>F</dt><dd>Bin / in</dd>
+              <dt>1–8</dt><dd>Yuva seç</dd>
+              <dt>I</dt><dd>Çanta</dd>
+              <dt>Sol tık</dt><dd>Kullan / basılı tut</dd>
+              <dt>Z</dt><dd>Bal / biber</dd>
+              <dt>X</dt><dd>Özel saldırı</dd>
+              <dt>C / V</dt><dd>Şifa / savunma</dd>
+              <dt>M</dt><dd>Yay menzili</dd>
+              <dt>K / L / P</dt><dd>Azalt / artır / sıfırla</dd>
+              <dt>Ctrl + É</dt><dd>Komut paneli</dd>
+              <dt>Alt + Enter</dt><dd>Tam ekran</dd>
+              <dt>Esc</dt><dd>Kapat / çık</dd>
+            </dl>
+          </details>
+          <a href="../../../index.html#oyunlarim-vitrin">← Oyunlarım</a>
+        </nav>
+      </details>
+    </div>
     <div class="map">
-      <canvas width="960" height="560" aria-label="Taif şehir haritası"></canvas>
+      <canvas aria-label="Taif haritası"></canvas>
       <div id="skill-ready-notice" role="status" hidden></div>
-      <div class="supply-huds">
-      <div id="honey-hud" class="supply-hud" aria-label="Petek bal">
-        <img src="../../../assets/image/uretim/bal_petek.png" alt="" draggable="false">
-        <kbd>Z</kbd><span id="honey-hud-count">0 bal</span>
-        <time id="honey-hud-time" aria-label="Bal etkisinin kalan süresi" hidden></time>
-      </div>
-      <div id="chili-hud" class="supply-hud" aria-label="Acı biber" hidden>
-        <img src="../../../assets/image/uretim/biber_aci.png" alt="" draggable="false">
-        <kbd>Z</kbd><span id="chili-hud-count">0 biber</span>
-        <time id="chili-hud-time" aria-label="Biber etkisinin kalan süresi" hidden></time>
-      </div>
+      <div class="caravan-hud">
+        <p id="caravan-water-status" role="status" hidden></p>
+        <div id="mount-slots-bar" class="mount-slots-bar" aria-label="Binek yuvaları"></div>
+        <div id="bow-range" class="supply-hud" hidden><kbd>M</kbd> Yay menzili <strong></strong></div>
+        <div class="supply-huds">
+          <div id="honey-hud" class="supply-hud" aria-label="Petek bal">
+            <img src="../../../assets/image/uretim/bal_petek.png" alt="" draggable="false">
+            <kbd>Z</kbd><span id="honey-hud-count">0 bal</span>
+            <time id="honey-hud-time" aria-label="Bal etkisinin kalan süresi" hidden></time>
+          </div>
+          <div id="chili-hud" class="supply-hud" aria-label="Acı biber" hidden>
+            <img src="../../../assets/image/uretim/biber_aci.png" alt="" draggable="false">
+            <kbd>Z</kbd><span id="chili-hud-count">0 biber</span>
+            <time id="chili-hud-time" aria-label="Biber etkisinin kalan süresi" hidden></time>
+          </div>
+        </div>
       </div>
       <div id="special-action" role="img" aria-label="Özel saldırı · X" data-state="off">
         <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -99,11 +150,14 @@
     </div>
     <div class="inventory-bar">
       <div id="quick-slots" class="slots" aria-label="Alt yuvalar"></div>
-      <button id="open-bag" type="button">Çanta <kbd>I</kbd></button>
-      <div id="mount-slots-bar" class="mount-slots-bar" aria-label="Binek yuvaları"></div>
+      <button id="open-bag" type="button" aria-label="Çanta" title="Çanta (I)" aria-haspopup="dialog">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M11 8V6a5 4 0 0 1 10 0v2M4 17H2v9h3m23-9h2v9h-3"/>
+          <rect x="5" y="7" width="22" height="22" rx="5"/>
+          <path d="M5 12q11 9 22 0M10 19v6h12v-6M16 14v5"/>
+        </svg><kbd>I</kbd>
+      </button>
     </div>
-    <p id="caravan-water-status" role="status" hidden></p>
-    <p class="controls">WASD veya ok tuşlarıyla yürü · Shift basılıyken koş · F ile bineğe bin/in · E ile etkileşime geç · 1–8 ile yuva seç · Sol tıkla veya basılı tut · X ile özel saldırı · C ile şifa · V ile savunma · Ctrl + É ile komut panelini aç · Esc ile kapat</p>
     <details id="job-tracker" hidden>
       <summary>Aktif iş ilanları</summary>
       <ul id="tracked-jobs"></ul>

@@ -339,7 +339,8 @@
       if (stack) {
         const item = harvest.items[stack.kind];
         slot.dataset.toolIcon = item.tool || "";
-        slot.dataset.weaponIcon = ["sword", "bow", "spear"].includes(stack.kind) ? stack.kind : "";
+        const weapon = harvest.items[stack.kind]?.tool === "bow" ? "bow" : stack.kind;
+        slot.dataset.weaponIcon = ["sword", "bow", "spear"].includes(weapon) ? weapon : "";
         const image = document.createElement("img");
         image.src = assetRoot + item.icon;
         image.alt = "";
@@ -612,7 +613,11 @@
   const arrows = [];
   const arrowDrops = window.KervanciArrowDrops.create();
   const arrowSpeed = 420;
-  const arrowRange = 355;
+  let arrowRange = 355;
+  let showBowRange = false;
+  const rangeHud = document.getElementById("bow-range");
+  const rangeValue = rangeHud.querySelector("strong");
+  rangeValue.textContent = arrowRange;
   const arrowLength = 23;
   const swordWhoosh = oneShotSound("kilic_savurma", .55);
   const banditWhoosh = oneShotSound("kilic_savurma", .48);
@@ -654,10 +659,20 @@
   const westTowers = [-89, 65].map(offset => ({ x: 164, y: maps.taif.exit.y + offset, w: 47, h: 24 }));
   const citySolids = [...maps.taif.walls, ...gateTowers, ...westTowers, ...maps.taif.places];
   const clamp = (value, max) => Math.max(0, Math.min(max, value));
-  const camera = {
-    x: clamp(player.x - canvas.width / 2, city.width - canvas.width),
-    y: clamp(player.y - canvas.height / 2, city.height - canvas.height)
-  };
+  const screen = window.KervanciScreen;
+  const camera = { x: 0, y: 0 };
+  function resizeView() {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const view = screen.viewport(rect.width, rect.height, city, window.devicePixelRatio);
+    if (canvas.width !== view.pixelsX) canvas.width = view.pixelsX;
+    if (canvas.height !== view.pixelsY) canvas.height = view.pixelsY;
+    camera.width = view.width;
+    camera.height = view.height;
+    camera.zoom = view.zoom;
+    screen.follow(camera, city, player);
+    if (pointer) pointer = screen.pointerPosition(camera, rect, lastAim);
+  }
   let nearby = null;
   let changing = false;
   let held = false;
@@ -678,6 +693,7 @@
   let swingEffectPending = false;
   let meleeHitPending = false;
   let pointer = null;
+  let lastAim = null;
   let previousMapSave = 0;
   let noticeUntil = 0;
   const hitTimes = new WeakMap();
@@ -770,7 +786,10 @@
   const enemyVisible = (target = enemy) => world.map === "rural" && target.hp > 0;
   const targetVisible = target => target === deer ? world.map === "rural" && !deer.fall : enemyVisible(target);
   let enemyDeath = null;
-  const selectedKind = () => world.quick[world.selected]?.kind;
+  const selectedKind = () => {
+    const kind = world.quick[world.selected]?.kind;
+    return harvest.items[kind]?.tool === "bow" ? "bow" : kind;
+  };
   const rain = window.KervanciArrowRain.create({
     world, ctx, drawArrow, arrowLength, onWave: hitRainArea,
     onFall: () => playOneShot(rainFallSound),
@@ -1094,7 +1113,8 @@
   }
 
   function updateRegion() {
-    document.getElementById("region").textContent = city.name + " · Hicaz · MS 7. yüzyıl";
+    document.getElementById("region").textContent = city.name;
+    canvas.setAttribute("aria-label", city.name + " haritası");
   }
 
   function changeMap(exit) {
@@ -1132,8 +1152,7 @@
       Object.assign(player, exit.spawn, { facing: exit.facing });
       caravanTrail.length = 0;
       pointer = null;
-      camera.x = clamp(player.x - canvas.width / 2, city.width - canvas.width);
-      camera.y = clamp(player.y - canvas.height / 2, city.height - canvas.height);
+      resizeView();
       storePosition();
       updateRegion();
       nearby = null;
@@ -1380,9 +1399,7 @@
       }
       running = walking && sprinting;
     }
-    const ease = 1 - Math.exp(-8 * dt);
-    camera.x += (clamp(player.x - canvas.width / 2, city.width - canvas.width) - camera.x) * ease;
-    camera.y += (clamp(player.y - canvas.height / 2, city.height - canvas.height) - camera.y) * ease;
+    screen.follow(camera, city, player, 1 - Math.exp(-8 * dt));
     const exit = [city.exit, city.eastExit].find(entry =>
       entry && Math.hypot(player.x - entry.x, player.y - entry.y) <= 66);
     const place = exit || city.places.find(placeIsNear);
@@ -2034,7 +2051,8 @@
             collectResource(target, now, kind, contactAt);
           }
         }
-      } else if (swingAge < clip.duration || rain.pending) {
+      } else if (kind === "bow" || swingAge < clip.duration) {
+        // A slow frame during a fullscreen transition can skip the entire release window.
         clip.release(now);
       }
     }
@@ -2293,7 +2311,7 @@
       special.start("bow", now);
       rain.release(now, { ...shot, ...release }, specialDamage("bow"));
     } else {
-      const arrow = { ...shot, dx, dy, remaining: arrowRange };
+      const arrow = { ...shot, dx, dy, range: arrowRange, remaining: arrowRange };
       if (release) {
         // Keep the existing collision ray and ease the visible arrow down to its path.
         arrow.offset = { x: release.x - shot.x, y: release.y - shot.y, span: arrowRange };
@@ -2373,7 +2391,7 @@
       const obstacle = firstResourceContact(arrow);
       const { target, distance } = firstArrowEnemyContact(arrow);
       if (arrow.offset) {
-        const travelled = arrowRange - arrow.remaining;
+        const travelled = arrow.range - arrow.remaining;
         arrow.offset.span = Math.min(arrow.offset.span, travelled + Math.min(distance, obstacle));
       }
       if (distance <= step && distance < obstacle) {
@@ -2963,7 +2981,7 @@
 
   function drawFlyingArrow(arrow) {
     const offset = arrow.offset;
-    const travelled = arrowRange - arrow.remaining;
+    const travelled = arrow.range - arrow.remaining;
     if (!offset || travelled >= offset.span) {
       drawArrow(arrow.x, arrow.y, arrow.angle);
       return;
@@ -3081,8 +3099,8 @@
       }
       if (!active(node) || kinds[node.kind].tool !== "pickaxe") continue;
       if (Math.hypot(node.x - player.x, node.y - player.y) > 110) continue;
-      if (node.x < camera.x - 100 || node.x > camera.x + canvas.width + 100 ||
-          node.y < camera.y - 50 || node.y > camera.y + canvas.height + 50) continue;
+      if (node.x < camera.x - 100 || node.x > camera.x + camera.width + 100 ||
+          node.y < camera.y - 50 || node.y > camera.y + camera.height + 50) continue;
       const level = harvest.miningKinds.indexOf(node.kind) + 1;
       const unlocked = harvest.canUsePickaxe(tool);
       const duration = unlocked ? harvest.effectiveMiningDuration(node.kind, tool) : null;
@@ -3454,6 +3472,7 @@
     treeLandingEffects.prune(Date.now());
     if (!floors.has(world.map)) floors.set(world.map, terrain());
     ctx.save();
+    ctx.scale(canvas.width / camera.width, canvas.height / camera.height);
     ctx.translate(-camera.x, -camera.y);
     ctx.drawImage(floors.get(world.map), 0, 0);
     ctx.fillStyle = "#6c4732";
@@ -3509,6 +3528,19 @@
     drawPlayer(now, leader);
     for (const arrow of arrows) drawFlyingArrow(arrow);
     for (const actor of actors) if (actor.y > player.y) actor.draw(now);
+    if (!rangeHud.hidden) {
+      ctx.save();
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, arrowRange, 0, Math.PI * 2);
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = "#47281363";
+      ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#fff0ad";
+      ctx.stroke();
+      ctx.restore();
+    }
     drawMiningFeedback(now);
     healing.draw(ctx, player);
     defense.draw(ctx, player, Boolean(leader));
@@ -3554,9 +3586,8 @@
 
   document.getElementById("open-bag").addEventListener("click", toggleBag);
   function aim(event) {
-    const rect = canvas.getBoundingClientRect();
-    pointer = { x: (event.clientX - rect.left) * canvas.width / rect.width,
-      y: (event.clientY - rect.top) * canvas.height / rect.height };
+    lastAim = { clientX: event.clientX, clientY: event.clientY };
+    pointer = screen.pointerPosition(camera, canvas.getBoundingClientRect(), lastAim);
   }
   canvas.addEventListener("pointermove", event => {
     aim(event);
@@ -3880,18 +3911,23 @@
   homeRentDays.addEventListener("change", () => nearby && renderHome(nearby));
 
   const characterOptions = characterSelect.querySelectorAll("[data-character]");
+  const portrait = document.getElementById("portrait");
   function renderCharacterSelection() {
     for (const option of characterOptions) {
-      option.setAttribute("aria-pressed", String(option.dataset.character === selectedCharacter));
+      const selected = option.dataset.character === selectedCharacter;
+      option.setAttribute("aria-pressed", String(selected));
+      if (selected) portrait.querySelector("img").src = option.querySelector("img").src;
     }
   }
   renderCharacterSelection();
-  document.getElementById("open-character-select").addEventListener("click", () => {
+  function selectCharacter() {
     if (playerBusy()) return;
     keys.clear();
     renderCharacterSelection();
     characterSelect.showModal();
-  });
+  }
+  document.getElementById("open-character-select").addEventListener("click", selectCharacter);
+  portrait.addEventListener("click", selectCharacter);
   for (const option of characterOptions) {
     option.addEventListener("click", () => {
       selectedCharacter = option.dataset.character;
@@ -3922,6 +3958,28 @@
 
   window.addEventListener("keydown", event => {
     if (handleCommandShortcut(event) || commandDialog.open || characterEditor.open) return;
+    if (["KeyK", "KeyL", "KeyP"].includes(event.code) &&
+        !event.ctrlKey && !event.altKey && !event.metaKey &&
+        !event.target.closest?.("input, textarea, select, [contenteditable]") && !playerBusy() &&
+        selectedKind() === "bow") {
+      event.preventDefault();
+      if (!event.repeat) {
+        arrowRange = event.code === "KeyP" ? 355 :
+          Math.max(50, Math.min(1000, arrowRange + (event.code === "KeyL" ? 25 : -25)));
+        showBowRange = true;
+        rangeValue.textContent = arrowRange;
+        combatNotice(performance.now(), "Test menzili · " + arrowRange + " birim");
+      }
+      return;
+    }
+    if (event.code === "KeyM" && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey &&
+        !event.target.closest?.("input, textarea, select, [contenteditable]") && !playerBusy()) {
+      if (selectedKind() === "bow") {
+        event.preventDefault();
+        showBowRange = !showBowRange;
+      }
+      return;
+    }
     if (event.code === "KeyZ" && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey &&
         !event.target.closest?.("input, textarea, select, [contenteditable]")) {
       if (playerBusy() || document.hidden) return;
@@ -4047,10 +4105,9 @@
     defense.update(performance.now(), true);
     rain.update(performance.now(), true);
     if (document.hidden) {
-      if (rain.pending) {
-        rain.clear();
-        swingEffectPending = false;
-      }
+      if (rain.pending) rain.clear();
+      if (swingKind === "bow") swingEffectPending = false;
+      if (queuedKind === "bow") nextSwing = null;
       held = false;
       mining = null;
       if (actionClips[queuedKind]?.mining) nextSwing = null;
@@ -4078,6 +4135,8 @@
     }
   }
 
+  const updateHudVisibility = screen.mount(resizeView, message => combatNotice(performance.now(), message));
+  resizeView();
   updateRegion();
   harvest.refill(Date.now(), canRefill);
   const supplyHuds = [
@@ -4146,8 +4205,11 @@
         noticeUntil = now + 1500;
       });
     const kind = selectedKind();
+    const rangeVisible = showBowRange && kind === "bow";
+    if (rangeHud.hidden === rangeVisible) rangeHud.hidden = !rangeVisible;
     special.updateHud(kind, !riding() && (kind !== "bow" || hasArrows), rain.pending && kind === "bow");
     if (!notice.hidden && now >= noticeUntil) notice.hidden = true;
+    updateHudVisibility(camera, player);
     if (!changing && now - previousMapSave >= 1000) {
       previousMapSave = now;
       if (loot.prune(dirhemDrops, Date.now())) save();

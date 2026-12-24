@@ -6,14 +6,12 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; padding: clamp(12px, 3vw, 36px); }
-main { max-width: 1120px; margin-inline: auto; }
+html, body { margin: 0; overflow: hidden; }
+main { position: fixed; inset: 0; isolation: isolate; }
 header { margin-bottom: 1rem; }
 a { color: #f1bd79; }
 h1, h2 { font-family: Georgia, serif; }
-h1 { margin: .4rem 0 0; font-size: clamp(1.7rem, 5vw, 2.75rem); }
-h1 span { display: block; font: .9rem system-ui, sans-serif; color: #d6ba98; }
-.map { position: relative; border: 1px solid #a37c52; border-radius: 10px; overflow: hidden; }
+.map { position: absolute; inset: 0; overflow: hidden; }
 #skill-ready-notice {
   position: absolute; top: 12%; left: 50%; transform: translateX(-50%); z-index: 5;
   width: max-content; max-width: 90%; text-align: center; pointer-events: none;
@@ -30,10 +28,8 @@ h1 span { display: block; font: .9rem system-ui, sans-serif; color: #d6ba98; }
 @media (prefers-reduced-motion: reduce) {
   #open-skills.is-skill-ready { animation: none; box-shadow: 0 0 8px #e8b259aa; }
 }
-canvas { display: block; width: 100%; height: auto; background: #c79c68; }
+.map > canvas { display: block; width: 100%; height: 100%; background: #c79c68; touch-action: none; }
 .supply-huds {
-  position: absolute;
-  inset: .5rem auto auto .5rem;
   display: grid;
   gap: .3rem;
   pointer-events: none;
@@ -212,28 +208,6 @@ kbd { margin-inline-start: .35rem; color: #f1bd79; }
 #command-help { color: #d6ba98; font-size: .85rem; }
 #command-result { min-height: 1.55em; margin-bottom: 0; color: #f1bd79; }
 
-.status-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .55rem 1rem;
-  margin-bottom: .7rem;
-  font-size: .85rem;
-}
-#stats { display: flex; flex: 1 1 34rem; flex-wrap: wrap; gap: .55rem; }
-.stat {
-  display: grid;
-  flex: 1 1 6.3rem;
-  grid-template-columns: 1fr auto;
-  gap: .2rem;
-  padding: .4rem .5rem;
-  background: #302219;
-  border-radius: 5px;
-}
-.stat span { color: var(--stat-color); }
-.stat progress { grid-column: 1 / -1; width: 100%; height: .55rem; accent-color: var(--stat-color); }
-#dirhem, #prayer-notice { color: #f1bd79; }
-#game-clock { font-variant-numeric: tabular-nums; }
 #mosque-dialog {
   width: min(660px, calc(100% - 2rem));
   background: #173229;
@@ -711,7 +685,6 @@ kbd { margin-inline-start: .35rem; color: #f1bd79; }
   #inn-bag-view #honey-slot { width: 2.3rem; font-size: .65rem; }
 }
 
-main > header { position: relative; padding-inline-end: 6rem; }
 #open-character-editor { position: absolute; inset-block-start: 0; inset-inline-end: 0; }
 #character-editor { width: min(1000px, calc(100% - 1rem)); padding: .75rem; }
 .character-editor-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .6rem; }

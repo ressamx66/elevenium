@@ -1,0 +1,410 @@
+/* The game surface fills the viewport. Only interactive parts of the HUD take clicks. */
+main {
+  --edge: clamp(10px, 1.25vw, 22px);
+  --left: max(var(--edge), env(safe-area-inset-left));
+  --right: max(var(--edge), env(safe-area-inset-right));
+  --top: max(var(--edge), env(safe-area-inset-top));
+  --bottom: max(var(--edge), env(safe-area-inset-bottom));
+  --gold: #eabe78;
+  --brass: #b7874f;
+  --leather: linear-gradient(#463124fa, #291c17fa);
+  --rim: inset 0 0 0 2px #231610, inset 0 0 0 3px #edbc743d, 0 2px 6px #2a150c60;
+  --slot: clamp(42px, 3.65vw, 56px);
+  --skill: clamp(44px, 4.25vw, 62px);
+  --spacing: clamp(5px, .48vw, 9px);
+  user-select: none;
+}
+main :is(button, a, summary, [role=button]):focus-visible {
+  outline: 2px solid #fff3af;
+  outline-offset: 3px;
+}
+main .over-player:not(:hover, :has(:focus-visible), :has(details[open])) { opacity: .22; }
+body:has(#game-menu[open]) > #recipe-tracker { visibility: hidden; }
+.player-hud, .location-hud, .game-tools, .inventory-bar, .caravan-hud, #job-tracker {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
+.player-hud, .location-hud, .inventory-bar, .menu-panel, #job-tracker,
+.game-tools > button, #game-menu > summary, #dirhem {
+  border: 1px solid var(--brass);
+  border-radius: 9px;
+  background: var(--leather);
+  box-shadow: var(--rim);
+  color: #ffe9c6;
+}
+.player-hud {
+  top: var(--top);
+  left: var(--left);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 14px 10px 10px;
+  border-radius: 48px 10px 10px 48px;
+}
+#portrait {
+  flex: none;
+  pointer-events: auto;
+  width: 76px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  padding: 0;
+  border: 2px solid #e3b774;
+  background: radial-gradient(at 48% 42%, #ffd997, #a06b38 74%, #66421d);
+  box-shadow: 0 0 0 2px #24140e, 0 0 0 3px #a57240, inset 0 2px 6px #150d08b0;
+}
+#portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+#portrait:hover { border-color: #fff4c7; }
+#stats {
+  display: grid;
+  gap: 3px;
+  min-width: clamp(180px, 14vw, 230px);
+  font: 600 12px/1.2 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.stat {
+  display: grid;
+  grid-template-columns: 69px minmax(44px, 1fr) auto;
+  gap: 7px;
+  align-items: center;
+}
+.stat:nth-child(4) { order: -2; }
+.stat:nth-child(3) { order: -1; }
+.stat span { color: color-mix(in srgb, var(--stat-color), white 28%); }
+.stat strong { font-weight: 500; }
+.stat progress {
+  grid-area: 1 / 2;
+  border: 0;
+  width: 100%;
+  height: 7px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #170f0c;
+  box-shadow: 0 0 0 1px #130e0a;
+  appearance: none;
+  accent-color: var(--stat-color);
+}
+.stat progress::-webkit-progress-bar { background: #170f0c; }
+.stat progress::-webkit-progress-value {
+  background: var(--stat-color);
+  box-shadow: inset 0 1px #ffffff59, inset 0 -2px #30190740;
+}
+.stat progress::-moz-progress-bar { background: var(--stat-color); }
+.location-hud {
+  top: max(-1px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 21px 10px;
+  width: max-content;
+  max-width: min(360px, 34vw);
+  text-align: center;
+  border-radius: 0 0 18px 18px;
+}
+.location-hud > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.location-hud::after {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  left: calc(50% - 4px);
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: #ecc276;
+  border: 1px solid #4f321c;
+  box-shadow: 0 0 0 1px #d19952;
+}
+#region { margin: 0; font: 700 20px/1.2 Georgia, serif; text-shadow: 0 2px 2px #170f0c; }
+#game-clock { font: 600 13px system-ui; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#game-clock::before { content: "✦"; margin-right: 10px; color: var(--gold); }
+#prayer-notice { display: block; margin-top: 3px; color: #edc692; font-size: 12px; line-height: 1.35; }
+.game-tools {
+  top: var(--top);
+  right: var(--right);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  z-index: 32;
+}
+.game-tools svg, #open-bag svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.game-tools > button, #game-menu > summary, #dirhem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font: 600 13px system-ui;
+  padding: 0 13px;
+  min-height: 40px;
+  white-space: nowrap;
+}
+.game-tools > button, #game-menu { pointer-events: auto; }
+.game-tools summary { list-style: none; cursor: pointer; }
+.game-tools summary::-webkit-details-marker { display: none; }
+#fullscreen:not(.is-fullscreen) .shrink, #fullscreen.is-fullscreen .expand { display: none; }
+#dirhem { border-radius: 24px; min-height: 34px; color: #ffda8d; font-variant-numeric: tabular-nums; }
+#dirhem::before {
+  content: "✦";
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border: 1px solid #ffe0a1;
+  background: linear-gradient(135deg, #fff2ac, #edae45 55%, #c57a1b);
+  color: #a66123;
+  border-radius: 50%;
+  font-size: 12px;
+  box-shadow: inset 0 0 0 1px #a7691d, 0 2px 2px #1b100c;
+}
+#game-menu > summary:hover, #game-menu[open] > summary, #fullscreen:hover, #open-bag:hover {
+  background: linear-gradient(#745334, #462a1c);
+  border-color: #ffd88e;
+}
+#game-menu:has(.is-skill-ready) > summary { box-shadow: 0 0 12px 3px #ffe585; border-color: #ffe585; }
+.menu-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(266px, calc(100vw - var(--left) - var(--right)));
+  max-height: calc(100dvh - var(--top) - var(--bottom) - 50px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+}
+.menu-panel > strong { font: bold 22px Georgia, serif; }
+.menu-panel > small { display: block; font-size: 12px; margin: 3px 0 11px; color: #dbb88c; }
+.menu-panel :is(button, summary, a) {
+  display: block;
+  width: 100%;
+  font: 500 14px system-ui;
+  text-align: left;
+  text-decoration: none;
+  color: inherit;
+  padding: 9px 7px;
+  border: none;
+  border-top: 1px solid #deb67a38;
+  border-radius: 0;
+  background: transparent;
+}
+.menu-panel :is(button, summary, a):hover { color: #ffe3a5; background: #ffd28b17; }
+.menu-panel :is(button, summary)::after { content: "›"; float: right; color: var(--gold); }
+.menu-panel .controls[open] > summary::after { transform: rotate(90deg); }
+.menu-panel a { color: var(--gold); padding-bottom: 3px; }
+.controls dl { display: grid; grid-template-columns: auto 1fr; gap: 6px; font-size: 12px; }
+.controls dt { color: #ffdf96; }
+.controls dd { margin: 0; text-align: right; }
+
+/* Equipment and action shortcuts stay clear of the centre of the map. */
+.inventory-bar {
+  left: 50%;
+  bottom: var(--bottom);
+  transform: translateX(-50%);
+  flex-wrap: nowrap;
+  padding: 7px;
+  gap: var(--spacing);
+  margin: 0;
+  border-radius: 11px;
+}
+#quick-slots { gap: var(--spacing); flex-wrap: nowrap; counter-reset: quick; }
+#quick-slots .item-slot, #open-bag {
+  pointer-events: auto;
+  width: var(--slot);
+  height: var(--slot);
+  position: relative;
+  background: radial-gradient(ellipse at 50% 80%, #745139, #342219);
+  border: 1px solid #946d4c;
+  box-shadow: 0 1px 0 #b48b5566, inset 0 1px 5px #1e120c;
+  cursor: pointer;
+  padding: 3px;
+}
+#quick-slots .item-slot { counter-increment: quick; }
+#quick-slots .item-slot::before, #open-bag kbd {
+  position: absolute;
+  top: 1px;
+  left: 2px;
+  margin: 0;
+  z-index: 1;
+  color: #ffedc8;
+  text-shadow: 0 1px 2px #170c04, 0 0 3px #170c04;
+  font: bold 11px system-ui;
+  pointer-events: none;
+}
+#quick-slots .item-slot::before { content: counter(quick); }
+#quick-slots .item-slot[data-weapon-icon] > img {
+  inset: 8% 6%;
+  width: 88%;
+  height: 84%;
+  filter: drop-shadow(0 1px 1px #1e0f08);
+}
+#quick-slots .item-slot > span { font: bold 11px system-ui; }
+#quick-slots .item-slot:hover { border-color: #f3c682; }
+#quick-slots .item-slot[aria-pressed="true"] {
+  border-color: #ffe9aa;
+  box-shadow: inset 0 0 0 1px #f7ba4f, inset 0 0 12px #ffbf4460, 0 0 7px #ffb63473;
+  background: radial-gradient(#946537, #58351b);
+}
+#open-bag { display: grid; place-items: center; border-color: var(--brass); }
+#open-bag svg { width: 73%; height: 73%; stroke-width: 1.65; }
+.caravan-hud {
+  left: var(--left);
+  bottom: var(--bottom);
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+.mount-slots-bar { max-width: 220px; }
+.mount-slot { width: 44px; height: 44px; pointer-events: auto; }
+.mount-slot:not(:has(img)) { display: none; }
+.mount-slots-bar:not(:has(img)) { display: none; }
+.supply-hud { padding: .4rem .65rem; box-shadow: var(--rim); }
+#caravan-water-status, #job-tracker {
+  max-width: min(285px, 46vw);
+  padding: 8px 11px;
+  background: #2b1b12ec;
+  color: #ffdc9d;
+  border-radius: 6px;
+  font-size: 13px;
+  margin: 0;
+}
+#job-tracker {
+  top: calc(var(--top) + 118px);
+  left: var(--left);
+  pointer-events: auto;
+  max-height: 38dvh;
+  overflow-y: auto;
+}
+#special-action, #healing-action, #defense-action {
+  width: var(--skill);
+  bottom: calc(var(--bottom) + 5px);
+  right: calc(var(--right) + 24px + var(--offset) * 101px);
+}
+#special-action { --offset: 0; }
+#healing-action { --offset: 1; }
+#defense-action { --offset: 2; }
+#special-action small, #healing-action small, #defense-action small {
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 6px;
+  font-size: 11px;
+  text-align: center;
+  background: #281a14e8;
+}
+#prompt, #harvest-notice, #skill-ready-notice {
+  pointer-events: none;
+  white-space: normal;
+  width: max-content;
+  max-width: 80vw;
+  font-size: 14px;
+  text-align: center;
+  z-index: 4;
+}
+#prompt { bottom: calc(var(--bottom) + var(--slot) + 28px); }
+#harvest-notice { top: 17%; }
+#skill-ready-notice { top: 24%; font-size: clamp(15px, 1.5vw, 23px); }
+body > #recipe-tracker:not([hidden]) {
+  top: calc(var(--top) + 54px);
+  right: var(--right);
+  bottom: auto;
+  max-height: calc(100dvh - var(--top) - var(--bottom) - 163px);
+}
+
+@media (max-width: 1170px) {
+  #fullscreen span { display: none; }
+  #fullscreen { width: 40px; padding: 0; }
+  #special-action small, #healing-action small, #defense-action small { display: none; }
+  #special-action, #healing-action, #defense-action {
+    right: calc(var(--right) + 4px + var(--offset) * (var(--skill) + 12px));
+  }
+  .mount-slots-bar { max-width: 164px; }
+  .mount-slot { width: 37px; height: 37px; }
+}
+@media (max-width: 1020px), (max-height: 550px) {
+  .player-hud { gap: 8px; padding: 7px 10px 7px 7px; }
+  #portrait { width: 54px; }
+  #stats { min-width: 154px; font-size: 11px; gap: 2px; }
+  .stat { grid-template-columns: 61px minmax(39px, 1fr) auto; gap: 5px; }
+  .stat progress { height: 5px; }
+  #game-menu > summary span { display: none; }
+  #game-menu > summary { width: 40px; padding: 0; }
+  .location-hud { padding: 7px 12px; }
+  #region { font-size: 17px; }
+  #game-clock, #prayer-notice { font-size: 11px; }
+  #job-tracker { top: calc(var(--top) + 100px); }
+  #harvest-notice, #prompt { font-size: 12px; }
+}
+@media (max-width: 840px) {
+  main { --skill: 38px; --slot: 38px; --spacing: 4px; }
+  .player-hud { gap: 7px; }
+  #portrait { width: 46px; }
+  #stats { min-width: 109px; }
+  .stat { grid-template-columns: 11px minmax(32px, 1fr) auto; }
+  .stat span { white-space: nowrap; overflow: hidden; word-spacing: 7px; }
+  #dirhem { position: absolute; top: 46px; right: 0; min-height: 29px; font-size: 11px; padding: 0 10px; }
+  #dirhem::before { width: 12px; height: 12px; font-size: 10px; }
+  .location-hud > div { column-gap: 6px; }
+  #game-clock::before { margin-right: 5px; }
+  .mount-slots-bar { max-width: 146px; }
+  .mount-slot { width: 32px; height: 32px; }
+  body > #recipe-tracker:not([hidden]) { top: calc(var(--top) + 82px); }
+  #caravan-water-status { max-width: 160px; }
+}
+@media (max-width: 740px) {
+  main {
+    --slot: min(42px, calc((100vw - var(--left) - var(--right) - 40px) / 9));
+    --spacing: 3px;
+    --row: calc(var(--bottom) + var(--slot) + 23px);
+  }
+  .inventory-bar { left: var(--left); right: var(--right); width: fit-content; margin-inline: auto; transform: none; padding: 5px; }
+  #quick-slots .item-slot::before, #quick-slots .item-slot > span, #open-bag kbd { font-size: 10px; }
+  .caravan-hud { bottom: var(--row); }
+  #special-action, #healing-action, #defense-action { bottom: calc(var(--row) + 4px); }
+  #prompt { bottom: calc(var(--row) + 51px); }
+  #harvest-notice, #skill-ready-notice { max-width: 56vw; }
+}
+@media (max-width: 590px) {
+  .location-hud {
+    top: calc(var(--top) + 98px);
+    max-width: calc(100% - var(--left) - var(--right));
+    padding: 6px 14px;
+    border-radius: 9px;
+  }
+  .location-hud::after { display: none; }
+  #region { font-size: 15px; }
+  #job-tracker { top: calc(var(--top) + 175px); max-height: 24dvh; font-size: 11px; }
+  #harvest-notice { top: calc(var(--top) + 174px); max-width: 92vw; }
+  #skill-ready-notice { top: calc(var(--top) + 215px); max-width: 92vw; }
+  body > #recipe-tracker:not([hidden]) {
+    top: auto;
+    bottom: calc(var(--row) + 97px);
+    max-height: min(39dvh, 350px);
+  }
+}
+@media (max-height: 500px) {
+  main { --edge: 7px; --slot: min(34px, calc((100vw - 60px) / 9)); --skill: 32px; }
+  .inventory-bar { padding: 4px; }
+  .player-hud { padding-block: 6px; }
+  #stats { font: 600 10px/1.1 system-ui; gap: 1px; }
+  #portrait { width: 40px; }
+  #region { font-size: 14px; }
+  #game-clock, #prayer-notice { font-size: 10px; }
+  #harvest-notice { top: 23%; }
+  #skill-ready-notice { top: 32%; }
+  .supply-hud { padding: 4px 7px; font-size: 11px; }
+  #job-tracker { top: calc(var(--top) + 78px); max-height: 27dvh; }
+}

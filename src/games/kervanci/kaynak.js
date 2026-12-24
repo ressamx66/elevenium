@@ -17,12 +17,23 @@
     waterskinMedium: { name: "Orta kırba", grams: 10500, icon: "ekipman/kirba_10.png", liters: 10, price: 20 },
     waterskinLarge: { name: "Büyük kırba", grams: 25500, icon: "ekipman/kirba_25.png", liters: 25, price: 200 },
     sword: { name: "Demir kılıç", grams: 1200, icon: "silah/sword-demir_01.png" },
-    bow: { name: "Ahşap yay", grams: 800, icon: "silah/yay-ahsap.png" },
+    bow: { name: "Ahşap yay", grams: 800, icon: "silah/yays/T1-yay-ahsap.png", tool: "bow", bowTier: 1 },
     arrow: { name: "Ahşap ok", grams: 30, icon: "silah/ok-ahsap.png" },
     spear: { name: "Ahşap mızrak", grams: 1100, icon: "silah/mizrak-ahsap.png" },
     wood: { name: "Odun", grams: 1000, icon: "kaynak/odun.png" },
     food: { name: "Berry", grams: 100, icon: "kaynak/berry.png" }
   };
+  const bowMaterials = [
+    ["Taş", "stone"], ["Tunç", "tunc"], ["Demir", "demir"], ["Gümüş", "gumus"],
+    ["Altın", "gold"], ["Akik", "akik"], ["Elmas", "dia"]
+  ];
+  for (const [index, [material, file]] of bowMaterials.entries()) {
+    const tier = index + 2;
+    items["bow" + tier] = {
+      name: material + " yay", grams: items.bow.grams, tool: "bow", bowTier: tier,
+      icon: "silah/yays/T" + tier + "-yay-" + file + ".png"
+    };
+  }
   const treeWoodKinds = [
     ["Hurma", "hurma"], ["Akasya", "akasya"], ["Sidre", "sidre"], ["Çam", "cam"],
     ["Zeytin", "zeytin"], ["Salkım", "salkim"], ["Sakura", "sakura"], ["Boabap", "boabap"]
@@ -1110,7 +1121,8 @@
       const stack = getStack(entry);
       slot.draggable = Boolean(stack);
       slot.dataset.toolIcon = stack ? items[stack.kind].tool || "" : "";
-      slot.dataset.weaponIcon = stack && ["sword", "bow", "spear"].includes(stack.kind) ? stack.kind : "";
+      const weapon = stack && (items[stack.kind]?.tool === "bow" ? "bow" : stack.kind);
+      slot.dataset.weaponIcon = ["sword", "bow", "spear"].includes(weapon) ? weapon : "";
       image.hidden = !stack;
       if (stack) image.src = assetRoot + items[stack.kind].icon;
       slot.title = stackTooltip(stack);

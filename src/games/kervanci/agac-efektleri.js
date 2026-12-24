@@ -122,8 +122,8 @@ window.KervanciTreeEffects = (() => {
       const age = wallNow - landedAt;
       const margin = family === "baobap" ? settings.viewMargin * baobapLeafSpread : settings.viewMargin;
       if (age < 0 || age >= maxAge ||
-          node.x < camera.x - margin || node.x > camera.x + ctx.canvas.width + margin ||
-          node.y < camera.y - margin || node.y > camera.y + ctx.canvas.height + margin) return;
+          node.x < camera.x - margin || node.x > camera.x + camera.width + margin ||
+          node.y < camera.y - margin || node.y > camera.y + camera.height + margin) return;
       if (!bursts.has(node)) {
         if (bursts.size >= settings.maxBursts) return;
         bursts.set(node, makeBurst(node.x, rootY, node.tree.direction < 0 ? -1 : 1, landedAt, family));
