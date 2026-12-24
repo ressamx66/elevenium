@@ -612,11 +612,17 @@
   const swordHalfArc = Math.PI / 4;
   const arrows = [];
   const arrowDrops = window.KervanciArrowDrops.create();
+  const bowTrajectory = window.KervanciBowTrajectory;
+  const arrowImpacts = [];
+  let bowCharge = null;
   const arrowSpeed = 420;
   let arrowRange = 355;
   let showBowRange = false;
   const rangeHud = document.getElementById("bow-range");
   const rangeValue = rangeHud.querySelector("strong");
+  const arcHud = document.getElementById("bow-arc");
+  const arcValue = arcHud.querySelector("strong");
+  const arcHint = arcHud.querySelector("small");
   rangeValue.textContent = arrowRange;
   const arrowLength = 23;
   const swordWhoosh = oneShotSound("kilic_savurma", .55);
@@ -658,6 +664,15 @@
   }));
   const westTowers = [-89, 65].map(offset => ({ x: 164, y: maps.taif.exit.y + offset, w: 47, h: 24 }));
   const citySolids = [...maps.taif.walls, ...gateTowers, ...westTowers, ...maps.taif.places];
+  for (const node of world.nodes) bowTrajectory.setResourceHeight(node, harvest.treeTiers.get(node));
+  for (const map of Object.values(maps)) {
+    for (const wall of map.walls) bowTrajectory.setObstacleHeight(wall, "wall");
+    for (const place of map.places) {
+      const type = place.id === "well" ? "well" : place.id === "animals" ? "fence" : "building";
+      bowTrajectory.setObstacleHeight(place, type);
+    }
+  }
+  for (const tower of [...gateTowers, ...westTowers]) bowTrajectory.setObstacleHeight(tower, "wall");
   const clamp = (value, max) => Math.max(0, Math.min(max, value));
   const screen = window.KervanciScreen;
   const camera = { x: 0, y: 0 };
@@ -1119,6 +1134,7 @@
 
   function changeMap(exit) {
     changing = true;
+    bowCharge = null;
     drinkStartedAt = null;
     keys.clear();
     held = false;
@@ -1129,6 +1145,7 @@
     swingEffectPending = false;
     meleeHitPending = false;
     arrows.length = 0;
+    arrowImpacts.length = 0;
     arrowDrops.clear();
     rain.clear();
     special.clear();
@@ -1828,8 +1845,9 @@
     if (harvesting) {
       strike = clip.mining ? mustafaMiningPose(now, kind, clip) : mustafaChopPose(now, kind, clip);
     }
-    const swinging = action || (!harvesting && isSwinging(kind, now));
-    const facing = strike?.facing ?? action?.facing ?? (swinging ? swingFacing : player.facing);
+    const bowAimPose = kind === "bow" ? bowCharge?.pose : null;
+    const swinging = action || bowAimPose || (!harvesting && isSwinging(kind, now));
+    const facing = strike?.facing ?? action?.facing ?? bowAimPose?.facing ?? (swinging ? swingFacing : player.facing);
     const [letter, flip] = poses[facing];
     const image = sprites[letter];
     const runSheet = running ? runSheets[letter] : null;
@@ -1872,7 +1890,7 @@
         charge: action, restAngle: facing * Math.PI / 4 + heldItemPose.restAngleOffset };
     }
     if (isMustafa && kind === "bow" && swinging) {
-      strike = mustafaBowStrike((now - swungAt) / clip.duration);
+      strike = mustafaBowStrike(bowAimPose ? clip.releasePhase - .0001 : bowAnimationPhase(now), bowAimPose);
     }
     if (drinkStartedAt !== null && image.complete && image.naturalWidth) {
       drawDrinkingPlayer(image, (now - drinkStartedAt) / drinkClip.duration);
@@ -1936,7 +1954,11 @@
         -width / 2, -height / 2, width, height);
     } else if (image.complete && image.naturalWidth) {
       if (tool) {
-        drawArmedPlayer(image, facing, flip, kind, action?.phase ?? (swinging ? (now - swungAt) / clip.duration : null));
+        let phase = action?.phase ?? (swinging ? (now - swungAt) / clip.duration : null);
+        if (kind === "bow" && swinging) {
+          phase = bowAimPose ? clip.releasePhase - .0001 : bowAnimationPhase(now);
+        }
+        drawArmedPlayer(image, facing, flip, kind, phase);
       } else {
         const width = height * image.naturalWidth / image.naturalHeight;
         ctx.scale(flip ? -1 : 1, 1);
@@ -1998,7 +2020,13 @@
   }
 
   function isSwinging(kind, now) {
+    if (kind === "bow" && swingKind === "bow") return bowAnimationPhase(now) < 1;
     return kind === swingKind && now - swungAt < (actionClips[kind]?.duration ?? 0);
+  }
+
+  function bowAnimationPhase(now) {
+    const clip = actionClips.bow;
+    return (now - swungAt) / clip.duration + (rainShot ? 0 : clip.releasePhase);
   }
 
   function canUseClip(clip) {
@@ -2091,7 +2119,8 @@
     }
     nextSwing = clip.repeat && held && world.map === "rural" ?
       start + interval : null;
-    beginSwing(start, kind, clip, pointer && { x: pointer.x + camera.x, y: pointer.y + camera.y });
+    const point = pointer && { x: pointer.x + camera.x, y: pointer.y + camera.y };
+    beginSwing(start, kind, clip, point);
     swingTreeTarget = treeTarget;
   }
 
@@ -2211,25 +2240,28 @@
     };
   }
 
-  function bowAim(lift = 0) {
-    const { x, y } = handAnchor(swingFacing);
-    const origin = { x: x + Math.cos(swingAngle) * 16, y: y + Math.sin(swingAngle) * 16 };
-    const angle = aimFromOrigin(origin);
+  function bowAim(lift = 0, pose = null) {
+    const { x, y } = handAnchor(pose?.facing ?? swingFacing);
+    const direction = pose?.direction ?? swingAngle;
+    const origin = { x: x + Math.cos(direction) * 16, y: y + Math.sin(direction) * 16 };
+    const angle = aimFromOrigin(origin, direction, pose?.target ?? aimTarget);
     return { x: origin.x, y: origin.y - lift * 9, angle: angle - Math.cos(angle) * lift * .55 };
   }
 
-  function mustafaBowStrike(phase) {
-    const [letter] = poses[swingFacing];
+  function mustafaBowStrike(phase, pose = null) {
+    const facing = pose?.facing ?? swingFacing;
+    const rain = !pose && rainShot;
+    const [letter] = poses[facing];
     return { bow: true, phase, clip: actionClips.bow, idle: mustafaIdles[letter],
-      restAngle: swingFacing * Math.PI / 4 + heldItemPose.restAngleOffset,
-      aim: bowAim(rainShot ? 1 : 0).angle, rain: rainShot, drawArrow, arrowLength };
+      restAngle: facing * Math.PI / 4 + heldItemPose.restAngleOffset,
+      aim: bowAim(rain ? 1 : 0, pose).angle, rain, drawArrow, arrowLength };
   }
 
   // Project the nocked arrow's tip from Mustafa's local coordinates into the world.
-  function mustafaReleasePoint() {
+  function mustafaReleasePoint(aimPose = null) {
     const animation = window.KervanciMustafaAnimation;
-    const [, flip] = poses[swingFacing];
-    const pose = animation.bowPose(mustafaBowStrike(actionClips.bow.releasePhase), flip);
+    const [, flip] = poses[aimPose?.facing ?? swingFacing];
+    const pose = animation.bowPose(mustafaBowStrike(actionClips.bow.releasePhase, aimPose), flip);
     const tip = animation.shaftLength - animation.fullDraw;
     return {
       x: player.x + (flip ? -1 : 1) * mustafaScale * (pose.x + Math.cos(pose.angle) * tip),
@@ -2237,12 +2269,12 @@
     };
   }
 
-  function aimFromOrigin(origin) {
-    let angle = swingAngle;
-    if (aimTarget) {
-      const x = aimTarget.x - player.x - origin.x;
-      const y = aimTarget.y - player.y - origin.y;
-      if (x * Math.cos(swingAngle) + y * Math.sin(swingAngle) > 1) angle = Math.atan2(y, x);
+  function aimFromOrigin(origin, direction = swingAngle, target = aimTarget) {
+    let angle = direction;
+    if (target) {
+      const x = target.x - player.x - origin.x;
+      const y = target.y - player.y - origin.y;
+      if (x * Math.cos(direction) + y * Math.sin(direction) > 1) angle = Math.atan2(y, x);
     }
     return angle;
   }
@@ -2254,7 +2286,7 @@
   }
 
   function startSpecial(now) {
-    if (modalOpen() || changing || document.hidden) return;
+    if (modalOpen() || changing || document.hidden || bowCharge) return;
     const kind = selectedKind();
     const ability = window.KervanciSpecial.abilities[kind];
     if (!ability) return combatNotice(now, "Kılıç, mızrak veya yay kuşan.");
@@ -2292,35 +2324,64 @@
     }
   }
 
-  function looseArrow(now) {
+  function looseArrow(now, path = null) {
+    if (!path && !rain.pending) return;
     if (!harvest.consume({ arrow: 1 })) {
       if (rain.pending) rain.clear();
       showNoArrows(now);
       return;
     }
-    const origin = bowAim(rainShot ? 1 : 0);
-    const dx = Math.cos(origin.angle);
-    const dy = Math.sin(origin.angle);
-    const tip = arrowLength - bowStringX(1);
-    const shot = {
-      x: player.x + origin.x + dx * tip, y: player.y + origin.y + dy * tip,
-      angle: origin.angle
-    };
-    const release = selectedCharacter === "mustafa" ? mustafaReleasePoint() : null;
-    if (rain.pending) {
-      special.start("bow", now);
-      rain.release(now, { ...shot, ...release }, specialDamage("bow"));
+    if (path) {
+      arrows.push({ path, progress: 0 });
     } else {
-      const arrow = { ...shot, dx, dy, range: arrowRange, remaining: arrowRange };
-      if (release) {
-        // Keep the existing collision ray and ease the visible arrow down to its path.
-        arrow.offset = { x: release.x - shot.x, y: release.y - shot.y, span: arrowRange };
-      }
-      arrows.push(arrow);
+      const origin = bowAim(1);
+      const tip = arrowLength - bowStringX(1);
+      const release = selectedCharacter === "mustafa" ? mustafaReleasePoint() : {
+        x: player.x + origin.x + Math.cos(origin.angle) * tip,
+        y: player.y + origin.y + Math.sin(origin.angle) * tip
+      };
+      special.start("bow", now);
+      rain.release(now, { ...release, angle: origin.angle }, specialDamage("bow"));
     }
     save();
     harvest.render();
     playOneShot(bowRelease);
+  }
+
+  function bowPreview(charge) {
+    const target = { x: pointer.x + camera.x, y: pointer.y + camera.y };
+    charge.cursor = lastAim;
+    const direction = Math.atan2(target.y - player.y, target.x - player.x);
+    const facing = (Math.round(direction / (Math.PI / 4)) + 8) % 8;
+    charge.pose = { direction, facing, target };
+    const mustafa = selectedCharacter === "mustafa";
+    const origin = bowAim(0, charge.pose);
+    const tip = arrowLength - bowStringX(1);
+    const start = mustafa ? mustafaReleasePoint(charge.pose) : {
+      x: player.x + origin.x + Math.cos(origin.angle) * tip,
+      y: player.y + origin.y + Math.sin(origin.angle) * tip
+    };
+    const launchHeight = Math.max(8, player.y + 15 - start.y);
+    const nodes = resources().filter(active).map(node => ({
+      x: node.x, y: node.y, radius: radius(node), height: node.height
+    }));
+    const solids = world.map === "taif" ? citySolids : city.places;
+    charge.path = bowTrajectory.create(start, target, charge.arcHeight, launchHeight, arrowRange, city, point =>
+      nodes.some(node => bowTrajectory.hitsObstacle(point, node)) ||
+      solids.some(box => bowTrajectory.hitsObstacle(point, box)));
+  }
+
+  function updateArcHud() {
+    const visible = Boolean(bowCharge?.path);
+    if (arcHud.hidden === visible) arcHud.hidden = !visible;
+    if (!visible) return;
+    const value = String(Math.round(bowCharge.arcHeight));
+    if (value !== arcValue.textContent) arcValue.textContent = value;
+    const hint = bowCharge.path.blocked
+      ? (bowCharge.desiredHeight < bowTrajectory.MAX_ARC ? "Aşmak için kavisi artır" : "Engel var · Hedefi değiştir")
+      : "";
+    if (hint !== arcHint.textContent) arcHint.textContent = hint;
+    arcHint.hidden = !hint;
   }
 
   function showNoArrows(now) {
@@ -2387,27 +2448,25 @@
     if (modalOpen() || changing || document.hidden) return;
     for (let i = arrows.length - 1; i >= 0; i--) {
       const arrow = arrows[i];
-      const step = Math.min(arrow.remaining, arrowSpeed * dt);
-      const obstacle = firstResourceContact(arrow);
-      const { target, distance } = firstArrowEnemyContact(arrow);
-      if (arrow.offset) {
-        const travelled = arrow.range - arrow.remaining;
-        arrow.offset.span = Math.min(arrow.offset.span, travelled + Math.min(distance, obstacle));
-      }
-      if (distance <= step && distance < obstacle) {
-        arrowDrops.drop(arrow.x + arrow.dx * distance, arrow.y + arrow.dy * distance, arrow.angle, now);
-        arrows.splice(i, 1);
+      const path = arrow.path;
+      const next = Math.min(path.stop, arrow.progress + arrowSpeed * dt / path.distance);
+      const from = bowTrajectory.point(path, arrow.progress);
+      const to = bowTrajectory.point(path, next);
+      const length = Math.hypot(to.x - from.x, to.y - from.y);
+      const ray = { x: from.x, y: from.y, dx: (to.x - from.x) / (length || 1), dy: (to.y - from.y) / (length || 1) };
+      const { target, distance } = firstArrowEnemyContact(ray);
+      const hitEnemy = target && distance <= length && !(path.blocked && next === path.stop && distance === length);
+      const t = hitEnemy ? arrow.progress + (next - arrow.progress) * distance / length : next;
+      arrow.progress = t;
+      if (!hitEnemy && t < path.stop) continue;
+      const end = bowTrajectory.point(path, t);
+      arrowDrops.drop(end.x, end.groundY, end.angle, now, end.y);
+      arrows.splice(i, 1);
+      if (hitEnemy) {
         hitCombatTarget(target, "arrow", now, arrowImpact, equipment.bow.damage);
-        continue;
-      }
-      const travel = Math.min(step, obstacle);
-      arrow.x += arrow.dx * travel;
-      arrow.y += arrow.dy * travel;
-      arrow.remaining -= travel;
-      const outside = arrow.x < 0 || arrow.y < 0 || arrow.x > city.width || arrow.y > city.height;
-      if (obstacle <= step || arrow.remaining <= 0 || outside) {
-        if (!outside) arrowDrops.drop(arrow.x, arrow.y, arrow.angle, now);
-        arrows.splice(i, 1);
+      } else if (path.blocked) {
+        arrowImpacts.push({ x: end.x, y: end.y, at: now });
+        playOneShot(arrowImpact);
       }
     }
   }
@@ -2926,8 +2985,9 @@
     const nocked = phase < releasePhase;
     const progress = clamp(phase / releasePhase, 1);
     const pull = nocked ? progress * progress * (3 - 2 * progress) : 0;
-    const lift = rainShot ? (nocked ? pull : clamp((1 - phase) / (1 - releasePhase), 1)) : 0;
-    const { x, y, angle } = bowAim(lift);
+    const rain = rainShot && !bowCharge;
+    const lift = rain ? (nocked ? pull : clamp((1 - phase) / (1 - releasePhase), 1)) : 0;
+    const { x, y, angle } = bowAim(lift, bowCharge?.pose);
     const dx = Math.cos(angle);
     const dy = Math.sin(angle);
     const scale = 48 / image.naturalHeight;
@@ -2955,7 +3015,7 @@
     ctx.lineTo(stringX, stringY);
     ctx.stroke();
     drawBow(x, y, angle, pull, nocked);
-    if (rainShot && nocked) {
+    if (rain && nocked) {
       ctx.save();
       ctx.translate(x + dx * (arrowLength - bowStringX(pull)), y + dy * (arrowLength - bowStringX(pull)));
       ctx.globalAlpha = pull;
@@ -2980,24 +3040,36 @@
   }
 
   function drawFlyingArrow(arrow) {
-    const offset = arrow.offset;
-    const travelled = arrow.range - arrow.remaining;
-    if (!offset || travelled >= offset.span) {
-      drawArrow(arrow.x, arrow.y, arrow.angle);
-      return;
-    }
-    const t = travelled / offset.span;
-    const lift = 1 - t * t * (3 - 2 * t);
-    // Turn the arrow along the tangent of its descent from the raised bow.
-    const slope = 6 * t * (1 - t) / offset.span;
-    const angle = Math.atan2(arrow.dy - offset.y * slope, arrow.dx - offset.x * slope);
-    const length = mustafaScale * window.KervanciMustafaAnimation.shaftLength;
+    const { x, y, groundY, height, angle } = bowTrajectory.point(arrow.path, arrow.progress);
+    const shadowSpread = clamp(height / bowTrajectory.MAX_ARC, 1);
     ctx.save();
-    ctx.translate(arrow.x + offset.x * lift, arrow.y + offset.y * lift);
-    ctx.rotate(angle);
-    ctx.scale(1 + lift * (length / arrowLength - 1), 1 + .24 * lift);
-    drawArrow(0, 0, 0);
+    ctx.translate(x, groundY);
+    ctx.rotate(Math.atan2(arrow.path.dy, arrow.path.dx));
+    ctx.fillStyle = "rgba(40, 26, 15," + (.3 - shadowSpread * .16) + ")";
+    ctx.beginPath();
+    ctx.ellipse(-arrowLength / 2, 0, arrowLength / 2 + 2, 2 + shadowSpread, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
+    drawArrow(x, y, angle);
+  }
+
+  function drawArrowImpacts(now) {
+    for (let i = arrowImpacts.length - 1; i >= 0; i--) {
+      const { x, y, at } = arrowImpacts[i];
+      const progress = (now - at) / 220;
+      if (progress >= 1) {
+        arrowImpacts.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = (1 - progress) * .85;
+      ctx.strokeStyle = "#ffcb88";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(x, y, 2 + progress * 9, 0, 2 * Math.PI);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   function drawArrow(x, y, angle) {
@@ -3499,7 +3571,7 @@
     arrowDrops.entries.forEach(drop => {
       ctx.save();
       ctx.globalAlpha = Math.min(1, Math.max(0, (drop.expires - now) / 2500));
-      drawArrow(drop.x, drop.y, drop.angle);
+      drawArrow(drop.x, drop.drawY, drop.angle);
       ctx.restore();
     });
     const nodes = resources().filter(node => node.kind === "wood" || active(node) ||
@@ -3526,8 +3598,10 @@
     actors.sort((a, b) => a.y - b.y);
     for (const actor of actors) if (actor.y <= player.y) actor.draw(now);
     drawPlayer(now, leader);
-    for (const arrow of arrows) drawFlyingArrow(arrow);
     for (const actor of actors) if (actor.y > player.y) actor.draw(now);
+    for (const arrow of arrows) drawFlyingArrow(arrow);
+    drawArrowImpacts(now);
+    if (bowCharge?.path) bowTrajectory.drawPreview(ctx, bowCharge.path);
     if (!rangeHud.hidden) {
       ctx.save();
       ctx.setLineDash([8, 6]);
@@ -3594,6 +3668,7 @@
     if (mining && mining.node !== aimedResource()) mining = null;
   });
   canvas.addEventListener("pointerleave", () => {
+    if (bowCharge) return;
     pointer = null;
     if (!actionClips[queuedKind]?.mining) return;
     held = false;
@@ -3625,8 +3700,12 @@
       showRequiredAxe(treeTarget, now);
       return;
     }
-    if (kind === "bow" && harvest.count("arrow") === 0) {
-      showNoArrows(now);
+    if (kind === "bow") {
+      if (!harvest.count("arrow")) return showNoArrows(now);
+      if (bowCharge || rain.pending || now < swungAt + (actionClips[swingKind]?.cooldown ?? 0)) return;
+      const arcHeight = bowTrajectory.DEFAULT_ARC;
+      bowCharge = { pointerId: event.pointerId, arcHeight, desiredHeight: arcHeight };
+      bowPreview(bowCharge);
       return;
     }
     held = true;
@@ -3639,8 +3718,49 @@
       : clip.harvest && !clip.mining ? harvest.axeInterval() : clip.startDelay ?? 0;
     nextSwing = Math.max(now + delay, readyAt);
   });
+  window.addEventListener("pointermove", event => {
+    if (bowCharge?.pointerId === event.pointerId && event.target !== canvas) aim(event);
+  });
+  window.addEventListener("wheel", event => {
+    if (!bowCharge || selectedKind() !== "bow" || playerBusy()) return;
+    event.preventDefault();
+    const { MIN_ARC, MAX_ARC, ARC_STEP } = bowTrajectory;
+    bowCharge.desiredHeight = Math.max(MIN_ARC, Math.min(MAX_ARC,
+      bowCharge.desiredHeight - Math.sign(event.deltaY) * ARC_STEP));
+  }, { passive: false, capture: true });
+  let suppressAimMenu = false;
+  window.addEventListener("pointerdown", event => {
+    if (event.button === 2 && bowCharge) {
+      bowCharge = null;
+      suppressAimMenu = true;
+      event.preventDefault();
+    } else {
+      suppressAimMenu = false;
+    }
+  }, true);
+  window.addEventListener("contextmenu", event => {
+    if (suppressAimMenu || bowCharge) {
+      bowCharge = null;
+      suppressAimMenu = false;
+      event.preventDefault();
+    }
+  });
   window.addEventListener("pointerup", event => {
     if (event.button !== 0) return;
+    if (bowCharge?.pointerId === event.pointerId) {
+      const charge = bowCharge;
+      bowCharge = null;
+      if (selectedKind() !== "bow" || !canUseClip(actionClips.bow) || document.hidden) return;
+      if (event.clientX !== charge.cursor.clientX || event.clientY !== charge.cursor.clientY) {
+        aim(event);
+        bowPreview(charge);
+      }
+      const now = performance.now();
+      beginSwing(now, "bow", actionClips.bow, charge.pose.target);
+      swingEffectPending = false;
+      looseArrow(now, charge.path);
+      return;
+    }
     held = false;
     mining = null;
     if (actionClips[queuedKind]?.mining) {
@@ -3649,6 +3769,7 @@
     }
   });
   window.addEventListener("pointercancel", () => {
+    bowCharge = null;
     held = false;
     mining = null;
     nextSwing = null;
@@ -3957,6 +4078,14 @@
   });
 
   window.addEventListener("keydown", event => {
+    if (event.key === "Escape" && bowCharge) {
+      bowCharge = null;
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+  }, true);
+  window.addEventListener("keydown", event => {
     if (handleCommandShortcut(event) || commandDialog.open || characterEditor.open) return;
     if (["KeyK", "KeyL", "KeyP"].includes(event.code) &&
         !event.ctrlKey && !event.altKey && !event.metaKey &&
@@ -4044,7 +4173,11 @@
       }
     }
     if (event.code === "KeyI" && !event.repeat) toggleBag();
-    if (/^Digit[1-8]$/.test(event.code) && !playerBusy()) harvest.select(Number(event.code.at(-1)) - 1);
+    if (/^Digit[1-8]$/.test(event.code) && !playerBusy()) {
+      const slot = Number(event.code.at(-1)) - 1;
+      if (slot !== world.selected) bowCharge = null;
+      harvest.select(slot);
+    }
     if ((movementKeys.includes(event.code) || sprintKeys.includes(event.code)) && !playerBusy()) {
       event.preventDefault();
       keys.add(event.code);
@@ -4089,6 +4222,7 @@
   });
   window.addEventListener("keyup", event => keys.delete(event.code));
   window.addEventListener("blur", () => {
+    bowCharge = null;
     keys.clear();
     held = false;
     mining = null;
@@ -4105,6 +4239,7 @@
     defense.update(performance.now(), true);
     rain.update(performance.now(), true);
     if (document.hidden) {
+      bowCharge = null;
       if (rain.pending) rain.clear();
       if (swingKind === "bow") swingEffectPending = false;
       if (queuedKind === "bow") nextSwing = null;
@@ -4205,6 +4340,15 @@
         noticeUntil = now + 1500;
       });
     const kind = selectedKind();
+    if (bowCharge) {
+      if (kind !== "bow" || !canUseClip(actionClips.bow) || document.hidden || !hasArrows) {
+        bowCharge = null;
+      } else {
+        bowCharge.arcHeight += (bowCharge.desiredHeight - bowCharge.arcHeight) * (1 - Math.exp(-16 * dt));
+        bowPreview(bowCharge);
+      }
+    }
+    updateArcHud();
     const rangeVisible = showBowRange && kind === "bow";
     if (rangeHud.hidden === rangeVisible) rangeHud.hidden = !rangeVisible;
     special.updateHud(kind, !riding() && (kind !== "bow" || hasArrows), rain.pending && kind === "bow");

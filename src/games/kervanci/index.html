@@ -24,7 +24,8 @@
   <script defer src="ozel-saldiri.js?v=spear-colors"></script>
   <script defer src="sifa.js?v=healing-1"></script>
   <script defer src="defans.js?v=defense-1"></script>
-  <script defer src="ok-toplama.js?v=2"></script>
+  <script defer src="ok-toplama.js?v=3"></script>
+  <script defer src="ok-yorungesi.js?v=obstacle-heights"></script>
   <script defer src="ganimet.js?v=1"></script>
   <script defer src="gezgin-kervan.js?v=stock-refresh"></script>
   <script defer src="ticaret.js?v=caravan-slots-fix"></script>
@@ -34,7 +35,7 @@
   <script defer src="agac-efektleri.js?v=10"></script>
   <script defer src="geyik-animasyonu.js?v=6"></script>
   <script defer src="ekran.js?v=1"></script>
-  <script defer src="kervanci.js?v=fullscreen"></script>
+  <script defer src="kervanci.js?v=bow-obstacle-heights"></script>
 </head>
 <body>
   <main aria-label="Kervancı">
@@ -83,6 +84,9 @@
               <dt>1–8</dt><dd>Yuva seç</dd>
               <dt>I</dt><dd>Çanta</dd>
               <dt>Sol tık</dt><dd>Kullan / basılı tut</dd>
+              <dt>Yay · sol tık</dt><dd>Basılı tut ve bırak</dd>
+              <dt>Nişanda tekerlek</dt><dd>Kavisi ayarla</dd>
+              <dt>Sağ tık / Esc</dt><dd>Yay nişanını iptal et</dd>
               <dt>Z</dt><dd>Bal / biber</dd>
               <dt>X</dt><dd>Özel saldırı</dd>
               <dt>C / V</dt><dd>Şifa / savunma</dd>
@@ -104,6 +108,10 @@
         <p id="caravan-water-status" role="status" hidden></p>
         <div id="mount-slots-bar" class="mount-slots-bar" aria-label="Binek yuvaları"></div>
         <div id="bow-range" class="supply-hud" hidden><kbd>M</kbd> Yay menzili <strong></strong></div>
+        <div id="bow-arc" class="supply-hud" hidden>
+          <span>Kavis <strong></strong></span>
+          <small style="color: #ffac79" hidden></small>
+        </div>
         <div class="supply-huds">
           <div id="honey-hud" class="supply-hud" aria-label="Petek bal">
             <img src="../../../assets/image/uretim/bal_petek.png" alt="" draggable="false">
