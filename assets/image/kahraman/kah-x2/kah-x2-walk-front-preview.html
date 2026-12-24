@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Önden yürüyüş · Kah-X2</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: #211e1a;
+      color: #f5eddf;
+      font: 16px system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main { width: min(100%, 440px); min-width: 0; }
+    header, nav, label { display: flex; align-items: center; gap: 12px; }
+    header { justify-content: space-between; margin-bottom: 14px; }
+    h1 { font-size: 1.25rem; font-weight: 600; margin: 0; }
+    output { color: #e9c794; font-size: .92rem; }
+    .stage {
+      display: grid;
+      justify-items: center;
+      background: radial-gradient(ellipse at 50% 30%, #eee0c3, #d5bb92 78%, #b99a72);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    canvas { width: min(100%, 416px, 49vh); height: auto; }
+    nav { justify-content: center; margin: 18px 0; }
+    button {
+      background: #38332d;
+      color: inherit;
+      font: inherit;
+      font-size: .92rem;
+      font-weight: 600;
+      border: 1px solid #554c40;
+      border-radius: 8px;
+      min-height: 44px;
+      width: 48px;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.12); }
+    button:focus-visible, input:focus-visible { outline: 2px solid #f3cb92; outline-offset: 4px; }
+    #play { width: 128px; background: #e9c794; color: #30261c; }
+    input { flex: 1; min-width: 0; accent-color: #e9c794; cursor: pointer; }
+    #rate { min-width: 5.5em; text-align: right; }
+    #error { text-align: center; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Önden yürüyüş</h1>
+      <span id="counter" aria-live="off">1 / 8</span>
+    </header>
+    <div class="stage">
+      <canvas width="416" height="576" aria-label="Kah-X2 karakterinin önden yürüyüşü"></canvas>
+    </div>
+    <p id="error" hidden>Kare şeridi yüklenemedi.</p>
+    <nav aria-label="Oynatma">
+      <button id="prev" aria-label="Önceki kare" title="Önceki kare">←</button>
+      <button id="play">Duraklat</button>
+      <button id="next" aria-label="Sonraki kare" title="Sonraki kare">→</button>
+    </nav>
+    <label for="speed">Hız
+      <input id="speed" type="range" min="1" max="12" value="6">
+      <output id="rate" for="speed">6 kare/sn</output>
+    </label>
+  </main>
+  <script>
+    const canvas = document.querySelector("canvas");
+    const ctx = canvas.getContext("2d");
+    const slider = document.querySelector("#speed");
+    const play = document.querySelector("#play");
+    const counter = document.querySelector("#counter");
+    const sheet = new Image();
+    const frameCount = 8;
+    const frameWidth = 104;
+    const frameHeight = 256;
+    let frame = 0;
+    let playing = true;
+    let animationId;
+    let previous = null;
+    let elapsed = 0;
+
+    // Each foot follows the same contact path, half a cycle apart.
+    const footX = [11, 11, 11, 11, 11, 12, 14, 12];
+    const groundY = [246, 245, 240, 235, 231, 230, 236, 243];
+    const contact = [.34, .42, .42, .38, .27, .10, .06, .11];
+
+    function shadow(x, y, width, height, alpha) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(width, height);
+      const shade = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      shade.addColorStop(0, "rgba(65, 39, 19, " + alpha + ")");
+      shade.addColorStop(1, "rgba(65, 39, 19, 0)");
+      ctx.fillStyle = shade;
+      ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+    }
+
+    function draw() {
+      if (!sheet.naturalWidth) return;
+      ctx.setTransform(2, 0, 0, 2, 104, 32);
+      ctx.clearRect(-52, -16, 208, 288);
+      shadow(52, 237, 53, 15, .23);
+      for (const side of [-1, 1]) {
+        const index = (frame + (side === 1 ? 4 : 0)) % frameCount;
+        shadow(52 + side * footX[index], groundY[index] - 2, 14, 5, contact[index]);
+      }
+      ctx.drawImage(sheet, frame * frameWidth, 0, frameWidth, frameHeight,
+        0, 0, frameWidth, frameHeight);
+      counter.textContent = (frame + 1) + " / " + frameCount;
+    }
+
+    function animate(now) {
+      if (!playing) return;
+      if (previous !== null) elapsed += Math.min(now - previous, 250);
+      previous = now;
+      const interval = 1000 / Number(slider.value);
+      if (elapsed >= interval) {
+        frame = (frame + Math.floor(elapsed / interval)) % frameCount;
+        elapsed %= interval;
+        draw();
+      }
+      animationId = requestAnimationFrame(animate);
+    }
+
+    function setPlaying(value) {
+      if (playing === value) return;
+      playing = value;
+      play.textContent = playing ? "Duraklat" : "Oynat";
+      previous = null;
+      cancelAnimationFrame(animationId);
+      if (playing && sheet.naturalWidth) animationId = requestAnimationFrame(animate);
+    }
+
+    function step(delta) {
+      setPlaying(false);
+      elapsed = 0;
+      frame = (frame + delta + frameCount) % frameCount;
+      draw();
+    }
+
+    play.onclick = () => setPlaying(!playing);
+    document.querySelector("#prev").onclick = () => step(-1);
+    document.querySelector("#next").onclick = () => step(1);
+    slider.oninput = () => {
+      document.querySelector("#rate").value = slider.value + " kare/sn";
+      elapsed = 0;
+    };
+    sheet.onload = () => {
+      draw();
+      if (playing) animationId = requestAnimationFrame(animate);
+    };
+    sheet.onerror = () => { document.querySelector("#error").hidden = false; };
+    sheet.src = "kah-x2-walk-front.png";
+  </script>
+</body>
+</html>

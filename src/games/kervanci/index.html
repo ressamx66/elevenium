@@ -27,22 +27,23 @@
   <script defer src="ganimet.js?v=1"></script>
   <script defer src="gezgin-kervan.js?v=stock-refresh"></script>
   <script defer src="ticaret.js?v=caravan-slots-fix"></script>
-  <script defer src="animasyon.js?v=equipment-poses"></script>
+  <script defer src="animasyon.js?v=mustafa-spear"></script>
+  <script defer src="mustafa-animasyon.js?v=mustafa-bow"></script>
   <script defer src="binek-animasyonu.js?v=1"></script>
   <script defer src="agac-efektleri.js?v=9"></script>
   <script defer src="geyik-animasyonu.js?v=6"></script>
-  <script defer src="kervanci.js?v=deer-sword"></script>
+  <script defer src="kervanci.js?v=mustafa-bow"></script>
 </head>
 <body>
   <main>
     <header>
       <a href="../../../index.html#oyunlarim-vitrin">← Oyunlarım</a>
       <h1>Kervancı <span id="region">Taif · Hicaz · MS 7. yüzyıl</span></h1>
-      <button id="open-character-editor" type="button" aria-haspopup="dialog">Karakter</button>
       <button id="open-skills" type="button" aria-haspopup="dialog">Yetenek ağacı</button>
       <button id="open-command" type="button" aria-haspopup="dialog">Komut paneli</button>
       <button id="open-recipes" type="button" aria-haspopup="dialog" aria-controls="recipes-dialog">Tarifler</button>
       <button id="open-improvements" type="button" aria-haspopup="dialog">Geliştirmeler</button>
+      <button id="open-character-select" type="button" aria-haspopup="dialog">Karakter</button>
     </header>
     <section class="status-bar" aria-label="Karakter ve oyun zamanı">
       <div id="stats"></div>
@@ -123,6 +124,20 @@
       <p id="command-help"><code>/yt_seviye_kazma_N XP</code> komutunda N yerine kazma kademesini (1–8) yaz. XP azaltmak için eksi değer gir.</p>
       <p id="command-result" role="status"></p>
     </form>
+  </dialog>
+  <dialog id="character-select" aria-labelledby="character-select-title">
+    <h2 id="character-select-title">Karakter seç</h2>
+    <p>Oynayacağın karakteri seç.</p>
+    <div class="character-options">
+      <button type="button" data-character="default" aria-pressed="true">
+        <img src="../../../assets/image/kahraman/kah01a.png" alt=""> Mevcut karakter
+      </button>
+      <button type="button" data-character="mustafa" aria-pressed="false">
+        <img src="../../../assets/image/kahraman/kah-x2/mustafa-idle-front.png?v=3" alt=""> Mustafa
+      </button>
+    </div>
+    <button id="open-character-editor" type="button">Karakter atölyesi</button>
+    <form method="dialog"><button>Kapat</button></form>
   </dialog>
   <dialog id="character-editor" aria-labelledby="character-editor-title">
     <div class="character-editor-toolbar">

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Kervancı · Yürüyüş karşılaştırması</title>
+  <style>
+    * { box-sizing: border-box }
+    :root { color-scheme: dark; --gold: #f2ca86; --line: #504336; --muted: #c6b69f }
+    body { margin: 0; background: #191713; color: #fff1d9; font: 15px/1.4 system-ui,sans-serif }
+    main { width: min(1020px,95%); margin: clamp(14px,4vh,44px) auto }
+    header, .tools, .buttons, .timeline, .pair { display: flex; gap: 8px; align-items: center }
+    header, .tools { justify-content: space-between; flex-wrap: wrap }
+    header { margin-bottom: 18px }
+    header strong { color: var(--gold); font-size: 12px; letter-spacing: .18em }
+    h1 { margin: 4px 0 0; font: bold clamp(23px,3.75vw,36px)/1.2 Georgia,serif }
+    button, select { font: inherit; color: inherit; border-radius: 7px; background: #332d25; border: 1px solid var(--line); padding: 8px 12px; cursor: pointer }
+    button:hover, select:hover { border-color: var(--gold) }
+    button[aria-pressed=true], #play { color: #281b0c; background: var(--gold); border-color: var(--gold); font-weight: 600 }
+    .panel { overflow: hidden; background: #27231e; border: 1px solid var(--line); border-radius: 14px }
+    .pair { position: relative; gap: 0; background: #dbb57e; color: #342012; isolation: isolate }
+    canvas { width: 50%; display: block; height: clamp(280px,43vh,410px) }
+    .pair::after { content: ""; position: absolute; left: 50%; height: 100%; width: 1px; background: #58391850 }
+    .labels { position: absolute; top: 14px; width: 100%; display: flex; text-align: center }
+    .labels div { flex: 1 }
+    .labels b { font: bold clamp(16px,2.3vw,22px) Georgia,serif }
+    .labels output { display: block; margin-top: 3px; font-size: 13px; font-variant-numeric: tabular-nums }
+    .timeline { padding: 15px 18px 0; color: var(--muted); font-size: 14px }
+    .tools { padding: 14px 18px 17px }
+    .buttons { flex-wrap: wrap }
+    input { accent-color: var(--gold); cursor: pointer }
+    #position { flex: 1; min-width: 60px }
+    #play { min-width: 104px }
+    label, footer { color: var(--muted); font-size: 14px }
+    #directions { display: grid; grid-template-columns: repeat(8, 1fr); gap: 7px; margin: 15px 0 }
+    #directions button { font-size: 14px; padding: 6px 0 10px }
+    #directions span { display: block; font-size: 24px; line-height: 1.3 }
+    footer { text-align: center; font-size: 13px }
+    @media(max-width: 760px) {
+      #directions { grid-template-columns: repeat(4,1fr) }
+      .tools, .timeline { padding-inline: 10px }
+      .buttons { gap: 5px }
+      button, select { padding: 7px 8px }
+      canvas { height: 310px }
+    }
+    @media(max-width: 480px) {
+      main { margin: 9px auto }
+      header { gap: 5px; margin-bottom: 9px }
+      header strong { font-size: 10px }
+      h1 { font-size: 20px; margin: 0 }
+      canvas { height: clamp(238px,38vh,300px) }
+      .labels { top: 10px }
+      .labels b { font: 600 13px system-ui,sans-serif }
+      .labels output { font-size: 11px; margin-top: 0 }
+      .tools, .timeline { padding: 8px; gap: 5px; font-size: 12px }
+      .timeline { padding-bottom: 0 }
+      button, select { padding: 6px 4px; font-size: 12px }
+      #play { min-width: 69px }
+      label { font-size: 12px }
+      .buttons { width: 100%; justify-content: space-between }
+      #directions { margin: 8px 0; gap: 4px }
+      #directions button { font-size: 11px; padding: 4px 0 }
+      #directions span { font-size: 18px }
+      footer { font-size: 11px }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div><strong>KERVANCI</strong><h1>Yürüyüş karşılaştırması</h1></div>
+      <div class="buttons">
+      <label>Karakter
+        <select id="hero">
+          <option value="traveler">Yeni kahraman</option>
+          <option value="dilenci" selected>Dilenci · düzenlenmiş yürüyüş</option>
+          <option value="original">Dilenci · ilk sürüm</option>
+        </select>
+      </label>
+      <label>Görünüm
+        <select id="zoom">
+          <option value="1">Oyun boyutu · 1×</option>
+          <option value="2">2×</option>
+          <option value="3" selected>3×</option>
+          <option value="4">4×</option>
+        </select>
+      </label>
+      </div>
+    </header>
+    <section class="panel" aria-label="Yürüyüş oynatıcı">
+      <div class="pair">
+        <canvas id="old" aria-label="Mevcut kahramanın yürüyüşü"></canvas>
+        <canvas id="new" aria-label="Yeni erkek kahramanın yürüyüşü"></canvas>
+        <div class="labels">
+          <div><b>Mevcut kahraman</b><output id="old-frame"></output></div>
+          <div><b id="hero-name">Dilenci · düzenlenmiş yürüyüş</b><output id="new-frame"></output></div>
+        </div>
+      </div>
+      <div class="timeline">
+        <span id="heading">Doğu</span>
+        <input type="range" id="position" min="0" max="31" value="0" aria-label="Yürüyüş döngüsü">
+        <output id="speed">Yükleniyor…</output>
+      </div>
+      <div class="tools">
+        <div class="buttons">
+          <button id="play">Duraklat</button>
+          <button id="prev" aria-label="Önceki kare">◀</button>
+          <button id="next" aria-label="Sonraki kare">▶</button>
+          <select id="step-model" aria-label="Kare kare incelenecek model">
+            <option value="32">Yeni model</option>
+            <option value="8">Mevcut model</option>
+          </select>
+        </div>
+        <div class="buttons">
+          <label><input id="scroll" type="checkbox" checked> Hareketli zemin</label>
+          <select id="rate" aria-label="Oynatma hızı">
+            <option value=".25">0,25×</option><option value=".5">0,5×</option>
+            <option value="1" selected>1× hız</option><option value="1.5">1,5×</option>
+          </select>
+        </div>
+      </div>
+    </section>
+    <div id="directions" role="group" aria-label="Yürüyüş yönü"></div>
+    <footer>Yön tuşları veya WASD ile yön seç. Çapraz yürümek için iki tuşa birlikte bas. Boşluk ile duraklat.</footer>
+  </main>
+  <script src="../../src/games/kervanci/animasyon.js"></script>
+  <script src="preview.js"></script>
+</body>
+</html>

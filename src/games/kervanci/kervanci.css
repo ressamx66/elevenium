@@ -716,3 +716,25 @@ main > header { position: relative; padding-inline-end: 6rem; }
 #character-editor { width: min(1000px, calc(100% - 1rem)); padding: .75rem; }
 .character-editor-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .6rem; }
 #character-editor-frame { display: block; width: 100%; height: min(78dvh, 720px); border: 0; border-radius: 6px; background: #0d181b; }
+#character-select .character-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0;
+}
+#character-select .character-options button {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-width: 112px;
+}
+#character-select .character-options img {
+  height: 110px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+#character-select [aria-pressed="true"] {
+  outline: 2px solid #e3b577;
+  outline-offset: 2px;
+}

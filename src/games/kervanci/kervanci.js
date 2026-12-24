@@ -38,8 +38,13 @@
   const mosque = window.KervanciCami;
   const inn = window.KervanciHanci;
   const characterEditor = document.getElementById("character-editor");
+  const characterSelect = document.getElementById("character-select");
+  let selectedCharacter = "default";
+  try {
+    if (localStorage.getItem("kervanci-character") === "mustafa") selectedCharacter = "mustafa";
+  } catch {}
   const characterEditorFrame = document.getElementById("character-editor-frame");
-  const modalOpen = () => commandDialog.open || travelerDialog.open || skillsDialog.open || recipesDialog.open || improvementsDialog.open || characterEditor.open || dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
+  const modalOpen = () => commandDialog.open || travelerDialog.open || skillsDialog.open || recipesDialog.open || improvementsDialog.open || characterEditor.open || characterSelect.open || dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
   const playerBusy = () => modalOpen() || changing || drinkStartedAt !== null;
   const prompt = document.getElementById("prompt");
   const keys = new Set();
@@ -551,6 +556,48 @@
     return [letter, image];
   }));
   let gaitFrame = 0;
+  const southWalk = new Image();
+  southWalk.src = "../../../assets/image/kahraman/kah-x2/kah-x2-walk-front.png";
+  const eastWalk = new Image();
+  eastWalk.src = "../../../assets/image/kahraman/kah-x2/kah-x2-walk-east.png";
+  const northWalk = new Image();
+  northWalk.src = "../../../assets/image/kahraman/kah-x2/kah-x2-walk-north.png";
+  const southeastWalk = new Image();
+  southeastWalk.src = "../../../assets/image/kahraman/kah-x2/kah-x2-walk-south-east.png?v=2";
+  const northeastWalk = new Image();
+  northeastWalk.src = "../../../assets/image/kahraman/kah-x2/kah-x2-walk-north-east.png?v=4";
+  const mustafaScale = 2;
+  const mustafaSideWalk = { sheet: eastWalk, width: 184,
+    grips: [[-7, 2], [-4, 2], [0, 2], [11, 0], [12, -1], [10, 1], [6, 0], [12, -1]] };
+  const mustafaSoutheastWalk = { sheet: southeastWalk, width: 144,
+    grips: [[-8, 2], [-7, 3], [-6, 3], [-4, 1], [-2, -1], [-2, 1], [-4, 2], [-7, 2]] };
+  const mustafaNortheastWalk = { sheet: northeastWalk, width: 144,
+    grips: [[9.2, -.4], [7.7, 1.7], [4.9, 3], [2.25, 2.6], [1.1, 2.25], [2.25, 2.6], [4.9, 3], [7.7, 1]] };
+  const mustafaWalks = {
+    0: mustafaSideWalk,
+    1: mustafaSoutheastWalk,
+    2: { sheet: southWalk, width: 104,
+      grips: [[-8, 0], [-8, 1], [-8, 0], [-8, -1], [-8, -2], [-8, -1], [-8, 0], [-8, 1]] },
+    3: { ...mustafaSoutheastWalk, flip: true },
+    4: { ...mustafaSideWalk, flip: true },
+    5: { ...mustafaNortheastWalk, flip: true },
+    6: { sheet: northWalk, width: 112,
+      grips: [[6, -6], [6, -6], [8, 1], [8, 3], [8, 3], [8, 4], [7, -3], [6, -6]] },
+    7: mustafaNortheastWalk
+  };
+  function loadMustafaIdle(file, handX, handY) {
+    const image = new Image();
+    image.src = "../../../assets/image/kahraman/kah-x2/mustafa-idle-" + file;
+    return { image, handX, handY };
+  }
+  const mustafaIdles = {
+    a: loadMustafaIdle("front.png?v=3", -6, 2.2),
+    b: loadMustafaIdle("south-east.png", -5.1, 2.5),
+    c: loadMustafaIdle("east.png", 1.3, 2.8),
+    d: loadMustafaIdle("north-east.png", 4.7, 2.6),
+    e: loadMustafaIdle("north.png", 6.2, 2.4)
+  };
+  let mustafaWalkDistance = 0;
   let walking = false;
   let running = false;
   const armLayers = new Map();
@@ -622,6 +669,8 @@
   let queuedKind = null;
   let swungAt = -Infinity;
   let swingTreeTarget = null;
+  let lastChop = null;
+  let lastPickHit = null;
   let swingKind = null;
   let swingAngle = null;
   let aimTarget = null;
@@ -1065,6 +1114,8 @@
     special.clear();
     healing.clear();
     swungAt = -Infinity;
+    lastChop = null;
+    lastPickHit = null;
     enemy.attackAt = 0;
     enemy.alerted = false;
     enemy.returning = true;
@@ -1318,6 +1369,9 @@
       }
       if (!blocked(player.x, player.y + y * step)) player.y += y * step;
       walking = player.x !== beforeX || player.y !== beforeY;
+      if (walking && !sprinting && selectedCharacter === "mustafa" && mustafaWalks[player.facing]) {
+        mustafaWalkDistance += Math.hypot(player.x - beforeX, player.y - beforeY);
+      }
       if (walking && riding()) {
         const distance = Math.hypot(player.x - beforeX, player.y - beforeY);
         advanceRide(mounts.list[mounts.riding], distance);
@@ -1652,6 +1706,7 @@
     const top = 14 - view.height;
     const { x: seatX, y: seatY, bob, tilt } = riderSeat(view, left, top, stride, walking);
     const width = 42 * rider.naturalWidth / rider.naturalHeight;
+    const riderScale = selectedCharacter === "mustafa" ? mustafaScale : 1;
     ctx.save();
     ctx.translate(player.x, player.y);
     ctx.beginPath();
@@ -1663,7 +1718,7 @@
     const drawLegs = (profile = false) => {
       ctx.save();
       ctx.translate(seatX, seatY);
-      ctx.scale(flip ? -1 : 1, 1);
+      ctx.scale(flip ? -riderScale : riderScale, riderScale);
       const split = Math.floor(rider.naturalHeight * .72);
       const half = Math.floor(rider.naturalWidth / 2);
       if (profile) {
@@ -1684,12 +1739,61 @@
     ctx.save();
     ctx.translate(seatX, seatY);
     ctx.rotate(tilt);
-    ctx.scale(flip ? -1 : 1, 1);
+    ctx.scale(flip ? -riderScale : riderScale, riderScale);
     const torsoHeight = Math.floor(rider.naturalHeight * .72);
     ctx.drawImage(rider, 0, 0, rider.naturalWidth, torsoHeight,
       -width / 2, -30, width, 30);
     ctx.restore();
     ctx.restore();
+  }
+
+  // Start lifting during the existing wait for contact. The harvest clock still owns every hit.
+  function mustafaChopPose(now, kind, clip) {
+    const impact = clip.duration * clip.contactPhase;
+    const pending = kind === swingKind && swingEffectPending;
+    const queued = nextSwing !== null && queuedKind === kind && pointer !== null;
+    // Fast axes can schedule another swing while the previous blow is still recoiling.
+    if (lastChop?.kind === kind && now - lastChop.at < lastChop.recovery) {
+      return { facing: lastChop.facing, target: lastChop.target,
+        phase: (now - lastChop.at) / lastChop.recovery, repeat: pending || queued };
+    }
+    if (!pending && !queued) return null;
+    const target = pending ? swingTreeTarget : aimedResource();
+    const interval = harvest.axeInterval(Date.now(), target, kind);
+    const contact = (pending ? swungAt : nextSwing) + impact;
+    const until = contact - now;
+    const lift = interval * .6;
+    if (until > lift) return null;
+    let facing = swingFacing;
+    if (!pending) {
+      const angle = Math.atan2(pointer.y + camera.y - player.y, pointer.x + camera.x - player.x);
+      facing = (Math.round(angle / (Math.PI / 4)) + 8) % 8;
+    }
+    return { facing, phase: -until / lift,
+      repeat: lastChop?.kind === kind && contact - lastChop.at <= interval + 32, target };
+  }
+
+  function mustafaMiningPose(now, kind, clip) {
+    if (swingKind !== kind) return null;
+    if (swingEffectPending) {
+      const lift = clip.duration * clip.contactPhase;
+      const repeat = lastPickHit?.kind === kind && swungAt - lastPickHit.start < clip.cooldown + 80;
+      return { facing: swingFacing, mining: true, repeat, phase: (now - swungAt) / lift - 1,
+        target: pickContactPoint(aimedResource()) };
+    }
+    // Start recoil on the frame that actually played the hit, even after a slow frame.
+    if (lastPickHit?.start !== swungAt) return null;
+    const recovery = Math.max(100, swungAt + clip.cooldown - lastPickHit.at);
+    const phase = (now - lastPickHit.at) / recovery;
+    if (phase >= 1) return null;
+    return { facing: swingFacing, mining: true, phase, target: lastPickHit.point,
+      repeat: held && nextSwing !== null && queuedKind === kind };
+  }
+
+  function pickContactPoint(rock) {
+    if (!rock || kinds[rock.kind].tool !== "pickaxe") return null;
+    // Strike the upper face of the ore, just past the right shoulder when facing north.
+    return { x: rock.x + (swingFacing === 6 ? 16 : 0), y: rock.y - kinds[rock.kind].h * .28 };
   }
 
   function drawPlayer(now, leader) {
@@ -1701,8 +1805,14 @@
     const kind = action?.kind ?? selectedKind();
     const tool = equipment[kind];
     const clip = actionClips[kind];
-    const swinging = action || isSwinging(kind, now);
-    const facing = action?.facing ?? (swinging ? swingFacing : player.facing);
+    const isMustafa = selectedCharacter === "mustafa";
+    const harvesting = isMustafa && !action && clip?.harvest;
+    let strike = null;
+    if (harvesting) {
+      strike = clip.mining ? mustafaMiningPose(now, kind, clip) : mustafaChopPose(now, kind, clip);
+    }
+    const swinging = action || (!harvesting && isSwinging(kind, now));
+    const facing = strike?.facing ?? action?.facing ?? (swinging ? swingFacing : player.facing);
     const [letter, flip] = poses[facing];
     const image = sprites[letter];
     const runSheet = running ? runSheets[letter] : null;
@@ -1720,12 +1830,72 @@
     }
     const height = 48;
     if (action) {
+      ctx.save();
+      if (isMustafa && kind === "sword") ctx.translate(0, -28);
       window.KervanciSpecial.drawTrail(ctx, action);
+      ctx.restore();
       const lean = action.kind === "spear" ? 4 * Math.sin(Math.PI * action.phase) : 0;
       ctx.translate(lean * action.dx, lean * action.dy - 2 * Math.sin(Math.PI * action.progress));
     }
+    if (isMustafa) {
+      ctx.translate(0, height / 2);
+      ctx.scale(mustafaScale, mustafaScale);
+      ctx.translate(0, -height / 2);
+    }
+    const mustafaWalk = isMustafa ? mustafaWalks[facing] : null;
+    const idle = isMustafa ? mustafaIdles[letter] : null;
+    if (isMustafa && kind === "sword" && swinging) {
+      strike = { sword: true, facing, aim: swingAngle, spin: action, clip, idle,
+        phase: action?.phase ?? (now - swungAt) / clip.duration,
+        restAngle: facing * Math.PI / 4 + heldItemPose.restAngleOffset };
+    }
+    if (isMustafa && kind === "spear" && swinging) {
+      const phase = action?.phase ?? (now - swungAt) / clip.duration;
+      strike = { spear: true, phase, clip, idle, aim: action?.direction ?? spearPose(phase).angle,
+        charge: action, restAngle: facing * Math.PI / 4 + heldItemPose.restAngleOffset };
+    }
+    if (isMustafa && kind === "bow" && swinging) {
+      strike = mustafaBowStrike((now - swungAt) / clip.duration);
+    }
     if (drinkStartedAt !== null && image.complete && image.naturalWidth) {
       drawDrinkingPlayer(image, (now - drinkStartedAt) / drinkClip.duration);
+    } else if (strike && idle.image.naturalWidth) {
+      window.KervanciMustafaAnimation.draw(ctx, idle.image, letter, flip, strike, player, tool, drawHeldItem);
+    } else if (walking && !swinging && mustafaWalk &&
+        mustafaWalk.sheet.naturalWidth === mustafaWalk.width * walkFrames &&
+        mustafaWalk.sheet.naturalHeight === 256) {
+      const frame = Math.floor(running ? gaitFrame : mustafaWalkDistance * walkFps / player.speed) % walkFrames;
+      const { sheet, width: frameWidth, grips, flip } = mustafaWalk;
+      const width = height * frameWidth / 256;
+      const horizontalScale = flip ? -1 : 1;
+      if (running && facing !== 2 && facing !== 6) {
+        ctx.translate(0, 20);
+        ctx.transform(1, 0, -.09 * horizontalScale, 1, 0, 0);
+        ctx.translate(0, -20);
+      }
+      ctx.save();
+      ctx.scale(horizontalScale, 1);
+      ctx.drawImage(sheet, frame * frameWidth, 0, frameWidth, 256, -width / 2, -height / 2, width, height);
+      ctx.restore();
+      if (tool && grips) {
+        const [handX, handY] = grips[frame];
+        drawHeldItem(tool, handX * horizontalScale, handY, facing * Math.PI / 4 + heldItemPose.restAngleOffset, facing);
+      }
+    } else if (!walking && !swinging && idle?.image.naturalWidth) {
+      const width = height * idle.image.naturalWidth / idle.image.naturalHeight;
+      const horizontalScale = flip ? -1 : 1;
+      const handX = idle.handX * horizontalScale;
+      const mirrorSword = kind === "sword" && letter === "d" && flip;
+      const restOffset = mirrorSword ? -heldItemPose.restAngleOffset : heldItemPose.restAngleOffset;
+      const angle = harvesting ? Math.PI / 2 - Math.sign(handX) * .48 : facing * Math.PI / 4 + restOffset;
+      const idleTool = mirrorSword ? { ...tool, mirror: -tool.mirror } : tool;
+      const behindBody = harvesting && letter !== "c";
+      if (behindBody) drawHeldItem(tool, handX, idle.handY, angle, facing);
+      ctx.save();
+      ctx.scale(horizontalScale, 1);
+      ctx.drawImage(idle.image, -width / 2, -height / 2, width, height);
+      ctx.restore();
+      if (idleTool && !behindBody) drawHeldItem(idleTool, handX, idle.handY, angle, facing);
     } else if (walking && !swinging && sheet.complete && image.naturalWidth &&
         sheet.naturalWidth === image.naturalWidth * walkFrames && sheet.naturalHeight === image.naturalHeight) {
       const index = Math.floor(gaitFrame) % walkFrames;
@@ -1843,6 +2013,9 @@
         if (world.map === "rural") {
           if (clip.mining) {
             const rock = aimedResource();
+            if (selectedCharacter === "mustafa") {
+              lastPickHit = { kind, start: swungAt, at: now, point: pickContactPoint(rock) };
+            }
             if (rock && kinds[rock.kind].tool === "pickaxe") {
               const sound = resourceArt[rock.kind].sound;
               if (sound) playOneShot(sound);
@@ -1852,6 +2025,10 @@
           }
           else {
             const target = resourceInReach(swingAngle);
+            if (selectedCharacter === "mustafa") {
+              lastChop = { kind, facing: swingFacing, at: swungAt + effectAt, target,
+                recovery: harvest.axeInterval(Date.now(), target, kind) * .4 };
+            }
             const contactAt = target && target === swingTreeTarget
               ? performance.timeOrigin + swungAt + effectAt : Date.now();
             collectResource(target, now, kind, contactAt);
@@ -2023,6 +2200,25 @@
     return { x: origin.x, y: origin.y - lift * 9, angle: angle - Math.cos(angle) * lift * .55 };
   }
 
+  function mustafaBowStrike(phase) {
+    const [letter] = poses[swingFacing];
+    return { bow: true, phase, clip: actionClips.bow, idle: mustafaIdles[letter],
+      restAngle: swingFacing * Math.PI / 4 + heldItemPose.restAngleOffset,
+      aim: bowAim(rainShot ? 1 : 0).angle, rain: rainShot, drawArrow, arrowLength };
+  }
+
+  // Project the nocked arrow's tip from Mustafa's local coordinates into the world.
+  function mustafaReleasePoint() {
+    const animation = window.KervanciMustafaAnimation;
+    const [, flip] = poses[swingFacing];
+    const pose = animation.bowPose(mustafaBowStrike(actionClips.bow.releasePhase), flip);
+    const tip = animation.shaftLength - animation.fullDraw;
+    return {
+      x: player.x + (flip ? -1 : 1) * mustafaScale * (pose.x + Math.cos(pose.angle) * tip),
+      y: player.y + 24 + mustafaScale * (pose.y + Math.sin(pose.angle) * tip - 24)
+    };
+  }
+
   function aimFromOrigin(origin) {
     let angle = swingAngle;
     if (aimTarget) {
@@ -2092,11 +2288,17 @@
       x: player.x + origin.x + dx * tip, y: player.y + origin.y + dy * tip,
       angle: origin.angle
     };
+    const release = selectedCharacter === "mustafa" ? mustafaReleasePoint() : null;
     if (rain.pending) {
       special.start("bow", now);
-      rain.release(now, shot, specialDamage("bow"));
+      rain.release(now, { ...shot, ...release }, specialDamage("bow"));
     } else {
-      arrows.push({ ...shot, dx, dy, remaining: arrowRange });
+      const arrow = { ...shot, dx, dy, remaining: arrowRange };
+      if (release) {
+        // Keep the existing collision ray and ease the visible arrow down to its path.
+        arrow.offset = { x: release.x - shot.x, y: release.y - shot.y, span: arrowRange };
+      }
+      arrows.push(arrow);
     }
     save();
     harvest.render();
@@ -2170,6 +2372,10 @@
       const step = Math.min(arrow.remaining, arrowSpeed * dt);
       const obstacle = firstResourceContact(arrow);
       const { target, distance } = firstArrowEnemyContact(arrow);
+      if (arrow.offset) {
+        const travelled = arrowRange - arrow.remaining;
+        arrow.offset.span = Math.min(arrow.offset.span, travelled + Math.min(distance, obstacle));
+      }
       if (distance <= step && distance < obstacle) {
         arrowDrops.drop(arrow.x + arrow.dx * distance, arrow.y + arrow.dy * distance, arrow.angle, now);
         arrows.splice(i, 1);
@@ -2605,11 +2811,16 @@
   }
 
   function drawHeldItem(tool, x, y, angle, facing) {
+    if (selectedCharacter === "mustafa" && tool === equipment.bow) {
+      window.KervanciMustafaAnimation.drawBow(ctx, x, y, angle);
+      return;
+    }
     if (tool.draw) {
       tool.draw(x, y, angle);
       return;
     }
-    const { image, grip, axis, height } = tool;
+    const { image, grip, axis } = tool;
+    const height = selectedCharacter === "mustafa" ? tool.mustafaHeight ?? tool.height : tool.height;
     if (!image.complete || !image.naturalWidth) return;
     const [gripX, gripY] = tool.normalized ? [grip[0] * image.naturalWidth, grip[1] * image.naturalHeight] : grip;
     const [dx, dy] = tool.normalized ? [axis[0] * image.naturalWidth, axis[1] * image.naturalHeight] : axis;
@@ -2750,6 +2961,27 @@
     ctx.restore();
   }
 
+  function drawFlyingArrow(arrow) {
+    const offset = arrow.offset;
+    const travelled = arrowRange - arrow.remaining;
+    if (!offset || travelled >= offset.span) {
+      drawArrow(arrow.x, arrow.y, arrow.angle);
+      return;
+    }
+    const t = travelled / offset.span;
+    const lift = 1 - t * t * (3 - 2 * t);
+    // Turn the arrow along the tangent of its descent from the raised bow.
+    const slope = 6 * t * (1 - t) / offset.span;
+    const angle = Math.atan2(arrow.dy - offset.y * slope, arrow.dx - offset.x * slope);
+    const length = mustafaScale * window.KervanciMustafaAnimation.shaftLength;
+    ctx.save();
+    ctx.translate(arrow.x + offset.x * lift, arrow.y + offset.y * lift);
+    ctx.rotate(angle);
+    ctx.scale(1 + lift * (length / arrowLength - 1), 1 + .24 * lift);
+    drawArrow(0, 0, 0);
+    ctx.restore();
+  }
+
   function drawArrow(x, y, angle) {
     ctx.save();
     ctx.translate(x, y);
@@ -2810,13 +3042,25 @@
     while (nearbyFindRewards.length && now - nearbyFindRewards[0].at >= 2200) nearbyFindRewards.shift();
     if (world.map !== "rural") return;
     ctx.save();
+    const tool = selectedKind();
+    const target = actionClips[tool]?.mining ? aimedResource() : null;
+    const mustafaMining = selectedCharacter === "mustafa" && actionClips[tool]?.mining;
+    if (mustafaMining && lastPickHit?.point) {
+      window.KervanciMustafaAnimation.drawChips(ctx, lastPickHit.point, now - lastPickHit.at);
+    }
+    // Leave room for the raised pick and the downswing, including at the top map edge.
+    const miningBarY = node => {
+      const top = node.y - kinds[node.kind].h / 2 - 10;
+      if (!mustafaMining || node !== target) return top;
+      if (player.y - camera.y < 150) return Math.max(player.y + 50, node.y + kinds[node.kind].h / 2 + 32);
+      return Math.min(top, player.y - 113);
+    };
     ctx.font = "600 12px system-ui";
     ctx.textAlign = "center";
     ctx.lineWidth = 3;
     ctx.strokeStyle = "#302219";
     ctx.fillStyle = "#ffe0a0";
     const label = (text, x, y) => { ctx.strokeText(text, x, y); ctx.fillText(text, x, y); };
-    const tool = selectedKind();
     for (const node of resources()) {
       if (node.kind === "wood" && node.tree?.state === "STANDING" &&
           Math.hypot(node.x - player.x, node.y - player.y) <= 110) {
@@ -2846,12 +3090,11 @@
       const timeLabel = duration === null ? "" : " " + (duration / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 2 }) + " sn";
       ctx.fillStyle = locked ? "#ff7770" : "#ffe0a0";
       label(level + " " + harvest.items[node.kind].name + " " + node.hp + "/" +
-        kinds[node.kind].max + " (" + harvest.miningXp[node.kind] + " XP)" + timeLabel, node.x, node.y - kinds[node.kind].h / 2 - 26);
+        kinds[node.kind].max + " (" + harvest.miningXp[node.kind] + " XP)" + timeLabel, node.x, miningBarY(node) - 16);
     }
     ctx.fillStyle = "#ffe0a0";
-    const target = actionClips[tool]?.mining ? aimedResource() : null;
     if (target && kinds[target.kind].tool === "pickaxe") {
-      const top = target.y - kinds[target.kind].h / 2 - 10;
+      const top = miningBarY(target);
       if (mining?.node === target && mining.tool === tool) {
         const left = Math.max(0, mining.readyAt - now);
         ctx.fillStyle = "#302219";
@@ -2871,9 +3114,10 @@
       const progress = (now - at) / 850;
       ctx.globalAlpha = 1 - progress;
       ctx.fillStyle = "#ffe0a0";
-      label("+1 " + harvest.items[node.kind].name, node.x, node.y - kinds[node.kind].h / 2 - 52 - 19 * progress);
+      const rewardY = miningBarY(node) - 42 - 19 * progress;
+      label("+1 " + harvest.items[node.kind].name, node.x, rewardY);
       ctx.fillStyle = "#a8ddff";
-      label("+" + xp + " XP", node.x, node.y - kinds[node.kind].h / 2 - 68 - 19 * progress);
+      label("+" + xp + " XP", node.x, rewardY - 16);
     }
     for (const { kind, xp, at, x, y } of nearbyFindRewards) {
       const progress = (now - at) / 2200;
@@ -3263,7 +3507,7 @@
     actors.sort((a, b) => a.y - b.y);
     for (const actor of actors) if (actor.y <= player.y) actor.draw(now);
     drawPlayer(now, leader);
-    for (const arrow of arrows) drawArrow(arrow.x, arrow.y, arrow.angle);
+    for (const arrow of arrows) drawFlyingArrow(arrow);
     for (const actor of actors) if (actor.y > player.y) actor.draw(now);
     drawMiningFeedback(now);
     healing.draw(ctx, player);
@@ -3635,7 +3879,29 @@
   homeRent.addEventListener("click", () => nearby && rentHome(nearby));
   homeRentDays.addEventListener("change", () => nearby && renderHome(nearby));
 
+  const characterOptions = characterSelect.querySelectorAll("[data-character]");
+  function renderCharacterSelection() {
+    for (const option of characterOptions) {
+      option.setAttribute("aria-pressed", String(option.dataset.character === selectedCharacter));
+    }
+  }
+  renderCharacterSelection();
+  document.getElementById("open-character-select").addEventListener("click", () => {
+    if (playerBusy()) return;
+    keys.clear();
+    renderCharacterSelection();
+    characterSelect.showModal();
+  });
+  for (const option of characterOptions) {
+    option.addEventListener("click", () => {
+      selectedCharacter = option.dataset.character;
+      mustafaWalkDistance = 0;
+      try { localStorage.setItem("kervanci-character", selectedCharacter); } catch {}
+      renderCharacterSelection();
+    });
+  }
   document.getElementById("open-character-editor").addEventListener("click", () => {
+    characterSelect.close();
     if (playerBusy()) return;
     keys.clear();
     characterEditor.showModal();
@@ -3853,6 +4119,7 @@
     updateDefenseHud();
     special.update(now, modalOpen() || changing || document.hidden);
     update(dt);
+    if (!walking || running || !mustafaWalks[player.facing]) mustafaWalkDistance = 0;
     const deerCanWalk = world.map === "rural" && !modalOpen() && !changing && !document.hidden;
     deer.update(deerCanWalk ? dt : 0, now, player);
     collectDirhems(now);
