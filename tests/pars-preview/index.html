@@ -30,7 +30,9 @@
     <div role="group" aria-label="Hareket">
       <button id="idle" aria-pressed="false">Duruş · 8 yön</button>
       <button id="walk" aria-pressed="false">Yürüyüş · 8 yön</button>
-      <button id="run" aria-pressed="true">Koşu · 8 yön</button>
+      <button id="run" aria-pressed="false">Koşu · 8 yön</button>
+      <button id="attack" aria-pressed="false">Saldırı · 8 yön</button>
+      <button id="fall" aria-pressed="true">Düşüş · 8 yön</button>
     </div>
   </header>
   <canvas id="stage" width="640" height="320" aria-label="Pars animasyonu"></canvas>
@@ -56,6 +58,8 @@
   const output = document.getElementById("frame");
   const error = document.getElementById("error");
   const clips = [
+    { id: "fall", file: "pars-dusme-8yon.png", fps: 10, once: true },
+    { id: "attack", once: true, file: "pars-saldiri-8yon.png", fps: 12 },
     { id: "run", file: "pars-kosu-8yon.png", fps: 12 },
     { id: "walk", file: "pars-yuruyus-8yon.png", fps: 10 },
     { id: "idle", file: "pars-durus-8yon.png", fps: 0 }
@@ -64,6 +68,9 @@
   const size = 128;
   const count = 8;
   const scale = 2.5;
+  const lungeDistance = [0, 0, 8, 21, 38, 53, 65, 69];
+  const attackGround = [102, 95, 105, 105, 105, 105, 105, 96];
+  const shadowWidths = [36, 35, 34, 31, 28, 31, 38, 38];
   // Centre, radii and angle of the paw footprint in each 128 px cell.
   const footprints = [
     [64, 90, 11, 12, 0], [64, 84, 29, 8, -.59],
@@ -83,6 +90,10 @@
     const steps = Math.floor(nextPosition) - Math.floor(position);
     position = nextPosition;
     if (!steps) return;
+    if (clip.once) {
+      draw();
+      return;
+    }
     const direction = row * Math.PI / 4;
     // Match ground motion to the travel of a planted paw in the source frames.
     const walkStride = 10 * (row === 2 || row === 6 ? 123 / 201 : 128 / 210);
@@ -97,6 +108,7 @@
     const step = Math.floor(position);
     const frame = ((step % count) + count) % count;
     const ground = 253;
+    const attacking = clip.id === "attack";
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     error.hidden = !sheet.complete || sheet.naturalWidth > 0;
     if (!sheet.naturalWidth) return;
@@ -109,21 +121,40 @@
       ctx.fill();
     }
     const [cx, cy, rx, ry, angle] = footprints[row];
-    const left = (canvas.width - size * scale) / 2;
-    const top = ground - 100 * scale;
+    const direction = row * Math.PI / 4;
+    const depth = Math.abs(Math.cos(direction));
+    const drawScale = attacking ? scale - .4 * depth : scale;
+    const offset = attacking ? (lungeDistance[frame] - 34) * drawScale : 0;
+    const attackY = ground - offset * Math.cos(direction) * .47;
+    const left = (canvas.width - size * drawScale) / 2 + offset * Math.sin(direction);
+    const top = attackY - (attacking ? attackGround[row] : 100) * drawScale;
     ctx.fillStyle = "#4a37272c";
     ctx.beginPath();
-    ctx.ellipse(left + cx * scale, top + cy * scale, rx * scale, ry * scale, angle, 0, Math.PI * 2);
+    if (attacking) {
+      const width = shadowWidths[frame] * (1 - .56 * depth);
+      ctx.ellipse(left + 64 * drawScale, attackY - 4 - 14 * depth, width * drawScale, 10 + 10 * depth, angle, 0, Math.PI * 2);
+    } else {
+      const collapse = clip.id === "fall" ? Math.max(0, frame - 3) / 4 : 0;
+      const rear = row === 1 || row === 7;
+      const spread = row === 4 ? 30 : row === 0 ? 12 : 7;
+      const shadowAngle = rear ? angle * (1 - collapse) : angle;
+      ctx.ellipse(left + cx * scale, top + (cy + collapse * (rear ? 9 : row === 4 ? 6 : -2)) * scale, (rx + collapse * spread) * scale, (ry + collapse * 3) * scale, shadowAngle, 0, Math.PI * 2);
+    }
     ctx.fill();
     const sx = clip.fps ? frame * size : 0;
-    const sy = row * size;
-    ctx.drawImage(sheet, sx, sy, size, size, left, top, size * scale, size * scale);
+    ctx.drawImage(sheet, sx, row * size, size, size, left, top, size * drawScale, size * drawScale);
     output.textContent = (frame + 1) + " / " + count + " kare";
   }
 
   function animate(now) {
     if (clip.fps && playing && clip.sheet.naturalWidth && previous !== undefined) {
-      moveTo(position + Math.min(now - previous, 100) * clip.fps * Number(rate.value) / 1000);
+      const nextPosition = position + Math.min(now - previous, 64) * clip.fps * Number(rate.value) / 1000;
+      if (clip.once && nextPosition >= count) {
+        moveTo(count - 1);
+        setPlaying(false);
+      } else {
+        moveTo(nextPosition);
+      }
     }
     previous = now;
     requestAnimationFrame(animate);
@@ -139,6 +170,10 @@
     button.addEventListener("click", () => {
       directions.children[row].setAttribute("aria-pressed", "false");
       row = index;
+      if (clip.id === "fall" && atEnd() && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        position = 0;
+        setPlaying(true);
+      }
       button.setAttribute("aria-pressed", "true");
       draw();
     });
@@ -147,14 +182,21 @@
   function setPlaying(value) {
     playing = value;
     previous = undefined;
-    play.textContent = playing ? "Duraklat" : "Oynat";
+    play.textContent = playing ? "Duraklat" : atEnd() ? "Tekrar oynat" : "Oynat";
+  }
+  function atEnd() {
+    return clip.once && position >= count - 1;
   }
   function stepFrame(delta) {
+    const nextFrame = Math.floor(position) + delta;
+    moveTo(clip.once ? Math.max(0, Math.min(count - 1, nextFrame)) : nextFrame);
     setPlaying(false);
-    moveTo(Math.floor(position) + delta);
   }
   setPlaying(playing);
-  play.addEventListener("click", () => setPlaying(!playing));
+  play.addEventListener("click", () => {
+    if (!playing && atEnd()) moveTo(0);
+    setPlaying(!playing);
+  });
   document.getElementById("previous").addEventListener("click", () => stepFrame(-1));
   document.getElementById("next").addEventListener("click", () => stepFrame(1));
   for (const motion of clips) {
@@ -163,11 +205,13 @@
     motion.sheet.src = "../../assets/image/hayvan/pars/" + motion.file;
     const button = document.getElementById(motion.id);
     button.addEventListener("click", () => {
+      const switchingOneShot = clip.once || motion.once;
       document.getElementById(clip.id).setAttribute("aria-pressed", "false");
       clip = motion;
       button.setAttribute("aria-pressed", "true");
       controls.hidden = !clip.fps;
-      previous = undefined;
+      if (switchingOneShot) position = 0;
+      setPlaying(clip.once ? !matchMedia("(prefers-reduced-motion: reduce)").matches : playing);
       draw();
     });
   }
