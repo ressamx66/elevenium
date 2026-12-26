@@ -88,18 +88,68 @@
       [[57,55],[57,57],[56,59],[56,63],[57,66],[57,72],[62,80],[62,83]]
     ]
   };
-  function createPars(home, canMove, obstaclesAlong = () => []) {
-    const pars = { ...home, row: 6, pose: "idle", hp: 8, maxHp: 8, radius: 17, deadAt: null };
+  function createPars(home, canMove, obstaclesAlong = () => [], appearance = {}) {
+    const health = appearance.health ?? 8;
+    const anchors = appearance.torso ?? torso;
+    const pars = { ...home, row: 6, pose: "idle", hp: health, maxHp: health, radius: appearance.radius ?? 17, deadAt: null };
     let phase = 0, strikeAt = 0, readyAt = 0, hit = false;
     const points = [[-90,-45],[35,-100],[105,20],[10,95],[-100,50],[0,0]];
+    const randomBetween = (min, max) => min + Math.random() * (max - min);
+    for (const point of points) {
+      point[0] += randomBetween(-20, 20);
+      point[1] += randomBetween(-20, 20);
+    }
+    for (let i = points.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [points[i], points[j]] = [points[j], points[i]];
+    }
+    const walkSpeed = randomBetween(38, 55);
+    const runSpeed = randomBetween(135, 155);
+    let pause = randomBetween(.3, 2.4);
+    let walkingSpeedFactor = randomBetween(.85, 1.15);
     let waypoint = 0, detour = 0, roaming = false;
-    let jump = null, jumpHeight = 0, avoidSide = 1, avoidUntil = 0;
+    let jump = null, jumpHeight = 0;
     pars.revive = () => {
       Object.assign(pars, home, { hp: pars.maxHp, deadAt: null, pose: "idle", row: 6 });
       phase = 0; strikeAt = 0; readyAt = 0; hit = false;
       jump = null; jumpHeight = 0; waypoint = 0; detour = 0; roaming = false;
     };
     const direction = (x, y) => (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 10) % 8;
+    let steeringSide = Math.random() < .5 ? -1 : 1;
+    let avoiding = false, blockedTime = 0, clearTime = 0;
+    function moveToward(tx, ty, step, dt) {
+      const angle = Math.atan2(ty, tx);
+      if (avoiding) {
+        const lookAhead = Math.min(18, Math.hypot(tx, ty));
+        if (canMove(pars.x + Math.cos(angle) * lookAhead, pars.y + Math.sin(angle) * lookAhead)) {
+          clearTime += dt;
+          if (clearTime > .35) avoiding = false;
+        } else clearTime = 0;
+      }
+      const offsets = avoiding
+        ? [.7 * steeringSide, 1.4 * steeringSide, 0, 2.1 * steeringSide]
+        : [0, .7 * steeringSide, 1.4 * steeringSide, 2.1 * steeringSide];
+      for (const offset of offsets) {
+        const vx = Math.cos(angle + offset) * step, vy = Math.sin(angle + offset) * step;
+        if (!canMove(pars.x + vx, pars.y + vy)) continue;
+        pars.x += vx;
+        pars.y += vy;
+        const facing = Math.atan2(vy, vx);
+        const current = (pars.row - 2) * Math.PI / 4;
+        const turn = Math.atan2(Math.sin(facing - current), Math.cos(facing - current));
+        if (Math.abs(turn) > Math.PI / 8 + Math.PI / 18) pars.row = direction(vx, vy);
+        blockedTime = 0;
+        if (offset) { avoiding = true; clearTime = 0; }
+        return true;
+      }
+      blockedTime += dt;
+      if (blockedTime > .8) {
+        steeringSide *= -1;
+        avoiding = false;
+        blockedTime = 0;
+      }
+      return false;
+    }
     pars.update = (dt, now, player, damage) => {
       if (!dt || !player || !pars.hp) return;
       if (jump) {
@@ -126,39 +176,43 @@
       }
       if (distance > 200) {
         if (!roaming) { roaming = true; phase = 0; }
+        if (pause > 0) {
+          pause -= dt;
+          pars.pose = "idle";
+          return;
+        }
         let target = points[waypoint];
         let tx = home.x + target[0] - pars.x, ty = home.y + target[1] - pars.y;
-        if (Math.hypot(tx, ty) < 12 || detour > 90) {
+        if (Math.hypot(tx, ty) < 12 || detour > 2.5) {
           waypoint = (waypoint + 1) % points.length;
+          if (Math.random() < .65) {
+            pause = randomBetween(.6, 2.8);
+            walkingSpeedFactor = randomBetween(.85, 1.15);
+          }
           target = points[waypoint];
           tx = home.x + target[0] - pars.x;
           ty = home.y + target[1] - pars.y;
           detour = 0;
         }
-        const angle = Math.atan2(ty, tx), step = Math.min(48 * dt, Math.hypot(tx, ty));
-        for (const offset of [0, .7, -.7, 1.4, -1.4, 2.1, -2.1]) {
-          const vx = Math.cos(angle + offset) * step, vy = Math.sin(angle + offset) * step;
-          if (!canMove(pars.x + vx, pars.y + vy)) continue;
-          pars.x += vx;
-          pars.y += vy;
-          pars.row = direction(vx, vy);
+        const step = Math.min(walkSpeed * walkingSpeedFactor * dt, Math.hypot(tx, ty));
+        if (moveToward(tx, ty, step, dt)) {
           pars.pose = "walk";
           phase = (phase + dt * 10) % 8;
-          detour = offset ? detour + 1 : 0;
+          detour = avoiding ? detour + dt : 0;
           return;
         }
-        detour++;
+        detour += dt;
         pars.pose = "idle";
         return;
       }
       if (roaming) { roaming = false; phase = 0; detour = 0; }
-      pars.row = direction(dx, dy);
       if (distance <= 35) {
+        pars.row = direction(dx, dy);
         pars.pose = "idle";
         if (now >= readyAt) { strikeAt = now; hit = false; pars.pose = "attack"; }
         return;
       }
-      const step = Math.min(145 * dt, distance - 34);
+      const step = Math.min(runSpeed * dt, distance - 34);
       const heading = Math.atan2(dy, dx);
       const obstacles = obstaclesAlong(pars.x, pars.y, player.x, player.y);
       const small = obstacles[0];
@@ -173,20 +227,11 @@
           return;
         }
       }
-      if (now >= avoidUntil) {
-        avoidSide = avoidSide || 1;
-        avoidUntil = now + 900;
-      }
-      for (const offset of [0, .65 * avoidSide, 1.3 * avoidSide, 1.9 * avoidSide,
-        -.65 * avoidSide, -1.3 * avoidSide, -1.9 * avoidSide]) {
-        const angle = Math.atan2(dy, dx) + offset;
-        const x = pars.x + Math.cos(angle) * step, y = pars.y + Math.sin(angle) * step;
-        if (!canMove(x, y)) continue;
-        Object.assign(pars, { x, y, row: direction(x - pars.x, y - pars.y), pose: "run" });
+      if (moveToward(dx, dy, step, dt)) {
+        pars.pose = "run";
         phase = (phase + dt * 12) % 8;
         return;
       }
-      avoidSide *= -1;
       pars.pose = "idle";
     };
     pars.frame = now => {
@@ -194,8 +239,8 @@
       const col = !pars.hp ? Math.min(7, Math.floor((now - pars.deadAt) * 10 / 1000)) :
         pars.pose === "attack" ? Math.min(7, Math.floor((now - strikeAt) * 12 / 1000)) :
         pars.pose === "run" || pars.pose === "walk" ? Math.floor(phase) : 0;
-      const [cx, cy] = torso[pose][pars.row][col];
-      const scale = .85, size = 128 * scale;
+      const [cx, cy] = anchors[pose][pars.row][col];
+      const scale = appearance.scale ?? .85, size = 128 * scale;
       const lift = pars.hp ? jumpHeight : jumpHeight * Math.max(0, 1 - (now - pars.deadAt) / 300);
       const left = pars.x - size / 2, top = pars.y - 96 * scale - lift;
       return { pose, col, left, top, size, lift, grounded: pose === "fall" && col === 7,

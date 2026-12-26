@@ -36,6 +36,7 @@
   <script defer src="geyik-animasyonu.js?v=6"></script>
   <script defer src="tilki-animasyonu.js"></script>
   <script defer src="pars-animasyonu.js"></script>
+  <script defer src="aslan-govde.js"></script>
   <script defer src="ekran.js?v=1"></script>
   <script defer src="kervanci.js?v=bow-cooldown-test"></script>
 </head>
@@ -93,7 +94,9 @@
               <dt>X</dt><dd>Özel saldırı</dd>
               <dt>C / V</dt><dd>Şifa / savunma</dd>
               <dt>M</dt><dd>Yay menzili</dd>
-              <dt>K / L / P</dt><dd>Azalt / artır / sıfırla</dd>
+              <dt>K / L / Shift + P</dt><dd>Menzili azalt / artır / sıfırla</dd>
+              <dt>Y / U</dt><dd>Ok hızını azalt / artır</dd>
+              <dt>O / P</dt><dd>Beklemeyi azalt / artır</dd>
               <dt>Ctrl + É</dt><dd>Komut paneli</dd>
               <dt>Alt + Enter</dt><dd>Tam ekran</dd>
               <dt>Esc</dt><dd>Kapat / çık</dd>
@@ -110,6 +113,8 @@
         <p id="caravan-water-status" role="status" hidden></p>
         <div id="mount-slots-bar" class="mount-slots-bar" aria-label="Binek yuvaları"></div>
         <div id="bow-range" class="supply-hud" hidden><kbd>M</kbd> Yay menzili <strong></strong></div>
+        <div id="bow-speed" class="supply-hud" hidden><kbd>Y / U</kbd> Ok hızı <strong>420</strong></div>
+        <div id="bow-cooldown" class="supply-hud" hidden><kbd>O / P</kbd> Bekleme (ms) <strong>600</strong></div>
         <div id="bow-arc" class="supply-hud" hidden>
           <span>Kavis <strong></strong></span>
           <small style="color: #ffac79" hidden></small>
