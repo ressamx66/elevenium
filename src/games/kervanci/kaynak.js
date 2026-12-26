@@ -292,41 +292,49 @@
     return true;
   }
   const rural = window.KervanciMaps.rural;
-  // Taif kırsalında her ağaç tier'ı ve her maden türü bir kez bulunur.
-  kinds.wood.count = treeTierOrder.length;
-  for (const [kind] of minerals) kinds[kind].count = 1;
-  if (!world.nodes) {
-    world.quick[0] = { kind: "axe", count: 1 };
-    world.nodes = [];
-    populate(rural, world.nodes, Object.keys(kinds));
-    save();
-  } else {
-    // Keep old saves' resource positions, damage and respawn timers.
-    const dormantRocks = world.nodes.filter(node => node.kind === "stone" && node.hp === null);
-    for (const rock of dormantRocks) rock.hp = kinds.stone.max;
-    const present = new Set(world.nodes.map(node => node.kind));
-    const missingMinerals = minerals.map(([id]) => id).filter(id => !present.has(id));
-    populate(rural, world.nodes, missingMinerals);
-    if (dormantRocks.length || missingMinerals.length) save();
+  function resourceRadius(node) {
+    const def = kinds[node.kind];
+    return node.kind === "wood" ? 7 : Math.min(def.w, def.h) * .32;
   }
+  if (window.KervanciMapTest) {
+    window.KervanciMapTest.prepare(world, rural, { kinds, grades: nearbyFindGrades, resourceRadius }, miningProgress);
+  } else {
+    // Taif kırsalında her ağaç tier'ı ve her maden türü bir kez bulunur.
+    kinds.wood.count = treeTierOrder.length;
+    for (const [kind] of minerals) kinds[kind].count = 1;
+    if (!world.nodes) {
+      world.quick[0] = { kind: "axe", count: 1 };
+      world.nodes = [];
+      populate(rural, world.nodes, Object.keys(kinds));
+      save();
+    } else {
+      // Keep old saves' resource positions, damage and respawn timers.
+      const dormantRocks = world.nodes.filter(node => node.kind === "stone" && node.hp === null);
+      for (const rock of dormantRocks) rock.hp = kinds.stone.max;
+      const present = new Set(world.nodes.map(node => node.kind));
+      const missingMinerals = minerals.map(([id]) => id).filter(id => !present.has(id));
+      populate(rural, world.nodes, missingMinerals);
+      if (dormantRocks.length || missingMinerals.length) save();
+    }
 
-  // Apply the same distribution to existing saves, retaining the first node
-  // of each mineral and the first complete set of tree tiers.
-  const mineralIds = new Set(minerals.map(([id]) => id));
-  const seenMinerals = new Set();
-  let treeCount = 0;
-  const originalNodeCount = world.nodes.length;
-  world.nodes = world.nodes.filter(node => {
-    if (node.kind === "wood") return treeCount++ < treeTierOrder.length;
-    if (!mineralIds.has(node.kind)) return true;
-    if (seenMinerals.has(node.kind)) return false;
-    seenMinerals.add(node.kind);
-    return true;
-  });
-  if (world.nodes.length !== originalNodeCount) save();
+    // Apply the same distribution to existing saves, retaining the first node
+    // of each mineral and the first complete set of tree tiers.
+    const mineralIds = new Set(minerals.map(([id]) => id));
+    const seenMinerals = new Set();
+    let treeCount = 0;
+    const originalNodeCount = world.nodes.length;
+    world.nodes = world.nodes.filter(node => {
+      if (node.kind === "wood") return treeCount++ < treeTierOrder.length;
+      if (!mineralIds.has(node.kind)) return true;
+      if (seenMinerals.has(node.kind)) return false;
+      seenMinerals.add(node.kind);
+      return true;
+    });
+    if (world.nodes.length !== originalNodeCount) save();
+  }
   const treeDrops = world.treeDrops ||= [];
   const treeTiers = new Map(world.nodes.filter(node => node.kind === "wood")
-    .map((node, index) => [node, treeTierOrder[index % treeTierOrder.length]]));
+    .map((node, index) => [node, node.tier ?? treeTierOrder[index % treeTierOrder.length]]));
   const treeWoodKind = node => treeWoodKinds[treeTiers.get(node) - 1] || "wood";
   function treeCutProfile(node, tool) {
     if (node?.kind !== "wood" || items[tool]?.tool !== "axe") return null;
@@ -1171,7 +1179,7 @@
   });
   render();
   window.KervanciKaynak = { settings, treeSettings, treeDrops, treeCutProfile, updateTrees, items, kinds, world, assetRoot, collect, miningDuration, refill, weight, addItem,
-    treeTiers, treeWoodKinds, treeXp,
+    treeTiers, treeWoodKinds, treeXp, resourceRadius,
     itemRoom, storeItem, formatWeight, stackTooltip,
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
     recipes, craftAtCarpenter, processing, processAtStation, fitQuantity,

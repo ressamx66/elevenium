@@ -2,7 +2,8 @@
 
 (() => {
   const { settings, attributes, prayers, create, formatStat } = window.KervanciIbadet;
-  const book = create({
+  // The region sandbox never reads or writes a player's save.
+  const book = create(window.KervanciMapTest ? { getItem: () => null, setItem() {} } : {
     getItem: key => localStorage.getItem(key),
     setItem: (key, value) => localStorage.setItem(key, value)
   });

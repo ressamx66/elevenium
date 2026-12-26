@@ -2,6 +2,7 @@
 
 (() => {
   const maps = window.KervanciMaps;
+  const mapTest = window.KervanciMapTest;
   const harvest = window.KervanciKaynak;
   const { world, settings, kinds, assetRoot, bag } = harvest;
   const { state, save } = window.KervanciSave;
@@ -44,7 +45,7 @@
     if (localStorage.getItem("kervanci-character") === "mustafa") selectedCharacter = "mustafa";
   } catch {}
   const characterEditorFrame = document.getElementById("character-editor-frame");
-  const modalOpen = () => commandDialog.open || travelerDialog.open || skillsDialog.open || recipesDialog.open || improvementsDialog.open || characterEditor.open || characterSelect.open || dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
+  const modalOpen = () => mapTest?.panel?.open || commandDialog.open || travelerDialog.open || skillsDialog.open || recipesDialog.open || improvementsDialog.open || characterEditor.open || characterSelect.open || dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
   const playerBusy = () => modalOpen() || changing || drinkStartedAt !== null;
   const prompt = document.getElementById("prompt");
   const keys = new Set();
@@ -811,7 +812,7 @@
   const bandit = { ...enemy, ...banditHome, hp: banditStats.hp, facing: 4, stride: 0, walking: false, contactAt: -Infinity };
   const banditSwingTail = 230;
   const banditHeight = 72;
-  const travelerRoad = [...maps.rural.paths[0].points].reverse();
+  const travelerRoad = [...(maps.rural.paths[0]?.points ?? [[city.width, city.height / 2], [0, city.height / 2]])].reverse();
   travelerRoad.unshift([-250, travelerRoad[0][1]]);
   travelerRoad.splice(-1, 1, [maps.rural.exit.x, maps.rural.exit.y]);
   const traveler = window.KervanciTraveler.create(travelerRoad);
@@ -824,7 +825,7 @@
     }
   });
   const travelerNearby = () => {
-    if (world.map !== "rural") return false;
+    if (mapTest || world.map !== "rural") return false;
     return traveler.members().some(member => member.opacity >= .15 &&
       Math.hypot(member.x - player.x, member.y - player.y) <= 160);
   };
@@ -861,8 +862,8 @@
   const enemies = [enemy, bandit];
   const wildlife = [fox, pars, lion];
   const combatTargets = [...enemies, deer, ...wildlife];
-  const enemyVisible = (target = enemy) => world.map === "rural" && target.hp > 0;
-  const targetVisible = target => target === deer ? world.map === "rural" && !deer.fall : enemyVisible(target);
+  const enemyVisible = (target = enemy) => !mapTest && world.map === "rural" && target.hp > 0;
+  const targetVisible = target => target === deer ? !mapTest && world.map === "rural" && !deer.fall : enemyVisible(target);
   let enemyDeath = null;
   const selectedKind = () => {
     const kind = world.quick[world.selected]?.kind;
@@ -925,7 +926,7 @@
   let hasArrows = harvest.count("arrow") > 0;
   window.addEventListener("kervanci-inventory", () => { hasArrows = harvest.count("arrow") > 0; });
   const active = node => node.kind === "wood" ? node.tree?.state === "STANDING" : node.hp !== 0;
-  const radius = node => node.kind === "wood" ? 7 : Math.min(kinds[node.kind].w, kinds[node.kind].h) * .32;
+  const radius = harvest.resourceRadius;
   function loadTreeFrame(folder, prefix, name, rootX, rootY, degrees = 0) {
     const image = new Image();
     image.src = assetRoot + `agaclar/${folder}/${prefix}${name}.png`;
@@ -1020,6 +1021,7 @@
     return { family, tier, scale: scale * 2, frames, stump: loadTreeFrame(folder, prefix, ...stump), fallen: frames[frames.length - 1] };
   });
   const treeArtByTier = new Map(treeArt.map(art => [art.tier, art]));
+  if (mapTest) mapTest.art = { resourceArt, treeArtByTier };
   const woodImages = new Map(["wood", ...harvest.treeWoodKinds].map(kind => {
     const image = new Image();
     image.src = assetRoot + harvest.items[kind].icon;
@@ -1105,7 +1107,8 @@
     const { image } = displayFrame;
     if (!image.complete || !image.naturalWidth) return;
     const root = node.y + 19;
-    const height = image.naturalHeight * art.scale;
+    const scale = art.scale * (node.scale ?? 1);
+    const height = image.naturalHeight * scale;
     const age = now - (hitTimes.get(node) ?? -Infinity);
     const shake = age < 220 && tree.state === "STANDING" ? Math.sin(age * .07) * 1.4 * (1 - age / 220) : 0;
     const overlaps = tree.state !== "STUMP" && player.y < node.y && Math.abs(player.x - node.x) < 50 &&
@@ -1115,13 +1118,13 @@
     const step = Math.min(1, (now - previous.time) / harvest.treeSettings.fadeMs);
     const alpha = previous.alpha + (target - previous.alpha) * step;
     treeOpacity.set(node, { alpha, time: now });
-    const flipped = tree.direction < 0 && tree.state !== "STANDING";
+    const flipped = tree.state === "STANDING" ? !!node.mirror : tree.direction < 0;
     const landed = tree.state === "STUMP" && Number.isFinite(tree.fallAt) && elapsed >= fallMs;
     if (landed) {
       const canopy = canopyOpacity(elapsed - fallMs);
-      if (canopy > 0) drawTreeFrame(art.fallen, node.x, root, flipped, alpha * canopy, art.scale);
+      if (canopy > 0) drawTreeFrame(art.fallen, node.x, root, flipped, alpha * canopy, scale);
     }
-    drawTreeFrame(displayFrame, node.x + shake, root, flipped, alpha, art.scale);
+    drawTreeFrame(displayFrame, node.x + shake, root, flipped, alpha, scale);
     const contactAt = tree.fallAt + beforeFallMs + mainFallFrameMs;
     if ((tree.state === "FALLING" && wallNow >= contactAt) || landed) {
       treeLandingEffects.draw(ctx, node, root, contactAt, wallNow, camera, art.family);
@@ -1262,7 +1265,9 @@
   }
 
   function resourceBlocks(x, y, r) {
-    return resources().some(node => active(node) && Math.hypot(x - node.x, y - node.y) < r + radius(node));
+    const reach = r + 32;
+    const nearbyNodes = mapTest ? mapTest.index.query(x - reach, y - reach, x + reach, y + reach) : resources();
+    return nearbyNodes.some(node => active(node) && Math.hypot(x - node.x, y - node.y) < r + radius(node));
   }
 
   const caravanWaterStatus = document.getElementById("caravan-water-status");
@@ -1480,7 +1485,7 @@
       running = walking && sprinting;
     }
     screen.follow(camera, city, player, 1 - Math.exp(-8 * dt));
-    const exit = [city.exit, city.eastExit].find(entry =>
+    const exit = !mapTest && [city.exit, city.eastExit].find(entry =>
       entry && Math.hypot(player.x - entry.x, player.y - entry.y) <= 66);
     const place = exit || city.places.find(placeIsNear);
     if (place !== nearby) {
@@ -1502,6 +1507,7 @@
   }
 
   function terrain() {
+    if (mapTest) return mapTest.ground(mapTest.map);
     const layer = document.createElement("canvas");
     layer.width = city.width;
     layer.height = city.height;
@@ -3279,12 +3285,14 @@
     ctx.strokeStyle = "#302219";
     ctx.fillStyle = "#ffe0a0";
     const label = (text, x, y) => { ctx.strokeText(text, x, y); ctx.fillText(text, x, y); };
-    for (const node of resources()) {
+    const nearbyNodes = mapTest ? mapTest.index.query(player.x - 110, player.y - 110,
+      player.x + 110, player.y + 110) : resources();
+    for (const node of nearbyNodes) {
       if (node.kind === "wood" && node.tree?.state === "STANDING" &&
           Math.hypot(node.x - player.x, node.y - player.y) <= 110) {
         const tier = harvest.treeTiers.get(node) ?? 1;
         const art = treeArtByTier.get(tier) ?? treeArt[0];
-        const height = art.frames[0].image.naturalHeight * art.scale;
+        const height = art.frames[0].image.naturalHeight * art.scale * (node.scale ?? 1);
         const center = node.y + 19 - height / 2;
         const name = harvest.items[harvest.treeWoodKinds[tier - 1]].name.replace(/ odunu$/, "");
         const profile = harvest.treeCutProfile(node, tool);
@@ -3691,12 +3699,12 @@
       westTowers.forEach(drawWall);
       ctx.fillStyle = "#473123";
       ctx.fillText(city.eastExit.name, city.eastExit.x - 12, city.eastExit.y - 26);
-    } else {
+    } else if (!mapTest) {
       drawWall({ x: city.exit.x - 16, y: city.exit.y - 65, w: 32, h: 28 });
       drawWall({ x: city.exit.x - 16, y: city.exit.y + 37, w: 32, h: 28 });
     }
     ctx.fillStyle = "#473123";
-    ctx.fillText(city.exit.name, city.exit.x + 22, city.exit.y - 26);
+    if (!mapTest) ctx.fillText(city.exit.name, city.exit.x + 22, city.exit.y - 26);
     city.walls.forEach(drawWall);
     city.places.forEach(drawPlace);
     rain.drawGround();
@@ -3714,7 +3722,9 @@
           (Math.round(spear.angle / (Math.PI / 4)) + 8) % 8);
       }
     }
-    const nodes = resources().filter(node => node.kind === "wood" || active(node) ||
+    const visibleNodes = mapTest ? mapTest.index.query(camera.x - 320, camera.y - 100,
+      camera.x + camera.width + 320, camera.y + camera.height + 330) : resources();
+    const nodes = visibleNodes.filter(node => node.kind === "wood" || active(node) ||
       kinds[node.kind].tool === "pickaxe" && now - (hitTimes.get(node) ?? -Infinity) < 120).sort((a, b) => a.y - b.y);
     const showEnemy = enemyVisible() || (world.map === "rural" && enemyDeath);
     const actors = nodes.map(node => ({ y: node.y, draw: time => drawResource(node, time) }));
@@ -3731,7 +3741,7 @@
     }
     if (showEnemy) actors.push({ y: enemy.y, draw: drawEnemy });
     if (enemyVisible(bandit)) actors.push({ y: bandit.y, draw: drawBandit });
-    if (world.map === "rural") {
+    if (!mapTest && world.map === "rural") {
       actors.push({ y: deer.y, draw: time => {
         drawDeer(time);
         if (!deer.fall) drawNearbyWildlifeHealth(deer, deer.y - 48, 1);
@@ -4265,7 +4275,7 @@
     option.addEventListener("click", () => {
       selectedCharacter = option.dataset.character;
       mustafaWalkDistance = 0;
-      try { localStorage.setItem("kervanci-character", selectedCharacter); } catch {}
+      try { if (!mapTest) localStorage.setItem("kervanci-character", selectedCharacter); } catch {}
       renderCharacterSelection();
     });
   }
@@ -4569,7 +4579,7 @@
     }
     updateHoneyHud();
     const dt = Math.min(0.05, (now - previous) / 1000);
-    if (!modalOpen() && !changing && !document.hidden && !travelerNearby()) {
+    if (!mapTest && !modalOpen() && !changing && !document.hidden && !travelerNearby()) {
       traveler.update(dt);
     }
     if (enemyDeath && now - enemyDeath.at >= deathFx.duration) enemyDeath = null;
@@ -4581,22 +4591,24 @@
     special.update(now, modalOpen() || changing || document.hidden);
     update(dt);
     if (!walking || running || !mustafaWalks[player.facing]) mustafaWalkDistance = 0;
-    const deerCanWalk = world.map === "rural" && !modalOpen() && !changing && !document.hidden;
-    deer.update(deerCanWalk ? dt : 0, now, player);
-    fox.update(deerCanWalk ? dt : 0, world.map === "rural" ? player : null);
-    if (world.map === "rural" && !modalOpen() && !changing) {
-      for (const animal of wildlife) {
-        if (!animal.hp && now - animal.deadAt > 30000 &&
-            Math.hypot(player.x - animal.x, player.y - animal.y) > 250) {
-          animal.attachedArrows = [];
-          animal.revive();
+    if (!mapTest) {
+      const deerCanWalk = world.map === "rural" && !modalOpen() && !changing && !document.hidden;
+      deer.update(deerCanWalk ? dt : 0, now, player);
+      fox.update(deerCanWalk ? dt : 0, world.map === "rural" ? player : null);
+      if (world.map === "rural" && !modalOpen() && !changing) {
+        for (const animal of wildlife) {
+          if (!animal.hp && now - animal.deadAt > 30000 &&
+              Math.hypot(player.x - animal.x, player.y - animal.y) > 250) {
+            animal.attachedArrows = [];
+            animal.revive();
+          }
         }
       }
+      pars.update(deerCanWalk ? dt : 0, now, world.map === "rural" ? player : null,
+        () => damagePlayer(now, 8, { type: "enemy", attacker: pars }));
+      lion.update(deerCanWalk ? dt : 0, now, world.map === "rural" ? player : null,
+        () => damagePlayer(now, 12, { type: "enemy", attacker: lion }));
     }
-    pars.update(deerCanWalk ? dt : 0, now, world.map === "rural" ? player : null,
-      () => damagePlayer(now, 8, { type: "enemy", attacker: pars }));
-    lion.update(deerCanWalk ? dt : 0, now, world.map === "rural" ? player : null,
-      () => damagePlayer(now, 12, { type: "enemy", attacker: lion }));
     collectDirhems(now);
     updateFootsteps();
     updateHooves();
