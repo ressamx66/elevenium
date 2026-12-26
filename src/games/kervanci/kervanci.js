@@ -738,6 +738,13 @@
   const fox = window.KervanciFoxAnimation.createFox({ x: 1250, y: 540 },
     (x, y) => x >= 18 && y >= 18 && x <= maps.rural.width - 18 &&
       y <= maps.rural.height - 18 && !resourceBlocks(x, y, 12));
+  const parsSprites = { idle: new Image(), run: new Image(), attack: new Image() };
+  for (const [pose, file] of Object.entries({ idle: "pars-durus-8yon.png", run: "pars-kosu-8yon.png", attack: "pars-saldiri-8yon.png" })) {
+    parsSprites[pose].src = assetRoot + "hayvan/pars/" + file;
+  }
+  const pars = window.KervanciParsAnimation.createPars({ x: 680, y: 380 },
+    (x, y) => x >= 18 && y >= 18 && x <= maps.rural.width - 18 &&
+      y <= maps.rural.height - 18 && !resourceBlocks(x, y, 14));
   const deerBody = { height: 19, radiusX: 17, radiusY: 20 };
   const deer = deerAnimation.createPatrol({ x: maps.rural.exit.x - 190, y: maps.rural.exit.y - 95 },
     (x, y) => x >= deerRadius && y >= deerRadius &&
@@ -3601,6 +3608,7 @@
     if (world.map === "rural") {
       actors.push({ y: deer.y, draw: time => drawDeer(time) });
       actors.push({ y: fox.y, draw: () => fox.draw(ctx, foxSprites) });
+      actors.push({ y: pars.y, draw: time => pars.draw(ctx, parsSprites, time) });
       for (const member of traveler.members()) actors.push({ y: member.y, draw: () => drawTraveler(member) });
     }
     actors.sort((a, b) => a.y - b.y);
@@ -4325,6 +4333,8 @@
     const deerCanWalk = world.map === "rural" && !modalOpen() && !changing && !document.hidden;
     deer.update(deerCanWalk ? dt : 0, now, player);
     fox.update(deerCanWalk ? dt : 0, world.map === "rural" ? player : null);
+    pars.update(deerCanWalk ? dt : 0, now, world.map === "rural" ? player : null,
+      () => damagePlayer(now, 8, { type: "enemy", attacker: pars }));
     collectDirhems(now);
     updateFootsteps();
     updateHooves();
