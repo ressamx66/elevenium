@@ -731,20 +731,28 @@
     sprite.src = assetRoot + "hayvan/geyik1/deer_fall_" + weapon + ".png";
   }
   const deerRadius = 12;
-  const foxSprites = { idle: new Image(), walk: new Image(), run: new Image() };
-  for (const [pose, file] of Object.entries({ idle: "tilki-durus-8yon.png", walk: "tilki-yuruyus-8yon.png", run: "tilki-kosu-8yon.png" })) {
+  const foxSprites = { idle: new Image(), walk: new Image(), run: new Image(), fall: new Image() };
+  for (const [pose, file] of Object.entries({ idle: "tilki-durus-8yon.png", walk: "tilki-yuruyus-8yon.png", run: "tilki-kosu-8yon.png", fall: "tilki-ok-dusus-8yon.png" })) {
     foxSprites[pose].src = assetRoot + "hayvan/tilki/" + file;
   }
   const fox = window.KervanciFoxAnimation.createFox({ x: 1250, y: 540 },
     (x, y) => x >= 18 && y >= 18 && x <= maps.rural.width - 18 &&
       y <= maps.rural.height - 18 && !resourceBlocks(x, y, 12));
-  const parsSprites = { idle: new Image(), walk: new Image(), run: new Image(), attack: new Image() };
-  for (const [pose, file] of Object.entries({ idle: "pars-durus-8yon.png", walk: "pars-yuruyus-8yon.png", run: "pars-kosu-8yon.png", attack: "pars-saldiri-8yon.png" })) {
+  const parsSprites = { idle: new Image(), walk: new Image(), run: new Image(), attack: new Image(), fall: new Image() };
+  for (const [pose, file] of Object.entries({ idle: "pars-durus-8yon.png", walk: "pars-yuruyus-8yon.png", run: "pars-kosu-8yon.png", attack: "pars-saldiri-8yon.png", fall: "pars-dusme-8yon.png" })) {
     parsSprites[pose].src = assetRoot + "hayvan/pars/" + file;
   }
   const pars = window.KervanciParsAnimation.createPars({ x: 680, y: 380 },
     (x, y) => x >= 18 && y >= 18 && x <= maps.rural.width - 18 &&
-      y <= maps.rural.height - 18 && !resourceBlocks(x, y, 14));
+      y <= maps.rural.height - 18 && !resourceBlocks(x, y, 14),
+    (x, y, endX, endY) => {
+      const dx = endX - x, dy = endY - y, length2 = dx * dx + dy * dy;
+      return resources().filter(active).map(node => {
+        const t = length2 ? Math.max(0, Math.min(1, ((node.x - x) * dx + (node.y - y) * dy) / length2)) : 0;
+        return { x: node.x, y: node.y, radius: radius(node), height: node.height ?? 70, t };
+      }).filter(node => Math.hypot(node.x - x - dx * node.t, node.y - y - dy * node.t) <= node.radius + 14)
+        .sort((a, b) => a.t - b.t);
+    });
   const deerBody = { height: 19, radiusX: 17, radiusY: 20 };
   const deer = deerAnimation.createPatrol({ x: maps.rural.exit.x - 190, y: maps.rural.exit.y - 95 },
     (x, y) => x >= deerRadius && y >= deerRadius &&
@@ -811,7 +819,8 @@
   });
   const banditFacing = heading => (Math.round(heading / (Math.PI / 4)) + 10) % 8;
   const enemies = [enemy, bandit];
-  const combatTargets = [...enemies, deer];
+  const wildlife = [fox, pars];
+  const combatTargets = [...enemies, deer, ...wildlife];
   const enemyVisible = (target = enemy) => world.map === "rural" && target.hp > 0;
   const targetVisible = target => target === deer ? world.map === "rural" && !deer.fall : enemyVisible(target);
   let enemyDeath = null;
@@ -1844,6 +1853,7 @@
     return { x: rock.x + (swingFacing === 6 ? 16 : 0), y: rock.y - kinds[rock.kind].h * .28 };
   }
 
+  const playerFootOffset = 15;
   function drawPlayer(now, leader) {
     if (leader) {
       drawTurningMount(leader, index => drawMountedPlayer(now, leader, index));
@@ -1870,7 +1880,7 @@
     ctx.translate(player.x, player.y);
     ctx.fillStyle = "#37261755";
     ctx.beginPath();
-    ctx.ellipse(1, 15, 16, 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(1, playerFootOffset, 16, 7, 0, 0, Math.PI * 2);
     ctx.fill();
     if (now - playerHitAt < 210) {
       ctx.strokeStyle = "#c84135";
@@ -2193,10 +2203,45 @@
   }
 
   function hitCombatTarget(target, weapon, now, sound, damage) {
+    if (wildlife.includes(target)) {
+      if (!target.hp || damage <= 0) return;
+      target.hp = Math.max(0, target.hp - damage);
+      target.hitAt = now;
+      if (!target.hp) target.deadAt = now;
+      if (sound) playOneShot(sound);
+      return;
+    }
     if (target !== deer) {
       damageEnemy(now, sound, target, damage);
     } else if (damage > 0 && deer.hit(weapon, now) && sound) {
       playOneShot(sound);
+    }
+  }
+
+  function attachWildlifeArrow(target, point, now) {
+    const facing = (target.row - 2) * Math.PI / 4;
+    const body = target.frame(now);
+    const x = point.x - body.x, y = (point.y - body.y) / .65;
+    // Keep the tip embedded even when the contact was at the hitbox edge.
+    const inset = (target === pars ? 6 : 3) / Math.max(1, Math.hypot(x, y));
+    const c = Math.cos(facing), s = Math.sin(facing);
+    const ax = Math.cos(point.angle), ay = Math.sin(point.angle) / .65;
+    (target.attachedArrows ||= []).push({
+      x: (x * c + y * s) * Math.min(1, inset), y: (-x * s + y * c) * Math.min(1, inset),
+      dx: ax * c + ay * s, dy: -ax * s + ay * c
+    });
+  }
+
+  function drawWildlifeArrows(target, body) {
+    if (!body || !target.attachedArrows?.length) return;
+    const angle = (target.row - 2) * Math.PI / 4;
+    const c = Math.cos(angle), s = Math.sin(angle);
+    for (const arrow of target.attachedArrows || []) {
+      const x = body.x + arrow.x * c - arrow.y * s;
+      const y = body.y + .65 * (arrow.x * s + arrow.y * c);
+      const dx = arrow.dx * c - arrow.dy * s;
+      const dy = .65 * (arrow.dx * s + arrow.dy * c);
+      drawArrow(x, y, Math.atan2(dy, dx));
     }
   }
 
@@ -2450,7 +2495,8 @@
     for (const candidate of combatTargets) {
       if (!targetVisible(candidate)) continue;
       // Sprite bodies extend above the ground anchor used for movement collisions.
-      const hit = candidate === deer ? deerRayContact(ray) :
+      const hit = candidate === deer ? deerRayContact(ray) : wildlife.includes(candidate) ?
+        window.KervanciArrowDrops.contact(ray, candidate.x, candidate.y - 12, candidate.radius, 14) :
         window.KervanciArrowDrops.contact(ray, candidate.x, candidate.y - (candidate === bandit ? 30 : 8),
           candidate === bandit ? 13 : 17, candidate === bandit ? 33 : 15);
       if (hit < distance) { target = candidate; distance = hit; }
@@ -2474,7 +2520,8 @@
       arrow.progress = t;
       if (!hitEnemy && t < path.stop) continue;
       const end = bowTrajectory.point(path, t);
-      arrowDrops.drop(end.x, end.groundY, end.angle, now, end.y);
+      if (hitEnemy && wildlife.includes(target)) attachWildlifeArrow(target, end, now);
+      else arrowDrops.drop(end.x, end.groundY, end.angle, now, end.y);
       arrows.splice(i, 1);
       if (hitEnemy) {
         hitCombatTarget(target, "arrow", now, arrowImpact, equipment.bow.damage);
@@ -3607,8 +3654,13 @@
     if (enemyVisible(bandit)) actors.push({ y: bandit.y, draw: drawBandit });
     if (world.map === "rural") {
       actors.push({ y: deer.y, draw: time => drawDeer(time) });
-      actors.push({ y: fox.y, draw: () => fox.draw(ctx, foxSprites) });
-      actors.push({ y: pars.y, draw: time => pars.draw(ctx, parsSprites, time) });
+      // Grounded bodies and their arrows stay below the feet of passing actors.
+      for (const animal of wildlife) {
+        const draw = time => drawWildlifeArrows(animal, animal === fox
+          ? fox.draw(ctx, foxSprites, .65, time) : pars.draw(ctx, parsSprites, time));
+        if (!animal.hp && animal.frame(now).grounded) draw(now);
+        else actors.push({ y: animal.y - playerFootOffset, draw });
+      }
       for (const member of traveler.members()) actors.push({ y: member.y, draw: () => drawTraveler(member) });
     }
     actors.sort((a, b) => a.y - b.y);
@@ -4333,6 +4385,15 @@
     const deerCanWalk = world.map === "rural" && !modalOpen() && !changing && !document.hidden;
     deer.update(deerCanWalk ? dt : 0, now, player);
     fox.update(deerCanWalk ? dt : 0, world.map === "rural" ? player : null);
+    if (world.map === "rural" && !modalOpen() && !changing) {
+      for (const animal of wildlife) {
+        if (!animal.hp && now - animal.deadAt > 30000 &&
+            Math.hypot(player.x - animal.x, player.y - animal.y) > 250) {
+          animal.attachedArrows = [];
+          animal.revive();
+        }
+      }
+    }
     pars.update(deerCanWalk ? dt : 0, now, world.map === "rural" ? player : null,
       () => damagePlayer(now, 8, { type: "enemy", attacker: pars }));
     collectDirhems(now);
