@@ -58,6 +58,11 @@
             <button type="button" id="same-seed">Aynı Seed ile Yeniden Oluştur</button>
           </div>
           <label>Birinci yol<select name="roadType"></select></label>
+          <h3>Yaban hayatı</h3>
+          <div class="pair">
+            <label>Otçul türü<select name="herbivoresType"></select></label>
+            <label>Avcı türü<select name="predatorsType"></select></label>
+          </div>
           <h3>Yoğunluklar</h3>
           <div id="densities"></div>
         </div>
@@ -71,6 +76,9 @@
             <option value="">Doğal görünüm</option><option value="height">Yükseklik</option>
             <option value="slope">Eğim</option><option value="surface">Zemin türü</option>
           </select></label>
+          <label>Vakit<select id="region-hour">
+            <option value="sabah">06.00</option><option value="gece">21.00</option>
+          </select></label>
           <label>Deneme<select id="region-party">
             <option value="foot">Yaya</option><option value="camel">Deve</option><option value="donkey">Eşek</option>
             <option value="horse">At</option><option value="caravan">Üçlü kervan</option>
@@ -83,7 +91,7 @@
           <button data-layer="tier">Tier Dağılımını Göster</button>
           <button data-layer="resource">Kaynak Dağılımını Göster</button>
           <button data-layer="walk">Yürünebilir Alanları Göster</button>
-          <button data-layer="population">Nüfus Planını Göster</button>
+          <button data-layer="population">Sürüleri Göster</button>
         </div>
         <div id="region-key"></div>
         <div id="region-note" role="status"></div>
@@ -92,17 +100,19 @@
         <h3>Harita özeti</h3>
         <div id="region-stats"></div>
         <div id="region-routes"></div>
+        <h3>Yaban hayatı</h3>
+        <div id="population-stats"></div>
+        <label class="animal-labels"><input id="animal-labels" type="checkbox"> Davranışları göster</label>
+        <p>Sürü işaretçisine tıklayarak yakınında başla. Eşkıya konumları şimdilik taslak.</p>
         <h3>Tier dağılımı</h3>
         <div id="tier-bars"></div>
         <div id="tier-bands"></div>
         <p id="tier-note"></p>
         <h3>Ağaç türleri</h3>
         <div id="tree-stats"></div>
-        <h3>Planlanan nüfus</h3>
-        <div id="population-stats"></div>
-        <p>Vahşi hayvanlar ve eşkıyalar şimdilik işaretçi.</p>
         <h3>Deneme oturumu</h3>
         <p>1 · T8 balta &nbsp; 2 · T8 kazma<br>Kaynağa yaklaş ve sol tuşu basılı tut. F8 ile panele dön.</p>
+        <p>3 · Kılıç &nbsp; 5 · Yay &nbsp; 7 · Mızrak<br>Avladığın hayvana yaklaşarak ganimeti topla.</p>
         <p>Ana kayıt korunur. Yeniden başlatınca toplama ilerlemesi sıfırlanır.</p>
       </aside>
     </div>`;
@@ -114,6 +124,11 @@
   const input = key => form.elements.namedItem(key);
   const canvas = find("canvas");
   const mode = find("#region-mode"), party = find("#region-party");
+  const hour = find("#region-hour");
+  hour.value = test.night ? "gece" : "sabah";
+  const labelToggle = find("#animal-labels");
+  labelToggle.checked = test.labels = new URLSearchParams(location.search).get("etiket") === "1";
+  labelToggle.onchange = () => { test.labels = labelToggle.checked; };
   party.value = test.party;
   let point;
   const ctx = canvas.getContext("2d");
@@ -131,6 +146,20 @@
   for (const [key, road] of Object.entries(config.terrain.roads)) input("roadType").add(new Option(road.name, key));
   for (const [key, name] of Object.entries(config.security)) input("security").add(new Option(name, key));
   for (let i = 1; i <= 8; i++) input("tier").add(new Option("T" + i, i));
+  const animalTypes = ["herbivoresType", "predatorsType"];
+  const fauna = window.KervanciFauna.species;
+  for (const key of animalTypes) input(key).add(new Option("Otomatik", "auto"));
+  for (const [id, def] of Object.entries(fauna)) {
+    input(def.group + "Type").add(new Option(def.name + " · T" + def.tier + "+", id));
+  }
+  let lastTier;
+  function filterSpecies() {
+    lastTier = Number(input("tier").value);
+    for (const key of animalTypes) {
+      for (const opt of input(key).options) opt.disabled = fauna[opt.value]?.tier > lastTier;
+      if (input(key).selectedOptions[0]?.disabled) input(key).value = "auto";
+    }
+  }
   for (const [key, [min, max]] of Object.entries(config.bounds)) Object.assign(input(key), { min, max });
   for (const [key, title] of Object.entries(config.densityLabels)) {
     const label = document.createElement("label");
@@ -144,7 +173,8 @@
   }
   let options = test.settings, map = test.map, grid, backdrop, focus, fps = "…", restart = false;
   function fill(settings) {
-    for (const key of ["name", "biome", "security", "roadType", ...Object.keys(config.bounds)]) input(key).value = settings[key];
+    for (const key of ["name", "biome", "security", "roadType", ...animalTypes, ...Object.keys(config.bounds)]) input(key).value = settings[key];
+    filterSpecies();
     for (const [key, value] of Object.entries(settings.density)) {
       input(key).value = value;
       input(key).oninput();
@@ -220,10 +250,22 @@
       reasons.push("T1 kaya ve çalı sayısı Tier hedefi ve boş alana göre sınırlandı.");
     }
     set("#tier-note", reasons.join(" "));
-    const fauna = config.biomes[map.biome].fauna;
-    row(pop, "Toplam hayvan", map.population.filter(p => p.group !== "bandits").length);
-    ["herbivores", "predators", "bandits"].forEach((group, i) =>
-      row(pop, fauna[i] || "Eşkıya", map.population.filter(p => p.group === group).length));
+    reportAnimals();
+  }
+  function reportAnimals() {
+    const pop = find("#population-stats");
+    pop.replaceChildren();
+    const animals = map.population.filter(p => p.type);
+    const active = !restart && map === test.map ? test.herds.animals : null;
+    row(pop, active ? "Canlı / toplam" : "Toplam hayvan", active ?
+      active.filter(a => a.hp).length + " / " + animals.length : animals.length);
+    row(pop, "Sürü sayısı", new Set(animals.map(a => a.herd).filter(h =>
+      animals.filter(a => a.herd === h).length > 1)).size);
+    for (const type of new Set(animals.map(a => a.type))) {
+      const count = animals.filter(a => a.type === type).length;
+      row(pop, fauna[type].name, active ? active.filter(a => a.hp && a.type === type).length + " / " + count : count);
+    }
+    row(pop, "Eşkıya", map.population.length - animals.length);
   }
 
   function marker(x, y, radius, color, stroke, label) {
@@ -290,7 +332,17 @@
       if (layers.has("collision")) marker(x, y, radius, "#c80d2940", "#ff233f");
     }
     if (layers.has("population")) {
-      for (const p of map.population) marker(p.x, p.y, 17, categories[p.group][1], "#fff6d3");
+      const centers = new Map();
+      ctx.lineWidth = 2;
+      for (const p of map.population) {
+        const lead = centers.get(p.herd);
+        if (lead) {
+          ctx.strokeStyle = categories[p.group][1];
+          ctx.beginPath(); ctx.moveTo(lead.x, lead.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+        } else if (p.herd) centers.set(p.herd, p);
+      }
+      for (const p of map.population) marker(p.x, p.y, 21, categories[p.group][1], "#fff6d3",
+        p.type ? p.species[0] : "");
     }
     for (const gate of map.exits) marker(gate.x, gate.y, 22, "#f7da99", "#5c4328", gate.side === "east" ? "D" : "B");
     const symbols = { city: "Ş", village: "K", well: "S", oasis: "V" };
@@ -355,6 +407,7 @@
   }
   function show() {
     if (panel.open || document.querySelector("dialog[open]")) return;
+    reportAnimals();
     panel.showModal();
     fit();
   }
@@ -370,10 +423,12 @@
   action("#play-region", () => {
     const next = read();
     if (JSON.stringify(next) !== JSON.stringify(options)) generate(next);
-    if (!restart && party.value === test.party) return panel.close();
+    if (!restart && party.value === test.party && (hour.value === "gece") === test.night) return panel.close();
     const url = new URL(location.href);
     url.searchParams.set("ayar", JSON.stringify(options));
     url.searchParams.set("grup", party.value);
+    url.searchParams.set("vakit", hour.value);
+    url.searchParams.set("etiket", test.labels ? "1" : "0");
     if (point) url.searchParams.set("konum", point.x + "," + point.y);
     else url.searchParams.delete("konum");
     if (focus) url.searchParams.set("odak", focus.id);
@@ -385,12 +440,21 @@
     try { generate(read()); } catch (error) { note(error.message); }
   };
   form.oninput = () => note("Ayarlar değişti. Önizlemeyi yenilemek için Harita Oluştur’a bas.");
+  input("tier").onchange = () => {
+    const key = input("biome").value;
+    const predators = input("predators");
+    if (Number(predators.value) === config.profileDensity(key, lastTier).predators) {
+      predators.value = config.profileDensity(key, Number(input("tier").value)).predators;
+      predators.oninput();
+    }
+    filterSpecies();
+  };
   input("biome").onchange = () => {
     const biome = config.biomes[input("biome").value];
     if (["Sidr Vadisi", ...Object.values(config.biomes).map(b => b.name)].includes(input("name").value)) {
       input("name").value = biome.name;
     }
-    for (const [key, value] of Object.entries(biome.density)) {
+    for (const [key, value] of Object.entries(config.profileDensity(input("biome").value, lastTier))) {
       input(key).value = value;
       input(key).oninput();
     }
@@ -436,6 +500,14 @@
     draw();
   };
   function probe({ x, y }) {
+    const animal = animalAt(x, y);
+    if (animal) {
+      const def = fauna[animal.type];
+      set("#region-probe", "T" + animal.tier + " · " + animal.species + " · " +
+        map.population.filter(p => p.herd === animal.herd).length + " birey · " +
+        ({ day: "Gündüz", night: "Gece", both: "Gece ve gündüz" })[def.activity]);
+      return;
+    }
     const s = terrain.at(map, x, y);
     set("#region-probe", describe(s) + " · Yükseklik " + Math.round(s.height * 100) + "/100");
   }
@@ -445,8 +517,30 @@
       y: Math.round((event.clientY - rect.top) / rect.height * map.height) };
   }
   canvas.onpointermove = event => probe(coordinates(event));
+  function animalAt(x, y) {
+    return layers.has("population") && map.population.find(p => p.type && Math.hypot(p.x - x, p.y - y) < 31);
+  }
   canvas.onclick = event => {
     const { x, y } = coordinates(event);
+    const animal = animalAt(x, y);
+    if (animal) {
+      const towardCenter = Math.atan2(map.spawn.y - animal.y, map.spawn.x - animal.x);
+      for (const distance of [190, 145, 110]) {
+        for (let i = 0; i < 16; i++) {
+          const theta = towardCenter + i * Math.PI / 8;
+          const px = Math.round(animal.x + distance * Math.cos(theta));
+          const py = Math.round(animal.y + distance * Math.sin(theta));
+          if (!test.canStart(map, px, py) || map.population.some(p => Math.hypot(p.x - px, p.y - py) < 55)) continue;
+          focus = null;
+          point = { x: px, y: py };
+          restart = true;
+          note(animal.species + " seçildi. Haritada Dene ile " + distance + " birim yakınında başla.");
+          draw();
+          return;
+        }
+      }
+      return note("Bu sürünün yakınında boş bir nokta seç.");
+    }
     const node = map.nodes.find(n => Math.hypot(n.x - x, n.y - y) <= 35);
     if (!node && !test.canStart(map, x, y)) return note("Bu noktada durulamaz. Açık bir alan seç.");
     focus = node;

@@ -236,9 +236,9 @@
     };
     pars.frame = now => {
       const pose = pars.hp ? pars.pose : "fall";
-      const col = !pars.hp ? Math.min(7, Math.floor((now - pars.deadAt) * 10 / 1000)) :
-        pars.pose === "attack" ? Math.min(7, Math.floor((now - strikeAt) * 12 / 1000)) :
-        pars.pose === "run" || pars.pose === "walk" ? Math.floor(phase) : 0;
+      const col = !pars.hp ? Math.min(7, Math.floor(Math.max(0, now - pars.deadAt) * 10 / 1000)) :
+        pars.pose === "attack" ? Math.min(7, Math.floor(Math.max(0, now - (pars.animationStrike ?? strikeAt)) * 12 / 1000)) :
+        pars.pose === "run" || pars.pose === "walk" ? Math.floor(pars.animationPhase ?? phase) : 0;
       const [cx, cy] = anchors[pose][pars.row][col];
       const scale = appearance.scale ?? .85, size = 128 * scale;
       const lift = pars.hp ? jumpHeight : jumpHeight * Math.max(0, 1 - (now - pars.deadAt) / 300);

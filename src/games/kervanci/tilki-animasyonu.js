@@ -99,7 +99,8 @@
     };
     fox.frame = (now, scale = .65) => {
       const pose = !fox.hp ? "fall" : fox.moving ? (fox.fleeing ? "run" : "walk") : "idle";
-      const col = !fox.hp ? Math.min(17, Math.floor((now - fox.deadAt) * 12 / 1000)) : fox.moving ? Math.floor(phase) : 0;
+      const col = !fox.hp ? Math.min(17, Math.floor(Math.max(0, now - fox.deadAt) * 12 / 1000)) :
+        fox.moving ? Math.floor(fox.animationPhase ?? phase) : 0;
       const [cx, cy] = torso[pose][fox.row][col];
       const size = 128 * scale, left = fox.x - size / 2, top = fox.y - 96 * scale;
       const contact = pose === "fall" ? Math.max(0, Math.min(1, (col - 8) / 6)) : 0;

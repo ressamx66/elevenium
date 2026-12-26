@@ -282,13 +282,9 @@ window.KervanciRegionGenerator = (() => {
       for (const site of placements) site.group = group;
     }
     const nodes = assignResources(groups, region, catalog, random);
-    const population = [];
-    for (const group of ["herbivores", "predators", "bandits"]) {
-      const species = group === "bandits" ? "Eşkıya" : biome.fauna[group === "herbivores" ? 0 : 1];
-      for (const { x, y } of choose(count(group), 62, p =>
-        random() + (group === "predators" ? p.rockiness : p.vegetation) * .5)) {
-        population.push({ group, species, x, y });
-      }
+    const population = window.KervanciFauna.populate(map, count, sites, clear, index.add, randomStream(seed + 923));
+    for (const { x, y } of choose(count("bandits"), 62, p => random() + p.vegetation * .5)) {
+      population.push({ group: "bandits", species: "Eşkıya", x, y });
     }
     map.nodes = nodes;
     map.population = population;

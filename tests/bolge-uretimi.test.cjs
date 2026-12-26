@@ -14,7 +14,7 @@ function session(settings = {}, location = { protocol: "file:", search: "?harita
   if (location.search) location.search += "&ayar=" + encodeURIComponent(JSON.stringify(settings));
   const context = { window, location, URLSearchParams, performance, Math,
     document: { getElementById: element, createElement: element }, Event, CustomEvent };
-  for (const file of ["ibadet.js", "bolge-ayarlari.js", "arazi.js", "yol-uretimi.js", "bolge-uretimi.js", "harita-testi.js", "kaynak.js"]) {
+  for (const file of ["ibadet.js", "yaban-hayati.js", "bolge-ayarlari.js", "arazi.js", "yol-uretimi.js", "bolge-uretimi.js", "suruler.js", "harita-testi.js", "kaynak.js"]) {
     runInNewContext(readFileSync(join(__dirname, "../src/games/kervanci", file), "utf8"), context, { filename: file });
   }
   return { game: window.KervanciKaynak, testMap: window.KervanciMapTest, terrain: window.KervanciTerrain,

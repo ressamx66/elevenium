@@ -12,6 +12,7 @@
   const test = window.KervanciMapTest = { prepare, ground: window.KervanciTerrainArt?.ground, measure, canStart };
   const parties = { foot: [], camel: ["camel"], horse: ["horse"], donkey: ["donkey"], caravan: ["camel", "horse", "donkey"] };
   test.party = Object.hasOwn(parties, params.get("grup")) ? params.get("grup") : "foot";
+  test.night = params.get("vakit") === "gece";
   function prepare(world, rural, catalog, miningProgress) {
     test.catalog = catalog;
     try {
@@ -50,6 +51,8 @@
     }
     world.quick[0] = { kind: "axe8", count: 1 };
     world.quick[1] = { kind: "pickaxe8", count: 1 };
+    world.quick[6] = { kind: "spear", count: 3 };
+    if (test.night) window.KervanciSave.state.minute = 1260;
     miningProgress.levels.pickaxe7 = 6;
     test.index = generator.spatialIndex(192);
     world.nodes = map.nodes.map(node => {

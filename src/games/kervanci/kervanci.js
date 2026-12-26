@@ -861,10 +861,27 @@
   });
   const banditFacing = heading => (Math.round(heading / (Math.PI / 4)) + 10) % 8;
   const enemies = [enemy, bandit];
-  const wildlife = [fox, pars, lion];
-  const combatTargets = [...enemies, deer, ...wildlife];
+  const herds = mapTest && window.KervanciHerds.create(mapTest.map, {
+    blocked: resourceBlocks,
+    damagePlayer: (amount, attacker, now) => damagePlayer(now, amount, { type: "enemy", attacker }),
+    collect(kind, count, animal) {
+      const taken = harvest.addItem(kind, count);
+      notice.textContent = taken ? animal.species + " · +" + taken + " " + harvest.items[kind].name : "Çantada yer yok.";
+      notice.hidden = false;
+      noticeUntil = performance.now() + 1750;
+      return taken;
+    }
+  });
+  const wildlife = herds ? herds.animals : [fox, pars, lion];
+  if (herds) {
+    mapTest.herds = herds;
+    window.KervanciWildlifeArt.bind(wildlife,
+      { deer: deerSprites, fox: foxSprites, leopard: parsSprites, lion: lionSprites });
+  }
+  const combatTargets = herds ? wildlife : [...enemies, deer, ...wildlife];
   const enemyVisible = (target = enemy) => !mapTest && world.map === "rural" && target.hp > 0;
-  const targetVisible = target => target === deer ? !mapTest && world.map === "rural" && !deer.fall : enemyVisible(target);
+  const targetVisible = target => herds ? target.hp > 0 && !changing :
+    target === deer ? world.map === "rural" && !deer.fall : enemyVisible(target);
   let enemyDeath = null;
   const selectedKind = () => {
     const kind = world.quick[world.selected]?.kind;
@@ -2234,7 +2251,7 @@
     if (distance > swordReach + enemy.radius) return;
     if (!swordArcContains(dx, dy, enemy.radius) &&
         !(enemy === deer && swordArcContains(dx, dy - deerBody.height, deerBody.radiusX))) return;
-    if (enemy === deer && distance > 0) {
+    if ((enemy === deer || herds) && distance > 0) {
       const ray = { x: player.x, y: player.y, dx: dx / distance, dy: dy / distance };
       if (firstResourceContact(ray) <= Math.max(0, distance - enemy.radius)) return;
     }
@@ -2261,6 +2278,10 @@
   }
 
   function hitCombatTarget(target, weapon, now, sound, damage) {
+    if (herds) {
+      if (herds.hit(target, damage, weapon, now) && sound) playOneShot(sound);
+      return;
+    }
     if (wildlife.includes(target)) {
       if (!target.hp || damage <= 0) return;
       target.hp = Math.max(0, target.hp - damage);
@@ -2554,7 +2575,8 @@
       if (!targetVisible(candidate)) continue;
       // Sprite bodies extend above the ground anchor used for movement collisions.
       const hit = candidate === deer ? deerRayContact(ray) : wildlife.includes(candidate) ?
-        window.KervanciArrowDrops.contact(ray, candidate.x, candidate.y - 12, candidate.radius, 14) :
+        window.KervanciArrowDrops.contact(ray, candidate.x, candidate.y - (candidate.bodyHeight ?? 12),
+          candidate.radius, candidate.bodyHeight ? Math.max(8, candidate.bodyHeight * .83) : 14) :
         window.KervanciArrowDrops.contact(ray, candidate.x, candidate.y - (candidate === bandit ? 30 : 8),
           candidate === bandit ? 13 : 17, candidate === bandit ? 33 : 15);
       if (hit < distance) { target = candidate; distance = hit; }
@@ -2567,7 +2589,7 @@
     let nearest = Infinity;
     for (const candidate of combatTargets) {
       if (!targetVisible(candidate)) continue;
-      const centerY = candidate.y - (candidate === bandit ? 30 : candidate === deer ? deerBody.height : 12);
+      const centerY = candidate.y - (candidate === bandit ? 30 : candidate === deer ? deerBody.height : candidate.bodyHeight ?? 12);
       const radiusX = candidate === deer ? deerBody.radiusX : candidate.radius + 6;
       const radiusY = candidate === bandit ? 33 : candidate === deer ? deerBody.radiusY : 20;
       const distance = ((point.x - candidate.x) / radiusX) ** 2 + ((point.y - centerY) / radiusY) ** 2;
@@ -2687,8 +2709,12 @@
     if (health.current === 0) {
       defense.clear();
       health.current = health.max;
-      const name = source.attacker === bandit ? "Eşkıya" : "Kum yaratığı";
-      changeMap({ to: "taif", spawn: maps.taif.spawn, facing: 6, message: name + " seni devirdi. Taif’e döndün." });
+      const name = source.attacker.species || (source.attacker === bandit ? "Eşkıya" : "Kum yaratığı");
+      if (herds) {
+        herds.resetAggro();
+        changeMap({ to: "rural", spawn: mapTest.map.spawn, facing: 6,
+          message: name + " seni devirdi. Bölge merkezine döndün." });
+      } else changeMap({ to: "taif", spawn: maps.taif.spawn, facing: 6, message: name + " seni devirdi. Taif’e döndün." });
     } else {
       save();
     }
@@ -3751,7 +3777,34 @@
     }
     if (showEnemy) actors.push({ y: enemy.y, draw: drawEnemy });
     if (enemyVisible(bandit)) actors.push({ y: bandit.y, draw: drawBandit });
-    if (!mapTest && world.map === "rural") {
+    if (herds) {
+      for (const a of wildlife) {
+        if (a.hidden || a.x < camera.x - 120 || a.y < camera.y - 100 ||
+            a.x > camera.x + camera.width + 120 || a.y > camera.y + camera.height + 140) continue;
+        const draw = time => {
+          const frame = a.draw(ctx, time);
+          if (!frame) return;
+          drawWildlifeArrows(a, frame);
+          const near = Math.hypot(player.x - a.x, player.y - a.y) <= 150;
+          if (a.hp && near) drawNearbyWildlifeHealth(a, frame.top + 4, a.hp / a.maxHp);
+          if ((mapTest.labels || near) && (a.hp || a.drops)) {
+            const label = a.hp ? "T" + a.tier + " " + a.species +
+              (mapTest.labels ? " · " + window.KervanciHerds.labels[a.state] : "") : "Av ganimeti";
+            ctx.save();
+            ctx.textAlign = "center";
+            ctx.font = "600 11px system-ui";
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = "#392617e0";
+            ctx.fillStyle = a.hp && a.def.aggression ? "#ffbc98" : "#fff1c3";
+            ctx.strokeText(label, a.x, frame.top - 3);
+            ctx.fillText(label, a.x, frame.top - 3);
+            ctx.restore();
+          }
+        };
+        if (!a.hp && a.frame(now).grounded) draw(now);
+        else actors.push({ y: a.y - playerFootOffset, draw });
+      }
+    } else if (world.map === "rural") {
       actors.push({ y: deer.y, draw: time => {
         drawDeer(time);
         if (!deer.fall) drawNearbyWildlifeHealth(deer, deer.y - 48, 1);
@@ -4601,7 +4654,9 @@
     special.update(now, modalOpen() || changing || document.hidden);
     update(dt);
     if (!walking || running || !mustafaWalks[player.facing]) mustafaWalkDistance = 0;
-    if (!mapTest) {
+    if (herds) {
+      if (!modalOpen() && !changing && !document.hidden) herds.update(dt, now, player, state.minute);
+    } else {
       const deerCanWalk = world.map === "rural" && !modalOpen() && !changing && !document.hidden;
       deer.update(deerCanWalk ? dt : 0, now, player);
       fox.update(deerCanWalk ? dt : 0, world.map === "rural" ? player : null);

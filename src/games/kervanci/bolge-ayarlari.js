@@ -44,43 +44,49 @@ window.KervanciRegionConfig = (() => {
   };
   const fields = Object.keys(limits);
   // Densities follow limits above. Preferences only affect eligible items within a tier band.
-  function biome(name, ground, vegetation, stone, heat, moisture, densities, trees, minerals, fauna) {
+  function biome(name, ground, vegetation, stone, heat, moisture, densities, trees, minerals) {
     const density = Object.fromEntries(fields.map((field, i) => [field, densities[i]]));
     density.rare = 20;
-    return { name, ground, vegetation, stone, climate: { heat, moisture }, density, trees, minerals, fauna };
+    return { name, ground, vegetation, stone, climate: { heat, moisture }, density, trees, minerals };
   }
   const biomes = {
     desert: biome("Çöl", "#dda96d", "#ad9b57", "#b47c50", 94, 7,
-      [4, 20, 12, 10, 12, 16, 10, 5, 18], [1, 2], ["sandstone", "rockSalt"], ["Tavşan", "Akrep"]),
+      [4, 20, 12, 10, 12, 16, 10, 5, 18], [1, 2], ["sandstone", "rockSalt"]),
     dunes: biome("Kum tepeleri", "#e6bb7a", "#c3a461", "#be864d", 93, 5,
-      [2, 8, 3, 6, 8, 9, 8, 3, 52], [1, 2], ["sandstone"], ["Tavşan", "Yılan"]),
+      [2, 8, 3, 6, 8, 9, 8, 3, 52], [1, 2], ["sandstone"]),
     rock: biome("Kayalık arazi", "#bb9064", "#95904e", "#796958", 75, 17,
-      [10, 85, 75, 16, 20, 35, 22, 10, 80], [2, 4], ["copper", "stone", "iron"], ["Yaban keçisi", "Arap parsı"]),
+      [10, 85, 75, 16, 20, 35, 22, 10, 80], [2, 4], ["copper", "stone", "iron"]),
     mountain: biome("Dağlık arazi", "#b29a7c", "#71834f", "#665c57", 52, 30,
-      [27, 92, 82, 18, 42, 52, 18, 22, 95], [4, 5], ["iron", "silver", "diamond"], ["Yaban keçisi", "Kurt"]),
+      [27, 92, 82, 18, 42, 52, 18, 22, 95], [4, 5], ["iron", "silver", "diamond"]),
     valley: biome("Vadi", "#caa775", "#849450", "#997555", 66, 49,
-      [55, 38, 25, 65, 68, 22, 12, 50, 42], [3, 5], ["limestone", "tin"], ["Ceylan", "Tilki"]),
+      [55, 38, 25, 65, 68, 22, 12, 50, 42], [3, 5], ["limestone", "tin"]),
     oasis: biome("Vaha", "#d4b073", "#76964c", "#a27e55", 80, 78,
-      [76, 15, 8, 70, 57, 10, 8, 95, 12], [1, 3, 6], ["rockSalt", "limestone"], ["Ceylan", "Yılan"]),
+      [76, 15, 8, 70, 57, 10, 8, 95, 12], [1, 3, 6], ["rockSalt", "limestone"]),
     acacia: biome("Akasya ovası", "#cda669", "#99a251", "#9f8259", 74, 37,
-      [20, 15, 5, 52, 90, 40, 9, 30, 15], [2, 3, 8], ["sandstone", "lead"], ["Ceylan", "Sırtlan"]),
+      [20, 15, 5, 52, 90, 40, 9, 30, 15], [2, 3, 8], ["sandstone", "lead"]),
     sidr: biome("Sidr vadisi", "#caa06b", "#78904b", "#927456", 62, 64,
-      [85, 25, 15, 38, 70, 20, 12, 60, 35], [3, 2, 6], ["limestone", "copper"], ["Ceylan", "Arap parsı"]),
+      [85, 25, 15, 38, 70, 20, 12, 60, 35], [3, 2, 6], ["limestone", "copper"]),
     palms: biome("Hurma bahçeleri", "#d2b17c", "#739349", "#b28f63", 76, 68,
-      [90, 10, 3, 38, 25, 5, 4, 85, 9], [1, 3], ["limestone", "rockSalt"], ["Tavşan", "Tilki"]),
+      [90, 10, 3, 38, 25, 5, 4, 85, 9], [1, 3], ["limestone", "rockSalt"]),
     wadi: biome("Kurumuş dere yatağı", "#c79963", "#a69457", "#99826c", 88, 16,
-      [13, 58, 28, 32, 18, 28, 26, 9, 45], [2, 3], ["stone", "agate"], ["Yaban keçisi", "Yılan"]),
+      [13, 58, 28, 32, 18, 28, 26, 9, 45], [2, 3], ["stone", "agate"]),
     farms: biome("Tarım arazileri", "#c69f63", "#91a353", "#a7865e", 58, 62,
-      [42, 14, 6, 75, 43, 7, 3, 57, 8], [1, 5], ["limestone", "tin"], ["Tavşan", "Tilki"]),
+      [42, 14, 6, 75, 43, 7, 3, 57, 8], [1, 5], ["limestone", "tin"]),
     basalt: biome("Volkanik taşlık", "#a68568", "#827e4c", "#544e4d", 84, 11,
-      [6, 95, 90, 10, 7, 68, 34, 6, 85], [2, 4], ["stone", "gold", "agate"], ["Yaban keçisi", "Akrep"])
+      [6, 95, 90, 10, 7, 68, 34, 6, 85], [2, 4], ["stone", "gold", "agate"])
   };
 
   const defaults = {
     id: "", name: "Sidr Vadisi", width: 1920, height: 1440, tier: 4,
-    biome: "sidr", seed: 721, security: "yellow", roads: 1, roadType: "caravan", neighbors: {}, landmarks: []
+    biome: "sidr", seed: 721, security: "yellow", roads: 1, roadType: "caravan", neighbors: {}, landmarks: [],
+    herbivoresType: "auto", predatorsType: "auto"
   };
   const bounds = { width: [960, 4096], height: [720, 3072], tier: [1, 8], seed: [0, 4294967295], roads: [0, 4] };
+  function profileDensity(biome, tier) {
+    const density = { ...biomes[biome].density };
+    density.predators = Math.min(100, Math.round(density.predators * (.4 + .15 * tier)));
+    return density;
+  }
   function settings(input = {}) {
     const result = { ...defaults };
     for (const key of Object.keys(defaults)) {
@@ -113,7 +119,13 @@ window.KervanciRegionConfig = (() => {
       }
       return { type, x, y };
     });
-    result.density = { ...biomes[result.biome].density };
+    for (const group of ["herbivores", "predators"]) {
+      const key = result[group + "Type"];
+      if (key === "auto") continue;
+      const animal = window.KervanciFauna.species[key];
+      if (animal?.group !== group || animal.tier > result.tier) throw new Error("Hayvan bu bölgenin Tier seviyesine uygun değil.");
+    }
+    result.density = profileDensity(result.biome, result.tier);
     for (const key of Object.keys(result.density)) {
       if (input.density && Object.hasOwn(input.density, key)) result.density[key] = input.density[key];
     }
@@ -122,5 +134,5 @@ window.KervanciRegionConfig = (() => {
     }
     return result;
   }
-  return { version: 2, limits, tierBands, biomes, security, densityLabels, bounds, settings, terrain };
+  return { version: 3, limits, tierBands, biomes, security, densityLabels, bounds, settings, terrain, profileDensity };
 })();

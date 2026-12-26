@@ -297,6 +297,12 @@
     return node.kind === "wood" ? 7 : Math.min(def.w, def.h) * .32;
   }
   if (window.KervanciMapTest) {
+    Object.assign(items, {
+      gameMeat: { name: "Av eti", grams: 500, icon: "kaynak/av-eti.svg" },
+      hide: { name: "Ham deri", grams: 450, icon: "kaynak/av-deri.svg" },
+      plume: { name: "Akbaba tüyü", grams: 15, icon: "kaynak/av-tuy.svg" },
+      venom: { name: "Zehir kesesi", grams: 50, icon: "kaynak/av-zehir.svg" }
+    });
     window.KervanciMapTest.prepare(world, rural, { kinds, grades: nearbyFindGrades, resourceRadius }, miningProgress);
   } else {
     // Taif kırsalında her ağaç tier'ı ve her maden türü bir kez bulunur.

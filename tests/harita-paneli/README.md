@@ -10,6 +10,23 @@
 
 Test sırasında Taif kayıt deposu kullanılmaz. Toplanan eşyalar, hasar ve yeniden oluşma sayaçları deneme oturumunun belleğinde durur. Ayarları kaydetmek tarayıcıda yalnızca `kervanci-harita-testi-v1` anahtarını günceller. Dışa aktarılan JSON, önizlemedeki temel haritayı içerir.
 
+## Aşama 3 · Yaban hayatı
+
+**Hızlı deneme** için Dağlık arazi, T6, 2 yol, Kurt, Yaban keçisi ve 21.00 seç. **Harita Oluştur** ve ardından **Sürüleri Göster** düğmesine bas. Bağlantı çizgileri aynı sürüde doğan hayvanları gösterir. İşaretçinin üzerine gelerek türü, Tier seviyesini, sürü büyüklüğünü ve etkin olduğu vakti görebilirsin. Bir hayvana tıklayıp **Haritada Dene** ile yakınında başla. Sağdaki **Davranışları göster** kutusuyla hayvan adlarını ve davranışlarını açabilirsin.
+
+**Avlanma** için 3 ile kılıç, 5 ile yay, 7 ile mızrak seç. Deneme envanterinde 20 ok ve 3 mızrak bulunur. Düşüş bittikten sonra avın 68 birim yakınına gel. Et, ham deri, tüy veya zehir kesesi otomatik olarak envantere aktarılır. Çanta doluysa sığmayan kısım yeniden doğuşa kadar yerde kalır. Yırtıcıların öldürdüğü hayvanlar oyuncuya ganimet vermez. Kahraman yenilince aynı bölgenin merkezine döner ve 6 saniye korunur.
+
+| Deneme | Önerilen ayarlar |
+| --- | --- |
+| Otlayan ve kaçan sürüler | T4 Akasya ovası, Ceylan, yırtıcı yoğunluğu 0, 06.00 |
+| Yırtıcıların avlanması | T4 Sidr vadisi, Tavşan ve Arap parsı, iki yoğunluk da yüksek |
+| Güçlü yırtıcı | T6 Akasya ovası, Aslan, 06.00 |
+| Gece etkinliği | T6 Dağlık arazi, Kurt, 21.00 |
+
+Tür seçimleri otomatikken biyom profili ve bölgenin Tier seviyesi uygunsa birden fazla tür birlikte doğabilir. T1'de tavşan, ceylan, yaban keçisi, tilki ve akrep uygundur. T2'de geyik, kurt, yılan ve akbaba, T3'te sırtlan, T4'te Arap parsı, T5'te aslan eklenir. Yırtıcıların varsayılan yoğunluğu Tier ile artar. Elle belirlenen yoğunluk bu varsayılanı geçersiz kılar.
+
+Paneldeki harita başlangıç yerleşimini gösterir. F8 ile döndüğünde mevcut oturumun canlı sayıları ayrıca gösterilir. Panel açıkken simülasyon durur. Canlı durumlar geçicidir. Yeniden doğuş süresi türüne göre 32–100 saniyedir. Doğum yeri doluysa veya oyuncu 210 birimden yakınsa hayvan bekler. Vakit seçimi var olan oyun saatini ve hayvanların etkinliğini etkiler. Görsel gece aydınlatması sonraki aşamaya aittir.
+
 ## Aşama 2 denemeleri
 
 **Katman** menüsünden doğal görünüm, yükseklik, eğim veya zemin türünü seç. İmlecin altındaki hız ve enerji değerleri haritanın altında görünür. Yükseklik, bölge içinde 0–100 ölçeğinde gösterilir. **Deneme** menüsünden yaya, at, deve, eşek veya üçlü kervan seçebilirsin. Binekteyken **F** ile inip tekrar bin. Sürüş sırasında ekranın üstünde zemin, hız ve enerji katsayıları gösterilir.
@@ -29,7 +46,7 @@ Düz zeminde 100 dünya birimi ilerlemek 1 enerji harcar. Zemin katsayıları ka
 
 **Yol sayısı** sıfırsa doğal arazide oynanır. Birinci yol batı ve doğu geçitlerini merkeze bağlar. Türü altı seçenekten belirlenebilir. İkinci yol kuzey ve güneye uzanır. Üçüncü ve dördüncü yollar uygun su kaynaklarına, yoksa bölge kenarına gider. Dağlık araziyi 4 yolla dene. Yol genişlikleri özette, hedefler bu satırların üzerinde bekleyince görünür.
 
-Üretim sürümü 2 oldu. Aynı ayar ve seed sürüm 2 içinde aynı haritayı verir. Önceki sürümün yerleşimleri değişebilir. Bir bölge tanımındaki isteğe bağlı `landmarks` listesi `{type, x, y}` biçiminde şehir, köy, kuyu ve vaha erişim noktaları alır. Tür değerleri `city`, `village`, `well` ve `oasis` olabilir. Bu noktalar birinci yolun güzergâhına dahil edilir. Bina veya yeni bir şehir oluşturulmaz.
+Üretim sürümü 3 oldu. Aynı ayar ve seed sürüm 3 içinde aynı temel haritayı ve başlangıç nüfusunu verir. Bir bölge tanımındaki isteğe bağlı `landmarks` listesi `{type, x, y}` biçiminde şehir, köy, kuyu ve vaha erişim noktaları alır. Tür değerleri `city`, `village`, `well` ve `oasis` olabilir. Bu noktalar birinci yolun güzergâhına dahil edilir. Bina veya yeni bir şehir oluşturulmaz.
 
 ## Bölge üretimi
 
@@ -37,7 +54,7 @@ Düz zeminde 100 dünya birimi ilerlemek 1 enerji harcar. Zemin katsayıları ka
 - 12 biyomda koordinata bağlı yumuşak gürültü, suya uzaklık ve iklim birlikte kullanılır. Ağaçlar bitki örtüsüne, kayalar eğim ve taşlığa, cevherler damar biçimindeki alanlara göre yerleşir. Hurma için suya en fazla 390 birim mesafe aranır.
 - Yoğunluklar bir milyon dünya pikseli başına üst sınırlardır. Gerçek sayıları alan, boşluklar, su ve Tier uygunluğu belirler. Ağaçların Tier değerleri mevcut odun türlerinden, taş ve madenler mevcut kaynak derecelerinden gelir. Dört kaya türü ve meyve çalısı T1’dir. Madenler T2’de başlar. T1 kaynaklar düşük seviye hedefini tek başına aşarsa uygun üst seviye kaynak sayısına göre kısılır. Nadir kaynak ayarı aynı bantta iki seviye de uygunsa üst seviyenin ağırlığını değiştirir.
 - Erişim katmanı 12 birim aralıkla örneklenir. Başlangıçtan gidilebilen hücreleri, kahramanın yarıçapını ve fiziksel kaynak ayak izlerini hesaba katar. Ağaç taçlarının görsel olarak örtüşmesi mümkündür.
-- Yükseklik ve eğim katmanlarından arazi maliyeti hesaplanır. A* ile rota bulunur, kıvrımlar yumuşatılır ve yolların çevresi kaynak yerleşiminden önce ayrılır. Su kıyıları ve uçurumların tabanları fiziksel engeldir. Nüfus katmanı planlanan konumları gösterir. Hayvan davranışları, bölge geçişleri, güvenliğin oynanışa etkisi ve kalıcı dünya sonraki aşamalara aittir.
+- Yükseklik ve eğim katmanlarından arazi maliyeti hesaplanır. A* ile rota bulunur, kıvrımlar yumuşatılır ve yolların çevresi kaynak yerleşiminden önce ayrılır. Su kıyıları ve uçurumların tabanları fiziksel engeldir. Eşkıya işaretleri, bölge geçişleri, güvenliğin oynanışa etkisi ve kalıcı dünya sonraki aşamalara aittir.
 
 ## Dosyalar
 
@@ -48,6 +65,10 @@ Düz zeminde 100 dünya birimi ilerlemek 1 enerji harcar. Zemin katsayıları ka
 | [arazi.js](../../src/games/kervanci/arazi.js) | Yükseklik, eğim, arazi tipi, hareket, enerji ve engeller |
 | [arazi-cizimi.js](../../src/games/kervanci/arazi-cizimi.js) | Önbelleğe alınan arazi çizimi ve inceleme katmanları |
 | [yol-uretimi.js](../../src/games/kervanci/yol-uretimi.js) | A* rotaları, yol türleri, erişim noktaları ve kıvrımlar |
+| [yaban-hayati.js](../../src/games/kervanci/yaban-hayati.js) | 12 türün özellikleri, biyom tercihleri, yaşam alanları ve sürü yerleşimi |
+| [suruler.js](../../src/games/kervanci/suruler.js) | Davranış kararları, avlanma, kaçma, sürüye dönme, ganimet ve yeniden doğuş |
+| [yaban-cizimi.js](../../src/games/kervanci/yaban-cizimi.js) | Mevcut animasyonlarla bağlantı ve geçici hayvan çizimleri |
+| [yaban-hayati.test.cjs](../yaban-hayati.test.cjs) | Sürü, av, aktivite, çarpışma, toplama, yeniden doğma ve animasyon testleri |
 | [harita-testi.js](../../src/games/kervanci/harita-testi.js) | Yerel oturum, başlangıç konumu, binekler ve deneme araçları |
 | [harita-paneli.js](../../src/games/kervanci/harita-paneli.js), [harita-paneli.css](../../src/games/kervanci/harita-paneli.css) | Panel, önizleme, istatistikler ve dışa aktarma |
 | [Oyun giriş dosyası](../../src/games/kervanci/index.html), [cami.js](../../src/games/kervanci/cami.js) | Betiklerin yüklenmesi ve oyun kaydının ayrılması |
@@ -62,4 +83,4 @@ Chrome’da normal oyunun kaydıyla test oturumu karşılaştırıldı. Hareket,
 
 ## Görseller
 
-Aşama 1’de kullanılan kaynaklar için eksik görsel saptanmadı. Tarayıcıda kaynak, ağaç, devrilme ve kütük için yüklenen 76 görselin tümü açıldı. Su noktaları ve kuru otlar kodla çiziliyor. İlerideki hayvan aşaması için mevcut hayvan klasöründe tavşan, ceylan, yaban keçisi, kurt, sırtlan, yılan, akrep ve akbaba için ayrı animasyon setleri bulunamadı.
+Ağaç ve kaynaklar için kullanılan 76 görsel yüklendi. Su ve kuru otlar kodla çiziliyor. Geyik, tilki, pars ve aslan mevcut animasyonlarını kullanıyor. Tavşan, ceylan, yaban keçisi, kurt, sırtlan, yılan, akrep ve akbaba için test haritasında geçici hareketli Canvas çizimleri var. Dört av ürünü için SVG simgeleri eklendi.
