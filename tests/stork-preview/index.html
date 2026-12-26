@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leylek · Uçuş önizlemesi</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; padding: 20px; background: #262018; color: #fff0d8; font: 16px system-ui, sans-serif }
+  main { max-width: 720px; margin: 5vh auto }
+  h1 { font: bold 30px Georgia, serif; margin: 0 0 16px }
+  canvas { display: block; width: 100%; height: auto }
+  #stage { background: #dec399; border: 1px solid #b49361; border-radius: 9px }
+  #controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 16px 0 }
+  button, select { color: inherit; background: #533c25; border: 1px solid #a7885a; border-radius: 6px; padding: 9px 12px }
+  button, select { cursor: pointer }
+  button[aria-current="step"], #play { color: #38210e; background: #f4d49a }
+  output { margin-inline-start: auto; font-variant-numeric: tabular-nums }
+  #frames { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px }
+  #frames button { padding: 0 0 4px }
+  @media (max-width: 600px) {
+    body { padding: 12px }
+    #frames { grid-template-columns: repeat(5, minmax(0, 1fr)) }
+  }
+</style>
+<main>
+  <h1>Leylek · Uçuş</h1>
+  <canvas id="stage" width="720" height="340" aria-label="Doğuya uçan leylek"></canvas>
+  <p id="error" role="alert" hidden>Leylek görseli yüklenemedi.</p>
+  <div id="controls">
+    <label>Yön <select id="direction">
+      <option value="dogu">Doğu</option>
+      <option value="guneydogu">Güneydoğu</option>
+      <option value="guney">Güney</option>
+      <option value="guneybati">Güneybatı</option>
+      <option value="bati">Batı</option>
+      <option value="kuzeybati">Kuzeybatı</option>
+      <option value="kuzey">Kuzey</option>
+      <option value="kuzeydogu">Kuzeydoğu</option>
+    </select></label>
+    <button id="play">Oynat</button>
+    <button id="previous">Önceki kare</button>
+    <button id="next">Sonraki kare</button>
+    <label>Hız <select id="rate">
+      <option value=".25">0,25×</option><option value=".5">0,5×</option>
+      <option value="1" selected>1×</option><option value="1.5">1,5×</option>
+    </select></label>
+    <output id="frame"></output>
+  </div>
+  <div id="frames" role="group" aria-label="Kare seçimi"></div>
+</main>
+<script>
+  const canvas = document.getElementById("stage");
+  const context = canvas.getContext("2d");
+  const play = document.getElementById("play");
+  const rate = document.getElementById("rate");
+  const strip = document.getElementById("frames");
+  const output = document.getElementById("frame");
+  const direction = document.getElementById("direction");
+  const sheets = Array.from(direction.options, option => {
+    const image = new Image();
+    image.src = "../../assets/image/hayvan/leylek/leylek-" + option.value + "-ucus.png";
+    return image;
+  });
+  let sheet;
+  const size = 256;
+  const fps = 16;
+  // Source frame 10 is the lowest pose. Frame 9 starts the return stroke.
+  const poses = [1, 2, 3, 4, 5, 6, 7, 8, 10, 9];
+  const cycle = [...poses, 6, 5, 4, 3, 2].map(frame => frame - 1);
+  const wrap = index => (index % cycle.length + cycle.length) % cycle.length;
+  let playing = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let position = 0;
+  let previous;
+  let groundX = 0, groundY = 0;
+  let displayedPose = -1;
+
+  function draw() {
+    const phase = wrap(Math.floor(position));
+    const pose = cycle[phase];
+    const bob = -3 * Math.sin(2 * Math.PI * position / cycle.length);
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = "#c5a375";
+    for (let i = 0; i < 90; i++) {
+      const x = ((i * 137 - groundX) % 740 + 740) % 740 - 10;
+      const y = ((i * 71 + i * i * 13 - groundY) % 360 + 360) % 360 - 10;
+      context.fillRect(x, y, 2 + i % 4, 2);
+    }
+    context.fillStyle = "#4a372723";
+    context.beginPath();
+    context.ellipse(365, 309, 68, 9 + 4 * Math.abs(Math.cos(2 * Math.PI * phase / cycle.length)), -.12, 0, 2 * Math.PI);
+    context.fill();
+    context.drawImage(sheet, pose * size, 0, size, size, 206, 4 + bob, 308, 308);
+    if (pose !== displayedPose) {
+      displayedPose = pose;
+      output.textContent = (pose + 1) + " / 10 kare";
+      for (const button of strip.children) {
+        button.setAttribute("aria-current", Number(button.value) === pose ? "step" : "false");
+      }
+    }
+  }
+
+  function setPlaying(value) {
+    playing = value;
+    play.textContent = playing ? "Duraklat" : "Oynat";
+    previous = undefined;
+  }
+
+  function seek(next) {
+    setPlaying(false);
+    position = wrap(next);
+    draw();
+  }
+
+  function animate(now) {
+    if (playing && previous !== undefined) {
+      const dt = Math.min((now - previous) * Number(rate.value) / 1000, 1 / fps);
+      position = (position + dt * fps) % cycle.length;
+      const angle = direction.selectedIndex * Math.PI / 4;
+      groundX = (groundX + dt * 148 * Math.cos(angle)) % 740;
+      groundY = (groundY + dt * 148 * Math.sin(angle)) % 360;
+      draw();
+    }
+    previous = now;
+    requestAnimationFrame(animate);
+  }
+
+  function changeDirection() {
+    sheet = sheets[direction.selectedIndex];
+    canvas.setAttribute("aria-label", "Leylek uçuşu · " + direction.selectedOptions[0].text);
+    strip.replaceChildren();
+    displayedPose = -1;
+    for (const frame of poses) {
+      const i = frame - 1;
+      const button = document.createElement("button");
+      const thumb = document.createElement("canvas");
+      thumb.width = size;
+      thumb.height = size;
+      thumb.getContext("2d").drawImage(sheet, i * size, 0, size, size, 0, 0, size, size);
+      button.value = i;
+      button.append(thumb, String(i + 1));
+      button.addEventListener("click", () => seek(cycle.indexOf(i)));
+      strip.append(button);
+    }
+    draw();
+  }
+
+  Promise.all(sheets.map(image => image.decode())).then(() => {
+    changeDirection();
+    direction.addEventListener("change", changeDirection);
+    play.addEventListener("click", () => setPlaying(!playing));
+    document.getElementById("previous").addEventListener("click", () => seek(Math.floor(position) - 1));
+    document.getElementById("next").addEventListener("click", () => seek(Math.floor(position) + 1));
+    setPlaying(playing);
+    requestAnimationFrame(animate);
+  }).catch(() => { document.getElementById("error").hidden = false; });
+</script>
+</html>
