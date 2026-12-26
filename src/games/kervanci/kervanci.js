@@ -738,8 +738,8 @@
   const fox = window.KervanciFoxAnimation.createFox({ x: 1250, y: 540 },
     (x, y) => x >= 18 && y >= 18 && x <= maps.rural.width - 18 &&
       y <= maps.rural.height - 18 && !resourceBlocks(x, y, 12));
-  const parsSprites = { idle: new Image(), run: new Image(), attack: new Image() };
-  for (const [pose, file] of Object.entries({ idle: "pars-durus-8yon.png", run: "pars-kosu-8yon.png", attack: "pars-saldiri-8yon.png" })) {
+  const parsSprites = { idle: new Image(), walk: new Image(), run: new Image(), attack: new Image() };
+  for (const [pose, file] of Object.entries({ idle: "pars-durus-8yon.png", walk: "pars-yuruyus-8yon.png", run: "pars-kosu-8yon.png", attack: "pars-saldiri-8yon.png" })) {
     parsSprites[pose].src = assetRoot + "hayvan/pars/" + file;
   }
   const pars = window.KervanciParsAnimation.createPars({ x: 680, y: 380 },
