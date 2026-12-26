@@ -4,7 +4,8 @@ window.KervanciRegionGenerator = (() => {
   const config = window.KervanciRegionConfig;
   const clamp = value => Math.max(0, Math.min(1, value));
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  const playerRadius = 14;
+  const { playerRadius } = config.terrain;
+  const terrain = window.KervanciTerrain;
   const spacing = 82;
 
   function randomStream(seed) {
@@ -53,32 +54,14 @@ window.KervanciRegionGenerator = (() => {
     };
   }
 
-  // Simple clear corridors for the resource test. A terrain router can supply these polylines later.
-  function corridors(region, random) {
-    const { width, height } = region;
-    const paths = [];
-    for (let i = 0; i < region.roads; i++) {
-      const vertical = i % 2 === 1;
-      const length = vertical ? height : width, across = vertical ? width : height;
-      const points = [];
-      for (let j = 0; j <= 8; j++) {
-        const along = Math.round(length * j / 8);
-        const bend = j === 0 || j === 4 || j === 8 ? 0 : (random() - .5) * .11;
-        const offset = Math.round(across * ((i < 2 ? .5 : .24) + bend));
-        points.push(vertical ? [offset, along] : [along, offset]);
-      }
-      paths.push({ width: [64, 48, 35, 25][i], points: points.reverse() });
-    }
-    return paths;
-  }
-
   function roadClearance(paths, x, y) {
     let clearance = Infinity;
     for (const path of paths) {
       for (let i = 1; i < path.points.length; i++) {
-        const [a, b] = path.points[i - 1], [c, d] = path.points[i];
+        const a = path.points[i - 1][0], b = path.points[i - 1][1];
+        const c = path.points[i][0], d = path.points[i][1];
         const dx = c - a, dy = d - b;
-        const t = clamp(((x - a) * dx + (y - b) * dy) / (dx * dx + dy * dy));
+        const t = clamp(((x - a) * dx + (y - b) * dy) / (dx * dx + dy * dy || 1));
         const ux = x - a - t * dx, uy = y - b - t * dy;
         clearance = Math.min(clearance, Math.sqrt(ux * ux + uy * uy) - path.width / 2);
       }
@@ -204,7 +187,6 @@ window.KervanciRegionGenerator = (() => {
     const area = width * height / 1e6;
     const count = key => Math.round(area * config.limits[key] * density[key] / 100);
     const spawn = { x: Math.round(width / 2), y: Math.round(height / 2) };
-    const paths = corridors(region, randomStream(seed + 301));
     const gates = [
       { side: "west", x: 38, y: spawn.y, opposite: "east" },
       { side: "east", x: width - 38, y: spawn.y, opposite: "west" }
@@ -215,16 +197,15 @@ window.KervanciRegionGenerator = (() => {
     const relief = [];
     const index = spatialIndex(128);
     const near = (x, y, radius) => index.query(x - radius, y - radius, x + radius, y + radius);
-    const reserved = [spawn, ...exits, ...entrances];
+    const reserved = [spawn, ...exits, ...entrances, ...region.landmarks];
     function clear(x, y, gap) {
       return !near(x, y, gap).some(other => Math.hypot(x - other.x, y - other.y) < gap);
     }
-    const sites = [];
+    let sites = [];
     for (let y = 70; y < height - 52; y += 26) {
       for (let x = 70; x < width - 52; x += 26) {
         const point = { x: Math.round(x + random() * 24 - 12), y: Math.round(y + random() * 24 - 12) };
         if (reserved.some(anchor => distance(point, anchor) < 95)) continue;
-        if (roadClearance(paths, point.x, point.y) < 44) continue;
         sites.push(point);
       }
     }
@@ -245,17 +226,46 @@ window.KervanciRegionGenerator = (() => {
       return selected;
     }
     const waterCount = density.water ? Math.max(1, count("water")) : 0;
-    for (const site of choose(waterCount, 245, p => noise(seed + 11, p.x, p.y, 310) + random() * .32)) {
-      water.push({ x: site.x, y: site.y });
+    // Clearance between landforms leaves space for the widest road on either side.
+    const room = p => p.x > 154 && p.x < width - 154 && p.y > 154 && p.y < height - 154 &&
+      reserved.every(anchor => distance(anchor, p) > 167);
+    for (const site of choose(waterCount, 268, p => noise(seed + 11, p.x, p.y, 310) + random() * .32, room)) {
+      water.push(terrain.feature(site, "water", random));
     }
     const sample = environment(region, water);
     for (const site of sites) {
       Object.assign(site, sample(site.x, site.y));
       site.order = random();
     }
-    for (const site of choose(count("relief"), 150, p => p.rockiness + random() * .35)) {
-      relief.push({ x: site.x, y: site.y });
+    for (const site of choose(count("relief"), 268, p => p.rockiness + random() * .35, room)) {
+      relief.push(terrain.feature(site, "cliff", random));
     }
+    const map = { ...region, version: config.version, climate: { ...biome.climate }, spawn, exits, entrances,
+      terrain: { water, relief } };
+    const field = terrain.build(map, sample);
+    const paths = map.paths = window.KervanciRoads.generate(map, field, noise);
+    // Each segment is at most a few cells long. Test only nearby segments.
+    const segments = spatialIndex(144);
+    let range = 0;
+    for (const { points, width } of paths) {
+      for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1], b = points[i];
+        const gap = 44 + width / 2;
+        range = Math.max(range, gap + Math.hypot(b[0] - a[0], b[1] - a[1]) / 2);
+        segments.add({ x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, a, b, gap });
+      }
+    }
+    // Reserve the route before scattering resources. Keep a full interaction ring
+    // around each node, including the space for the player beside a targeted tree.
+    sites = sites.filter(site => {
+      const { x, y } = site;
+      if (!clear(x, y, 145)) return false;
+      if (range && segments.query(x - range, y - range, x + range, y + range).some(
+        s => terrain.segmentDistance2(x, y, s.a, s.b) < s.gap * s.gap)) return false;
+      site.rockiness = field.value(field.stone, x, y);
+      site.slope = field.value(field.slope, x, y) / 45;
+      return true;
+    });
     const groups = {};
     const size = key => key === "ores" && tier === 1 ? 0 : count(key);
     const vein = p => 1 - Math.abs(noise(seed + 173, p.x, p.y, 240) * 2 - 1);
@@ -280,10 +290,9 @@ window.KervanciRegionGenerator = (() => {
         population.push({ group, species, x, y });
       }
     }
-    return {
-      ...region, version: config.version, climate: { ...biome.climate }, spawn, exits, entrances,
-      terrain: { water, relief }, paths, nodes, population
-    };
+    map.nodes = nodes;
+    map.population = population;
+    return map;
   }
 
   // Test traversal on the same circular footprints used by the character.
@@ -295,6 +304,14 @@ window.KervanciRegionGenerator = (() => {
         const px = (x + .5) * step, py = (y + .5) * step;
         if (px < playerRadius || py < playerRadius || px > map.width - playerRadius ||
             py > map.height - playerRadius) cells[y * cols + x] = 1;
+      }
+    }
+    for (const shape of [...map.terrain.water, ...map.terrain.relief]) {
+      const r = shape.radius + playerRadius;
+      for (let y = Math.floor((shape.y - r) / step); y <= (shape.y + r) / step; y++) {
+        for (let x = Math.floor((shape.x - r) / step); x <= (shape.x + r) / step; x++) {
+          if (terrain.intersects(shape, (x + .5) * step, (y + .5) * step, playerRadius)) cells[y * cols + x] = 1;
+        }
       }
     }
     for (const node of map.nodes) {

@@ -13,6 +13,30 @@ window.KervanciRegionConfig = (() => {
     [10, 20, 40, 30]
   ];
   const security = { green: "Yeşil", yellow: "Sarı", red: "Kırmızı", black: "Siyah" };
+  const surfaces = {
+    caravan: { name: "Ana kervan yolu", speed: 1.2, energy: .8, color: "#f7d58c" },
+    dirt: { name: "Toprak yol", speed: 1.1, energy: .9, color: "#d0ab70" },
+    plain: { name: "Düz arazi", speed: 1, energy: 1, color: "#d4c49a" },
+    scrub: { name: "Çalılık", speed: .85, energy: 1.15, color: "#749b52" },
+    sand: { name: "Kumluk", speed: .75, energy: 1.3, color: "#e2a653" },
+    rock: { name: "Kayalık", speed: .65, energy: 1.4, color: "#89786a" },
+    steep: { name: "Dik yamaç", speed: .5, energy: 1.6, color: "#bd6348" },
+    cliff: { name: "Uçurum", speed: 0, energy: 0, color: "#452923" },
+    water: { name: "Su", speed: 0, energy: 0, color: "#43979b" }
+  };
+  const roads = {
+    caravan: { name: "Ana kervan yolu", width: 64, surface: "caravan", color: "#e6bd85" },
+    trade: { name: "Ticaret yolu", width: 50, surface: "dirt", color: "#dcb584" },
+    dirt: { name: "Toprak yol", width: 38, surface: "dirt", color: "#c99765" },
+    trail: { name: "Dar patika", width: 20, surface: "plain", color: "#cba370" },
+    pass: { name: "Dağ geçidi", width: 28, surface: "plain", color: "#b49c80" },
+    abandoned: { name: "Terk edilmiş yol", width: 26, surface: "plain", color: "#b28e66" }
+  };
+  const terrain = {
+    surfaces, roads, energyPerUnit: .01, step: 24, playerRadius: 14,
+    // Optional per-species multipliers, keyed by road type or natural surface.
+    mountSpeed: { camel: {}, donkey: {}, horse: {}, mule: {} }
+  };
   const densityLabels = {
     trees: "Ağaç", rocks: "Kaya", ores: "Maden", shrubs: "Çalı",
     herbivores: "Otçul", predators: "Yırtıcı", bandits: "Eşkıya",
@@ -54,7 +78,7 @@ window.KervanciRegionConfig = (() => {
 
   const defaults = {
     id: "", name: "Sidr Vadisi", width: 1920, height: 1440, tier: 4,
-    biome: "sidr", seed: 721, security: "yellow", roads: 1, neighbors: {}
+    biome: "sidr", seed: 721, security: "yellow", roads: 1, roadType: "caravan", neighbors: {}, landmarks: []
   };
   const bounds = { width: [960, 4096], height: [720, 3072], tier: [1, 8], seed: [0, 4294967295], roads: [0, 4] };
   function settings(input = {}) {
@@ -62,6 +86,7 @@ window.KervanciRegionConfig = (() => {
     for (const key of Object.keys(defaults)) {
       if (Object.hasOwn(input, key)) result[key] = input[key];
     }
+    if (!Object.hasOwn(roads, result.roadType)) throw new Error("Yol türü geçersiz.");
     if (!result.neighbors || typeof result.neighbors !== "object" ||
         Object.values(result.neighbors).some(id => typeof id !== "string")) {
       throw new Error("Komşu bölgeler geçersiz.");
@@ -79,6 +104,15 @@ window.KervanciRegionConfig = (() => {
         throw new Error("Boyut, seed, yol sayısı veya Tier sınırlarını kontrol et.");
       }
     }
+    // These are road access points at the edge of a settlement or well.
+    if (!Array.isArray(result.landmarks) || result.landmarks.length > 24) throw new Error("Yol hedefleri geçersiz.");
+    result.landmarks = result.landmarks.map(({ type, x, y }) => {
+      if (!["city", "village", "well", "oasis"].includes(type) || !Number.isInteger(x) || !Number.isInteger(y) ||
+          x < 100 || y < 40 || x > result.width - 100 || y > result.height - 40) {
+        throw new Error("Yol hedefi harita sınırlarının dışında veya tanımsız.");
+      }
+      return { type, x, y };
+    });
     result.density = { ...biomes[result.biome].density };
     for (const key of Object.keys(result.density)) {
       if (input.density && Object.hasOwn(input.density, key)) result.density[key] = input.density[key];
@@ -88,5 +122,5 @@ window.KervanciRegionConfig = (() => {
     }
     return result;
   }
-  return { version: 1, limits, tierBands, biomes, security, densityLabels, bounds, settings };
+  return { version: 2, limits, tierBands, biomes, security, densityLabels, bounds, settings, terrain };
 })();

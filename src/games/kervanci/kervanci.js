@@ -52,7 +52,8 @@
   const movementKeys = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"];
   const sprintKeys = ["ShiftLeft", "ShiftRight"];
   const sprintMultiplier = 1.6;
-  const player = { ...maps.taif.spawn, facing: 6, ...world.position, radius: 14, speed: 130 };
+  const player = { ...maps.taif.spawn, facing: 6, ...world.position,
+    radius: mapTest ? window.KervanciRegionConfig.terrain.playerRadius : 14, speed: 130 };
   const homeRecords = state.homes ||= {};
   const mounts = state.mounts ||= { donkey: false };
   mounts.inventory ||= Array(8).fill(null);
@@ -1132,6 +1133,7 @@
   }
 
   function validWoodDrop(x, y, source) {
+    if (mapTest && window.KervanciTerrain.obstacleAt(mapTest.map, x, y, 10)) return false;
     if (x < 18 || y < 18 || x > maps.rural.width - 18 || y > maps.rural.height - 18) return false;
     if (maps.rural.places.some(box => x > box.x - 12 && x < box.x + box.w + 12 &&
         y > box.y - 12 && y < box.y + box.h + 12)) return false;
@@ -1253,6 +1255,7 @@
   function blocked(x, y, piercing = false) {
     const r = player.radius;
     if (x < r || y < r || x > city.width - r || y > city.height - r) return true;
+    if (mapTest && window.KervanciTerrain.obstacleAt(mapTest.map, x, y, r)) return true;
     if (resourceBlocks(x, y, r)) return true;
     if (!piercing && enemies.some(target => enemyVisible(target) &&
         Math.hypot(x - target.x, y - target.y) < r + target.radius)) return true;
@@ -1461,29 +1464,36 @@
     const axis = (a, b) => Number(keys.has(a) || keys.has(b));
     const x = axis("KeyD", "ArrowRight") - axis("KeyA", "ArrowLeft");
     const y = axis("KeyS", "ArrowDown") - axis("KeyW", "ArrowUp");
+    const mount = riding() ? mounts.list[mounts.riding] : null;
+    const surface = mapTest && window.KervanciTerrain.at(mapTest.map, player.x, player.y, mount?.type);
+    let distance = 0;
     if (!special.active && (x || y)) {
       const beforeX = player.x;
       const beforeY = player.y;
       player.facing = (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
       const sprinting = sprintKeys.some(key => keys.has(key));
-      const speed = player.speed * (riding() ? 1.25 * mountSpecies(mounts.list[mounts.riding]).speed * caravanSpeedFactor : 1) * (sprinting ? sprintMultiplier : 1) * harvest.movementSupplyMultiplier();
+      const speed = player.speed * (mount ? 1.25 * mountSpecies(mount).speed * caravanSpeedFactor : 1) *
+        (sprinting ? sprintMultiplier : 1) * harvest.movementSupplyMultiplier() * (surface?.speed ?? 1);
       const step = speed * dt / Math.hypot(x, y);
-      if (x && !blocked(player.x + x * step, player.y)) {
-        player.x += x * step;
+      // Fast mounts also test intermediate positions at low frame rates.
+      const steps = mapTest ? Math.max(1, Math.ceil(speed * dt / 6)) : 1;
+      for (let i = 0; i < steps; i++) {
+        if (x && !blocked(player.x + x * step / steps, player.y)) player.x += x * step / steps;
+        if (y && !blocked(player.x, player.y + y * step / steps)) player.y += y * step / steps;
       }
-      if (!blocked(player.x, player.y + y * step)) player.y += y * step;
       walking = player.x !== beforeX || player.y !== beforeY;
+      distance = Math.hypot(player.x - beforeX, player.y - beforeY);
       if (walking && !sprinting && selectedCharacter === "mustafa" && mustafaWalks[player.facing]) {
-        mustafaWalkDistance += Math.hypot(player.x - beforeX, player.y - beforeY);
+        mustafaWalkDistance += distance;
       }
       if (walking && riding()) {
-        const distance = Math.hypot(player.x - beforeX, player.y - beforeY);
         advanceRide(mounts.list[mounts.riding], distance);
         recordCaravanStep(distance);
         if (!document.hidden) travelWithCaravan(dt);
       }
       running = walking && sprinting;
     }
+    if (mapTest) mapTest.measure(player, mount?.type, surface, distance);
     screen.follow(camera, city, player, 1 - Math.exp(-8 * dt));
     const exit = !mapTest && [city.exit, city.eastExit].find(entry =>
       entry && Math.hypot(player.x - entry.x, player.y - entry.y) <= 66);

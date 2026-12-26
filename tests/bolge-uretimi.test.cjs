@@ -14,10 +14,10 @@ function session(settings = {}, location = { protocol: "file:", search: "?harita
   if (location.search) location.search += "&ayar=" + encodeURIComponent(JSON.stringify(settings));
   const context = { window, location, URLSearchParams, performance, Math,
     document: { getElementById: element, createElement: element }, Event, CustomEvent };
-  for (const file of ["ibadet.js", "bolge-ayarlari.js", "bolge-uretimi.js", "harita-testi.js", "kaynak.js"]) {
+  for (const file of ["ibadet.js", "bolge-ayarlari.js", "arazi.js", "yol-uretimi.js", "bolge-uretimi.js", "harita-testi.js", "kaynak.js"]) {
     runInNewContext(readFileSync(join(__dirname, "../src/games/kervanci", file), "utf8"), context, { filename: file });
   }
-  return { game: window.KervanciKaynak, testMap: window.KervanciMapTest,
+  return { game: window.KervanciKaynak, testMap: window.KervanciMapTest, terrain: window.KervanciTerrain,
     generator: window.KervanciRegionGenerator, config: window.KervanciRegionConfig };
 }
 
@@ -35,6 +35,12 @@ function verifyPlacement(map, generator, game, grades) {
   }
   const { cells, cols, step, ratio } = generator.walkability(map);
   assert.ok(ratio > 0 && ratio < 1);
+  for (const s of [...map.terrain.water, ...map.terrain.relief]) {
+    assert.equal(cells[Math.floor(s.y / step) * cols + Math.floor(s.x / step)], 1);
+  }
+  if (map.roads) for (const anchor of [...map.exits, ...map.entrances, map.spawn]) {
+    assert.ok(generator.roadClearance(map.paths, anchor.x, anchor.y) <= 0);
+  }
   for (const point of [...map.entrances, ...map.exits]) {
     assert.equal(cells[Math.floor(point.y / step) * cols + Math.floor(point.x / step)], 2);
   }
@@ -151,4 +157,74 @@ test("Geliştirme anahtarı olmadan ve uzak sunucuda Taif kaynakları korunur", 
     assert.equal(game.treeTiers.size, 8);
     assert.equal(game.world.map, "taif");
   }
+});
+
+test("Altı yol tipi arazinin engellerinden uzak kalır ve geçitlere bağlanır", () => {
+  const { terrain, config, generator, testMap } = session();
+  for (const roadType of Object.keys(config.terrain.roads)) {
+    const map = generator.generate({ roadType, biome: "mountain", seed: 27, roads: 4, width: 1377, height: 971 }, testMap.catalog);
+    assert.equal(map.paths.length, 4);
+    assert.equal(map.paths[0].type, roadType);
+    assert.equal(map.paths[0].width, config.terrain.roads[roadType].width);
+    for (const gate of [...map.exits, ...map.entrances, map.spawn]) {
+      assert.equal(terrain.at(map, gate.x, gate.y).road, roadType);
+    }
+    for (const { points, width } of map.paths) {
+      assert.ok(points.length >= 2);
+      for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1], b = points[i];
+        for (const s of [...map.terrain.water, ...map.terrain.relief]) {
+          assert.ok(terrain.segmentDistance2(s.x, s.y, a, b) > (s.radius + width / 2) ** 2);
+        }
+      }
+    }
+    for (const s of [...map.terrain.water, ...map.terrain.relief]) {
+      assert.equal(terrain.at(map, s.x, s.y).speed, 0);
+      const [x, y] = s.points[0];
+      assert.ok(terrain.obstacleAt(map, x + 5, y, 14));
+    }
+  }
+});
+
+test("Eğim ve yükseklik seed ile tekrarlanır. Engebe gerçek yüksekliği etkiler", () => {
+  const { terrain, generator, testMap } = session({ biome: "mountain", roads: 0, seed: 0 });
+  const map = testMap.map;
+  const field = terrain.fieldFor(map);
+  const copy = terrain.fieldFor(JSON.parse(JSON.stringify(map)));
+  assert.deepEqual(field.height, copy.height);
+  assert.deepEqual(field.slope, copy.slope);
+  assert.ok(Math.max(...field.slope) > 32);
+  const flat = generator.generate({ biome: "mountain", roads: 0, seed: 0, density: { relief: 0 } }, testMap.catalog);
+  assert.equal(flat.terrain.relief.length, 0);
+  const average = arr => arr.reduce((sum, v) => sum + v, 0) / arr.length;
+  assert.ok(average(terrain.fieldFor(flat).slope) < average(field.slope));
+});
+
+test("Birinci yol bölge tanımındaki şehir, köy, kuyu ve vaha erişim noktalarını da kapsar", () => {
+  const landmarks = ["city", "village", "well", "oasis"].map((type, i) =>
+    ({ type, x: 251 + i * 413, y: i % 2 === 0 ? 460 : 827 }));
+  const { testMap, terrain } = session({ landmarks, biome: "rock", roadType: "trail" });
+  for (const { x, y } of landmarks) {
+    assert.equal(terrain.at(testMap.map, x, y).road, "trail");
+    assert.equal(terrain.obstacleAt(testMap.map, x, y, 14), null);
+  }
+});
+
+test("Zemin hızları, binek katsayıları ve yalnızca gidilen mesafenin enerji maliyeti", () => {
+  const { config, terrain, testMap } = session();
+  const { surfaces, mountSpeed } = config.terrain;
+  const table = { caravan: [1.2, .8], dirt: [1.1, .9], plain: [1, 1], scrub: [.85, 1.15],
+    sand: [.75, 1.3], rock: [.65, 1.4], steep: [.5, 1.6], cliff: [0, 0], water: [0, 0] };
+  for (const [key, [speed, energy]] of Object.entries(table)) {
+    const stat = { current: 50 };
+    assert.equal(surfaces[key].speed, speed);
+    terrain.consumeEnergy(stat, 0, surfaces[key]);
+    assert.equal(stat.current, 50);
+    terrain.consumeEnergy(stat, 100, surfaces[key]);
+    assert.equal(stat.current, 50 - energy);
+  }
+  const { map } = testMap;
+  mountSpeed.horse.caravan = 1.1;
+  assert.equal(terrain.at(map, map.spawn.x, map.spawn.y, "horse").speed, 1.2 * 1.1);
+  assert.equal(terrain.at(map, map.spawn.x, map.spawn.y, "donkey").speed, 1.2);
 });

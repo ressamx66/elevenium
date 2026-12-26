@@ -5,6 +5,11 @@
   if (!test) return;
   const config = window.KervanciRegionConfig;
   const generator = window.KervanciRegionGenerator;
+  const terrain = window.KervanciTerrain;
+  function describe(s) {
+    return s.name + (s.speed ? " · Hız %" + Math.round(s.speed * 100) +
+      " · Enerji %" + Math.round(s.energy * 100) : " · Geçilemez") + " · Eğim " + Math.round(s.slope) + "°";
+  }
   const harvest = window.KervanciKaynak;
   const storageKey = "kervanci-harita-testi-v1";
   const css = document.createElement("link");
@@ -14,6 +19,10 @@
   const open = document.createElement("button");
   open.id = "region-open";
   open.textContent = "Test haritası · F8";
+  test.showSurface = surface => {
+    const text = describe(surface) + "  ·  F8";
+    if (open.textContent !== text) open.textContent = text;
+  };
   const panel = test.panel = document.createElement("dialog");
   panel.id = "region-panel";
   panel.setAttribute("aria-labelledby", "region-title");
@@ -48,6 +57,7 @@
             <button type="button" id="new-seed">Yeni Seed Oluştur</button>
             <button type="button" id="same-seed">Aynı Seed ile Yeniden Oluştur</button>
           </div>
+          <label>Birinci yol<select name="roadType"></select></label>
           <h3>Yoğunluklar</h3>
           <div id="densities"></div>
         </div>
@@ -56,7 +66,18 @@
       <section class="region-preview">
         <div class="region-heading"><div><h2 id="map-name"></h2><span id="map-info"></span></div>
           <button id="play-region" class="primary">Haritada Dene ›</button></div>
+        <div class="region-modes">
+          <label>Katman<select id="region-mode">
+            <option value="">Doğal görünüm</option><option value="height">Yükseklik</option>
+            <option value="slope">Eğim</option><option value="surface">Zemin türü</option>
+          </select></label>
+          <label>Deneme<select id="region-party">
+            <option value="foot">Yaya</option><option value="camel">Deve</option><option value="donkey">Eşek</option>
+            <option value="horse">At</option><option value="caravan">Üçlü kervan</option>
+          </select></label>
+        </div>
         <div class="region-stage"><canvas id="region-view" aria-label="Kaynak yerleşimi ve başlangıç konumu"></canvas></div>
+        <div id="region-probe"></div>
         <div class="region-layers">
           <button data-layer="collision">Çarpışma Alanlarını Göster</button>
           <button data-layer="tier">Tier Dağılımını Göster</button>
@@ -70,6 +91,7 @@
       <aside class="region-report">
         <h3>Harita özeti</h3>
         <div id="region-stats"></div>
+        <div id="region-routes"></div>
         <h3>Tier dağılımı</h3>
         <div id="tier-bars"></div>
         <div id="tier-bands"></div>
@@ -78,7 +100,7 @@
         <div id="tree-stats"></div>
         <h3>Planlanan nüfus</h3>
         <div id="population-stats"></div>
-        <p>Hayvanlar ve eşkıyalar şimdilik işaretçi. Yollar açık geçişler için ayrıldı.</p>
+        <p>Vahşi hayvanlar ve eşkıyalar şimdilik işaretçi.</p>
         <h3>Deneme oturumu</h3>
         <p>1 · T8 balta &nbsp; 2 · T8 kazma<br>Kaynağa yaklaş ve sol tuşu basılı tut. F8 ile panele dön.</p>
         <p>Ana kayıt korunur. Yeniden başlatınca toplama ilerlemesi sıfırlanır.</p>
@@ -91,6 +113,9 @@
   const form = find("form");
   const input = key => form.elements.namedItem(key);
   const canvas = find("canvas");
+  const mode = find("#region-mode"), party = find("#region-party");
+  party.value = test.party;
+  let point;
   const ctx = canvas.getContext("2d");
   const layerButtons = [...panel.querySelectorAll("[data-layer]")];
   const layers = new Set();
@@ -103,6 +128,7 @@
     node.tier === 1 ? "rocks" : "ores";
   const treeName = tier => harvest.items[harvest.treeWoodKinds[tier - 1]].name.replace(/^T\d+ | odunu$/g, "");
   for (const [key, value] of Object.entries(config.biomes)) input("biome").add(new Option(value.name, key));
+  for (const [key, road] of Object.entries(config.terrain.roads)) input("roadType").add(new Option(road.name, key));
   for (const [key, name] of Object.entries(config.security)) input("security").add(new Option(name, key));
   for (let i = 1; i <= 8; i++) input("tier").add(new Option("T" + i, i));
   for (const [key, [min, max]] of Object.entries(config.bounds)) Object.assign(input(key), { min, max });
@@ -118,7 +144,7 @@
   }
   let options = test.settings, map = test.map, grid, backdrop, focus, fps = "…", restart = false;
   function fill(settings) {
-    for (const key of ["name", "biome", "security", ...Object.keys(config.bounds)]) input(key).value = settings[key];
+    for (const key of ["name", "biome", "security", "roadType", ...Object.keys(config.bounds)]) input(key).value = settings[key];
     for (const [key, value] of Object.entries(settings.density)) {
       input(key).value = value;
       input(key).oninput();
@@ -130,7 +156,7 @@
     const density = {};
     for (const key of Object.keys(config.densityLabels)) density[key] = Number(values[key]);
     for (const key of Object.keys(config.bounds)) values[key] = Number(values[key]);
-    return config.settings({ ...values, name: values.name.trim(), density });
+    return config.settings({ ...values, name: values.name.trim(), density, landmarks: options.landmarks });
   }
   function row(parent, label, value) {
     const el = document.createElement("div");
@@ -157,9 +183,16 @@
     row(stats, "Kaya + maden", count("rocks") + " + " + count("ores") + " = " + (count("rocks") + count("ores")));
     row(stats, "Çalı", count("shrubs"));
     row(stats, "Su noktası", map.terrain.water.length);
+    row(stats, "Uçurum", map.terrain.relief.length);
     row(stats, "Yürünebilir alan", percent(grid.ratio));
     row(stats, "Üretim", ms.toFixed(1).replace(".", ",") + " ms");
     row(stats, "FPS", fps).lastChild.id = "region-fps";
+    const routes = find("#region-routes");
+    routes.replaceChildren();
+    for (const path of map.paths) {
+      const line = row(routes, config.terrain.roads[path.type].name, path.width + " br");
+      line.title = path.destination;
+    }
     const byTier = Array(8).fill(0);
     for (const node of map.nodes) byTier[node.tier - 1]++;
     byTier.forEach((n, i) => {
@@ -229,7 +262,19 @@
   function draw() {
     if (!backdrop) return;
     ctx.drawImage(backdrop, 0, 0, map.width, map.height);
+    if (mode.value) ctx.globalAlpha = .24;
     for (const node of [...map.nodes].sort((a, b) => a.y - b.y)) sprite(node);
+    ctx.globalAlpha = 1;
+    if (layers.has("collision")) {
+      for (const s of [...map.terrain.water, ...map.terrain.relief]) {
+        ctx.beginPath();
+        s.points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+        ctx.closePath();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#ff233f";
+        ctx.stroke();
+      }
+    }
     if (layers.has("walk")) {
       ctx.fillStyle = "#72f5c147";
       ctx.fillRect(0, 0, map.width, map.height);
@@ -248,7 +293,9 @@
       for (const p of map.population) marker(p.x, p.y, 17, categories[p.group][1], "#fff6d3");
     }
     for (const gate of map.exits) marker(gate.x, gate.y, 22, "#f7da99", "#5c4328", gate.side === "east" ? "D" : "B");
-    const start = focus ? { x: focus.x - 35, y: focus.y } : map.spawn;
+    const symbols = { city: "Ş", village: "K", well: "S", oasis: "V" };
+    for (const site of map.landmarks) marker(site.x, site.y, 20, "#ffefb8", "#5c4328", symbols[site.type]);
+    const start = focus ? { x: focus.x - 35, y: focus.y } : (point || map.spawn);
     marker(start.x, start.y, 22, "#2b201f", "#ffedac");
     marker(start.x, start.y, 10, "#fff3ac", "#fff3ac");
     const key = find("#region-key");
@@ -260,7 +307,14 @@
       key.append(el);
     }
     legend("Başlangıç", "#fff3ac");
-    legend("Su", "#6aafab");
+    if (mode.value === "surface") {
+      for (const s of Object.values(config.terrain.surfaces)) legend(s.name, s.color);
+    } else {
+      legend("Su", "#6aafab");
+      legend("Uçurum", "#82553c");
+      if (mode.value === "height") { legend("Alçak", "#2a5651"); legend("Yüksek", "#f6c985"); }
+      if (mode.value === "slope") { legend("Düz", "#439e7d"); legend("Dik", "#fd4127"); }
+    }
     if (layers.has("resource")) for (const k of ["trees", "rocks", "ores", "shrubs"]) legend(...categories[k]);
     if (layers.has("population")) for (const k of ["herbivores", "predators", "bandits"]) legend(...categories[k]);
     if (layers.has("walk")) legend("Erişilebilir", "#72f5c1");
@@ -269,15 +323,17 @@
   }
   function preview(elapsed) {
     focus = map === test.map ? test.initialFocus : null;
+    point = map === test.map ? test.initialPoint : null;
     grid = generator.walkability(map);
-    backdrop = test.ground(map, 1600);
+    backdrop = test.ground(map, 1600, mode.value);
     canvas.width = backdrop.width;
     canvas.height = backdrop.height;
     ctx.scale(canvas.width / map.width, canvas.height / map.height);
     fit();
     draw();
     report(elapsed);
-    note("Bir kaynağın yanında başlamak için haritada tabanına tıkla.");
+    probe(map.spawn);
+    note("Başlangıç için zemine veya bir kaynağın tabanına tıkla.");
   }
   function fit() {
     const box = canvas.parentElement;
@@ -314,9 +370,12 @@
   action("#play-region", () => {
     const next = read();
     if (JSON.stringify(next) !== JSON.stringify(options)) generate(next);
-    if (!restart && focus === test.initialFocus) return panel.close();
+    if (!restart && party.value === test.party) return panel.close();
     const url = new URL(location.href);
     url.searchParams.set("ayar", JSON.stringify(options));
+    url.searchParams.set("grup", party.value);
+    if (point) url.searchParams.set("konum", point.x + "," + point.y);
+    else url.searchParams.delete("konum");
     if (focus) url.searchParams.set("odak", focus.id);
     else url.searchParams.delete("odak");
     location.replace(url.href);
@@ -372,14 +431,30 @@
       draw();
     };
   }
-  canvas.onclick = event => {
+  mode.onchange = () => {
+    backdrop = test.ground(map, 1600, mode.value);
+    draw();
+  };
+  function probe({ x, y }) {
+    const s = terrain.at(map, x, y);
+    set("#region-probe", describe(s) + " · Yükseklik " + Math.round(s.height * 100) + "/100");
+  }
+  function coordinates(event) {
     const rect = canvas.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width * map.width;
-    const y = (event.clientY - rect.top) / rect.height * map.height;
-    focus = map.nodes.find(n => Math.hypot(n.x - x, n.y - y) <= 40);
+    return { x: Math.round((event.clientX - rect.left) / rect.width * map.width),
+      y: Math.round((event.clientY - rect.top) / rect.height * map.height) };
+  }
+  canvas.onpointermove = event => probe(coordinates(event));
+  canvas.onclick = event => {
+    const { x, y } = coordinates(event);
+    const node = map.nodes.find(n => Math.hypot(n.x - x, n.y - y) <= 35);
+    if (!node && !test.canStart(map, x, y)) return note("Bu noktada durulamaz. Açık bir alan seç.");
+    focus = node;
+    point = node ? null : { x, y };
     restart = true;
     const name = focus?.kind === "wood" ? treeName(focus.tier) : harvest.items[focus?.kind]?.name;
-    note(focus ? "T" + focus.tier + " · " + name + " seçildi. Haritada Dene ile yanında başla." : "Başlangıç merkeze alındı.");
+    note(focus ? "T" + focus.tier + " · " + name + " seçildi. Haritada Dene ile yanında başla." :
+      "Başlangıç · " + x + ", " + y + " · " + terrain.at(map, x, y).name);
     draw();
   };
   new ResizeObserver(fit).observe(canvas.parentElement);
