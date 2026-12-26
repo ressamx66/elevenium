@@ -292,6 +292,9 @@
     return true;
   }
   const rural = window.KervanciMaps.rural;
+  // Taif kırsalında her ağaç tier'ı ve her maden türü bir kez bulunur.
+  kinds.wood.count = treeTierOrder.length;
+  for (const [kind] of minerals) kinds[kind].count = 1;
   if (!world.nodes) {
     world.quick[0] = { kind: "axe", count: 1 };
     world.nodes = [];
@@ -307,6 +310,20 @@
     if (dormantRocks.length || missingMinerals.length) save();
   }
 
+  // Apply the same distribution to existing saves, retaining the first node
+  // of each mineral and the first complete set of tree tiers.
+  const mineralIds = new Set(minerals.map(([id]) => id));
+  const seenMinerals = new Set();
+  let treeCount = 0;
+  const originalNodeCount = world.nodes.length;
+  world.nodes = world.nodes.filter(node => {
+    if (node.kind === "wood") return treeCount++ < treeTierOrder.length;
+    if (!mineralIds.has(node.kind)) return true;
+    if (seenMinerals.has(node.kind)) return false;
+    seenMinerals.add(node.kind);
+    return true;
+  });
+  if (world.nodes.length !== originalNodeCount) save();
   const treeDrops = world.treeDrops ||= [];
   const treeTiers = new Map(world.nodes.filter(node => node.kind === "wood")
     .map((node, index) => [node, treeTierOrder[index % treeTierOrder.length]]));

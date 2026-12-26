@@ -731,6 +731,13 @@
     sprite.src = assetRoot + "hayvan/geyik1/deer_fall_" + weapon + ".png";
   }
   const deerRadius = 12;
+  const foxSprites = { idle: new Image(), walk: new Image(), run: new Image() };
+  for (const [pose, file] of Object.entries({ idle: "tilki-durus-8yon.png", walk: "tilki-yuruyus-8yon.png", run: "tilki-kosu-8yon.png" })) {
+    foxSprites[pose].src = assetRoot + "hayvan/tilki/" + file;
+  }
+  const fox = window.KervanciFoxAnimation.createFox({ x: 1250, y: 540 },
+    (x, y) => x >= 18 && y >= 18 && x <= maps.rural.width - 18 &&
+      y <= maps.rural.height - 18 && !resourceBlocks(x, y, 12));
   const deerBody = { height: 19, radiusX: 17, radiusY: 20 };
   const deer = deerAnimation.createPatrol({ x: maps.rural.exit.x - 190, y: maps.rural.exit.y - 95 },
     (x, y) => x >= deerRadius && y >= deerRadius &&
@@ -3593,6 +3600,7 @@
     if (enemyVisible(bandit)) actors.push({ y: bandit.y, draw: drawBandit });
     if (world.map === "rural") {
       actors.push({ y: deer.y, draw: time => drawDeer(time) });
+      actors.push({ y: fox.y, draw: () => fox.draw(ctx, foxSprites) });
       for (const member of traveler.members()) actors.push({ y: member.y, draw: () => drawTraveler(member) });
     }
     actors.sort((a, b) => a.y - b.y);
@@ -4316,6 +4324,7 @@
     if (!walking || running || !mustafaWalks[player.facing]) mustafaWalkDistance = 0;
     const deerCanWalk = world.map === "rural" && !modalOpen() && !changing && !document.hidden;
     deer.update(deerCanWalk ? dt : 0, now, player);
+    fox.update(deerCanWalk ? dt : 0, world.map === "rural" ? player : null);
     collectDirhems(now);
     updateFootsteps();
     updateHooves();
