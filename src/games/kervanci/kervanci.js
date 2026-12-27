@@ -22,9 +22,6 @@
   skillsDialog.setAttribute("aria-label", "Yetenek ağacı");
   document.body.append(skillsDialog);
   const animalMarket = document.getElementById("animal-market");
-  const buyHorseButton = document.getElementById("buy-horse");
-  const buyCamelButton = document.getElementById("buy-camel");
-  const buyDonkeyButton = document.getElementById("buy-donkey");
   const animalMarketFeedback = document.getElementById("animal-market-feedback");
   const mountSlotsBar = document.getElementById("mount-slots-bar");
   const travelerDialog = document.getElementById("traveler-dialog");
@@ -57,9 +54,14 @@
   const player = { ...maps.taif.spawn, facing: 6, ...world.position,
     radius: session ? window.KervanciRegionConfig.terrain.playerRadius : 14, speed: 130 };
   const homeRecords = state.homes ||= {};
+  const MAX_CARAVAN_MOUNTS = 8;
+  const CARAVAN_REJOIN_DISTANCE = 50;
   const mounts = state.mounts ||= { donkey: false };
   mounts.inventory ||= Array(8).fill(null);
-  mounts.list ||= Array.from({ length: 8 }, (_, index) => index === 0 && mounts.donkey ? { type: "donkey" } : null);
+  mounts.list ||= Array(MAX_CARAVAN_MOUNTS).fill(null);
+  while (mounts.list.length < MAX_CARAVAN_MOUNTS) mounts.list.push(null);
+  // Keep animals from older saves, including any that occupy slots 9 and 10.
+  while (!mounts.parked && mounts.list.length > MAX_CARAVAN_MOUNTS && !mounts.list.at(-1)) mounts.list.pop();
   if (mounts.donkey && !mounts.list.some(Boolean)) mounts.list[0] = { type: "donkey" };
   let selectedMount = 0;
   mounts.list.forEach((mount, index) => {
@@ -102,7 +104,15 @@
   const donkey = { name: "Eşek", price: 150, capacityGrams: 120000, speed: 1, water: "Düşük", endurance: "Orta", waterLiters: 10, waterUnits: 10, waterHours: 6, icon: mountIcons + "esek.png" };
   const camel = { name: "Deve", price: 750, capacityGrams: 300000, speed: 1.2, water: "Orta", endurance: "Çok yüksek", waterLiters: 20, waterUnits: 20, waterHours: 12, icon: mountIcons + "deve.png" };
   const horse = { name: "At", price: 450, capacityGrams: 180000, speed: 2, water: "Yüksek", endurance: "Düşük", waterLiters: 30, waterUnits: 30, waterHours: 4, icon: mountIcons + "at.png" };
-  const speciesByType = { donkey, camel, horse };
+  const speciesByType = {
+    donkey, camel, horse,
+    chestnut: { ...horse, name: "Kızıl At", icon: mountIcons + "kizil-at.png" },
+    blackHorse: { ...horse, name: "Yağız At", icon: mountIcons + "yagiz-at.png" },
+    ostrich: { name: "Devekuşu", price: 650, capacityGrams: 90000, speed: 1.8, water: "Orta",
+      endurance: "Yüksek", waterLiters: 15, waterHours: 8, icon: mountIcons + "devekusu.png" },
+    elephant: { name: "Fil", price: 1500, capacityGrams: 500000, speed: .9, water: "Çok yüksek",
+      endurance: "Orta", waterLiters: 50, waterHours: 6, icon: mountIcons + "fil.png" }
+  };
   const resalePrice = species => Math.floor(species.price * .75);
   const mountSpecies = mount => speciesByType[mount?.type] ?? donkey;
   harvest.setMountCapacityResolver(inventory => {
@@ -166,9 +176,9 @@
   const caravanBaseSpacing = 102;
   function caravanSpacing() {
     const animalCount = mounts.list.filter(Boolean).length;
-    if (animalCount > 6) return caravanBaseSpacing * .5;
-    if (animalCount > 3) return caravanBaseSpacing * .75;
-    return caravanBaseSpacing;
+    const hasElephant = mounts.list.some(mount => mount?.type === "elephant");
+    const baseSpacing = caravanBaseSpacing + (hasElephant ? 24 : 0);
+    return animalCount > 3 ? baseSpacing / 2 : baseSpacing;
   }
   const caravanTrail = [];
   const mountRideButton = document.getElementById("mount-ride");
@@ -376,17 +386,27 @@
     });
   }
   const mountSaleList = document.getElementById("mount-sale-list");
-  animalMarket.querySelectorAll("[data-mount-specs]").forEach(card => {
-    const species = speciesByType[card.dataset.mountSpecs];
+  const animalMarketGrid = animalMarket.querySelector(".market-animal-grid");
+  const mountCardTemplate = document.getElementById("market-mount-card");
+  const mountBuyButtons = new Map();
+  for (const [type, species] of Object.entries(speciesByType)) {
+    const card = mountCardTemplate.content.firstElementChild.cloneNode(true);
+    card.querySelector("img").src = species.icon;
+    card.querySelector("h3").textContent = species.name;
     card.querySelector("[data-price]").textContent = species.price + " dirhem";
     card.querySelector("[data-capacity]").textContent = species.capacityGrams / 1000 + " kg";
     card.querySelector("[data-speed]").textContent = species.speed.toLocaleString("tr-TR") + "×";
     card.querySelector("[data-water]").textContent = species.water + " · tüketim " + species.waterLiters + " litre";
     card.querySelector("[data-endurance]").textContent = species.endurance + " · " + species.waterHours + " oyun saati";
     card.querySelector("[data-resale]").textContent = resalePrice(species) + " dirhem";
-  });
+    const button = card.querySelector("button");
+    button.addEventListener("click", () => buyMount(type));
+    mountBuyButtons.set(type, button);
+    animalMarketGrid.append(card);
+  }
 
   function mountSaleBlock(mount, index) {
+    if (mounts.parked) return "Satmak için önce kervanı birleştir.";
     if (mounts.riding === index) return "Satmak için önce binekten in.";
     if (mount.inventory?.some(Boolean)) return "Satmak için önce yükü boşalt.";
     return "";
@@ -430,20 +450,22 @@
       mountSaleList.append(row);
     });
     const mountCount = mounts.list.filter(Boolean).length;
-    const full = mountCount >= mounts.list.length;
-    buyDonkeyButton.disabled = full || state.dirhem < donkey.price;
-    buyDonkeyButton.textContent = full ? "Binek yuvaları dolu" : donkey.price + " dirhem ile eşek satın al";
-    buyHorseButton.disabled = full || state.dirhem < horse.price;
-    buyHorseButton.textContent = full ? "Binek yuvaları dolu" : horse.price + " dirhem ile at satın al";
-    buyCamelButton.disabled = full || state.dirhem < camel.price;
-    buyCamelButton.textContent = full ? "Binek yuvaları dolu" : camel.price + " dirhem ile deve satın al";
-    animalMarketFeedback.textContent = mountCount
-      ? mountCount + "/" + mounts.list.length + " binek kayıtlı."
+    const full = mountCount >= MAX_CARAVAN_MOUNTS;
+    const separated = Boolean(mounts.parked);
+    for (const [type, button] of mountBuyButtons) {
+      const species = speciesByType[type];
+      button.disabled = separated || full || state.dirhem < species.price;
+      button.textContent = full ? "Binek yuvaları dolu" :
+        species.price + " dirhem ile " + species.name.toLocaleLowerCase("tr-TR") + " satın al";
+    }
+    animalMarketFeedback.textContent = separated ? "Binek almak için önce kervanı birleştir." : mountCount
+      ? mountCount + "/" + MAX_CARAVAN_MOUNTS + " binek kayıtlı."
       : "Henüz binek satın almadın.";
   }
   function buyMount(type) {
     const species = mountSpecies({ type });
-    const slot = mounts.list.findIndex(mount => !mount);
+    if (mounts.parked || mounts.list.filter(Boolean).length >= MAX_CARAVAN_MOUNTS) return;
+    const slot = mounts.list.findIndex((mount, index) => index < MAX_CARAVAN_MOUNTS && !mount);
     if (slot < 0) return;
     if (state.dirhem < species.price) {
       animalMarketFeedback.textContent = "Yeterli dirhemin yok.";
@@ -1835,8 +1857,9 @@
 
   function seedCaravanTrail() {
     const heading = player.facing * Math.PI / 4;
-    const spacing = caravanSpacing();
-    for (let distance = 6; distance <= spacing * (mounts.list.length - 1); distance += 6) {
+    const trailLength = caravanSpacing() * (mounts.list.length - 1);
+    for (let step = 0; step < trailLength; step += 6) {
+      const distance = Math.min(step + 6, trailLength);
       const x = player.x - Math.cos(heading) * distance;
       const y = player.y - Math.sin(heading) * distance;
       if (blocked(x, y)) break;
@@ -1861,8 +1884,9 @@
     const head = caravanTrail.at(-1);
     let segment = caravanTrail.length - 1;
     const followers = [];
+    const spacing = caravanSpacing();
     for (let rank = 1; rank <= animals.length; rank++) {
-      const distance = head.distance - rank * caravanSpacing();
+      const distance = head.distance - rank * spacing;
       if (distance < caravanTrail[0].distance) break;
       while (segment > 1 && caravanTrail[segment - 1].distance > distance) segment--;
       const from = caravanTrail[segment - 1];
@@ -1879,6 +1903,47 @@
       });
     }
     return followers;
+  }
+
+  const caravanMap = () => session?.journey?.here ?? world.map;
+
+  function toggleCaravanSeparation(rejoin) {
+    if (special.active || changing || drinkStartedAt !== null) return;
+    const parked = mounts.parked;
+    if (rejoin) {
+      if (!parked) return;
+      if (parked.map !== caravanMap() || !parked.animals.some(animal =>
+        Math.hypot(player.x - animal.x, player.y - animal.y) <= CARAVAN_REJOIN_DISTANCE)) {
+        combatNotice(performance.now(), "Birleştirmek için bıraktığın kervana yaklaş.");
+        return;
+      }
+      for (const animal of parked.animals) mounts.list[animal.slot] = animal.mount;
+      delete mounts.parked;
+      combatNotice(performance.now(), "Kervan yeniden bir arada.");
+    } else {
+      if (parked || !riding() || mounts.list.filter(Boolean).length < 2) return;
+      if (!caravanTrail.length) seedCaravanTrail();
+      const poses = caravanFollowers();
+      const tail = caravanTrail[0];
+      const animals = [];
+      mounts.list.forEach((mount, slot) => {
+        if (!mount || slot === mounts.riding) return;
+        const { x, y, index, stride } = poses.find(pose => pose.mount === mount) ?? {
+          x: tail.x, y: tail.y, index: (player.facing + 2) % 8, stride: 0
+        };
+        animals.push({ slot, mount, x, y, index, stride });
+        mounts.list[slot] = null;
+      });
+      mounts.parked = { map: caravanMap(), animals };
+      selectedMount = mounts.riding;
+      mounts.inventory = mounts.list[selectedMount].inventory;
+      combatNotice(performance.now(), "Kervan burada kaldı. Yaklaşınca Shift + 9 ile birleştir.");
+    }
+    caravanTrail.length = 0;
+    travelWithCaravan();
+    renderMount();
+    renderAnimalMarket();
+    storePosition();
   }
 
   function drawTurningMount({ x, y, turn: { index, tilt } }, drawPose) {
@@ -4147,6 +4212,13 @@
     for (const follower of followers) {
       actors.push({ y: follower.y, draw: () => drawTurningMount(follower, index => drawCaravanMount(follower, index)) });
     }
+    if (mounts.parked?.map === caravanMap()) {
+      for (const animal of mounts.parked.animals) {
+        if (inView(animal.x, animal.y, 150)) {
+          actors.push({ y: animal.y, draw: () => drawCaravanMount(animal, animal.index, false) });
+        }
+      }
+    }
     if (showEnemy) actors.push({ y: enemy.y, draw: drawEnemy });
     for (const b of enemies) {
       if (b.isBandit && enemyVisible(b) && b.x >= camera.x - 80 && b.x <= camera.x + camera.width + 80 &&
@@ -4732,10 +4804,7 @@
     if (!recipesDialog.open) recipeTracker.moveTo(null);
   });
 
-  buyDonkeyButton.addEventListener("click", () => buyMount("donkey"));
   travelWithCaravan();
-  buyHorseButton.addEventListener("click", () => buyMount("horse"));
-  buyCamelButton.addEventListener("click", () => buyMount("camel"));
   bagDialog.addEventListener("close", () => {
     mountPanel.hidden = true;
     bagDialog.classList.remove("with-mount");
@@ -4810,6 +4879,16 @@
   }, true);
   window.addEventListener("keydown", event => {
     if (handleCommandShortcut(event) || commandDialog.open || characterEditor.open) return;
+    if (event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey &&
+        /^Digit[0-9]$/.test(event.code) &&
+        !event.target.closest?.("input, textarea, select, [contenteditable]") && !playerBusy()) {
+      event.preventDefault();
+      if (event.repeat) return;
+      const digit = Number(event.code.at(-1));
+      if (digit === 0 || digit === 9) toggleCaravanSeparation(digit === 9);
+      else if (mounts.list[digit - 1]) toggleRide(digit - 1);
+      return;
+    }
     if (!session?.expedition && ["KeyO", "KeyP"].includes(event.code) && !event.shiftKey && !event.ctrlKey &&
         !event.altKey && !event.metaKey && !event.target.closest?.("input, textarea, select, [contenteditable]") &&
         !playerBusy() && selectedKind() === "bow") {

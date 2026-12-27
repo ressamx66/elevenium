@@ -45,14 +45,14 @@
   <script defer src="ticaret.js?v=caravan-slots-fix"></script>
   <script defer src="animasyon.js?v=spear-charge-damage"></script>
   <script defer src="mustafa-animasyon.js?v=mustafa-bow"></script>
-  <script defer src="binek-animasyonu.js?v=mount-north-south"></script>
+  <script defer src="binek-animasyonu.js?v=chestnut-mounted-art"></script>
   <script defer src="agac-efektleri.js?v=10"></script>
   <script defer src="geyik-animasyonu.js?v=6"></script>
   <script defer src="tilki-animasyonu.js"></script>
   <script defer src="pars-animasyonu.js"></script>
   <script defer src="aslan-govde.js"></script>
   <script defer src="ekran.js?v=stable-follow"></script>
-  <script defer src="kervanci.js?v=per-mount-ride-button"></script>
+  <script defer src="kervanci.js?v=compact-caravan-spacing"></script>
   <script defer src="harita-paneli.js"></script>
   <script defer src="dunya-haritasi.js"></script>
   <script defer src="cevre-paneli.js"></script>
@@ -109,6 +109,9 @@
               <dt>Shift</dt><dd>Koş</dd>
               <dt>E</dt><dd>Etkileşim</dd>
               <dt>F</dt><dd>Bin / in</dd>
+              <dt>Shift + 1–8</dt><dd>Binek seç</dd>
+              <dt>Shift + 0</dt><dd>Üzerindeki binek ile kervandan ayrıl</dd>
+              <dt>Shift + 9</dt><dd>Yakındaki kervanı birleştir</dd>
               <dt>1–8</dt><dd>Yuva seç</dd>
               <dt>I</dt><dd>Çanta</dd>
               <dt>Sol tık</dt><dd>Kullan / basılı tut</dd>
@@ -281,11 +284,12 @@
       <p id="home-feedback" role="status"></p>
     </section>
     <section id="animal-market" aria-label="Hayvan Pazarı" hidden>
-      <div class="market-animal-grid">
+      <div class="market-animal-grid"></div>
+      <template id="market-mount-card">
         <article class="market-animal">
-          <img alt="" src="../../../assets/image/hayvan/yeni_hayvan/pazar/esek.png" loading="lazy">
-          <h3>Eşek</h3>
-          <p data-mount-specs="donkey">
+          <img alt="" loading="lazy">
+          <h3></h3>
+          <p>
             Alış fiyatı <strong data-price></strong><br>
             Yük kapasitesi <strong data-capacity></strong><br>
             Hareket hızı <strong data-speed></strong><br>
@@ -293,35 +297,9 @@
             Susuzluğa dayanıklılık <strong data-endurance></strong><br>
             Geri satış <strong data-resale></strong>
           </p>
-          <button id="buy-donkey" type="button">150 dirhem ile eşek satın al</button>
+          <button type="button"></button>
         </article>
-        <article class="market-animal">
-          <img alt="" src="../../../assets/image/hayvan/yeni_hayvan/pazar/deve.png" loading="lazy">
-          <h3>Deve</h3>
-          <p data-mount-specs="camel">
-            Alış fiyatı <strong data-price></strong><br>
-            Yük kapasitesi <strong data-capacity></strong><br>
-            Hareket hızı <strong data-speed></strong><br>
-            Su ihtiyacı <strong data-water></strong><br>
-            Susuzluğa dayanıklılık <strong data-endurance></strong><br>
-            Geri satış <strong data-resale></strong>
-          </p>
-          <button id="buy-camel" type="button">750 dirhem ile deve satın al</button>
-        </article>
-        <article class="market-animal">
-          <img alt="" src="../../../assets/image/hayvan/yeni_hayvan/pazar/at.png" loading="lazy">
-          <h3>At</h3>
-          <p data-mount-specs="horse">
-            Alış fiyatı <strong data-price></strong><br>
-            Yük kapasitesi <strong data-capacity></strong><br>
-            Hareket hızı <strong data-speed></strong><br>
-            Su ihtiyacı <strong data-water></strong><br>
-            Susuzluğa dayanıklılık <strong data-endurance></strong><br>
-            Geri satış <strong data-resale></strong>
-          </p>
-          <button id="buy-horse" type="button">450 dirhem ile at satın al</button>
-        </article>
-      </div>
+      </template>
       <section class="market-owned" aria-labelledby="market-owned-title">
         <h3 id="market-owned-title">Bineklerim</h3>
         <p id="animal-market-feedback" role="status"></p>
