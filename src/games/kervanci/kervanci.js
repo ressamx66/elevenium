@@ -917,7 +917,7 @@
   const targetVisible = target => herds ? target.hp > 0 && !target.hidden && !changing :
     target === deer ? world.map === "rural" && !deer.fall : enemyVisible(target);
   let enemyDeath = null;
-  const selectedItem = () => world.quick[world.selected]?.kind;
+  const selectedItem = () => harvest.equippedWeapon()?.kind;
   const selectedKind = () => {
     const kind = selectedItem();
     const item = harvest.items[kind];

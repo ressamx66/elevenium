@@ -211,10 +211,32 @@
     else if (family === "pickaxe") item.damage = 6 + 2 * (tier - 1);
     else continue;
     item.weapon = family;
+    item.weaponTier = tier;
+  }
+
+  // Indices address the existing quick slots first, then the bag.
+  function inventoryStack(index) {
+    if (!Number.isInteger(index) || index < 0) return null;
+    return index < world.quick.length ? world.quick[index] : world.bag[index - world.quick.length];
+  }
+
+  function equippedWeapon() {
+    const stack = inventoryStack(world.selected);
+    return items[stack?.kind]?.weapon ? stack : null;
+  }
+
+  function equippedShield() {
+    // Existing saves use the strongest quick-slot shield until the player chooses one.
+    if (world.shieldSlot === undefined) {
+      return world.quick.reduce((best, stack) =>
+        (items[stack?.kind]?.shieldTier || 0) > (items[best?.kind]?.shieldTier || 0) ? stack : best, null);
+    }
+    const stack = inventoryStack(world.shieldSlot);
+    return items[stack?.kind]?.shieldTier ? stack : null;
   }
 
   function activeShieldTier() {
-    return world.quick.reduce((best, stack) => Math.max(best, items[stack?.kind]?.shieldTier || 0), 0);
+    return items[equippedShield()?.kind]?.shieldTier ?? 0;
   }
 
   function damageAfterArmor(amount, weapon, shieldTier) {
@@ -600,9 +622,9 @@
     if (item.damage) combat = "\nHasar: " + item.damage.toLocaleString("tr-TR", { maximumFractionDigits: 2 });
     if (item.weapon === "pickaxe") combat += "\nSaldırı için 5 sn basılı tut.";
     if (item.shieldTier) {
-      combat = "\nKesici zırh: " + item.slashArmor + " · Delici zırh: " + item.pierceArmor
-        + "\nHızlı çubuktaki en güçlü kalkan etkindir.";
+      combat = "\nKesici zırh: " + item.slashArmor + " · Delici zırh: " + item.pierceArmor;
     }
+    if (item.weapon || item.shieldTier) combat += "\nDayanıklılık: " + (stack.durability ?? 100) + "/100";
     return item.name + " · Adet: " + stack.count + combat
       + "\nBirim ağırlık: " + formatWeight(item.grams)
       + "\nToplam ağırlık: " + formatWeight(item.grams * stack.count);
@@ -1108,9 +1130,68 @@
   }
 
   function select(index) {
-    world.selected = index;
+    if (items[inventoryStack(index)?.kind]?.shieldTier) world.shieldSlot = index;
+    else world.selected = index;
     save();
     render();
+  }
+
+  function createEquipmentSlots(parent) {
+    return ["shield", "weapon"].map(type => {
+      const shield = type === "shield";
+      const label = shield ? "Kalkan" : "Silah";
+      const slot = document.createElement("button");
+      slot.type = "button";
+      slot.className = "equipment-slot";
+      slot.dataset.equipment = type;
+      const icon = document.createElement("img");
+      icon.draggable = false;
+      icon.alt = "";
+      const value = document.createElement("strong");
+      const tier = document.createElement("span");
+      slot.append(icon, value, tier);
+      parent.append(slot);
+
+      slot.addEventListener("contextmenu", event => {
+        event.preventDefault();
+        if (shield) world.shieldSlot = null;
+        else world.selected = -1;
+        save();
+        render();
+      });
+      function acceptsDrag() {
+        if (!drag || !["quick", "bag"].includes(drag.group)) return false;
+        const item = items[getStack(drag)?.kind];
+        return Boolean(shield ? item?.shieldTier : item?.weapon);
+      }
+      slot.addEventListener("dragover", event => {
+        event.preventDefault();
+        const valid = acceptsDrag();
+        slot.dataset.dropState = valid ? "ready" : "blocked";
+        event.dataTransfer.dropEffect = valid ? "move" : "none";
+      });
+      slot.addEventListener("dragleave", () => { delete slot.dataset.dropState; });
+      slot.addEventListener("drop", event => {
+        event.preventDefault();
+        delete slot.dataset.dropState;
+        if (acceptsDrag()) select(drag.index + (drag.group === "bag" ? world.quick.length : 0));
+        clearInventoryDrag();
+      });
+      return () => {
+        const stack = shield ? equippedShield() : equippedWeapon();
+        const item = items[stack?.kind];
+        slot.dataset.weapon = item?.weapon || "";
+        icon.hidden = !item;
+        if (item) icon.src = assetRoot + item.icon;
+        value.textContent = item ? (shield ? item.slashArmor + "/" + item.pierceArmor :
+          item.damage.toLocaleString("tr-TR", { maximumFractionDigits: 2 })) : "";
+        tier.textContent = item ? "T" + (item.shieldTier ?? item.weaponTier) : "";
+        const tooltip = item ? stackTooltip(stack) + "\nSağ tıkla çıkar" : label + " yuvası boş · " + label + " sürükle";
+        if (parent.id === "equipment-hud") slot.dataset.tooltip = tooltip;
+        else slot.title = tooltip;
+        slot.setAttribute("aria-label", label + " · " + tooltip);
+      };
+    });
   }
 
   function createSlots(parent, group) {
@@ -1147,7 +1228,7 @@
         }
       });
       slot.addEventListener("dragstart", event => {
-        if ((!bag.open && !depot?.visible() && !bagSlots.closest("#traveler-dialog[open]")) || !getStack(entry)) return event.preventDefault();
+        if (!getStack(entry)) return event.preventDefault();
         drag = { ...entry, half: event.shiftKey };
         slot.classList.add("is-dragging");
         window.dispatchEvent(new CustomEvent("kervanci-inventory-drag", { detail: drag }));
@@ -1209,6 +1290,10 @@
     drag = null;
     trash.classList.remove("is-target");
   });
+  const equipmentViews = [
+    ...createEquipmentSlots(document.getElementById("equipment-hud")),
+    ...createEquipmentSlots(document.getElementById("equipment-bag"))
+  ];
   const controls = [
     ...createSlots(document.getElementById("quick-slots"), "quick"),
     ...createSlots(modalQuick, "quick"),
@@ -1229,6 +1314,7 @@
     grantStarterItem("pickaxe", "starterPickaxeGranted");
     grantStarterItem("bow", "starterBowGranted");
     grantStarterItem("arrow", "starterArrowsGranted", 20);
+    for (const update of equipmentViews) update();
     for (const { slot, image, count, entry } of controls) {
       const stack = getStack(entry);
       slot.draggable = Boolean(stack);
@@ -1265,7 +1351,7 @@
     bag.querySelector(".item-slot.is-inspected")?.classList.remove("is-inspected");
   });
   render();
-  window.KervanciKaynak = { activeShieldTier, damageAfterArmor, settings, treeSettings, treeDrops, treeCutProfile, updateTrees, items, kinds, world, assetRoot, collect, miningDuration, refill, weight, addItem,
+  window.KervanciKaynak = { equippedWeapon, activeShieldTier, damageAfterArmor, settings, treeSettings, treeDrops, treeCutProfile, updateTrees, items, kinds, world, assetRoot, collect, miningDuration, refill, weight, addItem,
     treeTiers, bindTrees, treeWoodKinds, treeXp, resourceRadius,
     itemRoom, storeItem, formatWeight, stackTooltip,
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,

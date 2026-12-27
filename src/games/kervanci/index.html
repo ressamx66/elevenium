@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="skills-ui.css?v=axe-mastery">
   <link rel="stylesheet" href="demirci.css?v=craft-glow">
   <link rel="stylesheet" href="tarif-takip.css?v=compact-fee">
-  <link rel="stylesheet" href="ekran.css?v=perf1">
+  <link rel="stylesheet" href="ekran.css?v=equipment-slots">
   <link rel="stylesheet" href="hayvan-pazari.css?v=2">
   <script defer src="taif.js?v=knife-shop"></script>
   <script defer src="ibadet.js?v=makeup-prayer"></script>
@@ -28,7 +28,7 @@
   <script defer src="cevre-cizimi.js?v=perf1"></script>
   <script defer src="harita-testi.js"></script>
   <script defer src="cami.js?v=perf1"></script>
-  <script defer src="kaynak.js?v=tier-combat"></script>
+  <script defer src="kaynak.js?v=equipment-slots"></script>
   <script defer src="demirci.js?v=knife-shop"></script>
   <script defer src="tarif-takip.js?v=knife-shop"></script>
   <script defer src="han.js?v=mount-water-status"></script>
@@ -56,7 +56,7 @@
   <script defer src="binekler.js?v=2"></script>
   <script defer src="hayvan-pazari.js?v=2"></script>
   <script defer src="oturma.js"></script>
-  <script defer src="kervanci.js?v=melee-reach-fix"></script>
+  <script defer src="kervanci.js?v=equipment-slots"></script>
   <script defer src="harita-paneli.js?v=kirat"></script>
   <script defer src="dunya-haritasi.js"></script>
   <script defer src="cevre-paneli.js?v=mount-market-2"></script>
@@ -200,14 +200,17 @@
       <div id="map-fade" aria-hidden="true"></div>
     </div>
     <div class="inventory-bar">
-      <div id="quick-slots" class="slots" aria-label="Alt yuvalar"></div>
-      <button id="open-bag" type="button" aria-label="Çanta" title="Çanta (I)" aria-haspopup="dialog">
-        <svg viewBox="0 0 32 32" aria-hidden="true">
-          <path d="M11 8V6a5 4 0 0 1 10 0v2M4 17H2v9h3m23-9h2v9h-3"/>
-          <rect x="5" y="7" width="22" height="22" rx="5"/>
-          <path d="M5 12q11 9 22 0M10 19v6h12v-6M16 14v5"/>
-        </svg><kbd>I</kbd>
-      </button>
+      <div id="equipment-hud" class="equipment-pair" role="group" aria-label="Kuşanılan ekipman"></div>
+      <div class="shortcut-bar">
+        <div id="quick-slots" class="slots" aria-label="Alt yuvalar"></div>
+        <button id="open-bag" type="button" aria-label="Çanta" title="Çanta (I)" aria-haspopup="dialog">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M11 8V6a5 4 0 0 1 10 0v2M4 17H2v9h3m23-9h2v9h-3"/>
+            <rect x="5" y="7" width="22" height="22" rx="5"/>
+            <path d="M5 12q11 9 22 0M10 19v6h12v-6M16 14v5"/>
+          </svg><kbd>I</kbd>
+        </button>
+      </div>
     </div>
     <details id="job-tracker" hidden>
       <summary>Aktif iş ilanları</summary>
@@ -431,6 +434,7 @@
       <section class="cargo-pane" aria-labelledby="cargo-bag-title">
         <h3 id="cargo-bag-title">Çantan <span id="caravan-load-total" class="caravan-load-total"></span></h3>
         <div class="cargo-scroll" id="bag-home">
+          <div id="equipment-bag" class="equipment-pair" role="group" aria-label="Kuşanılan ekipman"></div>
           <div class="bag-weight-row">
             <p id="bag-weight"></p>
             <button id="honey-slot" type="button" title="Buraya bal veya acı biberden en fazla 5 adet bırak.">
