@@ -2,7 +2,7 @@
 
 (() => {
   const test = window.KervanciMapTest;
-  if (!test) return;
+  if (!test || test.expedition) return;
   const config = window.KervanciRegionConfig;
   const generator = window.KervanciRegionGenerator;
   const terrain = window.KervanciTerrain;

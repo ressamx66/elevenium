@@ -3,7 +3,7 @@
 (() => {
   const test = window.KervanciMapTest;
   if (!test) return;
-  const { regions, route, directions } = window.KervanciHicaz;
+  const { regions, route, directions, town, start } = window.KervanciHicaz;
   const { biomes, security, risk } = window.KervanciRegionConfig;
   const { journey } = test;
   let nextGate = null;
@@ -59,7 +59,7 @@
       ctx.textAlign = "center";
       const label = dir.glyph + "  " + gate.name;
       const w = ctx.measureText(label).width + 26;
-      ctx.globalAlpha = Math.abs(player.x - x) < w / 2 + 20 && Math.abs(player.y - y - 24) < 42 ? .38 : 1;
+      ctx.globalAlpha = Math.abs(player.x - x) < w / 2 + 20 && Math.abs(player.y - y - 24) < 42 ? .68 : 1;
       ctx.fillStyle = "#624125";
       ctx.fillRect(x - 3, y + 10, 6, 22);
       ctx.fillStyle = chosen ? "#533410" : "#33261eed";
@@ -72,6 +72,14 @@
     ctx.restore();
   };
   if (!journey) return;
+
+  const places = new Map(regions);
+  if (test.expedition) {
+    places.set("taif", town);
+    places.set(start, { ...regions.get(start), px: 205, py: 327 });
+  }
+  const seen = id => id === "taif" || journey.visited.has(id);
+  const inHomes = () => window.KervanciKaynak.world.map === "homes";
 
   const style = document.createElement("link");
   style.rel = "stylesheet";
@@ -157,17 +165,17 @@
   }
   const paper = landscape();
   function paint() {
-    const home = test.map.id;
+    const home = journey.here;
     const path = route(home, selected);
     const ids = [home, ...path.map(step => step.id)];
     const active = (a, b) => ids.includes(a) && ids.includes(b) && Math.abs(ids.indexOf(a) - ids.indexOf(b)) === 1;
     let lines = "", markers = "";
-    for (const [id, place] of regions) {
+    for (const [id, place] of places) {
       const { px, py, settings: s } = place;
       for (const side of ["east", "south"]) {
         const to = s.neighbors[side];
         if (!to) continue;
-        const end = regions.get(to);
+        const end = places.get(to);
         const cx = (px + end.px) / 2, cy = (py + end.py) / 2;
         const d = "M" + px + " " + py + " Q" + (cx + (side === "east" ? 0 : 48)) + " " +
           (cy + (side === "east" ? -48 : 0)) + " " + end.px + " " + end.py;
@@ -175,39 +183,47 @@
         lines += '<path d="' + d + '" fill="none" stroke="#ffe7a8" stroke-width="8" opacity=".76"/>' +
           '<path d="' + d + '" fill="none" stroke="' + (follow ? "#146358" : "#704525") +
           '" stroke-width="' + (follow ? 5 : 3) + '" stroke-dasharray="' +
-          (follow || (journey.visited.has(id) && journey.visited.has(to)) ? "none" : "7 6") + '"/>';
+          (follow || (seen(id) && seen(to)) ? "none" : "7 6") + '"/>';
       }
-      markers += icon(motifs[s.biome], px, py - 22, 1.05);
+      const motif = id === "taif" ? "town" : test.expedition && id === start ? "tree" : motifs[s.biome];
+      markers += icon(motif, px, py - 22, 1.05);
     }
     chart.innerHTML = paper + lines + markers + "</svg>";
-    for (const [id, { px, py, settings: s }] of regions) {
+    for (const [id, { px, py, settings: s }] of places) {
       const pin = document.createElement("button");
       pin.className = "atlas-pin";
       pin.dataset.id = id;
       pin.style.left = px / 9.2 + "%";
       pin.style.top = py / 6 + "%";
       pin.classList.toggle("here", id === home);
-      pin.classList.toggle("seen", journey.visited.has(id));
+      pin.classList.toggle("seen", seen(id));
       pin.setAttribute("aria-pressed", id === selected);
-      pin.innerHTML = '<span style="background:' + risk[s.security].color + '">' +
-        (id === home ? "✦" : "") + '</span><b>T' + s.tier + ' · ' + s.name + '</b>';
-      pin.title = s.name + " · " + security[s.security] + (journey.visited.has(id) ? " · Keşfedildi" : "");
+      pin.innerHTML = '<span style="background:' + (id === "taif" ? "#e9b453" : risk[s.security].color) + '">' +
+        (id === home ? "✦" : "") + '</span><b>' + (s.tier ? "T" + s.tier + " · " : "") + s.name + '</b>';
+      pin.title = id === "taif" ? "Taif Şehri · Güvenli" :
+        s.name + " · " + security[s.security] + (seen(id) ? " · Keşfedildi" : "");
       pin.onclick = () => { selected = id; paint(); chart.querySelector('[aria-pressed="true"]').focus({ preventScroll: true }); };
       chart.append(pin);
     }
     find(".atlas-progress").textContent = journey.visited.size + " / " + regions.size + " bölge keşfedildi";
-    const s = regions.get(selected).settings;
+    const s = places.get(selected).settings;
     const first = path[0] && directions[path[0].side];
-    const steps = path.map(({ side, id }) => '<li><b>' + directions[side].glyph + '</b>' + regions.get(id).settings.name + '</li>').join("");
-    const exits = test.gates.map(g => '<button data-to="' + g.to + '">' + directions[g.side].glyph + " " +
-      directions[g.side].name + ' · ' + regions.get(g.to).settings.name + '</button>').join("");
+    const steps = path.map(({ side, id }) => '<li><b>' + directions[side].glyph + '</b>' + places.get(id).settings.name + '</li>').join("");
+    const gates = home === "taif" ? [{ side: "south", to: start }] : test.gates;
+    const exits = gates.map(g => '<button data-to="' + g.to + '">' + directions[g.side].glyph + " " +
+      directions[g.side].name + ' · ' + places.get(g.to).settings.name + '</button>').join("");
+    const hint = inHomes() ? "Önce Taif Evleri’nin batı kapısından şehir merkezine dön." :
+      home === "taif" ? "Ana yolu güneye doğru takip et. Batı kapısı da aynı yola çıkar." :
+      "Taif Çevresi’nin batı geçidinden şehre dön.";
     find("#atlas-detail").innerHTML = `
-      <small>${selected === home ? "BURADASIN" : journey.visited.has(selected) ? "KEŞFEDİLDİ" : "KEŞFEDİLMEDİ"}</small>
-      <h3>${s.name}</h3><div class="atlas-type">T${s.tier} · ${biomes[s.biome].name}</div>
+      <small>${selected === home ? "BURADASIN" : seen(selected) ? "KEŞFEDİLDİ" : "KEŞFEDİLMEDİ"}</small>
+      <h3>${s.name}</h3>${selected === "taif" ?
+        `<div class="atlas-type">Güvenli şehir · Pazar ve atölyeler</div><p>${hint}</p>` :
+        `<div class="atlas-type">T${s.tier} · ${biomes[s.biome].name}</div>
       <div class="atlas-risk">${dot(s.security)}${security[s.security]} bölge</div>
-      <p>${risk[s.security].info}</p>
+      <p>${risk[s.security].info}</p>`}
       <div class="atlas-plan">${path.length ? `<small>${path.length} GEÇİŞ</small>
-        <ol>${steps}</ol><p>${test.map.name} bölgesinde ${first.name.toLocaleLowerCase("tr")} çıkışına yürü. Tabelanın yanında <strong>E</strong> tuşuna bas.</p>
+        <ol>${steps}</ol><p>${inHomes() ? hint : first.name + " çıkışına yürü."} Geçitte <strong>E</strong> tuşuna bas.</p>
         <button id="atlas-target">${journey.destination === selected ? "Rotayı kaldır" : "Rotayı izle"}</button>` :
         `<small>GEÇİTLER</small>${exits}<p>Rota çizmek için bir bölge seç. Geçitlerde <strong>E</strong> ile yolculuk et.</p>`}</div>`;
     for (const el of atlas.querySelectorAll("[data-to]")) el.onclick = () => { selected = el.dataset.to; paint(); };
@@ -220,9 +236,12 @@
     test.showSave();
   }
   test.refreshRoute = () => {
-    nextGate = journey.destination ? route(test.map.id, journey.destination)[0]?.side : null;
+    const target = journey.destination || (journey.here === "taif" ? start : null);
+    const step = target && route(journey.here, target)[0];
+    nextGate = inHomes() ? "west" : step?.side;
     const dir = directions[nextGate];
-    button.textContent = dir ? dir.glyph + " " + dir.name + " · " + regions.get(test.map.neighbors[nextGate]).settings.name +
+    button.textContent = inHomes() ? "← Batı · Taif  /  F9" :
+      dir ? dir.glyph + " " + dir.name + " · " + places.get(step.id).settings.name +
       "  /  F9" : "Dünya haritası · F9";
   };
   test.showSave = () => {
@@ -234,7 +253,7 @@
   test.openAtlas = () => {
     if (document.querySelector("dialog[open]")) return;
     window.dispatchEvent(new Event("blur"));
-    selected = journey.destination || test.map.id;
+    selected = journey.destination || journey.here;
     test.store();
     atlas.showModal();
     paint();
@@ -245,7 +264,7 @@
     if (event.code === "F9" && !event.repeat) {
       event.preventDefault();
       if (atlas.open) atlas.close();
-      else if (test.panel.open) { test.panel.close(); test.openAtlas(); }
+      else if (test.panel?.open) { test.panel.close(); test.openAtlas(); }
       else test.openAtlas();
     } else if (!atlas.open) return;
     event.stopImmediatePropagation();

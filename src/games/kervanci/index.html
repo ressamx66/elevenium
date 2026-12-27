@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="skills-ui.css?v=axe-mastery">
   <link rel="stylesheet" href="demirci.css?v=craft-glow">
   <link rel="stylesheet" href="tarif-takip.css?v=compact-fee">
-  <link rel="stylesheet" href="ekran.css?v=1">
+  <link rel="stylesheet" href="ekran.css?v=taif-sefer">
   <script defer src="taif.js?v=jeweler-district"></script>
   <script defer src="ibadet.js?v=makeup-prayer"></script>
   <script defer src="yaban-hayati.js"></script>
@@ -25,7 +25,7 @@
   <script defer src="cevre.js"></script>
   <script defer src="cevre-cizimi.js"></script>
   <script defer src="harita-testi.js"></script>
-  <script defer src="cami.js?v=region-test"></script>
+  <script defer src="cami.js?v=taif-sefer"></script>
   <script defer src="kaynak.js?v=region-test"></script>
   <script defer src="demirci.js?v=pickaxe-mastery"></script>
   <script defer src="tarif-takip.js?v=pickaxe-mastery"></script>
@@ -51,7 +51,7 @@
   <script defer src="pars-animasyonu.js"></script>
   <script defer src="aslan-govde.js"></script>
   <script defer src="ekran.js?v=1"></script>
-  <script defer src="kervanci.js?v=region-test"></script>
+  <script defer src="kervanci.js?v=taif-sefer"></script>
   <script defer src="harita-paneli.js"></script>
   <script defer src="dunya-haritasi.js"></script>
   <script defer src="cevre-paneli.js"></script>
@@ -92,7 +92,8 @@
           <button id="open-skills" type="button" aria-haspopup="dialog">Yetenek ağacı</button>
           <button id="open-recipes" type="button" aria-haspopup="dialog" aria-controls="recipes-dialog">Tarifler</button>
           <button id="open-improvements" type="button" aria-haspopup="dialog">Geliştirmeler</button>
-          <button id="open-command" type="button" aria-haspopup="dialog">Komut paneli</button>
+          <button id="open-command" class="dev-control" type="button" aria-haspopup="dialog">Komut paneli</button>
+          <a id="open-expedition" href="?sefer=1" hidden>Taif’ten Hicaz’a · Ayrı kayıt</a>
           <details class="controls">
             <summary>Tuşlar</summary>
             <dl>
@@ -109,11 +110,12 @@
               <dt>Z</dt><dd>Bal / biber</dd>
               <dt>X</dt><dd>Özel saldırı</dd>
               <dt>C / V</dt><dd>Şifa / savunma</dd>
-              <dt>M</dt><dd>Yay menzili</dd>
-              <dt>K / L / Shift + P</dt><dd>Menzili azalt / artır / sıfırla</dd>
-              <dt>Y / U</dt><dd>Ok hızını azalt / artır</dd>
-              <dt>O / P</dt><dd>Beklemeyi azalt / artır</dd>
-              <dt>Ctrl + É</dt><dd>Komut paneli</dd>
+              <dt class="dev-control">M</dt><dd>Yay menzili</dd>
+              <dt class="dev-control">K / L / Shift + P</dt><dd>Menzili azalt / artır / sıfırla</dd>
+              <dt class="dev-control">Y / U</dt><dd>Ok hızını azalt / artır</dd>
+              <dt class="dev-control">O / P</dt><dd>Beklemeyi azalt / artır</dd>
+              <dt class="dev-control">Ctrl + É</dt><dd>Komut paneli</dd>
+              <dt class="expedition-control">F9</dt><dd>Dünya haritası ve rota</dd>
               <dt>Alt + Enter</dt><dd>Tam ekran</dd>
               <dt>Esc</dt><dd>Kapat / çık</dd>
             </dl>
@@ -221,7 +223,7 @@
         <img src="../../../assets/image/kahraman/kah-x2/mustafa-idle-front.png?v=3" alt=""> Mustafa
       </button>
     </div>
-    <button id="open-character-editor" type="button">Karakter atölyesi</button>
+    <button id="open-character-editor" class="dev-control" type="button">Karakter atölyesi</button>
     <form method="dialog"><button>Kapat</button></form>
   </dialog>
   <dialog id="character-editor" aria-labelledby="character-editor-title">

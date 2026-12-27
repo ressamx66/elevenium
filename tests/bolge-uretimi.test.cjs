@@ -16,8 +16,12 @@ function session(settings = {}, location = { protocol: "file:", search: "?harita
     document: { getElementById: element, createElement: element }, Event, CustomEvent };
   for (const file of ["ibadet.js", "yaban-hayati.js", "bolge-ayarlari.js", "arazi.js", "yol-uretimi.js", "bolge-uretimi.js", "suruler.js", "hicaz.js", "harita-testi.js", "kaynak.js"]) {
     if (file === "kaynak.js" && window.KervanciMapTest?.journey) {
-      window.KervanciSave.state = window.KervanciMapTest.journey.hero ||
-        window.KervanciIbadet.create({ getItem: () => null, setItem() {} }).state;
+      if (window.KervanciMapTest.expedition) {
+        runInNewContext(readFileSync(join(__dirname, "../src/games/kervanci/taif.js"), "utf8"), context);
+      }
+      window.KervanciSave.state = window.KervanciIbadet.create({
+        getItem: window.KervanciMapTest.readHero, setItem() {}
+      }).state;
     }
     runInNewContext(readFileSync(join(__dirname, "../src/games/kervanci", file), "utf8"), context, { filename: file });
   }
@@ -282,6 +286,84 @@ function storageForWorld() {
   const entries = new Map([["kervanci.taif.v1", "ana kayıt"]]);
   return { getItem: key => entries.get(key) ?? null, setItem: (key, value) => entries.set(key, value) };
 }
+
+test("Sefer Taif’te başlar, 12 bölgenin her birinden şehre rota bulunur", () => {
+  const { game, testMap: t, window } = session({}, { protocol: "file:", search: "?sefer=1" }, storageForWorld());
+  const atlas = window.KervanciHicaz;
+  assert.equal(t.journey.here, "taif");
+  assert.equal(t.journey.visited.size, 0);
+  assert.equal(game.world.map, "taif");
+  assert.equal(game.world.quick[0].kind, "axe");
+  assert.equal(game.world.nodes.length, 0);
+  assert.equal(t.gates.find(g => g.side === "south").to, atlas.start);
+  assert.equal(t.gates.find(g => g.to === "homes").x, window.KervanciMaps.taif.eastExit.x);
+  assert.equal(atlas.regions.size, 12);
+  for (const id of atlas.regions.keys()) {
+    const outward = atlas.route("taif", id), back = atlas.route(id, "taif");
+    assert.equal(outward[0].side, "south");
+    assert.equal(outward.at(-1).id, id);
+    assert.equal(back.at(-1).side, "west");
+    assert.equal(back.at(-1).id, "taif");
+    assert.equal(back.length, outward.length);
+  }
+});
+
+test("Taif seferi eski karakteri bir kez alır, yerel kaynakları ve avı şehre taşırken iki eski kaydı korur", () => {
+  const storage = storageForWorld();
+  const load = () => session({}, { protocol: "file:", search: "?sefer=1" }, storage);
+  const { window: initial } = load();
+  const hero = initial.KervanciSave.state;
+  hero.dirhem = 468;
+  hero.stats.health.max = 73;
+  hero.mounts = { list: [{ type: "camel", inventory: [{ kind: "wood", count: 3 }] }] };
+  Object.assign(hero.world, { map: "rural", position: { x: 11, y: 38 }, nodes: [{ kind: "stone" }],
+    treeDrops: [{ x: 14, y: 99 }], dirhemDrops: [{ x: 18, y: 99 }] });
+  hero.world.quick[0] = { kind: "axe3", count: 1 };
+  const original = JSON.stringify(hero);
+  storage.setItem("kervanci.taif.v1", original);
+  storage.setItem(initial.KervanciHicaz.key, "deneme");
+
+  const { window, game, testMap: t, generator } = load();
+  const atlas = window.KervanciHicaz, state = window.KervanciSave.state, world = game.world;
+  assert.equal(world.quick[0].kind, "axe3");
+  assert.equal(world.position.x, window.KervanciMaps.taif.spawn.x);
+  assert.equal(world.nodes.length + world.treeDrops.length + world.dirhemDrops.length, 0);
+  t.journey.destination = atlas.start;
+  t.journey.capture(t, state, []);
+  const map = generator.generate(t.journey.current, t.catalog);
+  const entry = atlas.arrival(map, t.gates[0], "taif");
+  assert.ok(t.canStart(map, entry.x, entry.y));
+  t.install(map);
+  world.map = "rural";
+  world.position = entry;
+  game.bindTrees();
+  t.herds = window.KervanciHerds.create(map, {});
+  t.bandits = [];
+  assert.equal(t.journey.destination, null);
+  assert.equal(t.gates.find(g => g.to === "taif").side, "west");
+  const tree = world.nodes.find(n => n.tree);
+  assert.ok(game.collect(tree, Date.now(), "axe3"));
+  assert.ok(game.addItem("hide"));
+  state.dirhem += 15;
+  t.journey.destination = "taif";
+  t.journey.capture(t, state, []);
+  assert.equal(load().testMap.journey.destination, "taif");
+  t.enterTown("taif");
+  world.position = { x: 960, y: 1626, facing: 6 };
+  t.journey.capture(t, state, []);
+  const b = load(), saved = b.window.KervanciSave.state;
+  assert.equal(b.testMap.journey.destination, null);
+  assert.equal(b.testMap.journey.visited.size, 1);
+  assert.equal(saved.world.map, "taif");
+  assert.equal(saved.world.position.y, 1626);
+  assert.equal(saved.dirhem, 483);
+  assert.equal(saved.stats.health.max, 73);
+  assert.equal(saved.mounts.list[0].inventory[0].count, 3);
+  assert.ok([...saved.world.quick, ...saved.world.bag].some(item => item?.kind === "hide"));
+  assert.equal(b.testMap.journey.nodes[tree.id].tree.hits, 1);
+  assert.equal(storage.getItem("kervanci.taif.v1"), original);
+  assert.equal(storage.getItem(atlas.key), "deneme");
+});
 
 test("Ayrı dünya kaydı konumu, envanteri, kaynak hasarını, avı ve süreleri saklar", () => {
   const storage = storageForWorld(), now = 1000000;

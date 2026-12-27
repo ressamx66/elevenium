@@ -2,7 +2,7 @@
 
 (() => {
   const test = window.KervanciMapTest;
-  if (!test) return;
+  if (!test || test.expedition) return;
   const { state } = window.KervanciSave;
   const engine = window.KervanciEnvironment;
   const css = document.createElement("link");

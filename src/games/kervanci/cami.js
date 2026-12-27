@@ -2,9 +2,9 @@
 
 (() => {
   const { settings, attributes, prayers, create, formatStat } = window.KervanciIbadet;
-  // The region sandbox never reads or writes a player's save.
+  // Only the journey writes to its own slot.
   const book = create(window.KervanciMapTest ? {
-    getItem: () => JSON.stringify(window.KervanciMapTest.journey?.hero || null), setItem() {}
+    getItem: window.KervanciMapTest.readHero, setItem() {}
   } : {
     getItem: key => localStorage.getItem(key),
     setItem: (key, value) => localStorage.setItem(key, value)

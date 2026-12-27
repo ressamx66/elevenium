@@ -9,7 +9,7 @@ window.KervanciEnvironmentArt = (() => {
     ctx.moveTo(x, y);
     ctx.lineTo(u, v);
   }
-  function create(env) {
+  function create(env, lights = env.map.camps) {
     const { map } = env;
     let seed = map.seed;
     const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
@@ -17,8 +17,8 @@ window.KervanciEnvironmentArt = (() => {
       x: random(), y: random(), size: .4 + .6 * random(), phase: tau * random()
     }));
     const grass = [];
-    const field = window.KervanciTerrain.fieldFor(map);
-    for (let i = 0; i < Math.min(1400, map.width * map.height / 2400); i++) {
+    const field = env.paths && window.KervanciTerrain.fieldFor(map);
+    for (let i = 0; field && i < Math.min(1400, map.width * map.height / 2400); i++) {
       const x = random() * map.width, y = random() * map.height;
       if (field.value(field.plants, x, y) > .37 && !window.KervanciTerrain.roadAt(map, x, y) &&
           !window.KervanciTerrain.obstacleAt(map, x, y, 12)) grass.push({ x, y, size: random() });
@@ -240,7 +240,7 @@ window.KervanciEnvironmentArt = (() => {
         shade.addColorStop(0, "#ffca7930"); shade.addColorStop(.18, "#442d4a48");
         shade.addColorStop(.42, "#17265094"); shade.addColorStop(1, "#060e2cd6");
         ctx.globalAlpha = night; coat(shade);
-        for (const fire of map.camps) {
+        for (const fire of lights) {
           if (!inView(fire, c, 120)) continue;
           const light = ctx.createRadialGradient(fire.x, fire.y, 0, fire.x, fire.y, 94 + 4 * Math.sin(t * 7));
           light.addColorStop(0, "#ffab5299"); light.addColorStop(1, "#ff873600");

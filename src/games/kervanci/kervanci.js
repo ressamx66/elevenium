@@ -2,9 +2,11 @@
 
 (() => {
   const maps = window.KervanciMaps;
-  const mapTest = window.KervanciMapTest;
+  const session = window.KervanciMapTest;
   const harvest = window.KervanciKaynak;
   const { world, settings, kinds, assetRoot, bag } = harvest;
+  // Only generated regions use terrain, weather, herds and regional collisions.
+  let mapTest = world.map === "rural" ? session : null;
   const { state, save } = window.KervanciSave;
   const { secondsPerHour } = window.KervanciIbadet.settings;
   let city = maps[world.map];
@@ -42,10 +44,10 @@
   const characterSelect = document.getElementById("character-select");
   let selectedCharacter = "default";
   try {
-    if (localStorage.getItem("kervanci-character") === "mustafa") selectedCharacter = "mustafa";
+    if ((world.character ?? localStorage.getItem("kervanci-character")) === "mustafa") selectedCharacter = "mustafa";
   } catch {}
   const characterEditorFrame = document.getElementById("character-editor-frame");
-  const modalOpen = () => mapTest?.weatherPanel?.open || mapTest?.atlas?.open || mapTest?.panel?.open || commandDialog.open || travelerDialog.open || skillsDialog.open || recipesDialog.open || improvementsDialog.open || characterEditor.open || characterSelect.open || dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
+  const modalOpen = () => session?.weatherPanel?.open || session?.atlas?.open || session?.panel?.open || commandDialog.open || travelerDialog.open || skillsDialog.open || recipesDialog.open || improvementsDialog.open || characterEditor.open || characterSelect.open || dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
   const playerBusy = () => modalOpen() || changing || drinkStartedAt !== null;
   const prompt = document.getElementById("prompt");
   const keys = new Set();
@@ -53,7 +55,7 @@
   const sprintKeys = ["ShiftLeft", "ShiftRight"];
   const sprintMultiplier = 1.6;
   const player = { ...maps.taif.spawn, facing: 6, ...world.position,
-    radius: mapTest ? window.KervanciRegionConfig.terrain.playerRadius : 14, speed: 130 };
+    radius: session ? window.KervanciRegionConfig.terrain.playerRadius : 14, speed: 130 };
   const homeRecords = state.homes ||= {};
   const mounts = state.mounts ||= { donkey: false };
   mounts.inventory ||= Array(8).fill(null);
@@ -860,7 +862,7 @@
     return image;
   });
   const banditFacing = heading => (Math.round(heading / (Math.PI / 4)) + 10) % 8;
-  const enemies = mapTest ? [] : [enemy, bandit];
+  const enemies = session ? [] : [enemy, bandit];
   const herdControls = {
     blocked: resourceBlocks,
     damagePlayer: (amount, attacker, now) => damagePlayer(now, amount, { type: "enemy", attacker }),
@@ -874,7 +876,7 @@
   };
   let herds, wildlife = [fox, pars, lion];
   // Special attacks retain this array, so replace its contents in place on arrival.
-  const combatTargets = mapTest ? [] : [...enemies, deer, ...wildlife];
+  const combatTargets = session ? [] : [...enemies, deer, ...wildlife];
   function populateRegion() {
     const environment = mapTest.environment = window.KervanciEnvironment.create(
       mapTest.map, state, mapTest.climate, mapTest.journey?.environment);
@@ -1057,7 +1059,7 @@
     return { family, tier, scale: scale * 2, frames, stump: loadTreeFrame(folder, prefix, ...stump), fallen: frames[frames.length - 1] };
   });
   const treeArtByTier = new Map(treeArt.map(art => [art.tier, art]));
-  if (mapTest) mapTest.art = { resourceArt, treeArtByTier };
+  if (session) session.art = { resourceArt, treeArtByTier };
   const woodImages = new Map(["wood", ...harvest.treeWoodKinds].map(kind => {
     const image = new Image();
     image.src = assetRoot + harvest.items[kind].icon;
@@ -1227,9 +1229,10 @@
   function storePosition() {
     const pose = special.active?.kind === "spear" && blocked(player.x, player.y) ? special.active : player;
     world.position = { x: pose.x, y: pose.y, facing: player.facing };
-    if (mapTest?.journey) {
-      mapTest.journey.capture(mapTest, state, thrownSpears);
-      mapTest.showSave?.();
+    if (session?.journey) {
+      if (session.expedition) world.character = selectedCharacter;
+      session.journey.capture(session, state, thrownSpears);
+      session.showSave?.();
     }
     save();
   }
@@ -1238,17 +1241,26 @@
     const atlas = window.KervanciHicaz;
     const next = atlas.regions.get(gate.to).settings;
     const started = performance.now();
-    const map = window.KervanciRegionGenerator.generate(next, mapTest.catalog);
-    const spawn = atlas.arrival(map, gate, mapTest.map.id);
+    const map = window.KervanciRegionGenerator.generate(next, session.catalog);
+    const spawn = atlas.arrival(map, gate, session.journey.here);
     const elapsed = performance.now() - started;
     changeMap({ to: "rural", map, elapsed, spawn, facing: spawn.facing, message: gate.name +
       " · " + window.KervanciRegionConfig.risk[next.security].info });
   }
 
-  function enterRegion(exit) {
+  function switchZone(exit) {
     storePosition();
-    for (const list of [dirhemDrops, harvest.treeDrops, thrownSpears, woodPulls, miningRewards, nearbyFindRewards]) list.length = 0;
+    for (const list of [dirhemDrops, harvest.treeDrops, thrownSpears, woodPulls, treeParticles, miningRewards, nearbyFindRewards]) list.length = 0;
     floors.delete("rural");
+    if (!exit.map) {
+      mapTest = herds = null;
+      wildlife = [];
+      combatTargets.length = enemies.length = 0;
+      session.enterTown(exit.to);
+      harvest.bindTrees();
+      return;
+    }
+    mapTest = session;
     mapTest.install(exit.map);
     harvest.bindTrees();
     for (const node of world.nodes) bowTrajectory.setResourceHeight(node, harvest.treeTiers.get(node));
@@ -1296,7 +1308,7 @@
     notice.hidden = true;
     fade.classList.add("dark");
     setTimeout(() => {
-      if (exit.map) enterRegion(exit);
+      if (exit.map || (session?.expedition && exit.to !== "rural")) switchZone(exit);
       world.map = exit.to;
       city = maps[world.map];
       Object.assign(player, exit.spawn, { facing: exit.facing });
@@ -1306,6 +1318,7 @@
       resizeView();
       storePosition();
       updateRegion();
+      session?.refreshRoute?.();
       nearby = null;
       prompt.hidden = true;
       if (exit.message) {
@@ -1321,6 +1334,9 @@
   function blocked(x, y, piercing = false) {
     const r = player.radius;
     if (x < r || y < r || x > city.width - r || y > city.height - r) return true;
+    // Holding a movement key at a city gate must leave E in reach, inside the walls.
+    if (session?.expedition && !mapTest && (x < city.exit.x ||
+        (city.eastExit && x > city.eastExit.x) || (city.gate && y > city.gate.y - r))) return true;
     if (mapTest && window.KervanciTerrain.obstacleAt(mapTest.map, x, y, r)) return true;
     if (resourceBlocks(x, y, r)) return true;
     if (!piercing && enemies.some(target => enemyVisible(target) &&
@@ -1561,12 +1577,13 @@
     }
     if (mapTest) mapTest.measure(player, mount?.type, surface, distance);
     screen.follow(camera, city, player, 1 - Math.exp(-8 * dt));
-    const exit = (mapTest ? mapTest.gates : [city.exit, city.eastExit]).find(entry =>
+    const exit = (session ? session.gates : [city.exit, city.eastExit]).find(entry =>
       entry && Math.hypot(player.x - entry.x, player.y - entry.y) <= 66);
     const place = exit || mapTest?.environment.nearWater(player.x, player.y) || city.places.find(placeIsNear);
     if (place !== nearby) {
       nearby = place;
       prompt.hidden = !place;
+      prompt.classList.toggle("south-gate", exit?.side === "south");
       prompt.textContent = place ? place.name + (place.to ? " · E - Geçiş" :
         place.id === "well" ? " · E - Su iç ve binekleri sula" : place.id === "dry" ? "" : " · E - Etkileşim") : "";
     }
@@ -1625,9 +1642,11 @@
     }
   }
 
+  const placeName = place => place.id.startsWith("TE-") ?
+    place.id + " · " + (homeRecord(place).owner ? "Dolu" : "Boş") : place.name;
+
   function drawPlace(place) {
-    const { x, y, w, h, tint, name, id } = place;
-    const label = id.startsWith("TE-") ? place.id + " · " + (homeRecord(place).owner ? "Dolu" : "Boş") : name;
+    const { x, y, w, h, tint, id } = place;
     const center = x + w / 2;
     ctx.fillStyle = "#5e3e2d44";
     ctx.fillRect(x + 10, y + 12, w, h);
@@ -1665,7 +1684,7 @@
     ctx.fillStyle = "#382719";
     ctx.font = "600 16px system-ui";
     ctx.textAlign = "center";
-    ctx.fillText(label, center, y - 10);
+    if (!session?.expedition) ctx.fillText(placeName(place), center, y - 10);
     ctx.strokeStyle = nearby === place ? "#fff2a9" : "#7d563bb0";
     ctx.lineWidth = 2;
     ctx.strokeRect(center - 46, y + h + 4, 92, 68);
@@ -3792,6 +3811,9 @@
     ctx.restore();
   }
 
+  const townSky = session?.expedition && window.KervanciEnvironment.townSky(
+    window.KervanciHicaz.regions.get(window.KervanciHicaz.start).settings, state);
+  const townSkies = new Map();
   function draw(now) {
     treeLandingEffects.prune(Date.now());
     if (!floors.has(world.map)) floors.set(world.map, terrain());
@@ -3806,17 +3828,17 @@
     ctx.textAlign = "center";
     if (world.map === "taif") {
       ctx.fillRect(gate.x - gate.width / 2, gate.y, gate.width, 8);
-      ctx.fillText("Taif Kapısı", gate.x, gate.y + 56);
+      if (!session?.expedition) ctx.fillText("Taif Kapısı", gate.x, gate.y + 56);
       gateTowers.forEach(drawWall);
       westTowers.forEach(drawWall);
       ctx.fillStyle = "#473123";
-      ctx.fillText(city.eastExit.name, city.eastExit.x - 12, city.eastExit.y - 26);
+      if (!session?.expedition) ctx.fillText(city.eastExit.name, city.eastExit.x - 12, city.eastExit.y - 26);
     } else if (!mapTest) {
       drawWall({ x: city.exit.x - 16, y: city.exit.y - 65, w: 32, h: 28 });
       drawWall({ x: city.exit.x - 16, y: city.exit.y + 37, w: 32, h: 28 });
     }
     ctx.fillStyle = "#473123";
-    if (!mapTest) ctx.fillText(city.exit.name, city.exit.x + 22, city.exit.y - 26);
+    if (!session) ctx.fillText(city.exit.name, city.exit.x + 22, city.exit.y - 26);
     city.walls.forEach(drawWall);
     city.places.forEach(drawPlace);
     rain.drawGround();
@@ -3936,8 +3958,32 @@
     healing.draw(ctx, player);
     defense.draw(ctx, player, Boolean(leader));
     rain.drawAir();
-    mapTest?.weatherArt.air(ctx, camera, player);
-    mapTest?.drawSigns?.(ctx, camera, player);
+    if (mapTest) mapTest.weatherArt.air(ctx, camera, player);
+    else if (townSky) {
+      if (!townSkies.has(city)) {
+        const lights = city.places.map(p => ({ x: p.x + p.w / 2, y: p.y + p.h }));
+        if (city.gate) lights.push(city.gate);
+        townSkies.set(city, window.KervanciEnvironmentArt.create(townSky, lights));
+      }
+      townSkies.get(city).air(ctx, camera, player);
+      // Keep shop and house names readable under the night and storm overlays.
+      ctx.save();
+      ctx.font = "600 16px system-ui";
+      ctx.textAlign = "center";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#362318df";
+      ctx.fillStyle = "#ffefc6";
+      for (const place of city.places) {
+        const x = place.x + place.w / 2, y = place.y - 10;
+        const label = placeName(place);
+        ctx.globalAlpha = Math.abs(x - player.x) < 80 && Math.abs(y - player.y + 40) < 57 ? .4 : 1;
+        ctx.strokeText(label, x, y);
+        ctx.fillText(label, x, y);
+      }
+      ctx.restore();
+    }
+    session?.drawSigns?.(ctx, camera, player);
     ctx.restore();
   }
 
@@ -4232,6 +4278,7 @@
   });
 
   function handleCommandShortcut(event) {
+    if (session?.expedition) return false;
     if (!event.ctrlKey || event.altKey || event.metaKey ||
         (!["Backquote", "IntlBackslash"].includes(event.code) && event.key?.toLowerCase() !== "é")) return false;
     event.preventDefault();
@@ -4249,6 +4296,10 @@
     return true;
   }
 
+  if (session?.expedition) {
+    document.body.classList.add("expedition");
+    document.title = "Kervancı · Taif’ten Hicaz’a";
+  }
   document.getElementById("open-command").addEventListener("click", () => {
     if (playerBusy()) return;
     keys.clear();
@@ -4421,7 +4472,7 @@
     option.addEventListener("click", () => {
       selectedCharacter = option.dataset.character;
       mustafaWalkDistance = 0;
-      try { if (!mapTest) localStorage.setItem("kervanci-character", selectedCharacter); } catch {}
+      try { if (!session) localStorage.setItem("kervanci-character", selectedCharacter); } catch {}
       renderCharacterSelection();
     });
   }
@@ -4461,7 +4512,7 @@
   }, true);
   window.addEventListener("keydown", event => {
     if (handleCommandShortcut(event) || commandDialog.open || characterEditor.open) return;
-    if (["KeyO", "KeyP"].includes(event.code) && !event.shiftKey && !event.ctrlKey &&
+    if (!session?.expedition && ["KeyO", "KeyP"].includes(event.code) && !event.shiftKey && !event.ctrlKey &&
         !event.altKey && !event.metaKey && !event.target.closest?.("input, textarea, select, [contenteditable]") &&
         !playerBusy() && selectedKind() === "bow") {
       event.preventDefault();
@@ -4472,7 +4523,7 @@
       }
       return;
     }
-    if (["KeyY", "KeyU"].includes(event.code) && !event.ctrlKey && !event.altKey && !event.metaKey &&
+    if (!session?.expedition && ["KeyY", "KeyU"].includes(event.code) && !event.ctrlKey && !event.altKey && !event.metaKey &&
         !event.target.closest?.("input, textarea, select, [contenteditable]") && !playerBusy() &&
         selectedKind() === "bow") {
       event.preventDefault();
@@ -4483,7 +4534,7 @@
       }
       return;
     }
-    if ((["KeyK", "KeyL"].includes(event.code) || event.code === "KeyP" && event.shiftKey) &&
+    if (!session?.expedition && (["KeyK", "KeyL"].includes(event.code) || event.code === "KeyP" && event.shiftKey) &&
         !event.ctrlKey && !event.altKey && !event.metaKey &&
         !event.target.closest?.("input, textarea, select, [contenteditable]") && !playerBusy() &&
         selectedKind() === "bow") {
@@ -4497,7 +4548,7 @@
       }
       return;
     }
-    if (event.code === "KeyM" && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey &&
+    if (!session?.expedition && event.code === "KeyM" && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey &&
         !event.target.closest?.("input, textarea, select, [contenteditable]") && !playerBusy()) {
       if (selectedKind() === "bow") {
         event.preventDefault();
@@ -4581,7 +4632,7 @@
     if (event.code === "KeyE" && nearby && !playerBusy() && !special.active && !event.repeat) {
       keys.clear();
       if (nearby.to) {
-        if (mapTest?.journey) crossRegion(nearby);
+        if (session?.journey && window.KervanciHicaz.regions.has(nearby.to)) crossRegion(nearby);
         else changeMap(nearby);
         return;
       }
@@ -4641,8 +4692,8 @@
     stopFootsteps();
     storePosition();
   });
-  if (mapTest?.journey) {
-    mapTest.store = storePosition;
+  if (session?.journey) {
+    session.store = storePosition;
     document.addEventListener("visibilitychange", () => { if (document.hidden) storePosition(); });
   }
   document.addEventListener("visibilitychange", () => {
@@ -4713,8 +4764,8 @@
   let previous = performance.now();
   function frame(now) {
     if (spearCharge && (selectedKind() !== "spear" || modalOpen() || changing || document.hidden)) spearCharge = null;
-    speedHud.hidden = selectedKind() !== "bow";
-    cooldownHud.hidden = selectedKind() !== "bow";
+    speedHud.hidden = session?.expedition || selectedKind() !== "bow";
+    cooldownHud.hidden = session?.expedition || selectedKind() !== "bow";
     if (selectedKind() === "bow" && !playerBusy() && now >= cooldownRepeatAt) {
       const direction = Number(keys.has("KeyP")) - Number(keys.has("KeyO"));
       if (direction) {
@@ -4731,7 +4782,7 @@
     }
     updateHoneyHud();
     const dt = Math.min(0.05, (now - previous) / 1000);
-    if (!mapTest && !modalOpen() && !changing && !document.hidden && !travelerNearby()) {
+    if (!session && !modalOpen() && !changing && !document.hidden && !travelerNearby()) {
       traveler.update(dt);
     }
     if (enemyDeath && now - enemyDeath.at >= deathFx.duration) enemyDeath = null;
@@ -4771,7 +4822,7 @@
     updateHooves();
     previous = now;
     attack(now);
-    if (!mapTest) {
+    if (!session) {
       refillEnemy(now, enemy, enemyHome, enemyStats);
       refillEnemy(now, bandit, banditHome, banditStats);
       updateEnemy(dt, now, enemy, enemyHome, enemyStats);

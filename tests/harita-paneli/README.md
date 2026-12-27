@@ -1,5 +1,16 @@
 # Kervancı · Bölge atölyesi
 
+## Aşama 6 · Taif’ten Hicaz’a
+
+[Taif seferini aç](taif.html) veya yerel oyunda **Menü → Taif’ten Hicaz’a · Ayrı kayıt** seçeneğini kullan. Aynı tarayıcıda ve aynı adreste ilk açılışta Taif karakterinin bir kopyasıyla şehir merkezinde başlarsın. Ana kayıt ve Hicaz test kaydı ayrı kalır. Sonraki açılışlarda sefer `kervanci.sefer.v1` kaydından devam eder.
+
+1. **S** ile ana yolu güneye takip et. İki kulenin arasında **E** ile **T1 Taif Çevresi**’ne geç. Şehrin batı kapısı da aynı bölgeye çıkar. Doğu kapısından Taif Evleri’ne gidilir.
+2. **F9** ile haritada bir bölge seçip **Rotayı izle** düğmesine bas. Sağ üstte sıradaki geçidin yönü görünür. Her geçişi tabelanın yanında **E** ile yap.
+3. Odun veya av ürünü topla. **F9 → Taif Şehri → Rotayı izle** ile geri dön. Taif Çevresi’nin batı geçidi şehir surlarının içine açılır.
+4. **I** ile çantayı kontrol et. Yenilediğinde karakter, kervan, eşyalar, dirhem ve keşfettiğin bölgeler korunur.
+
+Seferde F7 ve F8 geliştirme panelleri, komutlar ve yay deneme ayarları kapalıdır. Bu araçlar için [Hicaz test dünyasını](hicaz.html) kullan.
+
 ## Aşama 5 · Çevre ve zaman
 
 [Hicaz test dünyasını aç](hicaz.html). Oyundayken **F7** tuşuna bas veya sağ üstteki hava düğmesini kullan. **F8** bölge atölyesini, **F9** dünya haritasını açar. Çevre denemelerini tek bir bölgede kayıt bırakmadan yapmak istersen [atölyede](index.html) **Haritada Dene** seçeneğini kullan.

@@ -40,12 +40,18 @@ window.KervanciHicaz = (() => {
     regions.set(id, { settings, px, py });
   }
 
+  // The city is a stop on the route, not a thirteenth generated region.
+  const town = { px: 116, py: 222, settings: { id: "taif", name: "Taif Şehri",
+    neighbors: { south: start } } };
   // Breadth-first search gives walking instructions, never a teleport.
   function route(from, to) {
     const queue = [{ id: from, steps: [] }], seen = new Set([from]);
     for (const item of queue) {
       if (item.id === to) return item.steps;
-      for (const [side, id] of Object.entries(regions.get(item.id).settings.neighbors)) {
+      const place = item.id === "taif" ? town : regions.get(item.id);
+      const links = place.settings.neighbors;
+      const next = item.id === start && to === "taif" ? { ...links, west: "taif" } : links;
+      for (const [side, id] of Object.entries(next)) {
         if (seen.has(id)) continue;
         queue.push({ id, steps: [...item.steps, { side, id }] });
         seen.add(id);
@@ -55,6 +61,10 @@ window.KervanciHicaz = (() => {
   }
 
   function arrival(map, exit, sourceId) {
+    if (sourceId === "taif" && map.id === start && exit.to === start) {
+      const entry = map.entrances.find(e => e.side === "west");
+      return { x: entry.x, y: entry.y, facing: directions.east.facing };
+    }
     const back = map.exits.find(e => e.side === exit.opposite && e.to === sourceId);
     const entry = map.entrances.find(e => e.side === exit.opposite);
     if (!back || !entry || exit.to !== map.id) throw new Error("Karşılıklı geçit bulunamadı.");
@@ -62,11 +72,13 @@ window.KervanciHicaz = (() => {
   }
 
   const key = "kervanci.hicaz.test.v1";
-  function open(storage) {
+  const expeditionKey = "kervanci.sefer.v1";
+  function open(storage, expedition = false) {
+    const saveKey = expedition ? expeditionKey : key;
     let data = { version: config.version, region: start, visited: [], changes: {}, revision: 0 };
     let error = "", locked = false;
     try {
-      const saved = JSON.parse(storage.getItem(key) || "null");
+      const saved = JSON.parse(storage.getItem(saveKey) || "null");
       if (saved) {
         if (saved.version !== config.version || !regions.has(saved.region) ||
             !Array.isArray(saved.visited) || !saved.visited.every(id => regions.has(id)) ||
@@ -91,18 +103,23 @@ window.KervanciHicaz = (() => {
       error = "Dünya kaydı okunamadı. Eski kayıt korunuyor, bu oturum geçici.";
     }
     const visited = new Set(data.visited);
-    visited.add(data.region);
-    let destination = regions.has(data.destination) ? data.destination : null;
+    let here = expedition && data.hero?.world.map !== "rural" ? "taif" : data.region;
+    if (here !== "taif") visited.add(here);
+    const known = id => regions.has(id) || (expedition && id === "taif");
+    let destination = known(data.destination) && data.destination !== here ? data.destination : null;
     function enter(id) {
-      if (!regions.has(id)) throw new Error("Bilinmeyen bölge.");
-      data.region = id;
-      visited.add(id);
+      if (!known(id)) throw new Error("Bilinmeyen bölge.");
+      here = id;
+      if (id !== "taif") {
+        data.region = id;
+        visited.add(id);
+      }
       if (destination === id) destination = null;
     }
     // The save contains no terrain cells, art or duplicate spawn plans.
-    function capture(test, state, spears, now = Date.now(), tick = performance.now()) {
+    function captureRegion(test, world, spears, now, tick) {
       const { map, catalog, herds, bandits } = test;
-      const { nodes, treeDrops, dirhemDrops, ...pack } = state.world;
+      const { nodes, treeDrops, dirhemDrops } = world;
       const changed = {};
       for (const node of nodes) {
         if (node.tree ? node.tree.hits || node.tree.state !== "STANDING" :
@@ -120,16 +137,20 @@ window.KervanciHicaz = (() => {
       data.changes[map.id] = { seed: map.seed, nodes: changed, animals, bandits: enemies,
         environment: test.environment?.snapshot(),
         treeDrops: treeDrops.slice(), dirhemDrops: dirhemDrops.slice(), spears: spears.slice() };
+    }
+    function capture(test, state, spears, now = Date.now(), tick = performance.now()) {
+      if (here !== "taif") captureRegion(test, state.world, spears, now, tick);
       if (locked) return;
+      const { nodes, treeDrops, dirhemDrops, ...pack } = state.world;
       try {
-        const previous = storage.getItem(key);
+        const previous = storage.getItem(saveKey);
         if ((previous ? JSON.parse(previous).revision : 0) !== data.revision) {
           locked = true;
           error = "Dünya başka bir sekmede değişti. Son kaydı yüklemek için sayfayı yenile.";
           return;
         }
         const revision = data.revision + 1;
-        storage.setItem(key, JSON.stringify({ ...data, hero: { ...state, world: pack },
+        storage.setItem(saveKey, JSON.stringify({ ...data, hero: { ...state, world: pack },
           visited: [...visited], destination, revision, savedAt: now }));
         data.revision = revision;
         data.savedAt = now;
@@ -165,6 +186,7 @@ window.KervanciHicaz = (() => {
       spears.push(...delta.spears);
     }
     return { visited, enter, capture, restore,
+      get here() { return here; },
       get current() { return regions.get(data.region).settings; },
       get environment() { return data.changes[data.region]?.environment || {}; },
       get nodes() { return data.changes[data.region]?.nodes || {}; },
@@ -172,8 +194,8 @@ window.KervanciHicaz = (() => {
       get error() { return error; },
       get savedAt() { return data.savedAt; },
       get destination() { return destination; },
-      set destination(id) { destination = regions.has(id) && id !== data.region ? id : null; }
+      set destination(id) { destination = known(id) && id !== here ? id : null; }
     };
   }
-  return { regions, directions, route, arrival, open, start, key };
+  return { regions, town, directions, route, arrival, open, start, key, expeditionKey };
 })();

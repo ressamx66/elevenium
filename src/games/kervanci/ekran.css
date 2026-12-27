@@ -19,7 +19,7 @@ main :is(button, a, summary, [role=button]):focus-visible {
   outline-offset: 3px;
 }
 main .over-player:not(:hover, :has(:focus-visible), :has(details[open])) { opacity: .22; }
-body:has(#game-menu[open]) > #recipe-tracker { visibility: hidden; }
+body:has(#game-menu[open]) > :is(#recipe-tracker, #world-open, #climate-open, #region-open) { visibility: hidden; }
 .player-hud, .location-hud, .game-tools, .inventory-bar, .caravan-hud, #job-tracker {
   position: absolute;
   z-index: 2;
@@ -205,6 +205,9 @@ body:has(#game-menu[open]) > #recipe-tracker { visibility: hidden; }
 .menu-panel :is(button, summary)::after { content: "›"; float: right; color: var(--gold); }
 .menu-panel .controls[open] > summary::after { transform: rotate(90deg); }
 .menu-panel a { color: var(--gold); padding-bottom: 3px; }
+#open-expedition[hidden],
+body.expedition :is(.dev-control, .dev-control + dd),
+body:not(.expedition) :is(.expedition-control, .expedition-control + dd) { display: none; }
 .controls dl { display: grid; grid-template-columns: auto 1fr; gap: 6px; font-size: 12px; }
 .controls dt { color: #ffdf96; }
 .controls dd { margin: 0; text-align: right; }
@@ -315,6 +318,7 @@ body:has(#game-menu[open]) > #recipe-tracker { visibility: hidden; }
   z-index: 4;
 }
 #prompt { bottom: calc(var(--bottom) + var(--slot) + 28px); }
+#prompt.south-gate { bottom: 38%; }
 #harvest-notice { top: 17%; }
 #skill-ready-notice { top: 24%; font-size: clamp(15px, 1.5vw, 23px); }
 body > #recipe-tracker:not([hidden]) {

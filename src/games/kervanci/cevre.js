@@ -61,6 +61,27 @@ window.KervanciEnvironment = (() => {
     return { kind, event, season, ...weather[kind] };
   }
 
+  // Share the approach road's hourly sky without running wild events inside the walls.
+  function townSky(settings, state) {
+    const map = { ...settings, climate: window.KervanciRegionConfig.biomes[settings.biome].climate,
+      terrain: { water: [], relief: [] } };
+    let hour, sky;
+    return {
+      map,
+      get minute() { return absolute(state); },
+      get daylight() { return daylight(this.minute); },
+      get elapsed() { return performance.now() / 1000; },
+      get conditions() {
+        const current = Math.floor(this.minute / 60);
+        if (current !== hour) {
+          hour = current;
+          sky = forecast(map, this.minute, { event: "none" });
+        }
+        return sky;
+      }
+    };
+  }
+
   function create(map, state, prefs = {}, saved = {}) {
     let minute = absolute(state);
     const paths = window.KervanciTrails.create(map, Array.isArray(saved.paths) ? saved.paths : []);
@@ -224,5 +245,5 @@ window.KervanciEnvironment = (() => {
       get sight() { return conditions.sight * (.7 + .3 * daylight(minute)); },
       snapshot: () => ({ ...ecology, minute, paths: paths.snapshot(minute) }) };
   }
-  return { create, forecast, daylight, weather, events, seasons, seasonAt, seasonLength };
+  return { create, townSky, forecast, daylight, weather, events, seasons, seasonAt, seasonLength };
 })();

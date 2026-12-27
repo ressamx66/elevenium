@@ -4,23 +4,55 @@
   // Only an explicitly requested local session can replace the rural map.
   const local = location.protocol === "file:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   const params = new URLSearchParams(location.search);
-  if (!local || params.get("haritaTest") !== "1") return;
+  const expedition = params.get("sefer") === "1";
+  if (!local) return;
+  const link = document.getElementById("open-expedition");
+  if (link) link.hidden = expedition;
+  if (!expedition && params.get("haritaTest") !== "1") return;
 
   const config = window.KervanciRegionConfig;
   const generator = window.KervanciRegionGenerator;
   const terrain = window.KervanciTerrain;
-  const test = window.KervanciMapTest = { prepare, ground: window.KervanciTerrainArt?.ground, measure, canStart };
+  const test = window.KervanciMapTest = { expedition, prepare, ground: window.KervanciTerrainArt?.ground, measure, canStart };
   test.climate = { weather: "auto", event: "auto", season: "auto", clockRate: 1, trails: true, weight: 1 };
   const atlas = window.KervanciHicaz;
-  const journey = test.journey = params.get("dunya") === "1" ? atlas?.open({
+  const journey = test.journey = expedition || params.get("dunya") === "1" ? atlas.open({
     getItem: key => localStorage.getItem(key),
     setItem: (key, value) => localStorage.setItem(key, value)
-  }) : null;
+  }, expedition) : null;
+  test.readHero = key => {
+    // The original save is a read-only starting point for a new expedition.
+    if (expedition && !journey.hero && !journey.error) return localStorage.getItem(key);
+    return JSON.stringify(journey?.hero || null);
+  };
   const parties = { foot: [], camel: ["camel"], horse: ["horse"], donkey: ["donkey"], caravan: ["camel", "horse", "donkey"] };
   test.party = Object.hasOwn(parties, params.get("grup")) ? params.get("grup") : "foot";
   test.night = params.get("vakit") === "gece";
   function prepare(world, rural, catalog, miningProgress) {
     test.catalog = catalog;
+    test.install = next => install(world, rural, next);
+    if (expedition) {
+      test.enterTown = zone => enterTown(world, zone);
+      if (journey.here === "taif") {
+        const zone = journey.hero && world.map === "homes" ? "homes" : "taif";
+        const city = window.KervanciMaps[zone];
+        if (!journey.hero) {
+          // Old rural nodes and loose items belong to the hand-built map.
+          if (!world.nodes && !world.quick[0]) world.quick[0] = { kind: "axe", count: 1 };
+          world.treeDrops = [];
+          world.dirhemDrops = [];
+          world.position = null;
+        }
+        const { x, y } = world.position || {};
+        if (!Number.isFinite(x) || !Number.isFinite(y) || x < 14 || x > city.width - 14 ||
+            y < 14 || y > city.height - 14) {
+          const spawn = zone === "homes" ? window.KervanciMaps.taif.eastExit.spawn : city.spawn;
+          world.position = { ...spawn, facing: zone === "homes" ? 0 : 2 };
+        }
+        test.enterTown(zone);
+        return;
+      }
+    }
     if (journey) {
       test.settings = journey.current;
       test.playing = true;
@@ -34,7 +66,6 @@
     const start = performance.now();
     const map = generator.generate(test.settings, catalog);
     test.elapsed = performance.now() - start;
-    test.install = next => install(world, rural, next);
     test.install(map);
     world.map = "rural";
     if (journey && journey.hero) {
@@ -71,6 +102,20 @@
     miningProgress.levels.pickaxe7 = 6;
   }
 
+  function enterTown(world, zone) {
+    const { taif, homes } = window.KervanciMaps;
+    journey.enter("taif");
+    world.map = zone;
+    world.nodes = [];
+    test.map = test.environment = test.weatherArt = test.herds = test.index = test.current = null;
+    const road = { to: atlas.start, name: "Taif Çevresi · T1", color: config.risk.green.color };
+    test.gates = zone === "homes" ? [{ ...homes.exit, side: "west", color: "#ffd47d" }] : [
+      { ...taif.gate, ...road, side: "south" },
+      { x: taif.exit.x, y: taif.exit.y, ...road, side: "west" },
+      { ...taif.eastExit, side: "east", color: "#ffd47d" }
+    ];
+  }
+
   function install(world, rural, map) {
     test.map = map;
     const label = config.security[map.security];
@@ -82,6 +127,12 @@
     if (journey) {
       journey.enter(map.id);
       test.settings = journey.current;
+      if (expedition && map.id === atlas.start) {
+        const { gate } = window.KervanciMaps.taif;
+        const west = map.exits.find(g => g.side === "west");
+        test.gates.push({ ...west, to: "taif", name: atlas.town.settings.name, color: "#ffd47d",
+          spawn: { x: gate.x, y: gate.y - 92 }, facing: 6, message: "Taif’e döndün." });
+      }
       for (const gate of map.exits.filter(g => g.to)) {
         const next = atlas.regions.get(gate.to).settings;
         test.gates.push({ ...gate, name: next.name + " · T" + next.tier + " · " + config.security[next.security],
