@@ -98,9 +98,10 @@
     renderMountInventory();
     if (!bagDialog.open) bagDialog.showModal();
   }
-  const donkey = { name: "Eşek", price: 150, capacityGrams: 120000, speed: 1, water: "Düşük", endurance: "Orta", waterLiters: 10, waterUnits: 10, waterHours: 6, icon: assetRoot + "hayvan/esek_3.png" };
-  const camel = { name: "Deve", price: 750, capacityGrams: 300000, speed: 1.2, water: "Orta", endurance: "Çok yüksek", waterLiters: 20, waterUnits: 20, waterHours: 12, icon: assetRoot + "hayvan/deve_2.png" };
-  const horse = { name: "At", price: 450, capacityGrams: 180000, speed: 2, water: "Yüksek", endurance: "Düşük", waterLiters: 30, waterUnits: 30, waterHours: 4, icon: "horse/at_2.png" };
+  const mountIcons = assetRoot + "hayvan/yeni_hayvan/pazar/";
+  const donkey = { name: "Eşek", price: 150, capacityGrams: 120000, speed: 1, water: "Düşük", endurance: "Orta", waterLiters: 10, waterUnits: 10, waterHours: 6, icon: mountIcons + "esek.png" };
+  const camel = { name: "Deve", price: 750, capacityGrams: 300000, speed: 1.2, water: "Orta", endurance: "Çok yüksek", waterLiters: 20, waterUnits: 20, waterHours: 12, icon: mountIcons + "deve.png" };
+  const horse = { name: "At", price: 450, capacityGrams: 180000, speed: 2, water: "Yüksek", endurance: "Düşük", waterLiters: 30, waterUnits: 30, waterHours: 4, icon: mountIcons + "at.png" };
   const speciesByType = { donkey, camel, horse };
   const resalePrice = species => Math.floor(species.price * .75);
   const mountSpecies = mount => speciesByType[mount?.type] ?? donkey;
@@ -172,12 +173,12 @@
   const caravanTrail = [];
   const mountRideButton = document.getElementById("mount-ride");
   function updateRideButton() {
-    mountRideButton.textContent = riding() ? "Binekten in" : "Bu bineğe bin";
+    mountRideButton.textContent = riding() && mounts.riding === selectedMount ? "Binekten in" : "Bineğe bin";
   }
   function toggleRide(index) {
     if (special.active) return;
-    if ((!riding() && !mounts.list[index]) || changing || drinkStartedAt !== null) return;
-    if (riding()) {
+    if (!mounts.list[index] || changing || drinkStartedAt !== null) return;
+    if (mounts.riding === index) {
       mounts.lastRidden = mounts.riding;
       mounts.riding = null;
     } else {
@@ -1789,10 +1790,9 @@
     ctx.strokeRect(center - 46, y + h + 4, 92, 68);
   }
 
-  function splitMountLegs(image, index, rig) {
+  function splitMountLegs(image, rig) {
     if (mountLegLayers.has(image)) return mountLegLayers.get(image);
-    const width = image.naturalWidth ?? image.width;
-    const height = image.naturalHeight ?? image.height;
+    const { width, height } = image;
     const makeLayer = (w = width, h = height) => {
       const canvas = document.createElement("canvas");
       canvas.width = w;
@@ -1803,11 +1803,8 @@
     const bodyContext = body.getContext("2d");
     bodyContext.drawImage(image, 0, 0);
     bodyContext.globalCompositeOperation = "destination-out";
-    const mirrored = !rig.mountedLegs && index > 4;
-    const orient = x => mirrored ? 1 - x : x;
-    const definitions = rig.mountedLegs ?? rig.legs[mirrored ? 8 - index : index];
-    const legs = definitions.map(([[x, y], phase, outline]) => {
-      const columns = outline.map(([px]) => orient(px) * width);
+    const legs = rig.legs.map(([[x, y], phase, outline]) => {
+      const columns = outline.map(([px]) => px * width);
       const left = Math.max(0, Math.floor(Math.min(...columns)));
       const top = Math.max(0, Math.floor(Math.min(...outline.map(([, py]) => py)) * height));
       const leg = makeLayer(Math.ceil(Math.max(...columns)) - left, height - top);
@@ -1815,24 +1812,21 @@
       legContext.translate(-left, -top);
       const mask = new Path2D();
       outline.forEach(([px, py], i) => {
-        if (i === 0) mask.moveTo(orient(px) * width, py * height);
-        else mask.lineTo(orient(px) * width, py * height);
+        if (i === 0) mask.moveTo(px * width, py * height);
+        else mask.lineTo(px * width, py * height);
       });
       mask.closePath();
       legContext.clip(mask);
       legContext.drawImage(image, 0, 0);
-      if (rig.mountedLegs) {
-        // Clear the entire silhouette, including translucent hoof edges.
-        // Keep a narrow overlap at the joint as the leg rotates.
-        bodyContext.save();
-        bodyContext.beginPath();
-        bodyContext.rect(0, top + 5, width, height);
-        bodyContext.clip();
-        bodyContext.fill(mask);
-        bodyContext.stroke(mask);
-        bodyContext.restore();
-      } else bodyContext.drawImage(leg, left, top);
-      return { layer: leg, left, top, x: orient(x), y, phase };
+      // Keep a narrow overlap at the joint as the leg rotates.
+      bodyContext.save();
+      bodyContext.beginPath();
+      bodyContext.rect(0, top + 5, width, height);
+      bodyContext.clip();
+      bodyContext.fill(mask);
+      bodyContext.stroke(mask);
+      bodyContext.restore();
+      return { layer: leg, left, top, x, y, phase };
     });
     const layers = { body, legs };
     mountLegLayers.set(image, layers);
@@ -1901,12 +1895,14 @@
   }
 
   function drawCaravanMount({ x, y, stride, mount }, index, moving = walking) {
-    const { view, image, rig } = mountView(mount, index);
-    if (!image.complete || !image.naturalWidth) return;
+    const frame = mountView(mount, index);
+    if (!frame) return;
+    const { view, image, rig } = frame;
     ctx.save();
     ctx.translate(x, y);
     ctx.beginPath();
-    ctx.ellipse(0, 14, view.width * .38, 9, 0, 0, Math.PI * 2);
+    const { shadow } = view;
+    ctx.ellipse(shadow.x, 14 + shadow.y, shadow.radius, 7, shadow.angle, 0, Math.PI * 2);
     ctx.fillStyle = "#37261755";
     ctx.fill();
     const left = -view.width / 2;
@@ -1916,33 +1912,17 @@
     ctx.restore();
   }
 
-  // Normalized rear harness and halter points, in sprite order from back to front.
-  const caravanHitchPoints = {
-    donkey: [
-      [.50,.48,.50,.25], [.23,.49,.89,.34], [.17,.36,.90,.48],
-      [.18,.23,.87,.50], [.50,.25,.50,.55]
-    ],
-    camel: [
-      [.50,.46,.50,.10], [.24,.48,.91,.10], [.17,.31,.92,.18],
-      [.19,.27,.90,.36], [.50,.27,.50,.46]
-    ],
-    horse: [
-      [.50,.48,.50,.25], [.22,.46,.90,.31], [.17,.33,.91,.43],
-      [.18,.20,.89,.50], [.50,.24,.50,.58]
-    ]
-  };
-
-  function caravanHitches({ x, y, mount, stride }, index) {
-    const { view, image } = mountView(mount, index);
-    if (!image.complete || !image.naturalWidth) return null;
-    const points = caravanHitchPoints[mount.type] ?? caravanHitchPoints.donkey;
-    const [rearX, rearY, halterX, halterY] = points[Math.min(index, 8 - index)];
+  function caravanHitches({ x, y, mount, stride, rider }, index) {
+    const painted = rider && selectedCharacter === "mustafa" ? mustafaMountView(mount, index) : null;
+    const frame = painted ?? mountView(mount, index);
+    if (!frame) return null;
+    const { view } = frame;
     const bob = bodyBob(stride, walking);
-    const anchor = (u, v) => ({
-      x: x + ((index > 4 ? 1 - u : u) - .5) * view.width,
+    const anchor = ([u, v]) => ({
+      x: x + (u - .5) * view.width,
       y: y + 14 - (1 - v) * view.height + bob
     });
-    return { rear: anchor(rearX, rearY), halter: anchor(halterX, halterY) };
+    return { rear: anchor(view.hitch), halter: anchor(view.muzzle) };
   }
 
   function turningCaravanHitches(animal) {
@@ -1989,7 +1969,7 @@
   }
 
   function drawWalkingMount(image, index, view, rig, left, top, bob, stride) {
-    const { body, legs } = splitMountLegs(image, index, rig);
+    const { body, legs } = splitMountLegs(image, rig);
     const heading = index * Math.PI / 4;
     for (const leg of legs) {
       const cycle = stride + leg.phase * Math.PI / 2;
@@ -2011,11 +1991,13 @@
   }
 
   function drawMountedPlayer(now, { mount, stride }, index) {
-    const painted = selectedCharacter === "mustafa" && mustafaMountView(mount, index);
-    const { view, image: animal, rig } = painted || mountView(mount, index);
+    const painted = selectedCharacter === "mustafa" ? mustafaMountView(mount, index) : null;
+    const frame = painted ?? mountView(mount, index);
+    if (!frame) return;
+    const { view, image: animal, rig } = frame;
     const [letter, flip] = poses[(index + 6) % 8];
     const rider = sprites[letter];
-    if (!painted && (!animal.naturalWidth || !rider.naturalWidth)) return;
+    if (!painted && !rider.naturalWidth) return;
     const left = -view.width / 2;
     const top = 14 - view.height;
     const bob = bodyBob(stride, walking);
@@ -2023,8 +2005,7 @@
     ctx.translate(player.x, player.y);
     ctx.beginPath();
     const shadow = view.shadow;
-    if (shadow) ctx.ellipse(shadow.x, 14 + shadow.y, shadow.radius, 7, shadow.angle, 0, Math.PI * 2);
-    else ctx.ellipse(0, 14, view.width * .38, 9, 0, 0, Math.PI * 2);
+    ctx.ellipse(shadow.x, 14 + shadow.y, shadow.radius, 7, shadow.angle, 0, Math.PI * 2);
     ctx.fillStyle = "#37261755";
     ctx.fill();
     if (now - playerHitAt < 210) ctx.filter = "brightness(1.4)";
@@ -4157,7 +4138,7 @@
     const actors = nodes.map(node => ({ y: node.y, draw: time => drawResource(node, time) }));
     const followers = caravanFollowers();
     const leader = riding() && drinkStartedAt === null ? {
-      x: player.x, y: player.y, mount: mounts.list[mounts.riding], stride: riddenStride(mounts.list[mounts.riding])
+      x: player.x, y: player.y, mount: mounts.list[mounts.riding], stride: riddenStride(mounts.list[mounts.riding]), rider: true
     } : null;
     if (leader) leader.turn = mountTurnPose(leader.mount, (player.facing + 2) % 8, now);
     for (const follower of followers) follower.turn = mountTurnPose(follower.mount, follower.index, now);
