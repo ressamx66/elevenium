@@ -86,6 +86,81 @@
 
   const turnDuration = 120;
 
+  // Each sheet has eight unique paintings, clockwise from north. The cells
+  // aren't evenly spaced. Coordinates below are in the original 1774x887 art:
+  // left, right, ground, leg joint Y, then leg boundaries at joint, shin and hoof.
+  const mountedArt = {
+    donkey: {
+      file: "Sekiz yönlü eşek ve binici sprite sayfası.png", height: 92,
+      frames: [
+        [126,275,422,319, [163,202,242],[158,203,245],[158,202,246]],
+        [512,735,428,301, [515,551,594,628,670],[512,546,585,628,678],[512,549,589,631,685]],
+        [936,1285,422,337,[959,990,1065,1129,1178],[950,995,1065,1127,1180],[939,1000,1065,1143,1188]],
+        [1442,1687,424,318,[1461,1495,1550,1589,1630],[1453,1499,1550,1587,1634],[1450,1504,1555,1598,1642]],
+        [121,283,878,762, [161,202,245],[158,202,245],[158,202,245]],
+        [491,737,879,773,[540,590,633,685,723],[536,591,631,684,734],[534,586,630,679,737]],
+        [898,1253,876,786,[1003,1053,1115,1198,1240],[1000,1055,1113,1197,1241],[992,1045,1111,1187,1246]],
+        [1434,1677,883,753, [1490,1546,1586,1628,1675],[1484,1546,1590,1641,1676],[1481,1542,1590,1634,1676]]
+      ]
+    },
+    horse: {
+      file: "Sekiz yönlü beyaz atlı sprite seti.png", height: 101,
+      frames: [
+        [122,281,425,340, [162,202,241],[158,202,244],[156,202,246]],
+        [465,740,436,326,[509,538,596,634,682],[514,535,590,630,682],[513,546,596,635,683]],
+        [879,1295,426,324,[940,980,1071,1138,1181],[930,980,1072,1129,1186],[922,987,1071,1141,1192]],
+        [1412,1686,436,329,[1469,1500,1556,1645],[1456,1504,1561,1644],[1455,1510,1570,1651]],
+        [121,283,881,776, [157,202,246],[157,202,246],[157,202,246]],
+        [476,771,879,769,[530,610,673,711],[532,610,672,720],[532,604,666,721]],
+        [883,1310,874,775,[991,1041,1108,1210,1249],[988,1044,1107,1205,1257],[985,1035,1106,1193,1264]],
+        [1427,1705,881,776,[1485,1534,1571,1633,1660],[1486,1536,1582,1634,1660],[1474,1531,1578,1628,1666]]
+      ]
+    },
+    camel: {
+      file: "Sekiz yönlü deve binicisi sprite seti.png", height: 106,
+      frames: [
+        [145,301,418,290, [173,223,274],[172,223,274],[170,223,274]],
+        [538,775,421,284, [540,580,624,659,705],[539,573,610,655,710],[533,574,616,661,713]],
+        [925,1293,410,322,[930,972,1046,1110,1162],[929,974,1046,1109,1166],[926,987,1046,1119,1172]],
+        [1424,1674,413,284, [1426,1469,1509,1552,1603],[1426,1471,1517,1546,1595],[1425,1474,1520,1554,1597]],
+        [135,304,866,725, [166,219,274],[162,219,274],[160,219,274]],
+        [487,750,864,726, [548,603,651,700,749],[548,603,650,707,749],[546,595,640,696,749]],
+        [882,1257,853,754,[1004,1060,1132,1207,1245],[1004,1064,1131,1208,1255],[991,1057,1123,1191,1255]],
+        [1417,1670,866,737, [1477,1536,1581,1628,1669],[1475,1540,1590,1640,1669],[1473,1535,1585,1629,1669]]
+      ]
+    }
+  };
+
+  function mountedFrame(sheet, art, index, rig) {
+    const [left, right, bottom, joint, upper, middle, lower] = art.frames[index];
+    const top = index < 4 ? 0 : 444;
+    const image = document.createElement("canvas");
+    const w = image.width = right - left, h = image.height = bottom - top;
+    image.getContext("2d").drawImage(sheet, left, top, w, h, 0, 0, w, h);
+    const height = art.height;
+    const view = { width: w * height / h, height };
+    const x = value => (value - left) / w;
+    const y = (joint - top) / h;
+    const mid = (1 + y) / 2;
+    // In the two forward diagonal horse views the front hooves overlap.
+    const phases = upper.length === 3 ? [0, 2] : upper.length === 4
+      ? (index === 3 ? [0, 2, 1] : [1, 2, 0]) : [0, 2, 1, 3];
+    const diagonal = index % 2;
+    const hoofSpan = lower.at(-1) - lower[0];
+    view.shadow = {
+      x: (x((lower[0] + lower.at(-1)) / 2) - .5) * view.width,
+      y: diagonal ? -5 : -2,
+      radius: Math.max(9, (hoofSpan * .5 + 8) * height / h),
+      angle: diagonal ? (index === 1 || index === 5 ? -.27 : .27) : 0
+    };
+    const mountedLegs = phases.map((phase, i) => [
+      [x((upper[i] + upper[i + 1]) / 2), y], phase,
+      [[x(upper[i]), y], [x(upper[i + 1]), y], [x(middle[i + 1]), mid],
+        [x(lower[i + 1]), 1], [x(lower[i]), 1], [x(middle[i]), mid]]
+    ]);
+    return { image, view, rig: { ...rig, mountedLegs } };
+  }
+
   function create(assetRoot) {
     const createSprites = prefix => Array.from({ length: 8 }, (_, index) => {
       const image = new Image();
@@ -107,6 +182,20 @@
       }
     };
     const rigFor = mount => rigs[mount.type] ?? rigs.donkey;
+
+    const mountedSheets = new Map();
+    function mustafaMountView(mount, index) {
+      const art = mountedArt[mount.type] ?? mountedArt.donkey;
+      let entry = mountedSheets.get(art);
+      if (!entry) {
+        const sheet = new Image();
+        sheet.src = assetRoot + "hayvan/yeni_hayvan/" + art.file;
+        entry = { sheet, frames: [] };
+        mountedSheets.set(art, entry);
+      }
+      if (!entry.sheet.complete || !entry.sheet.naturalWidth) return null;
+      return entry.frames[index] ??= mountedFrame(entry.sheet, art, index, rigFor(mount));
+    }
 
     function mountView(mount, index) {
       const rig = rigFor(mount);
@@ -182,7 +271,7 @@
       return { index: visibleIndex, tilt };
     }
 
-    return { mountView, riddenStride, beginRide, advanceRide, trailStride, bodyBob, riderSeat, mountTurnPose };
+    return { mountView, mustafaMountView, riddenStride, beginRide, advanceRide, trailStride, bodyBob, riderSeat, mountTurnPose };
   }
 
   window.KervanciMountAnimation = { create };

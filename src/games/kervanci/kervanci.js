@@ -115,7 +115,7 @@
   };
   const riding = () => Number.isInteger(mounts.riding) && Boolean(mounts.list[mounts.riding]);
   const {
-    mountView, riddenStride, beginRide, advanceRide, trailStride, bodyBob, riderSeat, mountTurnPose
+    mountView, mustafaMountView, riddenStride, beginRide, advanceRide, trailStride, bodyBob, riderSeat, mountTurnPose
   } = window.KervanciMountAnimation.create(assetRoot);
   const mountLegLayers = new Map();
   let hoofAudio = null;
@@ -1789,35 +1789,50 @@
     ctx.strokeRect(center - 46, y + h + 4, 92, 68);
   }
 
-  function splitMountLegs(image, index, legDefinitions) {
+  function splitMountLegs(image, index, rig) {
     if (mountLegLayers.has(image)) return mountLegLayers.get(image);
-    const width = image.naturalWidth;
-    const height = image.naturalHeight;
-    const makeLayer = () => {
+    const width = image.naturalWidth ?? image.width;
+    const height = image.naturalHeight ?? image.height;
+    const makeLayer = (w = width, h = height) => {
       const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
+      canvas.width = w;
+      canvas.height = h;
       return canvas;
     };
     const body = makeLayer();
     const bodyContext = body.getContext("2d");
     bodyContext.drawImage(image, 0, 0);
     bodyContext.globalCompositeOperation = "destination-out";
-    const mirrored = index > 4;
+    const mirrored = !rig.mountedLegs && index > 4;
     const orient = x => mirrored ? 1 - x : x;
-    const legs = legDefinitions[mirrored ? 8 - index : index].map(([[x, y], phase, outline]) => {
-      const leg = makeLayer();
+    const definitions = rig.mountedLegs ?? rig.legs[mirrored ? 8 - index : index];
+    const legs = definitions.map(([[x, y], phase, outline]) => {
+      const columns = outline.map(([px]) => orient(px) * width);
+      const left = Math.max(0, Math.floor(Math.min(...columns)));
+      const top = Math.max(0, Math.floor(Math.min(...outline.map(([, py]) => py)) * height));
+      const leg = makeLayer(Math.ceil(Math.max(...columns)) - left, height - top);
       const legContext = leg.getContext("2d");
-      legContext.beginPath();
+      legContext.translate(-left, -top);
+      const mask = new Path2D();
       outline.forEach(([px, py], i) => {
-        if (i === 0) legContext.moveTo(orient(px) * width, py * height);
-        else legContext.lineTo(orient(px) * width, py * height);
+        if (i === 0) mask.moveTo(orient(px) * width, py * height);
+        else mask.lineTo(orient(px) * width, py * height);
       });
-      legContext.closePath();
-      legContext.clip();
+      mask.closePath();
+      legContext.clip(mask);
       legContext.drawImage(image, 0, 0);
-      bodyContext.drawImage(leg, 0, 0);
-      return { layer: leg, x: orient(x), y, phase };
+      if (rig.mountedLegs) {
+        // Clear the entire silhouette, including translucent hoof edges.
+        // Keep a narrow overlap at the joint as the leg rotates.
+        bodyContext.save();
+        bodyContext.beginPath();
+        bodyContext.rect(0, top + 5, width, height);
+        bodyContext.clip();
+        bodyContext.fill(mask);
+        bodyContext.stroke(mask);
+        bodyContext.restore();
+      } else bodyContext.drawImage(leg, left, top);
+      return { layer: leg, left, top, x: orient(x), y, phase };
     });
     const layers = { body, legs };
     mountLegLayers.set(image, layers);
@@ -1974,7 +1989,7 @@
   }
 
   function drawWalkingMount(image, index, view, rig, left, top, bob, stride) {
-    const { body, legs } = splitMountLegs(image, index, rig.legs);
+    const { body, legs } = splitMountLegs(image, index, rig);
     const heading = index * Math.PI / 4;
     for (const leg of legs) {
       const cycle = stride + leg.phase * Math.PI / 2;
@@ -1988,34 +2003,47 @@
       // Shorten the projected leg during its airborne phase.
       ctx.scale(1, 1 + Math.cos(heading) * swing * rig.legSwing - lift * rig.legLift -
         bob / Math.max(12, view.height - jointY));
-      ctx.drawImage(leg.layer, -jointX, -jointY, view.width, view.height);
+      ctx.scale(view.width / body.width, view.height / body.height);
+      ctx.drawImage(leg.layer, leg.left - leg.x * body.width, leg.top - leg.y * body.height);
       ctx.restore();
     }
     ctx.drawImage(body, left, top + bob, view.width, view.height);
   }
 
   function drawMountedPlayer(now, { mount, stride }, index) {
-    const { view, image: animal, rig } = mountView(mount, index);
+    const painted = selectedCharacter === "mustafa" && mustafaMountView(mount, index);
+    const { view, image: animal, rig } = painted || mountView(mount, index);
     const [letter, flip] = poses[(index + 6) % 8];
     const rider = sprites[letter];
-    if (!animal.complete || !animal.naturalWidth || !rider.complete || !rider.naturalWidth) return;
+    if (!painted && (!animal.naturalWidth || !rider.naturalWidth)) return;
     const left = -view.width / 2;
     const top = 14 - view.height;
-    const { x: seatX, y: seatY, bob, tilt } = riderSeat(view, left, top, stride, walking);
-    const width = 42 * rider.naturalWidth / rider.naturalHeight;
-    const riderScale = selectedCharacter === "mustafa" ? mustafaScale : 1;
+    const bob = bodyBob(stride, walking);
     ctx.save();
     ctx.translate(player.x, player.y);
     ctx.beginPath();
-    ctx.ellipse(0, 14, view.width * .38, 9, 0, 0, Math.PI * 2);
+    const shadow = view.shadow;
+    if (shadow) ctx.ellipse(shadow.x, 14 + shadow.y, shadow.radius, 7, shadow.angle, 0, Math.PI * 2);
+    else ctx.ellipse(0, 14, view.width * .38, 9, 0, 0, Math.PI * 2);
     ctx.fillStyle = "#37261755";
     ctx.fill();
     if (now - playerHitAt < 210) ctx.filter = "brightness(1.4)";
+    const drawMount = () => {
+      if (walking) drawWalkingMount(animal, index, view, rig, left, top, bob, stride);
+      else ctx.drawImage(animal, left, top, view.width, view.height);
+    };
+    if (painted) {
+      drawMount();
+      ctx.restore();
+      return;
+    }
+    const { x: seatX, y: seatY, tilt } = riderSeat(view, left, top, stride, walking);
+    const width = 42 * rider.naturalWidth / rider.naturalHeight;
     // Feet are cropped into two seated legs, with the torso anchored to the saddle.
     const drawLegs = (profile = false) => {
       ctx.save();
       ctx.translate(seatX, seatY);
-      ctx.scale(flip ? -riderScale : riderScale, riderScale);
+      ctx.scale(flip ? -1 : 1, 1);
       const split = Math.floor(rider.naturalHeight * .72);
       const half = Math.floor(rider.naturalWidth / 2);
       if (profile) {
@@ -2030,13 +2058,12 @@
       ctx.restore();
     };
     if (view.front) drawLegs();
-    if (walking) drawWalkingMount(animal, index, view, rig, left, top, bob, stride);
-    else ctx.drawImage(animal, left, top, view.width, view.height);
+    drawMount();
     if (!view.front) drawLegs(index !== 4);
     ctx.save();
     ctx.translate(seatX, seatY);
     ctx.rotate(tilt);
-    ctx.scale(flip ? -riderScale : riderScale, riderScale);
+    ctx.scale(flip ? -1 : 1, 1);
     const torsoHeight = Math.floor(rider.naturalHeight * .72);
     ctx.drawImage(rider, 0, 0, rider.naturalWidth, torsoHeight,
       -width / 2, -30, width, 30);
@@ -4508,6 +4535,25 @@
   document.getElementById("command-form").addEventListener("submit", event => {
     event.preventDefault();
     const [command, amount, ...extra] = commandInput.value.trim().split(/\s+/);
+    if (command === "/dirhem") {
+      const quantity = Number(amount);
+      if (!/^\d+$/.test(amount) || !Number.isSafeInteger(quantity) || quantity < 1 || extra.length) {
+        commandResult.textContent = "Pozitif bir tam sayı gir. Örnek /dirhem 5000";
+        return;
+      }
+      const balance = state.dirhem + quantity;
+      if (!Number.isSafeInteger(balance)) {
+        commandResult.textContent = "Toplam dirhem miktarı çok büyük.";
+        return;
+      }
+      state.dirhem = balance;
+      save();
+      dirhemLabel.textContent = balance + " dirhem";
+      commandResult.textContent = xpNumber.format(quantity) + " dirhem eklendi. Yeni bakiye " +
+        xpNumber.format(balance) + " dirhem.";
+      commandInput.select();
+      return;
+    }
     if (command === "/ok" || command === "/mızrak" || command === "/mizrak") {
       const item = command === "/ok" ? "arrow" : "spear";
       const label = command === "/ok" ? "ok" : "mızrak";
