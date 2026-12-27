@@ -2469,7 +2469,7 @@
     }
   }
 
-  function attachWildlifeArrow(target, point, now) {
+  function attachWildlifeArrow(target, point, now, spear = false) {
     const facing = (target.row - 2) * Math.PI / 4;
     const body = target.frame(now);
     const x = point.x - body.x, y = (point.y - body.y) / .65;
@@ -2479,7 +2479,7 @@
     const ax = Math.cos(point.angle), ay = Math.sin(point.angle) / .65;
     (target.attachedArrows ||= []).push({
       x: (x * c + y * s) * Math.min(1, inset), y: (-x * s + y * c) * Math.min(1, inset),
-      dx: ax * c + ay * s, dy: -ax * s + ay * c
+      dx: ax * c + ay * s, dy: -ax * s + ay * c, spear
     });
   }
 
@@ -2492,8 +2492,59 @@
       const y = body.y + .65 * (arrow.x * s + arrow.y * c);
       const dx = arrow.dx * c - arrow.dy * s;
       const dy = .65 * (arrow.dx * s + arrow.dy * c);
-      drawArrow(x, y, Math.atan2(dy, dx));
+      const direction = Math.atan2(dy, dx);
+      if (arrow.spear) {
+        const reach = 80 / 160 * equipment.spear.mustafaHeight * mustafaScale;
+        drawThrownSpear(x - Math.cos(direction) * reach, y - Math.sin(direction) * reach, direction);
+      } else drawArrow(x, y, direction);
     }
+  }
+
+  const SPEAR_PICKUP_MS = 2000;
+  let spearPickup = null;
+  function nearbyEmbeddedSpear(now) {
+    if (world.map !== "rural") return null;
+    for (const animal of wildlife) {
+      if (animal.hp || !animal.attachedArrows?.some(a => a.spear)) continue;
+      const body = animal.frame(now);
+      const angle = (animal.row - 2) * Math.PI / 4;
+      const c = Math.cos(angle), s = Math.sin(angle);
+      for (const item of animal.attachedArrows) {
+        if (!item.spear) continue;
+        const x = body.x + item.x * c - item.y * s;
+        const y = body.y + .65 * (item.x * s + item.y * c);
+        if (Math.hypot(player.x - x, player.y - y) <= player.radius + 34) return { animal, item, x, y };
+      }
+    }
+    return null;
+  }
+  function updateSpearPickup(now) {
+    const found = !playerBusy() && !changing && !document.hidden && nearbyEmbeddedSpear(now);
+    if (!spearPickup || !found || found.item !== spearPickup.item) {
+      spearPickup = null;
+      return;
+    }
+    if (now - spearPickup.started < SPEAR_PICKUP_MS) return;
+    if (harvest.addItem("spear")) {
+      found.animal.attachedArrows.splice(found.animal.attachedArrows.indexOf(found.item), 1);
+      combatNotice(now, "+1 mızrak");
+    }
+    spearPickup = null;
+  }
+  function drawSpearPickup(now) {
+    const found = nearbyEmbeddedSpear(now);
+    if (!found || playerBusy()) return;
+    const key = nearby?.to ? "Y" : "E";
+    const progress = spearPickup?.item === found.item ? Math.min(1, (now - spearPickup.started) / SPEAR_PICKUP_MS) : 0;
+    ctx.save();
+    ctx.translate(found.x, found.y - 24);
+    ctx.fillStyle = "#322318df";
+    ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#f4d187"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, 10, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "#fff1ca"; ctx.font = "bold 11px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(key, 0, 0);
+    ctx.restore();
   }
 
   function damageEnemy(now, impactSound, target, damage = 1) {
@@ -2803,13 +2854,17 @@
       }
       arrows.splice(i, 1);
       if (hitEnemy) {
-        if (arrow.spear) hitCombatTarget(target, "spear", now, spearImpact, equipment.spear.damage);
+        if (arrow.spear) hitCombatTarget(target, "spear", now, spearImpact,
+          equipment.spear.damage * equipment.spear.chargedMultiplier);
         else hitCombatTarget(target, "arrow", now, arrowImpact, equipment.bow.damage);
       } else if (path.blocked) {
         arrowImpacts.push({ x: end.x, y: end.y, at: now });
         playOneShot(arrowImpact);
       }
-      if (arrow.spear) thrownSpears.push({ map: world.map, x: end.x, y: end.groundY, drawY: end.y, angle: end.angle });
+      if (arrow.spear) {
+        if (hitEnemy && wildlife.includes(target) && !target.hp) attachWildlifeArrow(target, end, now, true);
+        else thrownSpears.push({ map: world.map, x: end.x, y: end.groundY, drawY: end.y, angle: end.angle });
+      }
     }
   }
 
@@ -3599,8 +3654,9 @@
     ctx.restore();
   }
 
+  const WILDLIFE_HEALTH_RANGE = 300;
   function drawNearbyWildlifeHealth(animal, top, ratio) {
-    if (Math.hypot(player.x - animal.x, player.y - animal.y) <= 150) {
+    if (Math.hypot(player.x - animal.x, player.y - animal.y) <= WILDLIFE_HEALTH_RANGE) {
       drawHealthBar(animal.x, top, ratio);
     }
   }
@@ -3828,7 +3884,7 @@
       ctx.restore();
     }
     const maxHp = bandit.stats?.hp ?? banditStats.hp;
-    if (bandit.hp < maxHp || (mapTest && Math.hypot(x - player.x, y - player.y) < 230)) {
+    if (bandit.hp > 0 && Math.hypot(x - player.x, y - player.y) <= WILDLIFE_HEALTH_RANGE) {
       drawHealthBar(x, y - banditHeight - 3, bandit.hp / maxHp);
     }
   }
@@ -3881,7 +3937,8 @@
     ctx.fillStyle = "#452a21";
     ctx.fillRect(x - 7, y - 1, 4, 4);
     ctx.fillRect(x + 3, y - 1, 4, 4);
-    if (enemy.hp > 0 && enemy.hp < enemyStats.hp) drawHealthBar(enemy.x, y - 21, enemy.hp / enemyStats.hp);
+    if (enemy.hp > 0 && Math.hypot(enemy.x - player.x, enemy.y - player.y) <= WILDLIFE_HEALTH_RANGE)
+      drawHealthBar(enemy.x, y - 21, enemy.hp / enemyStats.hp);
     ctx.restore();
     if (deathAge !== null) drawSandBurst(deathAge);
   }
@@ -4058,7 +4115,7 @@
           if (!frame) return;
           drawWildlifeArrows(a, frame);
           const near = Math.hypot(player.x - a.x, player.y - a.y) <= 150;
-          if (a.hp && near) drawNearbyWildlifeHealth(a, frame.top + 4, a.hp / a.maxHp);
+          if (a.hp) drawNearbyWildlifeHealth(a, frame.top + 4, a.hp / a.maxHp);
           if ((mapTest.labels || near) && (a.hp || a.drops)) {
             const label = a.hp ? "T" + a.tier + " " + a.species +
               (mapTest.labels ? " · " + window.KervanciHerds.labels[a.state] : "") : "Av ganimeti";
@@ -4098,6 +4155,7 @@
     for (const actor of actors) if (actor.y <= player.y) actor.draw(now);
     drawPlayer(now, leader);
     for (const actor of actors) if (actor.y > player.y) actor.draw(now);
+    drawSpearPickup(now);
     for (const arrow of arrows) if (!(arrow.delay > 0)) drawFlyingArrow(arrow);
     if (spearCharge) {
       const progress = Math.min(1, Math.max(0, (now - spearCharge.started) / SPEAR_CHARGE_MS));
@@ -4852,7 +4910,21 @@
     clip.cooldown = Math.max(MIN_BOW_COOLDOWN, Math.min(MAX_BOW_COOLDOWN, clip.cooldown + step));
     cooldownValue.textContent = clip.cooldown;
   }
-  window.addEventListener("keyup", event => keys.delete(event.code));
+  window.addEventListener("keydown", event => {
+    if (!["KeyE", "KeyY"].includes(event.code) || event.ctrlKey || event.altKey || event.metaKey ||
+        event.target.closest?.("input, textarea, select, [contenteditable]") || playerBusy() || special.active) return;
+    const found = nearbyEmbeddedSpear(performance.now());
+    const expected = nearby?.to ? "KeyY" : "KeyE";
+    if (!found || event.code !== expected) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!event.repeat) spearPickup = { item: found.item, key: event.code, started: performance.now() };
+  }, true);
+  window.addEventListener("keyup", event => {
+    keys.delete(event.code);
+    if (spearPickup?.key === event.code) spearPickup = null;
+  });
+  window.addEventListener("blur", () => { spearPickup = null; });
   window.addEventListener("blur", () => {
     spearCharge = null;
     bowCharge = null;
@@ -5011,6 +5083,7 @@
       }
     }
     updateArrows(dt, now);
+    updateSpearPickup(now);
     if (!modalOpen() && !changing && !document.hidden) {
       for (let i = thrownSpears.length - 1; i >= 0; i--) {
         const spear = thrownSpears[i];
