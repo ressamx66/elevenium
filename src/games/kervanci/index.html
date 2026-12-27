@@ -28,9 +28,9 @@
   <script defer src="cevre-cizimi.js?v=perf1"></script>
   <script defer src="harita-testi.js"></script>
   <script defer src="cami.js?v=perf1"></script>
-  <script defer src="kaynak.js?v=region-test"></script>
-  <script defer src="demirci.js?v=pickaxe-mastery"></script>
-  <script defer src="tarif-takip.js?v=pickaxe-mastery"></script>
+  <script defer src="kaynak.js?v=shield-progression"></script>
+  <script defer src="demirci.js?v=shields"></script>
+  <script defer src="tarif-takip.js?v=shields"></script>
   <script defer src="han.js?v=mount-water-status"></script>
   <script defer src="hanci.js?v=taif-inn"></script>
   <script defer src="skills-ui.js?v=tree-xp-balance"></script>
@@ -56,7 +56,7 @@
   <script defer src="binekler.js?v=2"></script>
   <script defer src="hayvan-pazari.js?v=2"></script>
   <script defer src="oturma.js"></script>
-  <script defer src="kervanci.js?v=mustafa-oturma-1"></script>
+  <script defer src="kervanci.js?v=shields"></script>
   <script defer src="harita-paneli.js?v=kirat"></script>
   <script defer src="dunya-haritasi.js"></script>
   <script defer src="cevre-paneli.js?v=mount-market-2"></script>
@@ -254,7 +254,7 @@
   <dialog id="place-dialog" aria-labelledby="place-name" aria-describedby="place-description">
     <h2 id="place-name"></h2>
     <p id="place-description"></p>
-    <section id="waterskin-market" aria-labelledby="waterskin-market-title" hidden>
+    <section id="waterskin-market" aria-label="Genel Pazar ürünleri" hidden>
       <header class="waterskin-market-heading">
         <h3 id="waterskin-market-title">Kırbalar</h3>
         <span id="waterskin-market-balance"></span>
@@ -262,6 +262,9 @@
       <p class="waterskin-market-hint">Kırbalar boş satılır. Kuyudan doldurabilirsin.</p>
       <div class="waterskin-market-grid"></div>
       <p id="waterskin-market-feedback" role="status"></p>
+      <header class="waterskin-market-heading"><h3>Kalkanlar</h3></header>
+      <p id="shield-market-feedback" class="waterskin-market-hint" role="status" hidden></p>
+      <div id="shield-market-grid" class="waterskin-market-grid"></div>
     </section>
     <section id="workshop-panel" aria-label="Atölye tarifleri" hidden>
       <div class="smith-toolbar">

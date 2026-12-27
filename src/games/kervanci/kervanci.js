@@ -1467,6 +1467,8 @@
   const waterskinGrid = waterskinMarket.querySelector(".waterskin-market-grid");
   const waterskinFeedback = document.getElementById("waterskin-market-feedback");
   const waterskinBalance = document.getElementById("waterskin-market-balance");
+  const shieldMarketGrid = document.getElementById("shield-market-grid");
+  const shieldMarketFeedback = document.getElementById("shield-market-feedback");
   const updateWaterskinBalance = () => {
     waterskinBalance.textContent = state.dirhem.toLocaleString("tr-TR") + " dirhem";
   };
@@ -1530,6 +1532,41 @@
     });
     card.append(image, name, capacity, price, button);
     waterskinGrid.append(card);
+  }
+  for (const [kind, item] of Object.entries(harvest.items)) {
+    if (!item.shieldTier) continue;
+    const card = document.createElement("article");
+    card.className = "waterskin-market-card";
+    const image = document.createElement("img");
+    image.src = assetRoot + item.icon;
+    image.alt = "";
+    const name = document.createElement("h4");
+    name.textContent = item.name;
+    const price = document.createElement("strong");
+    price.textContent = item.price.toLocaleString("tr-TR") + " dirhem";
+    const buy = document.createElement("button");
+    buy.type = "button";
+    buy.textContent = "Satın al";
+    buy.setAttribute("aria-label", item.name + " satın al");
+    buy.addEventListener("click", () => {
+      shieldMarketFeedback.hidden = false;
+      if (state.dirhem < item.price) {
+        shieldMarketFeedback.textContent = "Bu kalkan için yeterli dirhemin yok.";
+        return;
+      }
+      if (harvest.storeItem(kind, 1) !== 1) {
+        shieldMarketFeedback.textContent = "Kalkan için envanterinde yeterli yer veya taşıma kapasitesi yok.";
+        return;
+      }
+      state.dirhem -= item.price;
+      save();
+      harvest.render();
+      dirhemLabel.textContent = state.dirhem + " dirhem";
+      updateWaterskinBalance();
+      shieldMarketFeedback.textContent = item.name + " envanterine eklendi.";
+    });
+    card.append(image, name, price, buy);
+    shieldMarketGrid.append(card);
   }
 
   function update(dt, now) {
@@ -5035,7 +5072,7 @@
         startDrinking(performance.now());
         return;
       }
-      if (["blacksmith", "jeweler", "carpenter"].includes(nearby.id)) {
+      if (["blacksmith", "jeweler", "carpenter", "shieldmaster"].includes(nearby.id)) {
         openWorkshop(nearby);
         return;
       }
@@ -5043,6 +5080,7 @@
       waterskinMarket.hidden = nearby.id !== "market";
       if (!waterskinMarket.hidden) {
         waterskinFeedback.textContent = "";
+        shieldMarketFeedback.hidden = true;
         updateWaterskinBalance();
       }
       document.getElementById("place-description").textContent = nearby.description;

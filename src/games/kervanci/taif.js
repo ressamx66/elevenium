@@ -33,6 +33,7 @@ window.KERVANCI_TAIF = {
     { id: "well", name: "Su Kuyusu", description: "Şehir sakinlerinin su aldığı taş kuyu.", x: 781, y: 690, w: 64, h: 64, tint: "#837268" },
     { id: "carpenter", name: "Marangoz", description: "Ahşap işlerinin yapıldığı atölye.", x: 1296, y: 637, w: 196, h: 126, tint: "#89633f" },
     { id: "blacksmith", name: "Demirci", description: "Alet ve silahların yükseltildiği demir ocağı.", x: 1296, y: 960, w: 196, h: 126, tint: "#5e5551" },
+    { id: "shieldmaster", name: "Kalkan Ustası", description: "Odun ve maden kullanarak kalkan üretir.", x: 1080, y: 960, w: 160, h: 126, tint: "#65734a" },
     { id: "miner", name: "Madenci", description: "Maden cevherlerinin işlendiği ocak.", x: 1296, y: 1283, w: 196, h: 126, tint: "#6b625b" },
     { id: "jeweler", name: "Kuyumcu", description: "Değerli taşların ve madenlerin işlendiği dükkân.", x: 365, y: 1283, w: 226, h: 126, tint: "#a48753" },
     { id: "fletcher", name: "Okçu Dükkânı", description: "Yay ve okların hazırlandığı okçu dükkânı.", x: 660, y: 1283, w: 160, h: 126, tint: "#876441" },

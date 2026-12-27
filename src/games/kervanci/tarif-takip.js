@@ -22,7 +22,8 @@ window.KervanciRecipeTracker = {
     if (legacyId) save();
 
     function entry(id) {
-      if (harvest.toolRecipes[id]) return { id, shop: "blacksmith", needs: harvest.toolRecipes[id].needs, price: harvest.toolRecipes[id].price };
+      const equipment = harvest.toolRecipes[id];
+      if (equipment) return { id, shop: equipment.shop ?? "blacksmith", needs: equipment.needs, price: equipment.price };
       if (harvest.processing[id]) return { id, shop: harvest.processing[id].station, needs: harvest.processing[id].needs };
       if (harvest.recipes[id]) return { id, shop: "carpenter", needs: { wood: harvest.recipes[id].wood } };
       return null;
@@ -115,7 +116,8 @@ window.KervanciRecipeTracker = {
       const visit = () => {
         if (!onGoToRecipe(recipe)) {
           go.textContent = recipe.shop === "carpenter" ? "Marangoz'a yaklaş" :
-            recipe.shop === "jeweler" ? "Kuyumcu'ya yaklaş" : "Demirci'ye yaklaş";
+            recipe.shop === "jeweler" ? "Kuyumcu'ya yaklaş" :
+            recipe.shop === "shieldmaster" ? "Kalkan Ustası’na yaklaş" : "Demirci'ye yaklaş";
         }
       };
       go.addEventListener("click", visit);

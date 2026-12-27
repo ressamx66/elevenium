@@ -159,6 +159,23 @@
       };
     }
   }
+  const shieldTiers = [
+    ["Ahşap", 1000, 65, 5, { wood1: 20 }],
+    ["Taş", 1700, 140, 15, { wood2: 20, stone: 20 }],
+    ["Tunç", 2000, 320, 35, { wood3: 40, bronzeBar: 3 }],
+    ["Demir", 2300, 640, 70, { wood4: 120, ironBar: 15 }],
+    ["Gümüş", 2400, 1250, 140, { wood5: 172, silverBar: 28 }],
+    ["Altın", 2500, 2400, 280, { wood6: 256, goldBar: 40 }],
+    ["Akik", 2600, 4400, 500, { wood7: 528, cutAgate: 80 }],
+    ["Elmas", 2800, 8200, 900, { wood8: 600, cutDiamond: 111 }]
+  ];
+  for (const [index, [material, grams, price, fee, needs]] of shieldTiers.entries()) {
+    const tier = index + 1;
+    const kind = "shield" + tier;
+    items[kind] = { name: "T" + tier + " " + material + " kalkan", grams, price, shieldTier: tier,
+      icon: "silah/kalkanlar/kalkan-t" + tier + ".png" };
+    toolRecipes[kind] = { category: "Kalkanlar", shop: "shieldmaster", needs, price: fee };
+  }
   miningProgress.uses ||= {};
   miningProgress.xp ||= { ...miningProgress.uses };
   const miningXp = {

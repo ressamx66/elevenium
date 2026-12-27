@@ -190,14 +190,18 @@ window.KervanciWorkshop = {
     function render() {
       const isSmith = shop === "blacksmith";
       const isCarpenter = shop === "carpenter";
+      const isShieldmaster = shop === "shieldmaster";
+      const shopRecipes = Object.entries(harvest.toolRecipes).filter(([, recipe]) =>
+        (recipe.shop ?? "blacksmith") === shop);
       const query = normalize(search.value.trim());
       balance.textContent = "🪙 " + format.format(state.dirhem) + " dirhem";
       balance.hidden = isCarpenter;
-      heading.textContent = query ? "Arama sonuçları" : isSmith ? station.name : isCarpenter ? "Ahşap üretimi" : "Değerli taş işleme";
+      heading.textContent = query ? "Arama sonuçları" : isSmith ? station.name :
+        isCarpenter ? "Ahşap üretimi" : isShieldmaster ? "Kalkan üretimi" : "Değerli taş işleme";
       stationNav.hidden = !isSmith;
       stationButtons.forEach((control, index) => control.setAttribute("aria-pressed", String(stations[index] === station)));
       const crafting = isSmith && station.id === "forge" && !query;
-      hint.hidden = !crafting;
+      hint.hidden = !crafting && !isShieldmaster;
       categoryNav.hidden = !crafting;
       categoryNav.replaceChildren();
       toolNav.hidden = !crafting || selectedCategory !== "Aletler";
@@ -210,7 +214,7 @@ window.KervanciWorkshop = {
           return query.split(/\s+/).every(word => searchable.includes(word));
         });
       } else if (query) {
-        const candidates = isSmith ? [...Object.entries(harvest.toolRecipes), ...processing] : processing;
+        const candidates = [...shopRecipes, ...processing];
         const words = query.split(/\s+/);
         recipes = candidates.filter(([kind, recipe]) => {
           const names = [kind, ...Object.keys(recipe.needs)].map(id => harvest.items[id].name);
@@ -218,7 +222,7 @@ window.KervanciWorkshop = {
           return words.every(word => searchable.includes(word));
         });
       } else if (crafting) {
-        const entries = Object.entries(harvest.toolRecipes);
+        const entries = shopRecipes;
         const present = new Set(entries.map(([, recipe]) => recipe.category || "Diğer"));
         const ordered = [...new Set([...categories, ...present])].filter(category => present.has(category));
         if (!present.has(selectedCategory)) selectedCategory = ordered[0];
@@ -247,7 +251,8 @@ window.KervanciWorkshop = {
         recipes = entries.filter(([, recipe]) => (recipe.category || "Diğer") === selectedCategory);
         if (selectedCategory === "Aletler") recipes = recipes.filter(([kind]) => harvest.items[kind].tool === selectedTool);
       } else {
-        recipes = isSmith ? processing.filter(([, recipe]) => (recipe.workshop || "furnace") === station.id) : processing;
+        recipes = isSmith ? processing.filter(([, recipe]) => (recipe.workshop || "furnace") === station.id) :
+          isShieldmaster ? shopRecipes : processing;
       }
       const cargo = getCargo();
       grid.replaceChildren(...recipes.map(([kind, recipe]) => isCarpenter
