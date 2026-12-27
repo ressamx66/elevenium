@@ -16,8 +16,8 @@ window.KervanciScreen = (() => {
   function follow(camera, map, player, ease = 1) {
     const x = Math.max(0, Math.min(map.width - camera.width, player.x - camera.width / 2));
     const y = Math.max(0, Math.min(map.height - camera.height, player.y - camera.height / 2));
-    camera.x += (x - camera.x) * ease;
-    camera.y += (y - camera.y) * ease;
+    camera.x = Math.abs(x - camera.x) < .1 ? x : camera.x + (x - camera.x) * ease;
+    camera.y = Math.abs(y - camera.y) < .1 ? y : camera.y + (y - camera.y) * ease;
   }
 
   function pointerPosition(camera, rect, event) {

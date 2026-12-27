@@ -1605,7 +1605,10 @@
     if (spearCharge && pointer) {
       const dx = pointer.x + camera.x - player.x;
       const dy = pointer.y + camera.y - player.y;
-      if (dx || dy) player.facing = (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8;
+      if (dx || dy) {
+        spearCharge.facing = aimFacing(Math.atan2(dy, dx), spearCharge.facing);
+        player.facing = spearCharge.facing;
+      }
     }
     if (!special.active && !spearCharge && (x || y)) {
       const beforeX = player.x;
@@ -2138,9 +2141,9 @@
     if (isMustafa && kind === "spear" && !action && drinkStartedAt === null) {
       if (spearCharge) {
         const angle = pointer ? Math.atan2(pointer.y + camera.y - player.y, pointer.x + camera.x - player.x) : facing * Math.PI / 4;
-        const aimFacing = (Math.round(angle / (Math.PI / 4)) + 8) % 8;
+        const facing = spearCharge.facing ?? aimFacing(angle);
         const progress = Math.min(1, (now - spearCharge.started) / SPEAR_CHARGE_MS);
-        throwDrawn = drawSpearThrow(aimFacing, Math.min(4, Math.floor(progress * 5)));
+        throwDrawn = drawSpearThrow(facing, Math.min(4, Math.floor(progress * 5)));
       } else if (spearThrowPose) {
         const elapsed = now - spearThrowPose.started;
         if (elapsed < SPEAR_THROW_RECOVERY_MS) {
@@ -2710,11 +2713,20 @@
     playOneShot(bowRelease);
   }
 
+  // Keep the current pose near sector boundaries while aiming.
+  function aimFacing(direction, previous) {
+    const sector = Math.PI / 4;
+    if (previous != null) {
+      const delta = Math.atan2(Math.sin(direction - previous * sector), Math.cos(direction - previous * sector));
+      if (Math.abs(delta) < sector / 2 + .075) return previous;
+    }
+    return (Math.round(direction / sector) + 8) % 8;
+  }
   function bowPreview(charge) {
     const target = { x: pointer.x + camera.x, y: pointer.y + camera.y };
     charge.cursor = lastAim;
     const direction = Math.atan2(target.y - player.y, target.x - player.x);
-    const facing = (Math.round(direction / (Math.PI / 4)) + 8) % 8;
+    const facing = aimFacing(direction, charge.pose?.facing);
     charge.pose = { direction, facing, target };
     const mustafa = selectedCharacter === "mustafa";
     const origin = bowAim(0, charge.pose);
