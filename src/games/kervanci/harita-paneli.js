@@ -82,7 +82,7 @@
           </select></label>
           <label>Deneme<select id="region-party">
             <option value="foot">Yaya</option><option value="camel">Deve</option><option value="donkey">Eşek</option>
-            <option value="horse">At</option><option value="caravan">Üçlü kervan</option>
+            <option value="horse">Kırat</option><option value="caravan">Üçlü kervan</option>
           </select></label>
         </div>
         <div class="region-stage"><canvas id="region-view" aria-label="Kaynak yerleşimi ve başlangıç konumu"></canvas></div>

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 230" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#cf9d63"/><stop offset=".58" stop-color="#f5dca8"/><stop offset="1" stop-color="#ecc184"/>
+    </linearGradient>
+    <linearGradient id="sand" x2=".15" y2="1">
+      <stop stop-color="#eac086"/><stop offset="1" stop-color="#c38f54"/>
+    </linearGradient>
+    <radialGradient id="shade">
+      <stop offset=".55" stop-color="#935723" stop-opacity="0"/><stop offset="1" stop-color="#7c4522" stop-opacity=".19"/>
+    </radialGradient>
+    <g id="palm" fill="#976137">
+      <path d="M0 0q14-48 5-90h4Q20-50 8 0Z"/>
+      <path d="M8-82q-19-22-47 2 14-6 21-4l-4 3 12-2-4 3zM6-86q-9-31-35-23 16 4 22 16l1-5zm0 0q20-30 39-8-14-6-26 6l1-4zM8-85q20-3 28 25-8-10-17-13l1-3zM8-86q-26 4-24 31 4-10 12-15l-1-4zM8-85q-3-31 20-34-10 8-13 20l-2-3Z"/>
+    </g>
+    <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".47" numOctaves="3" stitchTiles="stitch"/></filter>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h440v230H0z"/>
+  <circle fill="#fff1bd" opacity=".68" cx="350" cy="68" r="31"/>
+  <path fill="#bc8451" opacity=".4" d="M0 126 36 99l14 5 26-24 25 20 17 4 18 18 54 7 42-14 55-11 16-15 18 16 14 2 15-8 14-2 15-13 25-10 31 18 15 2v85H0Z"/>
+  <path fill="#b17a44" opacity=".43" d="m0 105 35 15 18 2 47 19 62-3 77 4 66-16 27 1 32-13 12 3 40-10 24-16v83H0Z"/>
+  <path fill="#f0cb91" d="M0 137Q75 130 168 151t272-18v97H0Z"/>
+  <path fill="#d3a163" d="M0 137q35-2 77 9t189 17L0 189ZM440 128q-28 5-76 24t-176 19l252 22Z"/>
+  <g opacity=".54">
+    <use href="#palm" transform="translate(31 166) scale(.74)"/><use href="#palm" transform="translate(56 166) scale(-.5 .48)"/>
+    <use href="#palm" transform="translate(423 157) scale(-.48 .48)"/>
+  </g>
+  <path fill="url(#sand)" d="M0 164q22-5 65 0t146 2q127-21 229-8v72H0Z"/>
+  <path fill="#f8d9a8" opacity=".52" d="M0 180q51 3 129-5t185-10q-115 1-161 9t-153 8Zm440-4-108-3 108 9ZM0 198l57-2-57 5Z"/>
+  <path fill="#916039" opacity=".42" d="m42 188 26-2-5 3zm320 4 29-3-3 3zm-39 16 8-1 5 1zm-214-9 17-1-4 2zM19 215l58-3-39 4zm367-5 52-4-14 5z"/>
+  <path fill="url(#shade)" d="M0 0h440v230H0z"/>
+  <path filter="url(#paper)" opacity=".17" d="M0 0h440v230H0z"/>
+</svg>

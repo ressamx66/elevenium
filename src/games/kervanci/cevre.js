@@ -156,6 +156,8 @@ window.KervanciEnvironment = (() => {
         s.energy = Math.min(s.energy, trail.energy);
         s.track = track.rank;
       }
+      // Mounted travel uses the species terrain table. Keep weather, hazards and thirst separate.
+      if (mount) s.speed = 1;
       const flood = floodDepth(x, y);
       if (flood > .1) s.name = "Taşkın · " + s.name;
       s.speed *= conditions.speed * (1 - flood * .53) * (elapsed < staggerUntil ? .68 : 1);

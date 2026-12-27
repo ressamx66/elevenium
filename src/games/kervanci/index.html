@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Kervancı — Taif</title>
-  <link rel="stylesheet" href="kervanci.css?v=fullscreen">
+  <link rel="stylesheet" href="kervanci.css?v=mount-market-2">
   <link rel="stylesheet" href="ticaret.css?v=caravan-slots">
   <link rel="stylesheet" href="skills-ui.css?v=axe-mastery">
   <link rel="stylesheet" href="demirci.css?v=craft-glow">
   <link rel="stylesheet" href="tarif-takip.css?v=compact-fee">
   <link rel="stylesheet" href="ekran.css?v=perf1">
+  <link rel="stylesheet" href="hayvan-pazari.css?v=2">
   <script defer src="taif.js?v=archer-hunter-shops"></script>
   <script defer src="ibadet.js?v=makeup-prayer"></script>
   <script defer src="yaban-hayati.js?v=leylek"></script>
@@ -22,7 +23,7 @@
   <script defer src="yaban-cizimi.js?v=leylek"></script>
   <script defer src="hicaz.js"></script>
   <script defer src="patikalar.js"></script>
-  <script defer src="cevre.js"></script>
+  <script defer src="cevre.js?v=mount-market-2"></script>
   <script defer src="grafik.js?v=perf1"></script>
   <script defer src="cevre-cizimi.js?v=perf1"></script>
   <script defer src="harita-testi.js"></script>
@@ -52,10 +53,12 @@
   <script defer src="pars-animasyonu.js"></script>
   <script defer src="aslan-govde.js"></script>
   <script defer src="ekran.js?v=stable-follow"></script>
-  <script defer src="kervanci.js?v=doru-mustang-bactrian"></script>
-  <script defer src="harita-paneli.js"></script>
+  <script defer src="binekler.js?v=2"></script>
+  <script defer src="hayvan-pazari.js?v=2"></script>
+  <script defer src="kervanci.js?v=mount-market-2"></script>
+  <script defer src="harita-paneli.js?v=kirat"></script>
   <script defer src="dunya-haritasi.js"></script>
-  <script defer src="cevre-paneli.js"></script>
+  <script defer src="cevre-paneli.js?v=mount-market-2"></script>
 </head>
 <body>
   <main aria-label="Kervancı">
@@ -140,6 +143,7 @@
       <div id="skill-ready-notice" role="status" hidden></div>
       <div class="caravan-hud">
         <p id="caravan-water-status" role="status" hidden></p>
+        <div id="ride-performance" hidden></div>
         <div id="mount-slots-bar" class="mount-slots-bar" aria-label="Binek yuvaları"></div>
         <div id="bow-range" class="supply-hud" hidden><kbd>M</kbd> Yay menzili <strong></strong></div>
         <div id="bow-speed" class="supply-hud" hidden><kbd>Y / U</kbd> Ok hızı <strong>420</strong></div>
@@ -283,30 +287,55 @@
       <button id="home-rent" type="button"></button>
       <p id="home-feedback" role="status"></p>
     </section>
-    <section id="animal-market" aria-label="Hayvan Pazarı" hidden>
-      <div class="market-animal-grid"></div>
-      <template id="market-mount-card">
-        <article class="market-animal">
-          <img alt="" loading="lazy">
-          <h3></h3>
-          <p>
-            Alış fiyatı <strong data-price></strong><br>
-            Yük kapasitesi <strong data-capacity></strong><br>
-            Hareket hızı <strong data-speed></strong><br>
-            Su ihtiyacı <strong data-water></strong><br>
-            Susuzluğa dayanıklılık <strong data-endurance></strong><br>
-            Geri satış <strong data-resale></strong>
-          </p>
-          <button type="button"></button>
-        </article>
-      </template>
-      <section class="market-owned" aria-labelledby="market-owned-title">
-        <h3 id="market-owned-title">Bineklerim</h3>
-        <p id="animal-market-feedback" role="status"></p>
-        <ul id="mount-sale-list"></ul>
-      </section>
-    </section>
     <form method="dialog"><button>Kapat <kbd>Esc</kbd></button></form>
+  </dialog>
+  <dialog id="animal-market" class="stable" aria-labelledby="stable-title">
+    <div class="stable-heading">
+      <h2 id="stable-title" tabindex="-1"><span data-icon="shoe"></span>Hayvan Pazarı</h2>
+      <div class="stable-summary">
+        <strong><i class="stable-coin"></i><span id="stable-money"></span></strong>
+        <span><span data-icon="slots"></span><span id="stable-count"></span></span>
+        <span id="stable-clock"></span>
+      </div>
+      <form method="dialog"><button class="stable-close" aria-label="Pazarı kapat" data-icon="close"></button></form>
+    </div>
+    <div class="stable-nav">
+      <div role="tablist" aria-label="Hayvan Pazarı">
+        <button id="stable-shop-tab" role="tab" aria-selected="true" aria-controls="stable-shop"><span data-icon="market"></span>Hayvan Pazarı</button>
+        <button id="stable-owned-tab" role="tab" aria-selected="false" aria-controls="stable-owned" tabindex="-1"><span data-icon="shoe"></span>Bineklerim <span id="stable-badge"></span></button>
+      </div>
+      <button id="stable-compare"><span data-icon="compare"></span>Karşılaştır</button>
+    </div>
+    <div id="stable-alert" hidden><span></span><button>Bineklerime Git</button></div>
+    <div id="stable-shop" role="tabpanel" aria-labelledby="stable-shop-tab">
+      <div class="stable-tools">
+        <div class="stable-filters" role="group" aria-label="Binek türü">
+          <button data-group="all" aria-pressed="true">Tümü</button>
+          <button data-group="horses" aria-pressed="false">Atlar</button>
+          <button data-group="camels" aria-pressed="false">Develer</button>
+          <button data-group="other" aria-pressed="false">Diğer Binekler</button>
+        </div>
+        <label><span data-icon="sort"></span><select id="stable-sort" aria-label="Sıralama">
+          <option value="">Varsayılan sıra</option>
+          <option value="price">Fiyat · artan</option>
+          <option value="speed">Hız · azalan</option>
+          <option value="capacityGrams">Yük kapasitesi · azalan</option>
+          <option value="waterHours">Dayanıklılık · azalan</option>
+        </select></label>
+      </div>
+      <div class="stable-scroll"><div class="market-animal-grid"></div></div>
+    </div>
+    <div id="stable-owned" role="tabpanel" aria-labelledby="stable-owned-tab" class="stable-scroll" hidden>
+      <div id="mount-sale-list"></div>
+    </div>
+    <div id="animal-market-feedback" role="status" hidden></div>
+  </dialog>
+  <dialog id="stable-panel" class="stable" aria-labelledby="stable-panel-title">
+    <div class="stable-heading">
+      <h2 id="stable-panel-title"></h2>
+      <form method="dialog"><button class="stable-close" aria-label="Pencereyi kapat" data-icon="close"></button></form>
+    </div>
+    <div id="stable-content" class="stable-scroll"></div>
   </dialog>
   <dialog id="mosque-dialog" aria-labelledby="mosque-title">
     <h2 id="mosque-title">Cami</h2>

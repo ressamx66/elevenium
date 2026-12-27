@@ -166,7 +166,7 @@
     const env = test.environment, f = env.conditions;
     const event = f.event !== "none" ? " · " + engine.events[f.event].name : "";
     const rate = test.climate.clockRate > 1 ? " · " + test.climate.clockRate + "×" : "";
-    const text = (env.daylight < .2 ? "☾ " : "☀ ") + f.name + event + rate + " · F7";
+    const text = (window.KervanciMounts.periodAt(state.minute) === "night" ? "☾ " : "☀ ") + f.name + event + rate + " · F7";
     if (open.textContent !== text) open.textContent = text;
   }
   window.addEventListener("keydown", event => {
