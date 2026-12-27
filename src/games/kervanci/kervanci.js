@@ -4544,9 +4544,10 @@
   });
 
   function handleCommandShortcut(event) {
-    if (session?.expedition) return false;
+    const developerShortcut = event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey && event.code === "KeyK";
+    if (session?.expedition && !developerShortcut) return false;
     if (!event.ctrlKey || event.altKey || event.metaKey ||
-        (!["Backquote", "IntlBackslash"].includes(event.code) && event.key?.toLowerCase() !== "é")) return false;
+        (!developerShortcut && !["Backquote", "IntlBackslash"].includes(event.code) && event.key?.toLowerCase() !== "é")) return false;
     event.preventDefault();
     if (!event.repeat) {
       if (commandDialog.open) commandDialog.close();
