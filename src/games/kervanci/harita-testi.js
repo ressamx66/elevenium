@@ -4,8 +4,10 @@
   // Only an explicitly requested local session can replace the rural map.
   const local = location.protocol === "file:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   const params = new URLSearchParams(location.search);
-  const expedition = params.get("sefer") === "1";
-  if (!local) return;
+  const production = location.protocol === "https:" &&
+    ["www.elevenium.com", "elevenium.com"].includes(location.hostname);
+  const expedition = production || params.get("sefer") === "1";
+  if (!local && !production) return;
   const link = document.getElementById("open-expedition");
   if (link) link.hidden = expedition;
   if (!expedition && params.get("haritaTest") !== "1") return;
