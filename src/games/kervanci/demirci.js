@@ -190,18 +190,18 @@ window.KervanciWorkshop = {
     function render() {
       const isSmith = shop === "blacksmith";
       const isCarpenter = shop === "carpenter";
-      const isShieldmaster = shop === "shieldmaster";
+      const specialistTitle = { shieldmaster: "Kalkan üretimi", swordmaster: "Kılıç üretimi" }[shop];
       const shopRecipes = Object.entries(harvest.toolRecipes).filter(([, recipe]) =>
         (recipe.shop ?? "blacksmith") === shop);
       const query = normalize(search.value.trim());
       balance.textContent = "🪙 " + format.format(state.dirhem) + " dirhem";
       balance.hidden = isCarpenter;
       heading.textContent = query ? "Arama sonuçları" : isSmith ? station.name :
-        isCarpenter ? "Ahşap üretimi" : isShieldmaster ? "Kalkan üretimi" : "Değerli taş işleme";
+        isCarpenter ? "Ahşap üretimi" : specialistTitle ?? "Değerli taş işleme";
       stationNav.hidden = !isSmith;
       stationButtons.forEach((control, index) => control.setAttribute("aria-pressed", String(stations[index] === station)));
       const crafting = isSmith && station.id === "forge" && !query;
-      hint.hidden = !crafting && !isShieldmaster;
+      hint.hidden = !crafting && !specialistTitle;
       categoryNav.hidden = !crafting;
       categoryNav.replaceChildren();
       toolNav.hidden = !crafting || selectedCategory !== "Aletler";
@@ -252,7 +252,7 @@ window.KervanciWorkshop = {
         if (selectedCategory === "Aletler") recipes = recipes.filter(([kind]) => harvest.items[kind].tool === selectedTool);
       } else {
         recipes = isSmith ? processing.filter(([, recipe]) => (recipe.workshop || "furnace") === station.id) :
-          isShieldmaster ? shopRecipes : processing;
+          specialistTitle ? shopRecipes : processing;
       }
       const cargo = getCargo();
       grid.replaceChildren(...recipes.map(([kind, recipe]) => isCarpenter

@@ -1467,8 +1467,10 @@
   const waterskinGrid = waterskinMarket.querySelector(".waterskin-market-grid");
   const waterskinFeedback = document.getElementById("waterskin-market-feedback");
   const waterskinBalance = document.getElementById("waterskin-market-balance");
-  const shieldMarketGrid = document.getElementById("shield-market-grid");
-  const shieldMarketFeedback = document.getElementById("shield-market-feedback");
+  const equipmentMarket = new Map(["shield", "sword"].map(group => [group, {
+    grid: document.getElementById(group + "-market-grid"),
+    feedback: document.getElementById(group + "-market-feedback")
+  }]));
   const updateWaterskinBalance = () => {
     waterskinBalance.textContent = state.dirhem.toLocaleString("tr-TR") + " dirhem";
   };
@@ -1534,7 +1536,9 @@
     waterskinGrid.append(card);
   }
   for (const [kind, item] of Object.entries(harvest.items)) {
-    if (!item.shieldTier) continue;
+    const section = equipmentMarket.get(item.marketGroup);
+    if (!section) continue;
+    const { grid, feedback } = section;
     const card = document.createElement("article");
     card.className = "waterskin-market-card";
     const image = document.createElement("img");
@@ -1549,13 +1553,13 @@
     buy.textContent = "Satın al";
     buy.setAttribute("aria-label", item.name + " satın al");
     buy.addEventListener("click", () => {
-      shieldMarketFeedback.hidden = false;
+      feedback.hidden = false;
       if (state.dirhem < item.price) {
-        shieldMarketFeedback.textContent = "Bu kalkan için yeterli dirhemin yok.";
+        feedback.textContent = "Bu ürün için yeterli dirhemin yok.";
         return;
       }
       if (harvest.storeItem(kind, 1) !== 1) {
-        shieldMarketFeedback.textContent = "Kalkan için envanterinde yeterli yer veya taşıma kapasitesi yok.";
+        feedback.textContent = "Envanterinde yeterli yer veya taşıma kapasitesi yok.";
         return;
       }
       state.dirhem -= item.price;
@@ -1563,10 +1567,10 @@
       harvest.render();
       dirhemLabel.textContent = state.dirhem + " dirhem";
       updateWaterskinBalance();
-      shieldMarketFeedback.textContent = item.name + " envanterine eklendi.";
+      feedback.textContent = item.name + " envanterine eklendi.";
     });
     card.append(image, name, price, buy);
-    shieldMarketGrid.append(card);
+    grid.append(card);
   }
 
   function update(dt, now) {
@@ -5072,7 +5076,7 @@
         startDrinking(performance.now());
         return;
       }
-      if (["blacksmith", "jeweler", "carpenter", "shieldmaster"].includes(nearby.id)) {
+      if (["blacksmith", "jeweler", "carpenter", "shieldmaster", "swordmaster"].includes(nearby.id)) {
         openWorkshop(nearby);
         return;
       }
@@ -5080,7 +5084,7 @@
       waterskinMarket.hidden = nearby.id !== "market";
       if (!waterskinMarket.hidden) {
         waterskinFeedback.textContent = "";
-        shieldMarketFeedback.hidden = true;
+        for (const { feedback } of equipmentMarket.values()) feedback.hidden = true;
         updateWaterskinBalance();
       }
       document.getElementById("place-description").textContent = nearby.description;

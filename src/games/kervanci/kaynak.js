@@ -159,7 +159,7 @@
       };
     }
   }
-  const shieldTiers = [
+  const equipmentTiers = [
     ["Ahşap", 1000, 65, 5, { wood1: 20 }],
     ["Taş", 1700, 140, 15, { wood2: 20, stone: 20 }],
     ["Tunç", 2000, 320, 35, { wood3: 40, bronzeBar: 3 }],
@@ -169,12 +169,17 @@
     ["Akik", 2600, 4400, 500, { wood7: 528, cutAgate: 80 }],
     ["Elmas", 2800, 8200, 900, { wood8: 600, cutDiamond: 111 }]
   ];
-  for (const [index, [material, grams, price, fee, needs]] of shieldTiers.entries()) {
+  const swordWeights = [650, 900, 1100, 1200, 1300, 1400, 1500, 1600];
+  for (const [index, [material, shieldWeight, price, fee, needs]] of equipmentTiers.entries()) {
     const tier = index + 1;
-    const kind = "shield" + tier;
-    items[kind] = { name: "T" + tier + " " + material + " kalkan", grams, price, shieldTier: tier,
+    const shield = "shield" + tier;
+    const sword = "sword" + tier;
+    items[shield] = { name: "T" + tier + " " + material + " kalkan", grams: shieldWeight, price, marketGroup: "shield",
       icon: "silah/kalkanlar/kalkan-t" + tier + ".png" };
-    toolRecipes[kind] = { category: "Kalkanlar", shop: "shieldmaster", needs, price: fee };
+    items[sword] = { name: "T" + tier + " " + material + " kılıç", grams: swordWeights[index], price, marketGroup: "sword",
+      icon: "silah/kiliclar/kilic-t" + tier + ".png" };
+    toolRecipes[shield] = { category: "Kalkanlar", shop: "shieldmaster", needs, price: fee };
+    toolRecipes[sword] = { category: "Yakın Dövüş Silahları", shop: "swordmaster", needs, price: fee };
   }
   miningProgress.uses ||= {};
   miningProgress.xp ||= { ...miningProgress.uses };
