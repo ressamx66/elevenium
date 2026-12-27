@@ -618,6 +618,51 @@
       (x - center) * scale, 24 - 414 * scale,
       width * scale, height * scale);
   }
+  // Direction order follows the game's east-to-northeast facing indices.
+  const spearThrowSheets = ["dogu", "Guneydoğu", "guney", "guneybati",
+    "bati", "kuzeybati", "kuzey", "kuzeydogu"].map(direction => {
+    const image = new Image();
+    image.src = "../../../assets/image/kahraman/kah-x2/mizrak_atis/frames/mizrak_at_" + direction + ".png";
+    return image;
+  });
+  const SPEAR_RELEASE_DELAY = 0.08;
+  const SPEAR_THROW_RECOVERY_MS = 430;
+  // Palm positions in frame 5 of each 444px throw strip, in facing order.
+  const spearReleaseHands = [[251, 124], [296, 161], [165, 122], [148, 158],
+    [190, 135], [127, 100], [275, 96], [317, 108]];
+  function spearReleasePoint(facing) {
+    if (selectedCharacter !== "mustafa" || !spearThrowSheets[facing]?.naturalWidth) {
+      return { x: player.x, y: player.y - 10 };
+    }
+    const [handX, handY] = spearReleaseHands[facing];
+    const scale = (48 / 360) * mustafaScale;
+    return {
+      x: player.x + (handX - 222) * scale,
+      y: player.y + 24 * (1 - mustafaScale) + (24 - 420 * (48 / 360) + handY * (48 / 360)) * mustafaScale
+    };
+  }
+  let spearThrowPose = null;
+  function drawSpearThrow(facing, frame) {
+    const sheet = spearThrowSheets[facing];
+    if (!sheet?.naturalWidth) return false;
+    const scale = 48 / 360;
+    ctx.drawImage(sheet, frame * 444, 0, 444, 444,
+      -222 * scale, 24 - 420 * scale, 444 * scale, 444 * scale);
+    return true;
+  }
+  // Lowered carry uses a shorter displayed shaft and grips near its butt.
+  function drawCarriedSpear(x, y, facing, step = 0) {
+    if (facing === 0 || facing === 4) {
+      const angle = (facing === 0 ? 0 : Math.PI) + Math.sin(step * Math.PI / 4) * .035;
+      const tool = { ...equipment.spear, mustafaHeight: 28, grip: [14, 82] };
+      drawHeldItem(tool, x, y, angle, facing);
+      return;
+    }
+    const side = Math.sign(x) || (facing === 1 || facing === 3 || facing === 4 ? 1 : -1);
+    const angle = Math.PI / 2 - side * (.22 + Math.sin(step * Math.PI / 4) * .035);
+    const tool = { ...equipment.spear, mustafaHeight: 28, grip: [14, 122] };
+    drawHeldItem(tool, x, y, angle, facing);
+  }
   let mustafaWalkDistance = 0;
   let walking = false;
   let running = false;
@@ -1557,7 +1602,12 @@
     const mount = riding() ? mounts.list[mounts.riding] : null;
     const surface = mapTest?.environment.surface(player.x, player.y, mount?.type);
     let distance = 0;
-    if (!special.active && (x || y)) {
+    if (spearCharge && pointer) {
+      const dx = pointer.x + camera.x - player.x;
+      const dy = pointer.y + camera.y - player.y;
+      if (dx || dy) player.facing = (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8;
+    }
+    if (!special.active && !spearCharge && (x || y)) {
       const beforeX = player.x;
       const beforeY = player.y;
       player.facing = (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
@@ -2084,7 +2134,24 @@
     if (isMustafa && kind === "bow" && swinging) {
       strike = mustafaBowStrike(bowAimPose ? clip.releasePhase - .0001 : bowAnimationPhase(now), bowAimPose);
     }
-    if (drinkStartedAt !== null && image.complete && image.naturalWidth) {
+    let throwDrawn = false;
+    if (isMustafa && kind === "spear" && !action && drinkStartedAt === null) {
+      if (spearCharge) {
+        const angle = pointer ? Math.atan2(pointer.y + camera.y - player.y, pointer.x + camera.x - player.x) : facing * Math.PI / 4;
+        const aimFacing = (Math.round(angle / (Math.PI / 4)) + 8) % 8;
+        const progress = Math.min(1, (now - spearCharge.started) / SPEAR_CHARGE_MS);
+        throwDrawn = drawSpearThrow(aimFacing, Math.min(4, Math.floor(progress * 5)));
+      } else if (spearThrowPose) {
+        const elapsed = now - spearThrowPose.started;
+        if (elapsed < SPEAR_THROW_RECOVERY_MS) {
+          const frame = elapsed < 80 ? 4 : elapsed < 180 ? 5 : elapsed < 300 ? 6 : 7;
+          throwDrawn = drawSpearThrow(spearThrowPose.facing, frame);
+        } else spearThrowPose = null;
+      }
+    }
+    if (throwDrawn) {
+      // The sprite already includes the held spear until the release frame.
+    } else if (drinkStartedAt !== null && image.complete && image.naturalWidth) {
       drawDrinkingPlayer(image, (now - drinkStartedAt) / drinkClip.duration);
     } else if (strike && idle.image.naturalWidth) {
       window.KervanciMustafaAnimation.draw(ctx, idle.image, letter, flip, strike, player, tool, drawHeldItem);
@@ -2106,8 +2173,17 @@
       ctx.restore();
       if (tool && grips) {
         const [handX, handY] = grips[frame];
-        drawHeldItem(tool, handX * horizontalScale, handY, facing * Math.PI / 4 + heldItemPose.restAngleOffset, facing);
+        if (kind === "spear") drawCarriedSpear(handX * horizontalScale, handY, facing, frame);
+        else drawHeldItem(tool, handX * horizontalScale, handY, facing * Math.PI / 4 + heldItemPose.restAngleOffset, facing);
       }
+    } else if (isMustafa && kind === "spear" && !walking && !swinging && idle?.image.naturalWidth) {
+      const width = height * idle.image.naturalWidth / idle.image.naturalHeight;
+      const handX = idle.handX * (flip ? -1 : 1);
+      ctx.save();
+      ctx.scale(flip ? -1 : 1, 1);
+      ctx.drawImage(idle.image, -width / 2, -height / 2, width, height);
+      ctx.restore();
+      drawCarriedSpear(handX, idle.handY, facing);
     } else if (isMustafa && kind === "spear" && !walking && !swinging && spearIdleSheet.naturalWidth) {
       drawSpearIdle(facing);
     } else if (!walking && !swinging && idle?.image.naturalWidth) {
@@ -2365,7 +2441,7 @@
     const { x, y, angle } = spearPose(actionClips.spear.contactPhase);
     const ray = { x: player.x + x, y: player.y + y, dx: Math.cos(angle), dy: Math.sin(angle) };
     const spear = equipment.spear;
-    const reach = Math.hypot(spear.tip[0] - spear.grip[0], spear.tip[1] - spear.grip[1]) *
+    const reach = spear.meleeReach ?? Math.hypot(spear.tip[0] - spear.grip[0], spear.tip[1] - spear.grip[1]) *
       spear.height / (spear.image.naturalHeight || 160);
     const { target, distance } = firstEnemyContact(ray);
     if (target && distance <= reach && distance < firstResourceContact(ray)) {
@@ -2702,8 +2778,15 @@
     if (modalOpen() || changing || document.hidden) return;
     for (let i = arrows.length - 1; i >= 0; i--) {
       const arrow = arrows[i];
+      let flightDt = dt;
+      if (arrow.delay > 0) {
+        const wait = Math.min(arrow.delay, flightDt);
+        arrow.delay -= wait;
+        flightDt -= wait;
+        if (flightDt <= 0) continue;
+      }
       const path = arrow.path;
-      const next = Math.min(path.stop, arrow.progress + (arrow.spear ? 700 : arrowSpeed) * dt / path.distance);
+      const next = Math.min(path.stop, arrow.progress + (arrow.spear ? 700 : arrowSpeed) * flightDt / path.distance);
       const from = bowTrajectory.point(path, arrow.progress);
       const to = bowTrajectory.point(path, next);
       const length = Math.hypot(to.x - from.x, to.y - from.y);
@@ -3190,7 +3273,7 @@
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle - shaftAngle);
-    ctx.scale(mirror * scale, scale);
+    ctx.scale(mirror * scale * (tool.widthScale ?? 1), scale);
     ctx.drawImage(image, -gripX, -gripY);
     ctx.restore();
   }
@@ -3325,7 +3408,7 @@
   function drawFlyingArrow(arrow) {
     const { x, y, groundY, height, angle } = bowTrajectory.point(arrow.path, arrow.progress);
     if (arrow.spear) {
-      drawHeldItem(equipment.spear, x, y, angle, (Math.round(angle / (Math.PI / 4)) + 8) % 8);
+      drawThrownSpear(x, y, angle);
       return;
     }
     const shadowSpread = clamp(height / bowTrajectory.MAX_ARC, 1);
@@ -3338,6 +3421,13 @@
     ctx.fill();
     ctx.restore();
     drawArrow(x, y, angle);
+  }
+
+  function drawThrownSpear(x, y, angle) {
+    const tool = selectedCharacter === "mustafa"
+      ? { ...equipment.spear, mustafaHeight: equipment.spear.mustafaHeight * mustafaScale }
+      : equipment.spear;
+    drawHeldItem(tool, x, y, angle, (Math.round(angle / (Math.PI / 4)) + 8) % 8);
   }
 
   function drawArrowImpacts(now) {
@@ -3929,8 +4019,7 @@
     });
     for (const spear of thrownSpears) {
       if (spear.map === world.map) {
-        drawHeldItem(equipment.spear, spear.x, spear.drawY, spear.angle,
-          (Math.round(spear.angle / (Math.PI / 4)) + 8) % 8);
+        drawThrownSpear(spear.x, spear.drawY, spear.angle);
       }
     }
     const visibleNodes = mapTest ? mapTest.index.query(camera.x - 320, camera.y - 100,
@@ -4009,7 +4098,7 @@
     for (const actor of actors) if (actor.y <= player.y) actor.draw(now);
     drawPlayer(now, leader);
     for (const actor of actors) if (actor.y > player.y) actor.draw(now);
-    for (const arrow of arrows) drawFlyingArrow(arrow);
+    for (const arrow of arrows) if (!(arrow.delay > 0)) drawFlyingArrow(arrow);
     if (spearCharge) {
       const progress = Math.min(1, Math.max(0, (now - spearCharge.started) / SPEAR_CHARGE_MS));
       ctx.save();
@@ -4114,7 +4203,7 @@
     if (mining && mining.node !== aimedResource()) mining = null;
   });
   canvas.addEventListener("pointerleave", () => {
-    if (bowCharge) return;
+    if (bowCharge || spearCharge) return;
     pointer = null;
     if (!actionClips[queuedKind]?.mining) return;
     held = false;
@@ -4169,7 +4258,8 @@
     nextSwing = Math.max(now + delay, readyAt);
   });
   window.addEventListener("pointermove", event => {
-    if (bowCharge?.pointerId === event.pointerId && event.target !== canvas) aim(event);
+    if ((bowCharge?.pointerId === event.pointerId || spearCharge?.pointerId === event.pointerId) &&
+        event.target !== canvas) aim(event);
   });
   window.addEventListener("wheel", event => {
     if (!bowCharge || selectedKind() !== "bow" || playerBusy()) return;
@@ -4213,12 +4303,15 @@
         x: node.x, y: node.y, radius: radius(node), height: node.height
       }));
       const solids = world.map === "taif" ? citySolids : city.places;
-      const path = bowTrajectory.create({ x: player.x, y: player.y - 10 }, spearAimPoint(target), 0, 0, 355, city,
+      const direction = Math.atan2(target.y - player.y, target.x - player.x);
+      const facing = (Math.round(direction / (Math.PI / 4)) + 8) % 8;
+      const path = bowTrajectory.create(spearReleasePoint(facing), spearAimPoint(target), 0, 0, 355, city,
         point => nodes.some(node => bowTrajectory.hitsObstacle(point, node)) ||
           solids.some(box => bowTrajectory.hitsObstacle(point, box)));
       if (!harvest.consume({ spear: 1 })) return;
-      arrows.push({ path, progress: 0, spear: true });
+      arrows.push({ path, progress: 0, spear: true, delay: SPEAR_RELEASE_DELAY });
       beginSwing(now, "spear", actionClips.spear, target);
+      spearThrowPose = { started: now, facing: swingFacing };
       swingEffectPending = false;
       meleeHitPending = false;
       playOneShot(spearThrust);
