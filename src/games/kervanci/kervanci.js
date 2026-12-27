@@ -170,6 +170,8 @@
   function toggleRide(index) {
     if (special.active) return;
     if (!mounts.list[index] || changing || drinkStartedAt !== null) return;
+    waterOrder = null;
+    sittingAt = standingAt = null;
     if (mounts.riding === index) {
       mounts.lastRidden = mounts.riding;
       mounts.riding = null;
@@ -729,6 +731,10 @@
   const miningRewards = [];
   const nearbyFindRewards = [];
   let nextSwing = null;
+  const sittingAnimation = window.KervanciOturma;
+  let sittingAt = null;
+  let standingAt = null;
+  let waterOrder = null;
   let drinkStartedAt = null;
   let queuedKind = null;
   let swungAt = -Infinity;
@@ -1282,6 +1288,8 @@
 
   function changeMap(exit) {
     changing = true;
+    waterOrder = null;
+    sittingAt = standingAt = null;
     spearCharge = null;
     mining = null;
     bowCharge = null;
@@ -1530,8 +1538,18 @@
     running = false;
     if (playerBusy()) return;
     const axis = (a, b) => Number(keys.has(a) || keys.has(b));
-    const x = axis("KeyD", "ArrowRight") - axis("KeyA", "ArrowLeft");
-    const y = axis("KeyS", "ArrowDown") - axis("KeyW", "ArrowUp");
+    let x = axis("KeyD", "ArrowRight") - axis("KeyA", "ArrowLeft");
+    let y = axis("KeyS", "ArrowDown") - axis("KeyW", "ArrowUp");
+    if (x || y) {
+      waterOrder = null;
+      sittingAt = standingAt = null;
+    }
+    if (standingAt !== null && now - standingAt >= sittingAnimation.sitDuration) standingAt = null;
+    const waypoint = waterOrder?.path[0];
+    if (waypoint) {
+      x = waypoint.x - player.x;
+      y = waypoint.y - player.y;
+    }
     const mount = riding() ? mounts.list[mounts.riding] : null;
     const surface = mapTest?.environment.surface(player.x, player.y, mount?.type);
     const terrain = mount && mountedTerrain(surface);
@@ -1549,14 +1567,25 @@
       const beforeX = player.x;
       const beforeY = player.y;
       player.facing = (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
-      const sprinting = sprintKeys.some(key => keys.has(key));
+      const sprinting = !waypoint && sprintKeys.some(key => keys.has(key));
       const speed = player.speed * multiplier * (sprinting ? sprintMultiplier : 1) * harvest.movementSupplyMultiplier();
-      const step = speed * dt / Math.hypot(x, y);
+      const step = Math.min(waypoint ? 1 : Infinity, speed * dt / Math.hypot(x, y));
       // Fast mounts also test intermediate positions at low frame rates.
       const steps = mapTest ? Math.max(1, Math.ceil(speed * dt / 6)) : 1;
       for (let i = 0; i < steps; i++) {
-        if (x && !blocked(player.x + x * step / steps, player.y)) player.x += x * step / steps;
-        if (y && !blocked(player.x, player.y + y * step / steps)) player.y += y * step / steps;
+        if (waypoint) {
+          const nextX = player.x + x * step / steps, nextY = player.y + y * step / steps;
+          if (blocked(nextX, nextY)) {
+            waterOrder = null;
+            combatNotice(now, "Kıyıya giden yol kapandı.");
+            break;
+          }
+          player.x = nextX;
+          player.y = nextY;
+        } else {
+          if (x && !blocked(player.x + x * step / steps, player.y)) player.x += x * step / steps;
+          if (y && !blocked(player.x, player.y + y * step / steps)) player.y += y * step / steps;
+        }
       }
       walking = player.x !== beforeX || player.y !== beforeY;
       distance = Math.hypot(player.x - beforeX, player.y - beforeY);
@@ -1570,6 +1599,10 @@
       }
       running = walking && sprinting;
     }
+    if (waypoint && waterOrder && Math.hypot(player.x - waypoint.x, player.y - waypoint.y) < .01) {
+      waterOrder.path.shift();
+    }
+    if (waterOrder && !waterOrder.path.length) drinkAtShore(now);
     if (now >= nextRideDisplay) {
       nextRideDisplay = now + 150;
       const boost = (running ? sprintMultiplier : 1) * harvest.movementSupplyMultiplier();
@@ -2096,6 +2129,17 @@
       ctx.lineWidth = 2;
       ctx.stroke();
     }
+    if (isMustafa && (sittingAt !== null || standingAt !== null)) {
+      const sitProgress = sittingAt !== null
+        ? (now - sittingAt) / sittingAnimation.sitDuration
+        : 1 - (now - standingAt) / sittingAnimation.sitDuration;
+      const sipProgress = drinkStartedAt !== null && now >= drinkStartedAt
+        ? (now - drinkStartedAt) / drinkClip.duration : null;
+      if (sittingAnimation.draw(ctx, player.facing, sitProgress, sipProgress, playerFootOffset + 7)) {
+        ctx.restore();
+        return;
+      }
+    }
     const height = 48;
     if (action) {
       ctx.save();
@@ -2237,20 +2281,51 @@
     ctx.restore();
   }
 
-  function startDrinking(now) {
-    drinkStartedAt = now;
-    drinkSipPlayed = false;
-    player.facing = drinkClip.facing;
+  function startSitting(now) {
+    const remaining = standingAt === null ? 0 : Math.max(0, sittingAnimation.sitDuration - (now - standingAt));
+    sittingAt = now - remaining;
+    standingAt = null;
+    keys.clear();
+    bowCharge = spearCharge = null;
     held = false;
     walking = false;
+    mining = null;
     nextSwing = null;
     swingKind = null;
     swingEffectPending = false;
     meleeHitPending = false;
     stopFootsteps();
+  }
+
+  function startDrinking(now) {
+    waterOrder = null;
+    drinkSipPlayed = false;
+    if (selectedCharacter === "mustafa") {
+      if (riding()) toggleRide(mounts.riding);
+      if (sittingAt === null) startSitting(now);
+      drinkStartedAt = Math.max(now, sittingAt + sittingAnimation.sitDuration);
+    } else {
+      drinkStartedAt = now;
+      player.facing = drinkClip.facing;
+      held = walking = false;
+      nextSwing = swingKind = null;
+      swingEffectPending = meleeHitPending = false;
+      stopFootsteps();
+    }
     notice.textContent = "Su içiyorsun…";
     notice.hidden = false;
-    noticeUntil = now + drinkClip.duration;
+    noticeUntil = drinkStartedAt + drinkClip.duration;
+  }
+
+  function drinkAtShore(now) {
+    const { target } = waterOrder;
+    waterOrder = null;
+    if (mapTest.environment.nearWater(player.x, player.y)?.id !== "well") {
+      combatNotice(now, "Kaynakta yeterli su kalmadı.");
+      return;
+    }
+    player.facing = aimFacing(Math.atan2(target.y - player.y, target.x - player.x), player.facing);
+    startDrinking(now);
   }
 
   function finishDrinking(now) {
@@ -2300,7 +2375,7 @@
   }
 
   function canUseClip(clip) {
-    if (riding() || special.active) return false;
+    if (riding() || special.active || sittingAt !== null || standingAt !== null) return false;
     return clip && (!clip.map || world.map === clip.map) && !playerBusy();
   }
 
@@ -4288,6 +4363,7 @@
     const kind = selectedKind();
     const clip = actionClips[kind];
     if (event.button !== 0 || playerBusy()) return;
+    waterOrder = null;
     const now = performance.now();
     aim(event);
     if (!harvest.canUsePickaxe(kind)) {
@@ -4343,9 +4419,8 @@
   }, { passive: false, capture: true });
   let suppressAimMenu = false;
   window.addEventListener("pointerdown", event => {
-    if (event.button === 2) spearCharge = null;
-    if (event.button === 2 && bowCharge) {
-      bowCharge = null;
+    if (event.button === 2 && (bowCharge || spearCharge)) {
+      bowCharge = spearCharge = null;
       suppressAimMenu = true;
       event.preventDefault();
     } else {
@@ -4357,7 +4432,23 @@
       bowCharge = null;
       suppressAimMenu = false;
       event.preventDefault();
+      return;
     }
+    if (event.target !== canvas || !mapTest || selectedCharacter !== "mustafa") return;
+    const point = screen.pointerPosition(camera, canvas.getBoundingClientRect(), event);
+    const terrain = window.KervanciTerrain;
+    const pool = terrain.obstacleAt(mapTest.map, point.x + camera.x, point.y + camera.y);
+    if (pool?.type !== "water") return;
+    event.preventDefault();
+    if (playerBusy() || special.active || document.hidden) return;
+    const now = performance.now();
+    const path = sittingAnimation.routeToShore(player, pool, blocked, terrain.intersects);
+    if (!path) return combatNotice(now, "Bu kıyıya yürünebilir bir yol bulunamadı.");
+    keys.clear();
+    if (path.length) sittingAt = standingAt = null;
+    waterOrder = { path, target: pool };
+    if (path.length) combatNotice(now, "Su kıyısına gidiyorsun.");
+    else drinkAtShore(now);
   });
   window.addEventListener("pointerup", event => {
     if (event.button !== 0) return;
@@ -4734,6 +4825,8 @@
   for (const option of characterOptions) {
     option.addEventListener("click", () => {
       selectedCharacter = option.dataset.character;
+      sittingAt = standingAt = null;
+      waterOrder = null;
       mustafaWalkDistance = 0;
       try { if (!session) localStorage.setItem("kervanci-character", selectedCharacter); } catch {}
       renderCharacterSelection();
@@ -4775,6 +4868,22 @@
   }, true);
   window.addEventListener("keydown", event => {
     if (animalMarket.open || handleCommandShortcut(event) || commandDialog.open || characterEditor.open) return;
+    if (event.code === "Escape" && waterOrder) waterOrder = null;
+    if (event.code === "KeyB" && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey &&
+        !event.target.closest?.("input, textarea, select, [contenteditable]") &&
+        selectedCharacter === "mustafa" && !playerBusy() && !special.active) {
+      event.preventDefault();
+      waterOrder = null;
+      const now = performance.now();
+      if (riding()) toggleRide(mounts.riding);
+      if (sittingAt !== null) {
+        standingAt = now - Math.max(0, sittingAnimation.sitDuration - (now - sittingAt));
+        sittingAt = null;
+      } else {
+        startSitting(now);
+      }
+      return;
+    }
     if (event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey &&
         /^Digit[0-9]$/.test(event.code) &&
         !event.target.closest?.("input, textarea, select, [contenteditable]") && !playerBusy()) {
