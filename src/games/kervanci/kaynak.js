@@ -194,6 +194,37 @@
     toolRecipes[spear] = { category: "Yakın Dövüş Silahları", shop: "spearmaster", needs, price: fee };
     toolRecipes[knife] = { category: "Yakın Dövüş Silahları", shop: "knifemaster", needs: knifeNeeds, price: fee };
   }
+  // Keep full precision through tier scaling, distance and armor.
+  for (const [kind, item] of Object.entries(items)) {
+    const family = item.marketGroup || item.tool || kind;
+    const tier = item.marketGroup ? Number(kind.slice(item.marketGroup.length))
+      : item.bowTier ?? item.axeTier ?? item.tier ?? 1;
+    if (family === "shield") {
+      item.shieldTier = tier;
+      item.slashArmor = tier * 2;
+      item.pierceArmor = tier;
+      continue;
+    }
+    const baseDamage = { sword: 12, spear: 8, bow: 4, knife: 6 }[family];
+    if (baseDamage) item.damage = baseDamage * 1.18 ** (tier - 1);
+    else if (family === "axe") item.damage = 5 + tier - 1;
+    else if (family === "pickaxe") item.damage = 6 + 2 * (tier - 1);
+    else continue;
+    item.weapon = family;
+  }
+
+  function activeShieldTier() {
+    return world.quick.reduce((best, stack) => Math.max(best, items[stack?.kind]?.shieldTier || 0), 0);
+  }
+
+  function damageAfterArmor(amount, weapon, shieldTier) {
+    if (!(amount > 0)) return 0;
+    const shield = items["shield" + shieldTier];
+    const piercing = ["arrow", "bow", "spear", "pickaxe"].includes(weapon);
+    const armor = piercing ? shield?.pierceArmor : shield?.slashArmor;
+    return Math.max(1, amount - (armor || 0));
+  }
+
   miningProgress.uses ||= {};
   miningProgress.xp ||= { ...miningProgress.uses };
   const miningXp = {
@@ -565,7 +596,14 @@
   const stackTooltip = stack => {
     if (!stack || !items[stack.kind]) return "Boş yuva";
     const item = items[stack.kind];
-    return item.name + " · Adet: " + stack.count
+    let combat = "";
+    if (item.damage) combat = "\nHasar: " + item.damage.toLocaleString("tr-TR", { maximumFractionDigits: 2 });
+    if (item.weapon === "pickaxe") combat += "\nSaldırı için 5 sn basılı tut.";
+    if (item.shieldTier) {
+      combat = "\nKesici zırh: " + item.slashArmor + " · Delici zırh: " + item.pierceArmor
+        + "\nHızlı çubuktaki en güçlü kalkan etkindir.";
+    }
+    return item.name + " · Adet: " + stack.count + combat
       + "\nBirim ağırlık: " + formatWeight(item.grams)
       + "\nToplam ağırlık: " + formatWeight(item.grams * stack.count);
   };
@@ -1227,7 +1265,7 @@
     bag.querySelector(".item-slot.is-inspected")?.classList.remove("is-inspected");
   });
   render();
-  window.KervanciKaynak = { settings, treeSettings, treeDrops, treeCutProfile, updateTrees, items, kinds, world, assetRoot, collect, miningDuration, refill, weight, addItem,
+  window.KervanciKaynak = { activeShieldTier, damageAfterArmor, settings, treeSettings, treeDrops, treeCutProfile, updateTrees, items, kinds, world, assetRoot, collect, miningDuration, refill, weight, addItem,
     treeTiers, bindTrees, treeWoodKinds, treeXp, resourceRadius,
     itemRoom, storeItem, formatWeight, stackTooltip,
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,

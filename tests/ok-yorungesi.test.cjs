@@ -13,6 +13,16 @@ const target = { x: 220, y: 100 };
 const map = { width: 300, height: 300 };
 const blocked = p => Math.hypot(p.x - 120, p.groundY - 100) <= 7 && p.height <= 58;
 
+test("Yakın ok isabeti yarım hasardan başlar ve menzilin üçte ikisinde tam hasara ulaşır", () => {
+  const { damageMultiplier } = window.KervanciBowTrajectory;
+  const path = create(start, target, 100, 20, 300, map, () => false);
+  assert.equal(damageMultiplier(path, 0), .5);
+  assert.equal(damageMultiplier(path, .5), .75);
+  assert.equal(damageMultiplier(path, 1), 1);
+  const shortShot = create(start, { x: 120, y: 100 }, 0, 20, 300, map, () => false);
+  assert.equal(damageMultiplier(shortShot, 1), .75);
+});
+
 test("Alçak ok ağaç gövdesinde durur, yüksek ok aynı engeli aşar", () => {
   const low = create(start, target, 0, 20, 300, map, blocked);
   const high = create(start, target, 100, 20, 300, map, blocked);

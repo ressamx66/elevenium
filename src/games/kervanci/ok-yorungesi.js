@@ -5,6 +5,8 @@ window.KervanciBowTrajectory = (() => {
   const MAX_ARC = 132;
   const ARC_STEP = 12;
   const DEFAULT_ARC = 24;
+  const FULL_DAMAGE_RANGE_RATIO = 2 / 3;
+  const MIN_DAMAGE_MULTIPLIER = .5;
   const CLEARANCE_MARGIN = 10;
   const OBSTACLE_HEIGHTS = Object.freeze({
     smallRock: 25,
@@ -65,7 +67,7 @@ window.KervanciBowTrajectory = (() => {
     const x = Math.max(0, Math.min(map.width, start.x + dx * reach));
     const y = Math.max(0, Math.min(map.height, groundY + dy * reach));
     const path = {
-      start, dx: x - start.x, dy: y - groundY, arcHeight, launchHeight, stop: 1, blocked: false,
+      start, dx: x - start.x, dy: y - groundY, arcHeight, launchHeight, range, stop: 1, blocked: false,
       distance: Math.max(1, Math.hypot(x - start.x, y - groundY))
     };
     // Start with 24 samples and tighten the spacing on long shots for thin tree trunks.
@@ -85,6 +87,13 @@ window.KervanciBowTrajectory = (() => {
       break;
     }
     return path;
+  }
+
+  function damageMultiplier(path, progress) {
+    const distance = Math.hypot(path.dx, path.dy) * progress;
+    const fullDamageDistance = path.range * FULL_DAMAGE_RANGE_RATIO;
+    const ratio = Math.min(1, Math.max(0, distance / fullDamageDistance));
+    return MIN_DAMAGE_MULTIPLIER + (1 - MIN_DAMAGE_MULTIPLIER) * ratio;
   }
 
   function drawPreview(ctx, path) {
@@ -129,6 +138,6 @@ window.KervanciBowTrajectory = (() => {
 
   return {
     MIN_ARC, MAX_ARC, ARC_STEP, DEFAULT_ARC, CLEARANCE_MARGIN, OBSTACLE_HEIGHTS,
-    setResourceHeight, setObstacleHeight, hitsObstacle, create, point, drawPreview
+    setResourceHeight, setObstacleHeight, hitsObstacle, create, point, damageMultiplier, drawPreview
   };
 })();

@@ -38,10 +38,10 @@ window.KervanciAnimation = {
   createEquipment(drawBow) {
     return {
       axe: { height: 38, mustafaHeight: 27, grip: [.17, .76], axis: [.38, -.67], normalized: true, mirror: -1 },
-      sword: { height: 49, mustafaHeight: 32, grip: [36, 43], axis: [48, 237], mirror: 1, mirrorWest: -1, damage: 1, specialMultiplier: 2 },
-      spear: { height: 64, mustafaHeight: 43, widthScale: .52, grip: [14, 82], axis: [0, -100], tip: [14, 2], meleeReach: 58.4, mirror: 1, damage: 1, chargedMultiplier: 4, specialMultiplier: 2.5 },
+      sword: { height: 49, mustafaHeight: 32, grip: [36, 43], axis: [48, 237], mirror: 1, mirrorWest: -1, specialMultiplier: 2 },
+      spear: { height: 64, mustafaHeight: 43, widthScale: .52, grip: [14, 82], axis: [0, -100], tip: [14, 2], meleeReach: 58.4, mirror: 1, chargedMultiplier: 2, specialMultiplier: 2.5 },
       pickaxe: { height: 37, mustafaHeight: 28, grip: [.20, .76], axis: [.38, -.67], normalized: true, mirror: 1 },
-      bow: { draw: drawBow, damage: 1 }
+      bow: { draw: drawBow }
     };
   },
 

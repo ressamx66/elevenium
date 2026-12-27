@@ -70,9 +70,14 @@
     let walkingFor = 1.8;
     let restingFor = 0;
     const respawnDelay = 30;
+    let arrowHealth = 1;
 
-    deer.hit = (weapon, now) => {
+    deer.hit = (weapon, now, damage = 1) => {
       if (deer.fall || !Object.hasOwn(fallClips, weapon)) return false;
+      if (weapon === "arrow") {
+        arrowHealth -= damage;
+        if (arrowHealth > 0) return true;
+      }
       const pose = walker.frame(now);
       const [dx, dy] = headings[pose.row];
       const length = Math.hypot(dx, dy);
@@ -113,6 +118,7 @@
       if (fall.elapsed < duration + respawnDelay || !canMove(home.x, home.y) ||
           (player && Math.hypot(player.x - home.x, player.y - home.y) < alertDistance)) return;
       Object.assign(deer, home, { fall: null });
+      arrowHealth = 1;
       heading = 6;
       guidedHeading = null;
       fleeing = false;
