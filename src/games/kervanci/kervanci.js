@@ -45,7 +45,7 @@
     if (localStorage.getItem("kervanci-character") === "mustafa") selectedCharacter = "mustafa";
   } catch {}
   const characterEditorFrame = document.getElementById("character-editor-frame");
-  const modalOpen = () => mapTest?.atlas?.open || mapTest?.panel?.open || commandDialog.open || travelerDialog.open || skillsDialog.open || recipesDialog.open || improvementsDialog.open || characterEditor.open || characterSelect.open || dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
+  const modalOpen = () => mapTest?.weatherPanel?.open || mapTest?.atlas?.open || mapTest?.panel?.open || commandDialog.open || travelerDialog.open || skillsDialog.open || recipesDialog.open || improvementsDialog.open || characterEditor.open || characterSelect.open || dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
   const playerBusy = () => modalOpen() || changing || drinkStartedAt !== null;
   const prompt = document.getElementById("prompt");
   const keys = new Set();
@@ -876,7 +876,10 @@
   // Special attacks retain this array, so replace its contents in place on arrival.
   const combatTargets = mapTest ? [] : [...enemies, deer, ...wildlife];
   function populateRegion() {
-    mapTest.herds = herds = window.KervanciHerds.create(mapTest.map, herdControls);
+    const environment = mapTest.environment = window.KervanciEnvironment.create(
+      mapTest.map, state, mapTest.climate, mapTest.journey?.environment);
+    mapTest.weatherArt = window.KervanciEnvironmentArt.create(environment);
+    mapTest.herds = herds = window.KervanciHerds.create(mapTest.map, { ...herdControls, environment });
     wildlife = herds.animals;
     window.KervanciWildlifeArt.bind(wildlife,
       { deer: deerSprites, fox: foxSprites, leopard: parsSprites, lion: lionSprites });
@@ -1297,6 +1300,7 @@
       world.map = exit.to;
       city = maps[world.map];
       Object.assign(player, exit.spawn, { facing: exit.facing });
+      mapTest?.environment.paths.resetAnchor();
       caravanTrail.length = 0;
       pointer = null;
       resizeView();
@@ -1527,7 +1531,7 @@
     const x = axis("KeyD", "ArrowRight") - axis("KeyA", "ArrowLeft");
     const y = axis("KeyS", "ArrowDown") - axis("KeyW", "ArrowUp");
     const mount = riding() ? mounts.list[mounts.riding] : null;
-    const surface = mapTest && window.KervanciTerrain.at(mapTest.map, player.x, player.y, mount?.type);
+    const surface = mapTest?.environment.surface(player.x, player.y, mount?.type);
     let distance = 0;
     if (!special.active && (x || y)) {
       const beforeX = player.x;
@@ -1551,7 +1555,7 @@
       if (walking && riding()) {
         advanceRide(mounts.list[mounts.riding], distance);
         recordCaravanStep(distance);
-        if (!document.hidden) travelWithCaravan(dt);
+        if (!document.hidden) travelWithCaravan(dt * (mapTest?.environment.conditions.thirst ?? 1));
       }
       running = walking && sprinting;
     }
@@ -1559,12 +1563,12 @@
     screen.follow(camera, city, player, 1 - Math.exp(-8 * dt));
     const exit = (mapTest ? mapTest.gates : [city.exit, city.eastExit]).find(entry =>
       entry && Math.hypot(player.x - entry.x, player.y - entry.y) <= 66);
-    const place = exit || city.places.find(placeIsNear);
+    const place = exit || mapTest?.environment.nearWater(player.x, player.y) || city.places.find(placeIsNear);
     if (place !== nearby) {
       nearby = place;
       prompt.hidden = !place;
       prompt.textContent = place ? place.name + (place.to ? " · E - Geçiş" :
-        place.id === "well" ? " · E - Su iç ve binekleri sula" : " · E - Etkileşim") : "";
+        place.id === "well" ? " · E - Su iç ve binekleri sula" : place.id === "dry" ? "" : " · E - Etkileşim") : "";
     }
   }
 
@@ -2137,13 +2141,14 @@
     }
     if (elapsed < drinkClip.duration) return;
     drinkStartedAt = null;
+    if (mapTest && !mapTest.environment.drink()) return combatNotice(now, "Kaynakta yeterli su kalmadı.");
     state.stats.thirst.current = state.stats.thirst.max;
     const waterDrawn = waterCaravanAtWell();
     storePosition();
     window.dispatchEvent(new CustomEvent("kervanci-stat-change", { detail: "thirst" }));
     harvest.render();
     notice.textContent = waterDrawn > 0
-      ? "Susuzluk göstergen doldu. Binekler kuyudan " +
+      ? "Susuzluk göstergen doldu. Binekler " +
         (waterDrawn < .01 ? "0,01’den az" : waterDrawn.toLocaleString("tr-TR", { maximumFractionDigits: 2 })) +
         " birim su içti."
       : "Susuzluk göstergen doldu. Kervandaki kırbalar dolduruldu.";
@@ -2713,7 +2718,7 @@
   }
 
   function enemyCanSeePlayer(distance, enemy, enemyStats) {
-    if (distance > enemyStats.sight) return false;
+    if (distance > enemyStats.sight * (mapTest?.environment.sight ?? 1)) return false;
     if (distance === 0) return true;
     const dx = (player.x - enemy.x) / distance;
     const dy = (player.y - enemy.y) / distance;
@@ -3794,6 +3799,7 @@
     ctx.scale(canvas.width / camera.width, canvas.height / camera.height);
     ctx.translate(-camera.x, -camera.y);
     ctx.drawImage(floors.get(world.map), 0, 0);
+    mapTest?.weatherArt.ground(ctx, camera);
     mapTest?.drawCamps?.(ctx, camera);
     ctx.fillStyle = "#6c4732";
     ctx.font = "600 16px system-ui";
@@ -3901,7 +3907,6 @@
     for (const actor of actors) if (actor.y <= player.y) actor.draw(now);
     drawPlayer(now, leader);
     for (const actor of actors) if (actor.y > player.y) actor.draw(now);
-    mapTest?.drawSigns?.(ctx, camera, player);
     for (const arrow of arrows) drawFlyingArrow(arrow);
     if (spearCharge) {
       const progress = Math.min(1, Math.max(0, (now - spearCharge.started) / SPEAR_CHARGE_MS));
@@ -3931,6 +3936,8 @@
     healing.draw(ctx, player);
     defense.draw(ctx, player, Boolean(leader));
     rain.drawAir();
+    mapTest?.weatherArt.air(ctx, camera, player);
+    mapTest?.drawSigns?.(ctx, camera, player);
     ctx.restore();
   }
 
@@ -4586,6 +4593,7 @@
         inn.open();
         return;
       }
+      if (nearby.id === "dry") return;
       if (nearby.id === "well") {
         startDrinking(performance.now());
         return;
@@ -4733,6 +4741,9 @@
     defense.update(now, modalOpen() || changing || document.hidden);
     updateDefenseHud();
     special.update(now, modalOpen() || changing || document.hidden);
+    if (mapTest && !modalOpen() && !changing && !document.hidden) {
+      mapTest.environment.advance(dt, player, world.nodes, message => combatNotice(now, message));
+    }
     update(dt);
     if (!walking || running || !mustafaWalks[player.facing]) mustafaWalkDistance = 0;
     if (herds) {

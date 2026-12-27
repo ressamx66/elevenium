@@ -1,0 +1,66 @@
+#climate-open {
+  position: fixed; z-index: 7; right: 18px; top: 67px; max-width: 32vw;
+  font: 600 13px/1.35 system-ui; color: #ffe3ad; padding: 7px 13px; background: #31231bed;
+  border: 1px solid #c79c65; border-radius: 7px; box-shadow: 0 2px 4px #40211150;
+}
+#climate-open.in-world { top: 109px; }
+#climate-open:hover { background: #493528; }
+#climate-panel {
+  width: min(728px, 94vw); max-height: 94dvh; padding: 0; margin: auto; border-radius: 13px;
+  border: 1px solid #a58253; color: #f6ebdb; background: #29271f; text-align: left;
+  font: 14px/1.45 system-ui, sans-serif; box-shadow: 0 20px 85px #0f0908ab; overflow: auto;
+}
+#climate-panel::backdrop { background: #161008ac; }
+#climate-panel form { margin: 0; }
+#climate-panel header {
+  display: flex; justify-content: space-between; position: relative; isolation: isolate; overflow: hidden;
+  padding: 18px 24px; border-bottom: 1px solid #92704b; align-items: flex-start;
+}
+#climate-panel canvas {
+  position: absolute; width: 100%; height: 100%; inset: 0; z-index: -1; pointer-events: none;
+  border: none; background: none; max-width: none; object-fit: cover; object-position: 75% center;
+}
+#climate-panel h2 { font: 600 29px Georgia, serif; margin: 6px 0; color: #fff2db; }
+#climate-panel small { color: #ffdda0; text-transform: uppercase; letter-spacing: 1.3px; font-size: 11px; font-weight: 750; }
+#climate-panel #forecast { margin: 0; font-size: 13px; color: #fff1d7; text-shadow: 0 2px 3px #21170d; }
+#climate-panel button, #climate-panel select {
+  background: #403a2c; color: #fff0d6; border: 1px solid #776444; border-radius: 6px;
+  font: 600 13px/1.4 system-ui; padding: 9px 12px; text-shadow: none;
+}
+#climate-panel button:hover { border-color: #edc07e; filter: brightness(1.12); }
+#climate-panel #climate-close { background: #231b15b3; padding: 0 8px; color: #ffebcf; font-size: 22px; border-color: #ffe1ae94; }
+.climate-body { padding: 18px 24px 16px; }
+#environment-stats { display: grid; grid-template-columns: repeat(4, 1fr); color: #cdbfa9; font-size: 12px; margin-bottom: 22px; }
+#environment-stats div + div { padding-left: 18px; border-left: 1px solid #554e3c; }
+#environment-stats b { display: block; font: 650 19px/1.45 system-ui; color: #a7dabe; }
+#environment-stats div:nth-child(3) b { color: #eeb779; }
+.climate-controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px 16px; }
+#climate-panel label { color: #dacab4; font-size: 13px; min-width: 0; }
+#climate-panel select { display: block; width: 100%; background: #1d1d19; margin-top: 5px; padding: 7px; }
+#climate-panel select:disabled { opacity: .5; }
+#climate-tip {
+  color: #ead2a9; font-size: 13px; white-space: pre-line; padding: 10px 14px; margin: 18px 0;
+  line-height: 1.65; background: #373224; border-left: 3px solid #ddb671;
+}
+.trail-setting, .trail-key, #climate-panel footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+#climate-panel .trail-setting label { color: #ffebc6; font-weight: 650; font-size: 14px; display: flex; gap: 7px; align-items: center; }
+#climate-panel input { width: 17px; height: 17px; margin: 0; accent-color: #a8d7b5; }
+#trail-count { color: #b1d7c1; font-size: 13px; }
+.trail-key { margin: 13px 0; font-size: 12px; color: #f0dfc3; }
+.trail-key span { flex: 1; white-space: nowrap; padding-top: 7px; border-top: 3px solid #aa8650; }
+.trail-key span:nth-child(2) { border-color: #c19562; }
+.trail-key span:nth-child(3) { border-color: #daae76; }
+.trail-key span:last-child { border-color: #ecc38a; }
+#climate-panel .climate-note { font-size: 12px; color: #c2b5a1; margin: 0; }
+#climate-panel footer { padding: 15px 24px; background: #221f18; border-top: 1px solid #5e523d; }
+#climate-panel #climate-apply { background: #abd8b8; color: #182f25; border-color: #c0efd1; padding-inline: 22px; }
+@media (max-width: 1000px) {
+  #climate-open { font-size: 11px; top: 122px; right: 6px; }
+  #climate-open.in-world { top: 161px; }
+}
+@media (max-width: 650px) {
+  .climate-controls, #environment-stats { grid-template-columns: 1fr 1fr; }
+  #environment-stats div:nth-child(3) { border: 0; padding: 0; }
+  #climate-panel header, .climate-body, #climate-panel footer { padding: 14px; }
+  .trail-key span { flex: 1 0 45%; }
+}

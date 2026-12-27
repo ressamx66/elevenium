@@ -6,7 +6,7 @@ window.KervanciHerds = (() => {
   const labels = {
     idle: "Bekliyor", roam: "Dolaşıyor", graze: "Otlanıyor", drink: "Su arıyor",
     rest: "Dinleniyor", flee: "Kaçıyor", chase: "Takipte", attack: "Saldırıyor",
-    return: "Sürüye dönüyor", down: "Yerde"
+    return: "Sürüye dönüyor", migrate: "Göç ediyor", down: "Yerde"
   };
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const angle = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
@@ -14,7 +14,7 @@ window.KervanciHerds = (() => {
   const running = new Set(["flee", "chase", "return"]);
 
   // The immutable spawn plan is separate from health, AI timers and inventory.
-  function create(map, { blocked, damagePlayer, collect }) {
+  function create(map, { blocked, damagePlayer, collect, environment }) {
     let time = 0, safeUntil = 3;
     const herds = new Map(), animals = [];
     for (const spawn of map.population) {
@@ -73,7 +73,8 @@ window.KervanciHerds = (() => {
         a.weapon = weapon;
         a.pose = "fall";
         a.moving = false;
-        a.respawnAt = time + a.def.respawn;
+        a.recoverySeconds = a.def.respawn * (environment?.recovery(a, !hunter) ?? 1);
+        a.respawnAt = time + a.recoverySeconds;
         if (hunter) {
           const pack = herds.get(hunter.herd);
           pack.satiatedUntil = time + 25;
@@ -139,6 +140,7 @@ window.KervanciHerds = (() => {
       }
     }
     function findShore(a) {
+      if (environment && environment.ecology.water < 5) return null;
       const pools = [...map.terrain.water].sort((p, q) => distance(a, p) - distance(a, q));
       for (const pool of pools) {
         const base = angle(pool, a);
@@ -169,7 +171,7 @@ window.KervanciHerds = (() => {
     function think(a, player, night, now) {
       const def = a.def, herd = herds.get(a.herd);
       const active = def.activity === "both" || def.activity === (night ? "night" : "day");
-      const sight = a.sight * (active ? 1 : .62);
+      const sight = a.sight * (active ? 1 : .62) * (environment?.conditions.sight ?? 1);
       const playerDistance = distance(a, player);
       if (def.flees) {
         const danger = playerDistance < sight ? player : nearest(a, sight, b =>
@@ -199,7 +201,7 @@ window.KervanciHerds = (() => {
       } else if (inRange && herd.huntUntil > time && !def.flees) {
         const candidate = herd.target || player;
         if ((candidate === player ? time > safeUntil : candidate.hp > 0) &&
-            distance(a, candidate) < a.sight * 1.5) target = candidate;
+            distance(a, candidate) < sight * 1.5) target = candidate;
       }
       if (!target && active && inRange && a.damage && herd.satiatedUntil <= time) {
         target = nearest(a, sight * 1.3, b => b.group === "herbivores" && (!def.prey || def.prey.includes(b.type)));
@@ -225,16 +227,27 @@ window.KervanciHerds = (() => {
       }
 
       if (a.state === "drink" && a.goal && time < a.until) {
-        if (distance(a, a.goal) < 10) transition(a, "rest", 2);
+        if (distance(a, a.goal) < 10) {
+          if (environment) environment.ecology.water = Math.max(0, environment.ecology.water - .08);
+          transition(a, "rest", 2);
+        }
         return;
       }
       if (time >= a.thirstyAt && active) {
-        a.thirstyAt = time + 50 + 30 * a.random();
+        a.thirstyAt = time + (50 + 30 * a.random()) / (environment?.conditions.thirst ?? 1);
         const shore = findShore(a);
         if (shore) return transition(a, "drink", 24, shore);
       }
       const leader = herd.members.find(b => b.hp);
       const following = leader && leader !== a;
+      const destination = environment?.migrate(a);
+      if (destination) {
+        const goal = following ? leader : destination;
+        const stop = following ? 68 : (destination.radius || 0) + 55;
+        if (distance(a, goal) > stop) return transition(a, "migrate", 1, goal);
+        if (a.state !== "graze" || time >= a.until) transition(a, "graze", 2);
+        return;
+      }
       if (following && (distance(a, leader) > 155 || (a.state === "return" && distance(a, leader) > 85))) {
         return transition(a, "return", 1, leader);
       }
@@ -247,6 +260,7 @@ window.KervanciHerds = (() => {
       if (time < a.until && (!a.goal || distance(a, a.goal) > 7)) return;
       if (a.state === "roam" || a.state === "return") {
         const grazing = a.group === "herbivores" && a.random() < .84;
+        if (environment && grazing) environment.ecology.forage = Math.max(0, environment.ecology.forage - .015);
         transition(a, grazing ? "graze" : "idle", 1 + a.random() * 3.5);
       } else if (a.random() < .12) transition(a, "rest", 2 + a.random() * 3);
       else roam(a);

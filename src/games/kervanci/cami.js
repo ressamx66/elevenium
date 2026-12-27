@@ -239,9 +239,17 @@
   }
 
   let lastTick = performance.now();
+  const mapTest = window.KervanciMapTest;
+  if (mapTest) mapTest.advanceClock = minutes => {
+    if (!Number.isFinite(minutes) || minutes < 0 || minutes > 1440) return;
+    advance(minutes);
+    lastTick = performance.now();
+  };
   setInterval(() => {
     const now = performance.now();
-    advance((now - lastTick) * 60 / (settings.secondsPerHour * 1000));
+    if (!mapTest || !(document.hidden || mapTest.panel?.open || mapTest.atlas?.open || mapTest.weatherPanel?.open)) {
+      advance((now - lastTick) * 60 * (mapTest?.climate.clockRate ?? 1) / (settings.secondsPerHour * 1000));
+    }
     lastTick = now;
   }, 1000);
   window.addEventListener("pagehide", book.save);

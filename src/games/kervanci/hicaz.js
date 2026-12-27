@@ -112,11 +112,13 @@ window.KervanciHicaz = (() => {
       }
       const animals = herds.animals.map(a => ({
         id: a.id, x: a.x, y: a.y, hp: a.hp, row: a.row, weapon: a.weapon, attachedArrows: a.attachedArrows,
-        drops: a.drops, respawn: a.hp ? 0 : now + Math.max(0, a.respawnAt - herds.time) * 1000
+        drops: a.drops, recovery: a.hp ? 0 : a.recoverySeconds,
+        respawn: a.hp ? 0 : now + Math.max(0, a.respawnAt - herds.time) * 1000
       }));
       const enemies = bandits.map(b => ({ id: b.id, x: b.x, y: b.y, hp: b.hp, facing: b.facing,
         hidden: b.hidden, respawn: b.hp ? 0 : now + Math.max(0, b.respawnAt - tick) }));
       data.changes[map.id] = { seed: map.seed, nodes: changed, animals, bandits: enemies,
+        environment: test.environment?.snapshot(),
         treeDrops: treeDrops.slice(), dirhemDrops: dirhemDrops.slice(), spears: spears.slice() };
       if (locked) return;
       try {
@@ -145,7 +147,8 @@ window.KervanciHicaz = (() => {
         if (!old || (!old.hp && old.respawn <= now)) continue;
         Object.assign(a, { x: old.x, y: old.y, hp: old.hp, row: old.row, attachedArrows: old.attachedArrows });
         if (!a.hp) {
-          const left = (old.respawn - now) / 1000, age = Math.max(0, a.def.respawn - left);
+          a.recoverySeconds = old.recovery || a.def.respawn;
+          const left = (old.respawn - now) / 1000, age = Math.max(0, a.recoverySeconds - left);
           Object.assign(a, { state: "down", pose: "fall", deadTime: -age, deadAt: tick - age * 1000,
             drops: old.drops, weapon: old.weapon, respawnAt: left, hidden: !old.drops && age > 12 });
         }
@@ -163,6 +166,7 @@ window.KervanciHicaz = (() => {
     }
     return { visited, enter, capture, restore,
       get current() { return regions.get(data.region).settings; },
+      get environment() { return data.changes[data.region]?.environment || {}; },
       get nodes() { return data.changes[data.region]?.nodes || {}; },
       get hero() { return data.hero; },
       get error() { return error; },

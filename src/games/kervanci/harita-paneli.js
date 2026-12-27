@@ -20,7 +20,7 @@
   open.id = "region-open";
   open.textContent = "Test haritası · F8";
   test.showSurface = surface => {
-    const text = describe(surface) + "  ·  F8";
+    const text = describe(surface) + (surface.passes ? " · " + surface.passes + " geçiş" : "") + "  ·  F8";
     if (open.textContent !== text) open.textContent = text;
   };
   const panel = test.panel = document.createElement("dialog");
@@ -112,6 +112,7 @@
         <h3>Ağaç türleri</h3>
         <div id="tree-stats"></div>
         <h3>Deneme oturumu</h3>
+        <p>F7 · Çevre ve zaman<br>Hava, olay, saat hızı ve dinamik patikaları oyunda ayarla.</p>
         <p>1 · T8 balta &nbsp; 2 · T8 kazma<br>Kaynağa yaklaş ve sol tuşu basılı tut. F8 ile panele dön.</p>
         <p>3 · Kılıç &nbsp; 5 · Yay &nbsp; 7 · Mızrak<br>Avladığın hayvana yaklaşarak ganimeti topla.</p>
         <p>Hicaz’da ilerlemen otomatik kaydolur. Tek bölge denemeleri geçicidir. Taif kaydın ayrı tutulur.</p>

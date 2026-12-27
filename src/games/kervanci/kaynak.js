@@ -395,7 +395,7 @@
       tree.dropPositions = Array.from({ length: Math.min(4, profile.fallWood) }, (_, i) => ({
         x: node.x + tree.direction * (14 + i * 8), y: node.y + (i % 2 ? 14 : -10)
       }));
-      node.respawnAt = now + treeSettings.fallMs + treeSettings.respawnMs;
+      node.respawnAt = now + treeSettings.fallMs + treeSettings.respawnMs * (window.KervanciMapTest?.environment?.regrowth(node.kind) ?? 1);
     }
     save();
     render();
@@ -781,7 +781,11 @@
     }
     if (!giveResource(node.kind, carriers)) return "full";
     if (family === "pickaxe") awardMiningXp(tool, node.kind);
-    if (--node.hp === 0) node.respawnAt = now + settings.respawnMs;
+    if (--node.hp === 0) {
+      const environment = window.KervanciMapTest?.environment;
+      node.respawnAt = now + settings.respawnMs * (environment?.regrowth(node.kind) ?? 1);
+      if (environment && node.kind === "food") environment.ecology.forage = Math.max(0, environment.ecology.forage - 2);
+    }
     save();
     render();
     return true;

@@ -1,5 +1,41 @@
 # Kervancı · Bölge atölyesi
 
+## Aşama 5 · Çevre ve zaman
+
+[Hicaz test dünyasını aç](hicaz.html). Oyundayken **F7** tuşuna bas veya sağ üstteki hava düğmesini kullan. **F8** bölge atölyesini, **F9** dünya haritasını açar. Çevre denemelerini tek bir bölgede kayıt bırakmadan yapmak istersen [atölyede](index.html) **Haritada Dene** seçeneğini kullan.
+
+| Deneme | F7 ayarı | Oyunda izle |
+| --- | --- | --- |
+| Gece yolculuğu | 21.00, Yağmur, Sakin | Kahramanın çevresindeki aydınlık alanı ve azalan görüşü incele. |
+| Kum fırtınası | 12.00, Kum fırtınası | Uzak görüş ve hız azalır. Yolculuk sırasında su daha hızlı tükenir. |
+| Sel ve su | Vaha veya Kuru Dere, Yağmur, Ani sel | Kıyıda hareket yavaşlar. Suya yaklaşınca **E** ile su iç ve kervanı sula. |
+| Kaya düşmesi | Dağlık arazi, Kaya düşmesi | Uçuruma yaklaş. Turuncu halkadan iki saniye içinde çık. İsabet 4 enerji götürür ve iki saniye yavaşlatır. |
+| Çekirge sürüsü | Çalılık bir bölge, Çekirge sürüsü | Sürünün geçtiği çalılar tükenir. Ot azaldıkça yenilenme yavaşlar. |
+| Göç | Akasya Ovası, Hayvan göçü | **F8 → Davranışları göster** seçeneğiyle otçulların bölge içinde suya veya başka bir otlağa yöneldiğini izle. |
+| Yol açma | Açık, Sakin, 1000 geçiş | Mevcut yolun dışına çapraz yürü. Arkanda kervan yolu belirir. F7 ile normal geçiş sayısına dön. |
+
+**Uygula ve dön** seçili ayarları etkinleştirir. **Doğal akışa dön** hava, olay ve mevsimi otomatiğe, saat ve geçiş çarpanlarını 1’e alır. Önceden geçen zaman ve oluşan yollar korunur. Elle yapılan tercihler sayfa yenilenince sıfırlanır. Hicaz’da bunların dünyaya etkisi kaydolur. Taif ana kaydı ayrı kalır.
+
+### Hava, su ve canlılar
+
+- Oyun saatine göre ışık şafakta ve gün batımında kademeli değişir. **Saati ileri al** seçilen vaktin bir sonraki oluşuna ilerler. Normal hızda bir oyun saati beş dakika sürer. 300 kat hızda yaklaşık bir saniye sürer. Hızlandırma takvimi ve iklimi etkiler. Savaş, animasyonlar ve kaynakların gerçek zamanlı sayaçları aynı hızda kalır.
+- Bir mevsim yedi oyun günüdür. Bölge seed’i, iklim, arazi ve oyun saati otomatik hava ile olayları belirler. Aynı bölgeye aynı saatte dönmek havayı yeniden seçmez. Hava görüşü, düşmanların fark etme mesafesini, yürüyüşü, su tüketimini ve bitkilerin yeniden yetişmesini etkiler.
+- Her bölgenin kendi su rezervi, otlak ve av baskısı vardır. Doğal kaynaktan su almak rezervi 5 puan azaltır. 5 puandan az su kaldığında kaynak kurur. Yağmur ve sel rezervi besler. Kuruyan su yatağı ve uçurumların çarpışma sınırları değişmez. Su göstergesi sıfıra inen kahraman yüzde 20 daha yavaş ilerler.
+- Otçullar su ve ot tüketir. Aşırı avlanma ve kıtlık hayvanların geri dönmesini geciktirir. Av baskısı oyun saati başına 2,4 puan azalır. Göç aynı bölge içindedir. Başka bir bölgeye geçtiğinde geride kalan sürülerin hareketi durur. Geri döndüğünde çevre değerleri aradan geçen oyun saatlerine göre güncellenir.
+
+### Dinamik patikalar
+
+Yaya ya da binekli kervanla hareket ederken doğal zemindeki geçişler 24 birimlik hücrelerde tutulur. Kervan tek geçiş sayılır. Bekleme, küçük adımlar ve aynı hücre sınırında gidip gelme yeni geçiş üretmez. Mevcut yollar, su ve uçurumlar korunur.
+
+| Geçiş | Görünüm | En düşük hız |
+| --- | --- | --- |
+| 50 | Ezilmiş ot | %95 |
+| 200 | İnce patika | %100 |
+| 500 | Toprak yol | %110 |
+| 1000 | Kervan yolu | %120 |
+
+Hız değerleri hava ve susuzluk etkilerinden önce uygulanır. İz iki oyun günü korunur, sonrasında kullanılmadığı her iki günde geçiş ağırlığı yarıya iner. **Dinamik patikalar** kapatılınca izler gizlenir, hız etkisi ve yeni geçiş kaydı durur. Eski izler silinmez. Aşama 4’ten kalan kayıtlara yeni alanlar ilk ziyarette eklenir.
+
 ## Aşama 4 · Hicaz yolları
 
 [Hicaz test dünyasını aç](hicaz.html) veya **F8 → Hicaz’a Gir** seçeneğini kullan. Yerel adresin sonuna `?haritaTest=1&dunya=1` ekleyerek de girebilirsin. İlk yolculuk Taif Çevresi’nde başlar. Sonraki girişlerde aynı tarayıcıda son konumuna dönersin. İlk girişte panelde seçtiğin binek ve saat kullanılır.
@@ -53,7 +89,7 @@ Tek bölge denemesinde Taif kayıt deposu kullanılmaz. Toplanan eşyalar, hasar
 
 Tür seçimleri otomatikken biyom profili ve bölgenin Tier seviyesi uygunsa birden fazla tür birlikte doğabilir. T1'de tavşan, ceylan, yaban keçisi, tilki ve akrep uygundur. T2'de geyik, kurt, yılan ve akbaba, T3'te sırtlan, T4'te Arap parsı, T5'te aslan eklenir. Yırtıcıların varsayılan yoğunluğu Tier ile artar. Elle belirlenen yoğunluk bu varsayılanı geçersiz kılar.
 
-Paneldeki harita başlangıç yerleşimini gösterir. F8 ile döndüğünde mevcut oturumun canlı sayıları ayrıca gösterilir. Panel açıkken simülasyon durur. Hayvanların durumu tek bölge denemesinde geçicidir, Hicaz’da kaydedilir. Yeniden doğuş süresi türüne göre 32–100 saniyedir. Aktif bölgede doğum yeri doluysa veya oyuncu 210 birimden yakınsa hayvan bekler. Vakit seçimi var olan oyun saatini ve hayvanların etkinliğini etkiler. Görsel gece aydınlatması sonraki aşamaya aittir.
+Paneldeki harita başlangıç yerleşimini gösterir. F8 ile döndüğünde mevcut oturumun canlı sayıları ayrıca gösterilir. Panel açıkken hareket ve oyun saati durur. Hayvanların durumu tek bölge denemesinde geçicidir, Hicaz’da kaydedilir. Temel yeniden doğuş süresi türüne göre 32–100 saniyedir. Av baskısı ve kıtlık bu süreyi uzatabilir. Aktif bölgede doğum yeri doluysa veya oyuncu 210 birimden yakınsa hayvan bekler. Vakit seçimi oyun saatini, ışığı ve hayvanların etkinliğini etkiler.
 
 ## Aşama 2 denemeleri
 
@@ -88,6 +124,10 @@ Düz zeminde 100 dünya birimi ilerlemek 1 enerji harcar. Zemin katsayıları ka
 
 | Dosya | Görev |
 | --- | --- |
+| [cevre.js](../../src/games/kervanci/cevre.js), [patikalar.js](../../src/games/kervanci/patikalar.js) | Hava, takvim, çevresel olaylar, ekosistem, geçiş sayımı ve aşınma |
+| [cevre-cizimi.js](../../src/games/kervanci/cevre-cizimi.js) | Işık, atmosfer, mevsimsel otlar, su, çekirgeler, kaya düşmesi ve patika çizimleri |
+| [cevre-paneli.js](../../src/games/kervanci/cevre-paneli.js), [cevre-paneli.css](../../src/games/kervanci/cevre-paneli.css) | F7 test kontrolleri ve güncel hava göstergesi |
+| [cevre.test.cjs](../cevre.test.cjs) | İklim, olay, patika, göç ve eski kayıt uyumluluğu testleri |
 | [hicaz.html](hicaz.html), [hicaz.js](../../src/games/kervanci/hicaz.js) | Dünya girişi, bölge ağı, rotalar ve sürümlü kayıt |
 | [dunya-haritasi.js](../../src/games/kervanci/dunya-haritasi.js), [dunya-haritasi.css](../../src/games/kervanci/dunya-haritasi.css) | F9 haritası, keşif, rota seçimi, geçit işaretleri ve kamp çizimleri |
 | [bolge-ayarlari.js](../../src/games/kervanci/bolge-ayarlari.js) | Biyom profilleri, yoğunluk üst sınırları, Tier bantları ve doğrulama |
@@ -107,6 +147,8 @@ Düz zeminde 100 dünya birimi ilerlemek 1 enerji harcar. Zemin katsayıları ka
 
 ## Doğrulama
 
+Çevre testleri tahminlerin tekrarlanabilirliğini, gece ve mevsimleri, susuzluğu, taşkınları, patika eşiklerini, küçük hareketleri, aşınmayı, kaya düşmesini, çekirgeleri, göçü ve kayıtların yeniden yüklenmesini kapsar. Chrome’da doğal kaynaktan su içme, kaya çarpması, sürü göçü, hızlandırılmış saat, bölge değiştirme ve patikaların kayıttan geri gelmesi denendi.
+
 Hicaz testleri 12 bölgedeki 34 geçiş yönünü, karşı girişleri, güvenlik etkilerini, kayıt izolasyonunu, avın yeniden doğmasını ve ikinci sekmede eski kayıtla yazma girişimini kontrol eder. Tarayıcıda doğu ve kuzey geçişleri, geri dönüş, kayıt yükleme ve T8 eşkıya pususu denendi.
 
 Proje kökünde `node --test tests/*.test.cjs` çalıştır. Testler 12 biyom × 8 Tier için 96 haritada kaynakların bölge seviyesini aşmadığını, fiziksel yerleşim aralıklarını, açık geçitleri ve her kaynağa toplama mesafesinden ulaşılabildiğini doğrular. Aynı ayarlarla tekrar üretim, sıfır yoğunluk, farklı seed, T8 kesim, odun düşmesi, maden, çalı, yeniden oluşma, altı yol türü, engel açıklıkları, bağlantı noktaları, eğim ve enerji de sınanır.
@@ -114,6 +156,8 @@ Proje kökünde `node --test tests/*.test.cjs` çalıştır. Testler 12 biyom ×
 Chrome’da normal oyunun kaydıyla test oturumu karşılaştırıldı. Hareket, sol tuşla ağaç kesimi, devrilme ve odun düşmesi, kazmayla toplama, ayar kaydı ve yükleme, F8 ve JSON çıktısı doğrulandı. Aynı ayarlardan çıkan JSON eşleşti. Ana kayıt değişmedi.
 
 ## Görseller
+
+Hava, ışık, mevsimsel bitki örtüsü, sel, kaya düşmesi, çekirgeler ve patikalar Canvas ile çizilir. Bu aşama için ek görsel dosya gerekmez.
 
 Dünya haritasının simgeleri SVG, tabelalar ve geçici kamp çadırları Canvas ile çiziliyor. Eşkıyaların mevcut sekiz yönlü görselleri ve kılıç animasyonları kullanılıyor. Özel bir kamp görseli henüz yok.
 

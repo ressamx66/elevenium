@@ -10,6 +10,7 @@
   const generator = window.KervanciRegionGenerator;
   const terrain = window.KervanciTerrain;
   const test = window.KervanciMapTest = { prepare, ground: window.KervanciTerrainArt?.ground, measure, canStart };
+  test.climate = { weather: "auto", event: "auto", season: "auto", clockRate: 1, trails: true, weight: 1 };
   const atlas = window.KervanciHicaz;
   const journey = test.journey = params.get("dunya") === "1" ? atlas?.open({
     getItem: key => localStorage.getItem(key),
@@ -108,11 +109,14 @@
 
   let lastDisplay = -Infinity;
   function measure(player, mount, from, distance) {
-    if (distance) terrain.consumeEnergy(window.KervanciSave.state.stats.energy, distance, from);
+    if (distance) {
+      terrain.consumeEnergy(window.KervanciSave.state.stats.energy, distance, from);
+      test.environment.walk(player, distance);
+    }
     const now = performance.now();
     if (now - lastDisplay < 120) return;
     lastDisplay = now;
-    const current = terrain.at(test.map, player.x, player.y, mount);
+    const current = test.environment.surface(player.x, player.y, mount);
     test.current = { ...current, x: player.x, y: player.y, mount };
     test.showSurface?.(current);
     window.dispatchEvent(new Event("kervanci-stat-change"));
