@@ -193,7 +193,8 @@ window.KervanciWorkshop = {
       const specialistTitle = {
         shieldmaster: "Kalkan üretimi",
         swordmaster: "Kılıç üretimi",
-        spearmaster: "Mızrak üretimi"
+        spearmaster: "Mızrak üretimi",
+        knifemaster: "Bıçak üretimi"
       }[shop];
       const shopRecipes = Object.entries(harvest.toolRecipes).filter(([, recipe]) =>
         (recipe.shop ?? "blacksmith") === shop);

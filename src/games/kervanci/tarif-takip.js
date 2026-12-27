@@ -119,7 +119,8 @@ window.KervanciRecipeTracker = {
             recipe.shop === "jeweler" ? "Kuyumcu'ya yaklaş" :
             recipe.shop === "shieldmaster" ? "Kalkan Ustası’na yaklaş" :
             recipe.shop === "swordmaster" ? "Kılıç Ustası’na yaklaş" :
-            recipe.shop === "spearmaster" ? "Mızrak Ustası’na yaklaş" : "Demirci'ye yaklaş";
+            recipe.shop === "spearmaster" ? "Mızrak Ustası’na yaklaş" :
+            recipe.shop === "knifemaster" ? "Bıçak Ustası’na yaklaş" : "Demirci'ye yaklaş";
         }
       };
       go.addEventListener("click", visit);
