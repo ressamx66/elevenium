@@ -53,12 +53,12 @@ window.KervanciAnimation = {
         harvest: true, arc: chopArc
       },
       sword: {
-        duration: 340, cooldown: 340, releasePhase: .23, contactPhase: .43, trailEnd: .72,
+        duration: 340, cooldown: 800, releasePhase: .23, contactPhase: .43, trailEnd: .72,
         arc: swordArc, release: swordRelease, attack: strikeEnemy
       },
-      bow: { duration: 520, cooldown: 600, releasePhase: .72, release: looseArrow },
+      bow: { duration: 520, cooldown: 1200, releasePhase: .72, release: looseArrow },
       spear: {
-        duration: 390, cooldown: 500, releasePhase: .24, contactPhase: .52,
+        duration: 390, cooldown: 1000, releasePhase: .24, contactPhase: .52,
         release: spearRelease, attack: thrustEnemy
       },
       pickaxe: {

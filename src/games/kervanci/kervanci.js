@@ -628,7 +628,7 @@
     spearRelease: () => playOneShot(spearThrust)
   });
   let drinkSipPlayed = false;
-  const swordReach = 46;
+  const meleeReach = { knife: 20, axe: 35, sword: 46, spear: 58 };
   const swordHalfArc = Math.PI / 4;
   const arrows = [];
   const arrowDrops = window.KervanciArrowDrops.create();
@@ -679,10 +679,10 @@
   const sandBurst = oneShotSound("kum_dagilma", .52);
   const drinkSip = oneShotSound("su_yudum", .5);
   const equipment = createEquipment(drawBow);
-  actionClips.knife = actionClips.sword;
+  actionClips.knife = { ...actionClips.sword, cooldown: 400 };
   for (const [kind, item] of Object.entries(harvest.items)) {
     if (item.weapon === "knife") {
-      equipment[kind] = { height: 28, mustafaHeight: 19, normalized: true, grip: [.5, .77], axis: [.35, -.7], mirror: 1 };
+      equipment[kind] = { height: 28, mustafaHeight: 19, normalized: true, grip: [.5, .77], axis: [.35, -.7], mirror: 1, mirrorWest: -1 };
     }
     if (!item.tool || kind === item.tool) continue;
     actionClips[kind] = actionClips[item.tool];
@@ -917,6 +917,7 @@
   const targetVisible = target => herds ? target.hp > 0 && !target.hidden && !changing :
     target === deer ? world.map === "rural" && !deer.fall : enemyVisible(target);
   let enemyDeath = null;
+  const selectedItem = () => world.quick[world.selected]?.kind;
   const selectedKind = () => {
     const kind = selectedItem();
     const item = harvest.items[kind];
@@ -928,7 +929,6 @@
     onImpact: () => playOneShot(rainImpactSound)
   });
   const special = window.KervanciSpecial.create({
-  const selectedItem = () => world.quick[world.selected]?.kind;
     world, player, enemies: combatTargets, visible: targetVisible, blocked,
     hud: document.getElementById("special-action"),
     sound: kind => window.KervanciSpecialAudio.play(kind),
@@ -2526,6 +2526,8 @@
     swungAt = now;
     swingTreeTarget = null;
     swingKind = kind;
+    swingItem = selectedItem();
+    pickStrike = false;
     rainShot = rain.pending;
     swingAngle = point && (point.x !== player.x || point.y !== player.y)
       ? Math.atan2(point.y - player.y, point.x - player.x)
@@ -2537,19 +2539,24 @@
     meleeHitPending = Boolean(clip.attack);
   }
 
+  let lastToolCombatHit = -Infinity;
   function strikeEnemy(now) {
+    const weapon = harvest.items[swingItem]?.weapon;
+    const combatInterval = weapon === "axe" ? 1000 : weapon === "pickaxe" ? 1200 : 0;
+    if (combatInterval && now - lastToolCombatHit < combatInterval) return;
+    if (combatInterval) lastToolCombatHit = now;
     for (const target of combatTargets) {
       if (targetVisible(target)) strikeTarget(target, now);
     }
   }
 
-    swingItem = selectedItem();
-    pickStrike = false;
   function strikeTarget(enemy, now) {
     const dx = enemy.x - player.x;
     const dy = enemy.y - player.y;
     const distance = Math.hypot(dx, dy);
-    if (distance > swordReach + enemy.radius) return;
+    const weapon = harvest.items[swingItem]?.weapon;
+    const reach = meleeReach[weapon] ?? meleeReach.sword;
+    if (distance > reach + enemy.radius) return;
     if (!swordArcContains(dx, dy, enemy.radius) &&
         !(enemy === deer && swordArcContains(dx, dy - deerBody.height, deerBody.radiusX))) return;
     if ((enemy === deer || herds) && distance > 0) {
@@ -2571,8 +2578,7 @@
     const { x, y, angle } = spearPose(actionClips.spear.contactPhase);
     const ray = { x: player.x + x, y: player.y + y, dx: Math.cos(angle), dy: Math.sin(angle) };
     const spear = equipment.spear;
-    const reach = spear.meleeReach ?? Math.hypot(spear.tip[0] - spear.grip[0], spear.tip[1] - spear.grip[1]) *
-      spear.height / (spear.image.naturalHeight || 160);
+    const reach = meleeReach.spear;
     const { target, distance } = firstEnemyContact(ray);
     if (target && distance <= reach && distance < firstResourceContact(ray)) {
       hitCombatTarget(target, "spear", now, spearImpact, harvest.items[swingItem].damage);
@@ -4436,6 +4442,13 @@
       return;
     }
     const target = clip?.harvest && world.map === "rural" && aimedResource();
+    if (clip?.mining && (!target || kinds[target.kind].tool !== "pickaxe")) {
+      if (world.map !== "rural" || !canUseClip(clip) || pickCharge || swingEffectPending) return;
+      held = false;
+      nextSwing = mining = null;
+      pickCharge = { pointerId: event.pointerId, started: now, kind };
+      return;
+    }
     if (clip?.mining && target && kinds[target.kind].tool === "pickaxe" &&
         harvest.miningDuration(target.kind, kind) === null) {
       showRequiredPickaxe(target, now);
@@ -4466,13 +4479,6 @@
     const readyAt = swungAt + (lastClip?.harvest && !lastClip.mining
       ? (treeTarget ? 0 : harvest.axeInterval()) : lastClip?.cooldown ?? 0);
     const delay = treeTarget ? harvest.axeInterval(Date.now(), treeTarget, kind) - clip.duration * clip.contactPhase
-    if (clip?.mining && (!target || kinds[target.kind].tool !== "pickaxe")) {
-      if (world.map !== "rural" || !canUseClip(clip) || pickCharge || swingEffectPending) return;
-      held = false;
-      nextSwing = mining = null;
-      pickCharge = { pointerId: event.pointerId, started: now, kind };
-      return;
-    }
       : clip.harvest && !clip.mining ? harvest.axeInterval() : clip.startDelay ?? 0;
     nextSwing = Math.max(now + delay, readyAt);
   });
@@ -4522,6 +4528,17 @@
   });
   window.addEventListener("pointerup", event => {
     if (event.button !== 0) return;
+    if (pickCharge?.pointerId === event.pointerId) {
+      const { started, kind } = pickCharge;
+      pickCharge = null;
+      const now = performance.now();
+      if (selectedItem() !== kind || !canUseClip(actionClips[kind]) || document.hidden) return;
+      if (now - started < PICK_CHARGE_MS) return combatNotice(now, "Kazma için 5 sn basılı tut.");
+      aim(event);
+      beginSwing(now, kind, actionClips[kind], { x: pointer.x + camera.x, y: pointer.y + camera.y });
+      pickStrike = true;
+      return;
+    }
     if (spearCharge?.pointerId === event.pointerId) {
       const charge = spearCharge;
       spearCharge = null;
@@ -4553,17 +4570,6 @@
       save();
       harvest.render();
       return;
-    if (pickCharge?.pointerId === event.pointerId) {
-      const { started, kind } = pickCharge;
-      pickCharge = null;
-      const now = performance.now();
-      if (selectedItem() !== kind || !canUseClip(actionClips[kind]) || document.hidden) return;
-      if (now - started < PICK_CHARGE_MS) return combatNotice(now, "Kazma için 5 sn basılı tut.");
-      aim(event);
-      beginSwing(now, kind, actionClips[kind], { x: pointer.x + camera.x, y: pointer.y + camera.y });
-      pickStrike = true;
-      return;
-    }
     }
     if (bowCharge?.pointerId === event.pointerId) {
       const charge = bowCharge;
