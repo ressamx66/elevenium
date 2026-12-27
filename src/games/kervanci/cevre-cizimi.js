@@ -2,6 +2,28 @@
 
 window.KervanciEnvironmentArt = (() => {
   const tau = Math.PI * 2;
+  let lastWeather = "", weatherTimer;
+  function weatherNotice(f) {
+    const id = f.kind + ":" + f.event;
+    if (id === lastWeather) return;
+    lastWeather = id;
+    const names = { rain: "Yağmur", sand: "Kum fırtınası", heat: "Aşırı sıcak", drought: "Kuraklık", clear: "Açık hava" };
+    const events = { swarm: "Çekirge sürüsü", rocks: "Kaya düşmesi", flood: "Ani sel", migration: "Hayvan göçü" };
+    const name = events[f.event] || names[f.kind];
+    if (!name) return;
+    let el = document.getElementById("weather-text");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "weather-text";
+      el.setAttribute("role", "status");
+      el.style.cssText = "position:fixed;top:15%;left:50%;transform:translateX(-50%);z-index:6;background:#302218eb;color:#ffe7b8;padding:8px 14px;border-radius:6px;pointer-events:none;font:14px system-ui";
+      document.body.append(el);
+    }
+    el.textContent = name + (f.kind === "clear" && !events[f.event] ? " hâkim" : " başladı");
+    el.hidden = false;
+    clearTimeout(weatherTimer);
+    weatherTimer = setTimeout(() => { el.hidden = true; }, 3500);
+  }
   const wrap = (n, total) => ((n % total) + total) % total;
   const inView = (p, c, r) => p.x >= c.x - r && p.x <= c.x + c.width + r &&
     p.y >= c.y - r && p.y <= c.y + c.height + r;
@@ -129,6 +151,7 @@ window.KervanciEnvironmentArt = (() => {
       }
     }
     function ground(ctx, camera) {
+      if (window.KervanciGrafik?.current.off) return;
       ctx.save();
       const { season } = env.conditions;
       ctx.fillStyle = season.tint + "15";
@@ -141,14 +164,14 @@ window.KervanciEnvironmentArt = (() => {
     function rain(ctx, c, t) {
       ctx.strokeStyle = "#d8f0ff99"; ctx.lineWidth = 1.2;
       ctx.beginPath();
-      for (const p of particles) {
+      for (const p of particles.slice(0, window.KervanciGrafik?.current.particles ?? 400)) {
         const x = c.x + wrap(p.x * c.width - t * 117 * p.size, c.width + 30) - 12;
         const y = c.y + wrap(p.y * c.height + t * 665 * p.size, c.height + 38) - 19;
         line(ctx, x, y, x - p.size * 4, y + p.size * 21);
       }
       ctx.stroke();
       ctx.beginPath(); ctx.lineWidth = .85;
-      for (let i = 0; i < 70; i++) {
+      for (let i = 0; i < (window.KervanciGrafik?.current.rings ?? 70); i++) {
         const p = particles[i], f = (p.phase + t * 1.7) % 1;
         if (f > .55) continue;
         const x = c.x + p.x * c.width, y = c.y + p.y * c.height;
@@ -161,7 +184,7 @@ window.KervanciEnvironmentArt = (() => {
       ctx.strokeStyle = storm ? "#ffe6af6e" : "#ffedd876";
       ctx.lineWidth = storm ? 1.7 : 1.1;
       ctx.beginPath();
-      for (let i = 0; i < (storm ? 330 : 60); i++) {
+      for (let i = 0; i < Math.min(storm ? 330 : 60, window.KervanciGrafik?.current.wind ?? 330); i++) {
         const p = particles[i];
         const x = c.x + wrap(p.x * c.width + t * (storm ? 840 : 100) * p.size, c.width + 50) - 28;
         const y = c.y + p.y * c.height + 14 * Math.sin(p.phase + t * 2);
@@ -218,6 +241,13 @@ window.KervanciEnvironmentArt = (() => {
     const clamp01 = n => Math.min(1, Math.max(0, n));
     function air(ctx, c, player) {
       const f = env.conditions, t = env.elapsed, night = 1 - env.daylight;
+      if (window.KervanciGrafik?.current.off) {
+        weatherNotice(f);
+        return;
+      }
+      lastWeather = "";
+      const notice = document.getElementById("weather-text");
+      if (notice) notice.hidden = true;
       const coat = color => { ctx.fillStyle = color; ctx.fillRect(c.x, c.y, c.width, c.height); };
       ctx.save();
       const golden = 4 * night * (1 - night);
@@ -240,7 +270,7 @@ window.KervanciEnvironmentArt = (() => {
         shade.addColorStop(0, "#ffca7930"); shade.addColorStop(.18, "#442d4a48");
         shade.addColorStop(.42, "#17265094"); shade.addColorStop(1, "#060e2cd6");
         ctx.globalAlpha = night; coat(shade);
-        for (const fire of lights) {
+        for (const fire of lights.slice(0, window.KervanciGrafik?.current.lights ?? Infinity)) {
           if (!inView(fire, c, 120)) continue;
           const light = ctx.createRadialGradient(fire.x, fire.y, 0, fire.x, fire.y, 94 + 4 * Math.sin(t * 7));
           light.addColorStop(0, "#ffab5299"); light.addColorStop(1, "#ff873600");
