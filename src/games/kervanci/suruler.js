@@ -20,12 +20,13 @@ window.KervanciHerds = (() => {
     for (const spawn of map.population) {
       if (spawn.group === "bandits") continue;
       const def = species[spawn.type], levels = spawn.tier - def.tier;
-      const maxHp = def.hp + Math.floor(levels * (def.aggression ? .9 : .4));
+      const power = (def.aggression && window.KervanciRegionConfig?.risk?.[map.security]?.power) || 1;
+      const maxHp = Math.max(1, Math.round((def.hp + Math.floor(levels * (def.aggression ? .9 : .4))) * power));
       let seed = (map.seed ^ Math.imul(animals.length + 1, 2654435761)) >>> 0;
       const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
       const a = { ...spawn, home: { x: spawn.x, y: spawn.y }, def, random, maxHp,
         radius: def.radius, sight: def.sight + (def.aggression ? levels * 11 : 0),
-        speed: def.speed * (.97 + .06 * random()), damage: def.damage ? def.damage + Math.floor(levels * .65) : 0,
+        speed: def.speed * (.97 + .06 * random()), damage: def.damage ? Math.max(1, Math.round((def.damage + Math.floor(levels * .65)) * power)) : 0,
         row: Math.floor(random() * 8), phase: random() * 8, side: random() < .5 ? -1 : 1,
         bodyHeight: ({ scorpion: 4, snake: 5, rabbit: 9, deer: 22, gazelle: 24, ibex: 19, lion: 23,
           leopard: 18, wolf: 16, hyena: 16, fox: 13, vulture: 13 })[spawn.type] };

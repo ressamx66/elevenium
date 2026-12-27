@@ -339,8 +339,7 @@
     if (world.nodes.length !== originalNodeCount) save();
   }
   const treeDrops = world.treeDrops ||= [];
-  const treeTiers = new Map(world.nodes.filter(node => node.kind === "wood")
-    .map((node, index) => [node, node.tier ?? treeTierOrder[index % treeTierOrder.length]]));
+  const treeTiers = new Map();
   const treeWoodKind = node => treeWoodKinds[treeTiers.get(node) - 1] || "wood";
   function treeCutProfile(node, tool) {
     if (node?.kind !== "wood" || items[tool]?.tool !== "axe") return null;
@@ -350,16 +349,21 @@
     const [cutWood, fallWood] = advantage === -1 ? [1, 1] : treeCutRewards[advantage];
     return { duration, interval: duration / treeSettings.hits, cutWood, fallWood };
   }
-  let treeChanged = false;
-  world.nodes.forEach((node, index) => {
-    if (node.kind !== "wood") return;
-    if (!node.tree) {
-      node.tree = { id: "tree-" + index, hits: 0, state: node.hp > 0 ? "STANDING" : "STUMP" };
-      if (node.hp > 0) node.hp = treeSettings.hits;
-      treeChanged = true;
-    }
-  });
-  if (treeChanged) save();
+  function bindTrees() {
+    let treeChanged = false;
+    treeTiers.clear();
+    world.nodes.forEach((node, index) => {
+      if (node.kind !== "wood") return;
+      treeTiers.set(node, node.tier ?? treeTierOrder[treeTiers.size % treeTierOrder.length]);
+      if (!node.tree) {
+        node.tree = { id: node.id || "tree-" + index, hits: 0, state: node.hp > 0 ? "STANDING" : "STUMP" };
+        if (node.hp > 0) node.hp = treeSettings.hits;
+        treeChanged = true;
+      }
+    });
+    if (treeChanged) save();
+  }
+  bindTrees();
 
   function hitTree(node, now, tool, player) {
     const tree = node.tree;
@@ -1185,7 +1189,7 @@
   });
   render();
   window.KervanciKaynak = { settings, treeSettings, treeDrops, treeCutProfile, updateTrees, items, kinds, world, assetRoot, collect, miningDuration, refill, weight, addItem,
-    treeTiers, treeWoodKinds, treeXp, resourceRadius,
+    treeTiers, bindTrees, treeWoodKinds, treeXp, resourceRadius,
     itemRoom, storeItem, formatWeight, stackTooltip,
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
     recipes, craftAtCarpenter, processing, processAtStation, fitQuantity,

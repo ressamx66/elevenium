@@ -45,7 +45,7 @@
     if (localStorage.getItem("kervanci-character") === "mustafa") selectedCharacter = "mustafa";
   } catch {}
   const characterEditorFrame = document.getElementById("character-editor-frame");
-  const modalOpen = () => mapTest?.panel?.open || commandDialog.open || travelerDialog.open || skillsDialog.open || recipesDialog.open || improvementsDialog.open || characterEditor.open || characterSelect.open || dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
+  const modalOpen = () => mapTest?.atlas?.open || mapTest?.panel?.open || commandDialog.open || travelerDialog.open || skillsDialog.open || recipesDialog.open || improvementsDialog.open || characterEditor.open || characterSelect.open || dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
   const playerBusy = () => modalOpen() || changing || drinkStartedAt !== null;
   const prompt = document.getElementById("prompt");
   const keys = new Set();
@@ -810,7 +810,7 @@
   let playerHitAt = -Infinity;
   const banditHome = { x: 1050, y: 783 };
   const banditStats = { ...enemyStats, hp: 4, speed: 108, sight: 190, damage: 7, windup: 520 };
-  const bandit = { ...enemy, ...banditHome, hp: banditStats.hp, facing: 4, stride: 0, walking: false, contactAt: -Infinity };
+  const bandit = { ...enemy, ...banditHome, isBandit: true, hp: banditStats.hp, facing: 4, stride: 0, walking: false, contactAt: -Infinity };
   const banditSwingTail = 230;
   const banditHeight = 72;
   const travelerRoad = [...(maps.rural.paths[0]?.points ?? [[city.width, city.height / 2], [0, city.height / 2]])].reverse();
@@ -860,8 +860,8 @@
     return image;
   });
   const banditFacing = heading => (Math.round(heading / (Math.PI / 4)) + 10) % 8;
-  const enemies = [enemy, bandit];
-  const herds = mapTest && window.KervanciHerds.create(mapTest.map, {
+  const enemies = mapTest ? [] : [enemy, bandit];
+  const herdControls = {
     blocked: resourceBlocks,
     damagePlayer: (amount, attacker, now) => damagePlayer(now, amount, { type: "enemy", attacker }),
     collect(kind, count, animal) {
@@ -871,16 +871,31 @@
       noticeUntil = performance.now() + 1750;
       return taken;
     }
-  });
-  const wildlife = herds ? herds.animals : [fox, pars, lion];
-  if (herds) {
-    mapTest.herds = herds;
+  };
+  let herds, wildlife = [fox, pars, lion];
+  // Special attacks retain this array, so replace its contents in place on arrival.
+  const combatTargets = mapTest ? [] : [...enemies, deer, ...wildlife];
+  function populateRegion() {
+    mapTest.herds = herds = window.KervanciHerds.create(mapTest.map, herdControls);
+    wildlife = herds.animals;
     window.KervanciWildlifeArt.bind(wildlife,
       { deer: deerSprites, fox: foxSprites, leopard: parsSprites, lion: lionSprites });
+    const risk = window.KervanciRegionConfig.risk[mapTest.map.security];
+    enemies.length = 0;
+    for (const site of mapTest.map.population) {
+      if (site.group !== "bandits") continue;
+      const stats = { ...banditStats, hp: risk.hp, damage: risk.damage, sight: risk.sight, leash: risk.sight + 105 };
+      enemies.push({ ...bandit, ...site, hp: stats.hp, home: { x: site.x, y: site.y },
+        stats, hidden: site.ambush, returning: false, alerted: false, attackAt: 0 });
+    }
+    mapTest.bandits = enemies;
+    mapTest.journey?.restore(mapTest, world, thrownSpears);
+    loot.prune(dirhemDrops, Date.now());
+    combatTargets.splice(0, combatTargets.length, ...wildlife, ...enemies);
   }
-  const combatTargets = herds ? wildlife : [...enemies, deer, ...wildlife];
-  const enemyVisible = (target = enemy) => !mapTest && world.map === "rural" && target.hp > 0;
-  const targetVisible = target => herds ? target.hp > 0 && !changing :
+  if (mapTest) populateRegion();
+  const enemyVisible = (target = enemy) => (!mapTest || target.home) && world.map === "rural" && target.hp > 0 && !target.hidden;
+  const targetVisible = target => herds ? target.hp > 0 && !target.hidden && !changing :
     target === deer ? world.map === "rural" && !deer.fall : enemyVisible(target);
   let enemyDeath = null;
   const selectedKind = () => {
@@ -1209,7 +1224,34 @@
   function storePosition() {
     const pose = special.active?.kind === "spear" && blocked(player.x, player.y) ? special.active : player;
     world.position = { x: pose.x, y: pose.y, facing: player.facing };
+    if (mapTest?.journey) {
+      mapTest.journey.capture(mapTest, state, thrownSpears);
+      mapTest.showSave?.();
+    }
     save();
+  }
+
+  function crossRegion(gate) {
+    const atlas = window.KervanciHicaz;
+    const next = atlas.regions.get(gate.to).settings;
+    const started = performance.now();
+    const map = window.KervanciRegionGenerator.generate(next, mapTest.catalog);
+    const spawn = atlas.arrival(map, gate, mapTest.map.id);
+    const elapsed = performance.now() - started;
+    changeMap({ to: "rural", map, elapsed, spawn, facing: spawn.facing, message: gate.name +
+      " · " + window.KervanciRegionConfig.risk[next.security].info });
+  }
+
+  function enterRegion(exit) {
+    storePosition();
+    for (const list of [dirhemDrops, harvest.treeDrops, thrownSpears, woodPulls, miningRewards, nearbyFindRewards]) list.length = 0;
+    floors.delete("rural");
+    mapTest.install(exit.map);
+    harvest.bindTrees();
+    for (const node of world.nodes) bowTrajectory.setResourceHeight(node, harvest.treeTiers.get(node));
+    populateRegion();
+    mapTest.elapsed = exit.elapsed;
+    mapTest.regionChanged?.();
   }
 
   function updateRegion() {
@@ -1219,6 +1261,8 @@
 
   function changeMap(exit) {
     changing = true;
+    spearCharge = null;
+    mining = null;
     bowCharge = null;
     drinkStartedAt = null;
     keys.clear();
@@ -1249,6 +1293,7 @@
     notice.hidden = true;
     fade.classList.add("dark");
     setTimeout(() => {
+      if (exit.map) enterRegion(exit);
       world.map = exit.to;
       city = maps[world.map];
       Object.assign(player, exit.spawn, { facing: exit.facing });
@@ -1512,7 +1557,7 @@
     }
     if (mapTest) mapTest.measure(player, mount?.type, surface, distance);
     screen.follow(camera, city, player, 1 - Math.exp(-8 * dt));
-    const exit = !mapTest && [city.exit, city.eastExit].find(entry =>
+    const exit = (mapTest ? mapTest.gates : [city.exit, city.eastExit]).find(entry =>
       entry && Math.hypot(player.x - entry.x, player.y - entry.y) <= 66);
     const place = exit || city.places.find(placeIsNear);
     if (place !== nearby) {
@@ -2278,7 +2323,7 @@
   }
 
   function hitCombatTarget(target, weapon, now, sound, damage) {
-    if (herds) {
+    if (herds && !target.isBandit) {
       if (herds.hit(target, damage, weapon, now) && sound) playOneShot(sound);
       return;
     }
@@ -2328,10 +2373,11 @@
     target.hp = Math.max(0, target.hp - damage);
     target.hitAt = now;
     if (impactSound) playOneShot(impactSound);
-    if (target === bandit) {
+    if (target.isBandit) {
+      const bandit = target;
       if (!bandit.hp) {
         bandit.attackAt = 0;
-        bandit.respawnAt = now + 20000;
+        bandit.respawnAt = now + (mapTest ? 60000 : 20000);
         for (let i = 0; i < 3; i++) {
           const angle = i * Math.PI * 2 / 3;
           dirhemDrops.push(loot.mark({
@@ -2577,8 +2623,8 @@
       const hit = candidate === deer ? deerRayContact(ray) : wildlife.includes(candidate) ?
         window.KervanciArrowDrops.contact(ray, candidate.x, candidate.y - (candidate.bodyHeight ?? 12),
           candidate.radius, candidate.bodyHeight ? Math.max(8, candidate.bodyHeight * .83) : 14) :
-        window.KervanciArrowDrops.contact(ray, candidate.x, candidate.y - (candidate === bandit ? 30 : 8),
-          candidate === bandit ? 13 : 17, candidate === bandit ? 33 : 15);
+        window.KervanciArrowDrops.contact(ray, candidate.x, candidate.y - (candidate.isBandit ? 30 : 8),
+          candidate.isBandit ? 13 : 17, candidate.isBandit ? 33 : 15);
       if (hit < distance) { target = candidate; distance = hit; }
     }
     return { target, distance };
@@ -2589,9 +2635,9 @@
     let nearest = Infinity;
     for (const candidate of combatTargets) {
       if (!targetVisible(candidate)) continue;
-      const centerY = candidate.y - (candidate === bandit ? 30 : candidate === deer ? deerBody.height : candidate.bodyHeight ?? 12);
+      const centerY = candidate.y - (candidate.isBandit ? 30 : candidate === deer ? deerBody.height : candidate.bodyHeight ?? 12);
       const radiusX = candidate === deer ? deerBody.radiusX : candidate.radius + 6;
-      const radiusY = candidate === bandit ? 33 : candidate === deer ? deerBody.radiusY : 20;
+      const radiusY = candidate.isBandit ? 33 : candidate === deer ? deerBody.radiusY : 20;
       const distance = ((point.x - candidate.x) / radiusX) ** 2 + ((point.y - centerY) / radiusY) ** 2;
       if (distance <= 1 && distance < nearest) {
         selected = { x: candidate.x, y: centerY };
@@ -2657,6 +2703,10 @@
   function refillEnemy(now, enemy, enemyHome, enemyStats) {
     if (world.map !== "rural" || enemy.hp || now < enemy.respawnAt) return;
     if (Math.hypot(player.x - enemyHome.x, player.y - enemyHome.y) < player.radius + enemy.radius) return;
+    if (enemy.home) {
+      if (Math.hypot(player.x - enemyHome.x, player.y - enemyHome.y) <= enemyStats.sight) return;
+      enemy.hidden = enemy.ambush;
+    }
     Object.assign(enemy, enemyHome, {
       hp: enemyStats.hp, hitAt: -Infinity, alerted: false, returning: false, attackAt: 0, readyAt: 0
     });
@@ -2667,6 +2717,11 @@
     if (distance === 0) return true;
     const dx = (player.x - enemy.x) / distance;
     const dy = (player.y - enemy.y) / distance;
+    if (mapTest) {
+      for (let i = 6; i < distance; i += 6) {
+        if (window.KervanciTerrain.obstacleAt(mapTest.map, enemy.x + i * dx, enemy.y + i * dy, 3)) return false;
+      }
+    }
     return !resources().some(node => {
       if (!active(node)) return false;
       const along = clamp((node.x - enemy.x) * dx + (node.y - enemy.y) * dy, distance);
@@ -2684,16 +2739,18 @@
     for (const turn of [0, .7, -.7, 1.3, -1.3]) {
       const x = enemy.x + Math.cos(heading + turn) * step;
       const y = enemy.y + Math.sin(heading + turn) * step;
-      if (resourceBlocks(x, y, enemy.radius) ||
+      if ((mapTest && (x < enemy.radius || y < enemy.radius || x > city.width - enemy.radius ||
+          y > city.height - enemy.radius || window.KervanciTerrain.obstacleAt(mapTest.map, x, y, enemy.radius))) ||
+          resourceBlocks(x, y, enemy.radius) ||
           enemies.some(other => other !== enemy && enemyVisible(other) &&
             Math.hypot(x - other.x, y - other.y) < enemy.radius + other.radius) ||
           Math.hypot(x - player.x, y - player.y) < enemy.radius + player.radius - .001) continue;
       enemy.x = x;
       enemy.y = y;
-      if (enemy === bandit) {
-        bandit.facing = banditFacing(heading + turn);
-        bandit.walking = true;
-        bandit.stride += step * Math.PI / 13;
+      if (enemy.isBandit) {
+        enemy.facing = banditFacing(heading + turn);
+        enemy.walking = true;
+        enemy.stride += step * Math.PI / 13;
       }
       break;
     }
@@ -2705,13 +2762,14 @@
     if (!damage) return;
     health.current = Math.max(0, window.KervanciIbadet.roundStat(health.current - damage));
     playerHitAt = now;
-    playOneShot(source.attacker === bandit ? banditHit : playerDamage);
+    playOneShot(source.attacker.isBandit ? banditHit : playerDamage);
     if (health.current === 0) {
       defense.clear();
       health.current = health.max;
-      const name = source.attacker.species || (source.attacker === bandit ? "Eşkıya" : "Kum yaratığı");
+      const name = source.attacker.species || (source.attacker.isBandit ? "Eşkıya" : "Kum yaratığı");
       if (herds) {
         herds.resetAggro();
+        for (const b of enemies) Object.assign(b, { attackAt: 0, alerted: false, returning: true });
         changeMap({ to: "rural", spawn: mapTest.map.spawn, facing: 6,
           message: name + " seni devirdi. Bölge merkezine döndün." });
       } else changeMap({ to: "taif", spawn: maps.taif.spawn, facing: 6, message: name + " seni devirdi. Taif’e döndün." });
@@ -2734,11 +2792,19 @@
   }
 
   function updateEnemy(dt, now, enemy, enemyHome, enemyStats) {
-    if (enemy === bandit) bandit.walking = false;
+    if (enemy.isBandit) enemy.walking = false;
+    if (enemy.hidden && enemy.hp && !changing && !modalOpen() && !document.hidden) {
+      const d = Math.hypot(player.x - enemy.x, player.y - enemy.y);
+      if (d <= 115 && enemyCanSeePlayer(d, enemy, enemyStats)) {
+        enemy.hidden = false;
+        enemy.readyAt = now + 750;
+        combatNotice(now, "Pusu! Eşkıya saldırıyor.");
+      }
+    }
     if (!enemyVisible(enemy) || changing) return;
     if (modalOpen() || document.hidden) {
       enemy.attackAt = 0;
-      if (enemy === bandit) bandit.contactAt = -Infinity;
+      if (enemy.isBandit) enemy.contactAt = -Infinity;
       enemy.readyAt = now + enemyStats.windup;
       return;
     }
@@ -2765,10 +2831,10 @@
       if (now < enemy.attackAt) return;
       enemy.attackAt = 0;
       enemy.readyAt = now + enemyStats.recover;
-      if (enemy === bandit) {
-        bandit.contactAt = now;
+      if (enemy.isBandit) {
+        enemy.contactAt = now;
         playOneShot(banditWhoosh);
-        const blade = banditBlade(0);
+        const blade = banditBlade(enemy, 0);
         if (distance <= enemyStats.reach &&
             rayContact(blade, player.x, player.y, player.radius) <= blade.length &&
             enemyCanSeePlayer(distance, enemy, enemyStats)) damagePlayer(now, enemyStats.damage, { type: "enemy", attacker: enemy });
@@ -2781,10 +2847,10 @@
     if (distance <= enemyStats.reach && now >= enemy.readyAt) {
       enemy.attackAt = now + enemyStats.windup;
       enemy.attackAngle = heading;
-      if (enemy === bandit) bandit.facing = banditFacing(heading);
+      if (enemy.isBandit) enemy.facing = banditFacing(heading);
       return;
     }
-    if (enemy !== bandit || now - bandit.contactAt >= banditSwingTail) {
+    if (!enemy.isBandit || now - enemy.contactAt >= banditSwingTail) {
       moveEnemy(player, dt, enemy.radius + player.radius, enemy, enemyStats);
     }
   }
@@ -3409,7 +3475,7 @@
     return image.naturalHeight ? banditHeight * image.naturalWidth / image.naturalHeight : banditHeight * .4;
   }
 
-  function banditArmPose(facing, side, rotation, bob) {
+  function banditArmPose(bandit, facing, side, rotation, bob) {
     const width = banditWidth(banditSprites[facing]);
     // The right arm is fully occluded in the west sprite.
     const [shoulderX, shoulderY, handX, handY] = banditArms[facing][side] ?? [.38,.40,.28,.64];
@@ -3424,7 +3490,7 @@
     };
   }
 
-  function banditBlade(arc, pose = banditArmPose(bandit.facing, 0, arc * .36, 0), heading = bandit.attackAngle) {
+  function banditBlade(bandit, arc, pose = banditArmPose(bandit, bandit.facing, 0, arc * .36, 0), heading = bandit.attackAngle) {
     const lift = banditHeight * .39 - 5;
     const x = pose.handX;
     const y = pose.handY + lift;
@@ -3536,7 +3602,7 @@
     }
   }
 
-  function drawBandit(now) {
+  function drawBandit(now, bandit) {
     const { x, y, facing } = bandit;
     const image = banditSprites[facing];
     if (bandit.attackAt > now) {
@@ -3571,7 +3637,7 @@
         const follow = clamp((now - bandit.contactAt - 32) / (banditSwingTail - 32), 1);
         arc = 1.35 * Math.sin(follow * Math.PI / 2);
       }
-      const right = banditArmPose(facing, 0, swinging ? arc * .36 : stride * .24, bob);
+      const right = banditArmPose(bandit, facing, 0, swinging ? arc * .36 : stride * .24, bob);
       const drawArm = (index, pose) => {
         const arm = arms[index];
         if (!arm) return;
@@ -3583,7 +3649,7 @@
       };
       const drawRight = () => {
         drawArm(0, right);
-        if (swinging) drawBanditBlade(banditBlade(arc, right));
+        if (swinging) drawBanditBlade(banditBlade(bandit, arc, right));
         if (!arms[0]) {
           ctx.beginPath();
           ctx.moveTo(right.x, right.y);
@@ -3616,11 +3682,14 @@
       } else {
         ctx.drawImage(body, xLeft, yTop, width, height);
       }
-      drawArm(1, banditArmPose(facing, 1, -stride * .24, bob));
+      drawArm(1, banditArmPose(bandit, facing, 1, -stride * .24, bob));
       if (!rightBehind) drawRight();
       ctx.restore();
     }
-    if (bandit.hp < banditStats.hp) drawHealthBar(x, y - banditHeight - 3, bandit.hp / banditStats.hp);
+    const maxHp = bandit.stats?.hp ?? banditStats.hp;
+    if (bandit.hp < maxHp || (mapTest && Math.hypot(x - player.x, y - player.y) < 230)) {
+      drawHealthBar(x, y - banditHeight - 3, bandit.hp / maxHp);
+    }
   }
 
   function drawEnemy(now) {
@@ -3725,6 +3794,7 @@
     ctx.scale(canvas.width / camera.width, canvas.height / camera.height);
     ctx.translate(-camera.x, -camera.y);
     ctx.drawImage(floors.get(world.map), 0, 0);
+    mapTest?.drawCamps?.(ctx, camera);
     ctx.fillStyle = "#6c4732";
     ctx.font = "600 16px system-ui";
     ctx.textAlign = "center";
@@ -3776,7 +3846,12 @@
       actors.push({ y: follower.y, draw: () => drawTurningMount(follower, index => drawCaravanMount(follower, index)) });
     }
     if (showEnemy) actors.push({ y: enemy.y, draw: drawEnemy });
-    if (enemyVisible(bandit)) actors.push({ y: bandit.y, draw: drawBandit });
+    for (const b of enemies) {
+      if (b.isBandit && enemyVisible(b) && b.x >= camera.x - 80 && b.x <= camera.x + camera.width + 80 &&
+          b.y >= camera.y - 20 && b.y <= camera.y + camera.height + 100) {
+        actors.push({ y: b.y, draw: now => drawBandit(now, b) });
+      }
+    }
     if (herds) {
       for (const a of wildlife) {
         if (a.hidden || a.x < camera.x - 120 || a.y < camera.y - 100 ||
@@ -3826,6 +3901,7 @@
     for (const actor of actors) if (actor.y <= player.y) actor.draw(now);
     drawPlayer(now, leader);
     for (const actor of actors) if (actor.y > player.y) actor.draw(now);
+    mapTest?.drawSigns?.(ctx, camera, player);
     for (const arrow of arrows) drawFlyingArrow(arrow);
     if (spearCharge) {
       const progress = Math.min(1, Math.max(0, (now - spearCharge.started) / SPEAR_CHARGE_MS));
@@ -4498,7 +4574,8 @@
     if (event.code === "KeyE" && nearby && !playerBusy() && !special.active && !event.repeat) {
       keys.clear();
       if (nearby.to) {
-        changeMap(nearby);
+        if (mapTest?.journey) crossRegion(nearby);
+        else changeMap(nearby);
         return;
       }
       if (nearby.id === "mosque") {
@@ -4556,6 +4633,10 @@
     stopFootsteps();
     storePosition();
   });
+  if (mapTest?.journey) {
+    mapTest.store = storePosition;
+    document.addEventListener("visibilitychange", () => { if (document.hidden) storePosition(); });
+  }
   document.addEventListener("visibilitychange", () => {
     special.update(performance.now(), true);
     healing.update(performance.now(), true);
@@ -4678,11 +4759,18 @@
     updateFootsteps();
     updateHooves();
     previous = now;
-    refillEnemy(now, enemy, enemyHome, enemyStats);
-    refillEnemy(now, bandit, banditHome, banditStats);
     attack(now);
-    updateEnemy(dt, now, enemy, enemyHome, enemyStats);
-    updateEnemy(dt, now, bandit, banditHome, banditStats);
+    if (!mapTest) {
+      refillEnemy(now, enemy, enemyHome, enemyStats);
+      refillEnemy(now, bandit, banditHome, banditStats);
+      updateEnemy(dt, now, enemy, enemyHome, enemyStats);
+      updateEnemy(dt, now, bandit, banditHome, banditStats);
+    } else if (!changing && !modalOpen() && !document.hidden) {
+      for (const b of enemies) {
+        refillEnemy(now, b, b.home, b.stats);
+        updateEnemy(dt, now, b, b.home, b.stats);
+      }
+    }
     updateArrows(dt, now);
     if (!modalOpen() && !changing && !document.hidden) {
       for (let i = thrownSpears.length - 1; i >= 0; i--) {

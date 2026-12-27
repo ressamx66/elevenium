@@ -141,6 +141,11 @@ window.KervanciRoads = (() => {
       // and oases, with a perimeter destination when the region has no water.
       const approach = Math.round(92 / dx);
       const stops = i === 0 ? [west + approach, mid, east - approach] : [north, mid, south];
+      // Keep both ends of a regional crossing on the exact gate axis.
+      if (i === 1 && (map.neighbors.north || map.neighbors.south)) {
+        const inset = Math.round(92 / dy) * cols;
+        stops.splice(1, 1, north + inset, mid, south - inset);
+      }
       let destination = i === 0 ? "Batı – merkez – doğu" : "Kuzey – merkez – güney";
       if (i >= 2) {
         const spring = map.terrain.water[i - 2];

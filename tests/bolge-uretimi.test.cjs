@@ -4,7 +4,7 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { runInNewContext } = require("node:vm");
 
-function session(settings = {}, location = { protocol: "file:", search: "?haritaTest=1" }) {
+function session(settings = {}, location = { protocol: "file:", search: "?haritaTest=1" }, localStorage) {
   const element = () => ({ dataset: {}, style: {}, append() {}, before() {}, after() {}, addEventListener() {}, setAttribute() {} });
   const window = {
     KervanciSave: { state: { dirhem: 500, stats: { thirst: { current: 100, max: 100 } } }, save() {} },
@@ -12,12 +12,16 @@ function session(settings = {}, location = { protocol: "file:", search: "?harita
     dispatchEvent() {}
   };
   if (location.search) location.search += "&ayar=" + encodeURIComponent(JSON.stringify(settings));
-  const context = { window, location, URLSearchParams, performance, Math,
+  const context = { window, location, URLSearchParams, performance, Math, localStorage,
     document: { getElementById: element, createElement: element }, Event, CustomEvent };
-  for (const file of ["ibadet.js", "yaban-hayati.js", "bolge-ayarlari.js", "arazi.js", "yol-uretimi.js", "bolge-uretimi.js", "suruler.js", "harita-testi.js", "kaynak.js"]) {
+  for (const file of ["ibadet.js", "yaban-hayati.js", "bolge-ayarlari.js", "arazi.js", "yol-uretimi.js", "bolge-uretimi.js", "suruler.js", "hicaz.js", "harita-testi.js", "kaynak.js"]) {
+    if (file === "kaynak.js" && window.KervanciMapTest?.journey) {
+      window.KervanciSave.state = window.KervanciMapTest.journey.hero ||
+        window.KervanciIbadet.create({ getItem: () => null, setItem() {} }).state;
+    }
     runInNewContext(readFileSync(join(__dirname, "../src/games/kervanci", file), "utf8"), context, { filename: file });
   }
-  return { game: window.KervanciKaynak, testMap: window.KervanciMapTest, terrain: window.KervanciTerrain,
+  return { game: window.KervanciKaynak, testMap: window.KervanciMapTest, terrain: window.KervanciTerrain, window,
     generator: window.KervanciRegionGenerator, config: window.KervanciRegionConfig };
 }
 
@@ -227,4 +231,116 @@ test("Zemin hızları, binek katsayıları ve yalnızca gidilen mesafenin enerji
   mountSpeed.horse.caravan = 1.1;
   assert.equal(terrain.at(map, map.spawn.x, map.spawn.y, "horse").speed, 1.2 * 1.1);
   assert.equal(terrain.at(map, map.spawn.x, map.spawn.y, "donkey").speed, 1.2);
+});
+
+test("Hicaz'ın bütün bölgeleri ve 34 yönlü geçişi açık, karşılıklı ve yola bağlı", () => {
+  const { generator, testMap, game, window } = session();
+  const atlas = window.KervanciHicaz, maps = new Map();
+  for (const [id, { settings }] of atlas.regions) {
+    const map = generator.generate(settings, testMap.catalog);
+    verifyPlacement(map, generator, game, testMap.catalog.grades);
+    maps.set(id, map);
+    assert.equal(map.id, id);
+    if (id !== atlas.start) assert.equal(atlas.route(atlas.start, id).at(-1).id, id);
+  }
+  assert.equal(new Set([...maps.values()].map(m => m.biome)).size, 12);
+  assert.equal(new Set([...maps.values()].map(m => m.tier)).size, 8);
+  assert.equal(maps.get("vaha").tier, 6);
+  assert.equal(maps.get("vaha").security, "green");
+  let crossings = 0;
+  for (const map of maps.values()) {
+    for (const exit of map.exits.filter(gate => gate.to)) {
+      const to = maps.get(exit.to), arrival = atlas.arrival(to, exit, map.id);
+      const back = to.exits.find(gate => gate.to === map.id);
+      assert.equal(back.side, exit.opposite);
+      assert.equal(Math.hypot(arrival.x - back.x, arrival.y - back.y), 54);
+      assert.ok(testMap.canStart(to, arrival.x, arrival.y));
+      assert.equal(atlas.route(map.id, to.id)[0].side, exit.side);
+      crossings++;
+    }
+  }
+  assert.equal(crossings, 34);
+});
+
+test("Güvenlik, kaynak Tier'larını değiştirmeden tehditleri ve pusuları belirler", () => {
+  const { generator, testMap, window } = session();
+  const maps = ["green", "yellow", "red", "black"].map(security => generator.generate({
+    security, tier: 6, density: { predators: 52, bandits: 40 }, predatorsType: "wolf"
+  }, testMap.catalog));
+  const [green, yellow, red, black] = maps;
+  const count = m => m.population.filter(a => a.group === "bandits").length;
+  const power = m => window.KervanciHerds.create(m, {}).animals.find(a => a.type === "wolf").damage;
+  assert.equal(count(green), 0);
+  assert.ok(count(yellow) > 0 && count(yellow) < count(red) && count(red) < count(black));
+  assert.ok(power(black) > power(yellow));
+  assert.ok(red.camps.length > 0 && black.population.some(b => b.ambush));
+  for (const map of maps) assert.deepEqual(map.nodes, green.nodes);
+  assert.equal(count(generator.generate({ security: "black", density: { bandits: 0 } }, testMap.catalog)), 0);
+});
+
+function storageForWorld() {
+  const entries = new Map([["kervanci.taif.v1", "ana kayıt"]]);
+  return { getItem: key => entries.get(key) ?? null, setItem: (key, value) => entries.set(key, value) };
+}
+
+test("Ayrı dünya kaydı konumu, envanteri, kaynak hasarını, avı ve süreleri saklar", () => {
+  const storage = storageForWorld(), now = 1000000;
+  function load(at) {
+    const s = session({}, { protocol: "file:", search: "?haritaTest=1&dunya=1" }, storage);
+    const { game, testMap: t, window } = s;
+    t.herds = window.KervanciHerds.create(t.map, {});
+    t.bandits = [];
+    game.world.dirhemDrops = [];
+    const spears = [];
+    t.journey.restore(t, game.world, spears, at, 500);
+    return { ...s, t, spears, tree: game.world.nodes.find(n => n.tree), animal: t.herds.animals[0] };
+  }
+  const a = load(now);
+  assert.equal(a.t.map.id, "taif-cevresi");
+  a.game.world.position = { ...a.t.map.spawn, x: a.t.map.spawn.x + 18, facing: 4 };
+  a.game.world.quick[6].count--;
+  a.t.journey.destination = "harre";
+  a.t.herds.hit(a.animal, 99, "bow", 500);
+  assert.equal(a.game.collect(a.tree, now, "axe8"), true);
+  a.t.journey.capture(a.t, a.window.KervanciSave.state, [{ x: 312, y: 486 }], now, 500);
+  const raw = JSON.parse(storage.getItem(a.window.KervanciHicaz.key));
+  assert.equal(raw.hero.world.nodes, undefined);
+  assert.equal(Object.keys(raw.changes[a.t.map.id].nodes).length, 1);
+  const b = load(now + 5000);
+  assert.equal(b.tree.tree.hits, 1);
+  assert.equal(b.game.world.position.x, a.game.world.position.x);
+  assert.equal(b.game.world.quick[6].count, 2);
+  assert.equal(b.t.journey.destination, "harre");
+  assert.equal(b.animal.hp, 0);
+  assert.equal(b.animal.respawnAt, a.animal.def.respawn - 5);
+  assert.ok(b.animal.drops);
+  assert.equal(b.spears.length, 1);
+  const c = load(now + 110000);
+  assert.equal(c.animal.hp, c.animal.maxHp);
+  assert.equal(c.animal.drops, null);
+  assert.equal(storage.getItem("kervanci.taif.v1"), "ana kayıt");
+});
+
+test("Eski sürüm, bozuk kayıt ve ikinci sekme mevcut Hicaz kaydını ezmez", () => {
+  const storage = storageForWorld(), { window } = session();
+  const atlas = window.KervanciHicaz;
+  for (const raw of ["{", '{"version":3}']) {
+    storage.setItem(atlas.key, raw);
+    const journey = atlas.open(storage);
+    assert.ok(journey.error);
+    assert.equal(journey.current.id, atlas.start);
+    assert.equal(storage.getItem(atlas.key), raw);
+  }
+  const t = session({}, { protocol: "file:", search: "?haritaTest=1&dunya=1" }, storageForWorld());
+  const { testMap, game } = t;
+  testMap.herds = { animals: [] };
+  testMap.bandits = [];
+  game.world.dirhemDrops = [];
+  const tabs = storageForWorld();
+  const first = atlas.open(tabs), second = atlas.open(tabs);
+  first.capture(testMap, t.window.KervanciSave.state, []);
+  const latest = tabs.getItem(atlas.key);
+  second.capture(testMap, t.window.KervanciSave.state, []);
+  assert.ok(second.error);
+  assert.equal(tabs.getItem(atlas.key), latest);
 });

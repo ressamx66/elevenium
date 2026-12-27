@@ -10,12 +10,20 @@
   const generator = window.KervanciRegionGenerator;
   const terrain = window.KervanciTerrain;
   const test = window.KervanciMapTest = { prepare, ground: window.KervanciTerrainArt?.ground, measure, canStart };
+  const atlas = window.KervanciHicaz;
+  const journey = test.journey = params.get("dunya") === "1" ? atlas?.open({
+    getItem: key => localStorage.getItem(key),
+    setItem: (key, value) => localStorage.setItem(key, value)
+  }) : null;
   const parties = { foot: [], camel: ["camel"], horse: ["horse"], donkey: ["donkey"], caravan: ["camel", "horse", "donkey"] };
   test.party = Object.hasOwn(parties, params.get("grup")) ? params.get("grup") : "foot";
   test.night = params.get("vakit") === "gece";
   function prepare(world, rural, catalog, miningProgress) {
     test.catalog = catalog;
-    try {
+    if (journey) {
+      test.settings = journey.current;
+      test.playing = true;
+    } else try {
       test.settings = config.settings(JSON.parse(params.get("ayar") || "{}"));
       test.playing = params.has("ayar");
     } catch {
@@ -23,19 +31,25 @@
       test.error = "Bağlantıdaki ayarlar geçersiz. Varsayılan bölge açıldı.";
     }
     const start = performance.now();
-    const map = test.map = generator.generate(test.settings, catalog);
+    const map = generator.generate(test.settings, catalog);
     test.elapsed = performance.now() - start;
-    Object.assign(rural, {
-      name: map.name + " · T" + map.tier + " · Test", width: map.width, height: map.height,
-      paths: map.paths, exit: { ...map.exits[1], name: "Doğu" }
-    });
-    // Never mutate the base map during play. The normal harvesting code owns hp, timers and drops.
+    test.install = next => install(world, rural, next);
+    test.install(map);
     world.map = "rural";
+    if (journey && journey.hero) {
+      const { x, y } = world.position || {};
+      if (!Number.isFinite(x) || !Number.isFinite(y) || x < 14 || x > map.width - 14 ||
+          y < 14 || y > map.height - 14 || terrain.obstacleAt(map, x, y, 14) ||
+          world.nodes.some(n => n.hp && Math.hypot(n.x - x, n.y - y) < n.radius + 14)) {
+        world.position = { ...map.spawn, facing: 0 };
+      }
+      return;
+    }
     world.position = { ...map.spawn, facing: 0 };
-    const focus = params.get("odak");
+    const focus = !journey && params.get("odak");
     const target = test.initialFocus = focus && map.nodes.find(node => node.id === focus);
     if (target) world.position = { x: target.x - 35, y: target.y, facing: 0 };
-    else if (params.has("konum")) {
+    else if (!journey && params.has("konum")) {
       const [x, y] = params.get("konum").split(",").map(Number);
       if (canStart(map, x, y)) {
         test.initialPoint = { x, y };
@@ -54,9 +68,31 @@
     world.quick[6] = { kind: "spear", count: 3 };
     if (test.night) window.KervanciSave.state.minute = 1260;
     miningProgress.levels.pickaxe7 = 6;
+  }
+
+  function install(world, rural, map) {
+    test.map = map;
+    const label = config.security[map.security];
+    Object.assign(rural, {
+      name: map.name + " · T" + map.tier + " · " + label, width: map.width, height: map.height,
+      paths: map.paths, exit: { ...map.exits[1], name: "Doğu" }
+    });
+    test.gates = [];
+    if (journey) {
+      journey.enter(map.id);
+      test.settings = journey.current;
+      for (const gate of map.exits.filter(g => g.to)) {
+        const next = atlas.regions.get(gate.to).settings;
+        test.gates.push({ ...gate, name: next.name + " · T" + next.tier + " · " + config.security[next.security],
+          color: config.risk[next.security].color });
+      }
+    }
     test.index = generator.spatialIndex(192);
     world.nodes = map.nodes.map(node => {
-      const live = { ...node, hp: catalog.kinds[node.kind].max, respawnAt: 0 };
+      const delta = journey && journey.nodes[node.id];
+      const live = { ...node, hp: test.catalog.kinds[node.kind].max, respawnAt: 0 };
+      if (delta) Object.assign(live, { hp: delta.hp, respawnAt: delta.respawnAt,
+        tree: delta.tree && { ...delta.tree } });
       test.index.add(live);
       return live;
     });

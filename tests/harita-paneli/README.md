@@ -1,5 +1,33 @@
 # Kervancı · Bölge atölyesi
 
+## Aşama 4 · Hicaz yolları
+
+[Hicaz test dünyasını aç](hicaz.html) veya **F8 → Hicaz’a Gir** seçeneğini kullan. Yerel adresin sonuna `?haritaTest=1&dunya=1` ekleyerek de girebilirsin. İlk yolculuk Taif Çevresi’nde başlar. Sonraki girişlerde aynı tarayıcıda son konumuna dönersin. İlk girişte panelde seçtiğin binek ve saat kullanılır.
+
+1. **F9** ile dünya haritasını aç. Yıldız bulunduğun bölgeyi gösterir. Koyu zeminli yer adları keşfedilmiş bölgeleri, kesikli çizgiler keşfi tamamlanmamış yolları gösterir.
+2. **Kara Harre** üzerine tıkla. Sağda bölgenin Tier seviyesi, biyomu, güvenliği ve izlenecek geçitler görünür. **Rotayı izle** ile en az geçiş gerektiren yol işaretlenir. Tehlikeli alanlardan kaçınmak istersen ara hedef seçebilirsin.
+3. **D** ile doğuya, **A** ile batıya, **W** ile kuzeye, **S** ile güneye yürü. İlk denemede doğu yolunu takip et. Akasya Ovası tabelasındaki halkaya yaklaşınca **E** tuşuna bas. Akasya Ovası’nın batı girişinde belireceksin. Doğuya devam edersen Kuru Dere’den geçerek Kara Harre’ye varırsın.
+4. **F9** ile rotanı değiştirebilir veya kaldırabilirsin. Harita açıkken hareket ve savaş durur. **Esc** oyuna döner. **F8** bölge atölyesini açar. Ayarları değiştirip **Ayrı dene** seçersen geçici tek bölge oturumuna geçersin. **Hicaz’a Gir** ile kayıtlı dünyaya geri dönebilirsin.
+
+12 bölge arasında 17 çift yönlü bağlantı var. Bölge adları ve konumları oyun için tasarlandı. Geçitler bölgenin komşularına göre açılır. Erişim noktaları ve yol ağı üretim sırasında ayrılır. Yalnızca oynanan bölgenin arazisi, çarpışmaları ve canlıları çalışır.
+
+| Güvenlik | Örnek bölge | Karşılaşmalar |
+| --- | --- | --- |
+| Yeşil | T1 Taif Çevresi, T6 Kervan Vahası | Eşkıya yok. Yırtıcılar seyrek ve zayıf. |
+| Sarı | T2 Akasya Ovası, T4 Sidr Vadisi | Düşük eşkıya ihtimali. Eşkıya 3 can, 4 hasar. |
+| Kırmızı | T4 Kuru Dere, T5 Bakır Tepeleri | Kamp ve pusu ihtimali. Eşkıya 6 can, 8 hasar. |
+| Siyah | T7 Sarp Geçit, T8 Kara Harre | Güçlü yırtıcılar ve yoğun pusu. Eşkıya 9 can, 12 hasar. |
+
+Güvenlik, Tier seviyesinden bağımsızdır. Aynı ayarlarda yalnızca güvenliği değiştirmek kaynak seçimini değiştirmez. Kırmızı ve siyah Hicaz bölgelerinin tanımlarında nadir kaynak ağırlığı ayrıca artırıldı. **F8 → Sürüleri Göster** ile eşkıya işaretlerini ve pusu noktalarını inceleyebilirsin. Eşkıyalar kahramanı görüp yaklaşır, kılıçla saldırır ve yenilince dirhem düşürür. Yenilirsen bölgenin merkezine dönersin.
+
+### Dünya kaydı
+
+Tarayıcıdaki `kervanci.hicaz.test.v1` anahtarı ana oyunun `kervanci.taif.v1` kaydından ve atölye ayarlarından ayrıdır. İlerleme yaklaşık saniyede bir, geçişlerde, sekme gizlenirken ve sayfa kapanırken kaydedilir. Son kayıt saatini **F9** ekranında görebilirsin. Başka sekmeden yazılmış daha güncel bir kayıt veya uyumsuz sürüm algılanırsa üzerine yazılmaz.
+
+- Temel arazi sabit seed ve üretim sürümünden oluşturulur. Kayıt, değişen kaynakları ve zamanlayıcılarını, kesilen ağacı, düşen odunları, dirhemleri, yerdeki mızrakları, avı, hayvanları ve eşkıyaları bölgeye göre saklar.
+- Konum, keşif, rota, saat, envanter ve binekler bölgeler arasında korunur. Bölgeye dönünce geçen süre yeniden doğuş ve yerdeki ganimet sürelerine yansır. Ayrıldığın bölgedeki canlılar sen yokken dolaşmaz. Devam eden saldırılar geçişte sona erer.
+- Yeni bölge eklemek için `hicaz.js` içindeki `sites` listesine benzersiz kimlik, ad, komşu bir sütun ve satır, Tier, biyom, güvenlik, seed ve atlas koordinatlarını ekle. Bitişik hücreler otomatik bağlanır. Yerleşimi değiştiren düzenlemelerde üretim sürümünü ve kayıt uyumluluğunu birlikte ele al.
+
 ## Deneme
 
 1. Bu klasördeki [index.html](index.html) dosyasını tarayıcıda aç. Yerel sunucuda oyun adresinin sonuna `?haritaTest=1` ekleyerek de açabilirsin. Uzak sunucuda panel etkinleşmez.
@@ -8,7 +36,7 @@
 4. Hareket için WASD veya yön tuşlarını kullan. **1** T8 baltayı, **2** T8 kazmayı seçer. Kaynağa yaklaşıp gövdeye veya kayaya doğru sol tuşu basılı tut. **F8** paneli açar ve kapatır.
 5. **Aynı Seed ile Yeniden Oluştur** son üretilen ayarları tekrar uygular. **Haritada Dene** ile yeni bir oturum başlat. **Esc** mevcut oturuma döner.
 
-Test sırasında Taif kayıt deposu kullanılmaz. Toplanan eşyalar, hasar ve yeniden oluşma sayaçları deneme oturumunun belleğinde durur. Ayarları kaydetmek tarayıcıda yalnızca `kervanci-harita-testi-v1` anahtarını günceller. Dışa aktarılan JSON, önizlemedeki temel haritayı içerir.
+Tek bölge denemesinde Taif kayıt deposu kullanılmaz. Toplanan eşyalar, hasar ve yeniden oluşma sayaçları deneme oturumunun belleğinde durur. Ayarları kaydetmek tarayıcıda yalnızca `kervanci-harita-testi-v1` anahtarını günceller. Dışa aktarılan JSON, önizlemedeki temel haritayı içerir.
 
 ## Aşama 3 · Yaban hayatı
 
@@ -25,7 +53,7 @@ Test sırasında Taif kayıt deposu kullanılmaz. Toplanan eşyalar, hasar ve ye
 
 Tür seçimleri otomatikken biyom profili ve bölgenin Tier seviyesi uygunsa birden fazla tür birlikte doğabilir. T1'de tavşan, ceylan, yaban keçisi, tilki ve akrep uygundur. T2'de geyik, kurt, yılan ve akbaba, T3'te sırtlan, T4'te Arap parsı, T5'te aslan eklenir. Yırtıcıların varsayılan yoğunluğu Tier ile artar. Elle belirlenen yoğunluk bu varsayılanı geçersiz kılar.
 
-Paneldeki harita başlangıç yerleşimini gösterir. F8 ile döndüğünde mevcut oturumun canlı sayıları ayrıca gösterilir. Panel açıkken simülasyon durur. Canlı durumlar geçicidir. Yeniden doğuş süresi türüne göre 32–100 saniyedir. Doğum yeri doluysa veya oyuncu 210 birimden yakınsa hayvan bekler. Vakit seçimi var olan oyun saatini ve hayvanların etkinliğini etkiler. Görsel gece aydınlatması sonraki aşamaya aittir.
+Paneldeki harita başlangıç yerleşimini gösterir. F8 ile döndüğünde mevcut oturumun canlı sayıları ayrıca gösterilir. Panel açıkken simülasyon durur. Hayvanların durumu tek bölge denemesinde geçicidir, Hicaz’da kaydedilir. Yeniden doğuş süresi türüne göre 32–100 saniyedir. Aktif bölgede doğum yeri doluysa veya oyuncu 210 birimden yakınsa hayvan bekler. Vakit seçimi var olan oyun saatini ve hayvanların etkinliğini etkiler. Görsel gece aydınlatması sonraki aşamaya aittir.
 
 ## Aşama 2 denemeleri
 
@@ -46,7 +74,7 @@ Düz zeminde 100 dünya birimi ilerlemek 1 enerji harcar. Zemin katsayıları ka
 
 **Yol sayısı** sıfırsa doğal arazide oynanır. Birinci yol batı ve doğu geçitlerini merkeze bağlar. Türü altı seçenekten belirlenebilir. İkinci yol kuzey ve güneye uzanır. Üçüncü ve dördüncü yollar uygun su kaynaklarına, yoksa bölge kenarına gider. Dağlık araziyi 4 yolla dene. Yol genişlikleri özette, hedefler bu satırların üzerinde bekleyince görünür.
 
-Üretim sürümü 3 oldu. Aynı ayar ve seed sürüm 3 içinde aynı temel haritayı ve başlangıç nüfusunu verir. Bir bölge tanımındaki isteğe bağlı `landmarks` listesi `{type, x, y}` biçiminde şehir, köy, kuyu ve vaha erişim noktaları alır. Tür değerleri `city`, `village`, `well` ve `oasis` olabilir. Bu noktalar birinci yolun güzergâhına dahil edilir. Bina veya yeni bir şehir oluşturulmaz.
+Üretim sürümü 4. Aynı ayar ve seed bu sürüm içinde aynı temel haritayı ve başlangıç nüfusunu verir. Bir bölge tanımındaki isteğe bağlı `landmarks` listesi `{type, x, y}` biçiminde şehir, köy, kuyu ve vaha erişim noktaları alır. Tür değerleri `city`, `village`, `well` ve `oasis` olabilir. Bu noktalar birinci yolun güzergâhına dahil edilir. Bina veya yeni bir şehir oluşturulmaz.
 
 ## Bölge üretimi
 
@@ -54,12 +82,14 @@ Düz zeminde 100 dünya birimi ilerlemek 1 enerji harcar. Zemin katsayıları ka
 - 12 biyomda koordinata bağlı yumuşak gürültü, suya uzaklık ve iklim birlikte kullanılır. Ağaçlar bitki örtüsüne, kayalar eğim ve taşlığa, cevherler damar biçimindeki alanlara göre yerleşir. Hurma için suya en fazla 390 birim mesafe aranır.
 - Yoğunluklar bir milyon dünya pikseli başına üst sınırlardır. Gerçek sayıları alan, boşluklar, su ve Tier uygunluğu belirler. Ağaçların Tier değerleri mevcut odun türlerinden, taş ve madenler mevcut kaynak derecelerinden gelir. Dört kaya türü ve meyve çalısı T1’dir. Madenler T2’de başlar. T1 kaynaklar düşük seviye hedefini tek başına aşarsa uygun üst seviye kaynak sayısına göre kısılır. Nadir kaynak ayarı aynı bantta iki seviye de uygunsa üst seviyenin ağırlığını değiştirir.
 - Erişim katmanı 12 birim aralıkla örneklenir. Başlangıçtan gidilebilen hücreleri, kahramanın yarıçapını ve fiziksel kaynak ayak izlerini hesaba katar. Ağaç taçlarının görsel olarak örtüşmesi mümkündür.
-- Yükseklik ve eğim katmanlarından arazi maliyeti hesaplanır. A* ile rota bulunur, kıvrımlar yumuşatılır ve yolların çevresi kaynak yerleşiminden önce ayrılır. Su kıyıları ve uçurumların tabanları fiziksel engeldir. Eşkıya işaretleri, bölge geçişleri, güvenliğin oynanışa etkisi ve kalıcı dünya sonraki aşamalara aittir.
+- Yükseklik ve eğim katmanlarından arazi maliyeti hesaplanır. A* ile rota bulunur, kıvrımlar yumuşatılır ve yolların çevresi kaynak yerleşiminden önce ayrılır. Su kıyıları ve uçurumların tabanları fiziksel engeldir.
 
 ## Dosyalar
 
 | Dosya | Görev |
 | --- | --- |
+| [hicaz.html](hicaz.html), [hicaz.js](../../src/games/kervanci/hicaz.js) | Dünya girişi, bölge ağı, rotalar ve sürümlü kayıt |
+| [dunya-haritasi.js](../../src/games/kervanci/dunya-haritasi.js), [dunya-haritasi.css](../../src/games/kervanci/dunya-haritasi.css) | F9 haritası, keşif, rota seçimi, geçit işaretleri ve kamp çizimleri |
 | [bolge-ayarlari.js](../../src/games/kervanci/bolge-ayarlari.js) | Biyom profilleri, yoğunluk üst sınırları, Tier bantları ve doğrulama |
 | [bolge-uretimi.js](../../src/games/kervanci/bolge-uretimi.js) | Seed tabanlı yerleşim, mekânsal indeks ve erişim denetimi |
 | [arazi.js](../../src/games/kervanci/arazi.js) | Yükseklik, eğim, arazi tipi, hareket, enerji ve engeller |
@@ -77,10 +107,14 @@ Düz zeminde 100 dünya birimi ilerlemek 1 enerji harcar. Zemin katsayıları ka
 
 ## Doğrulama
 
+Hicaz testleri 12 bölgedeki 34 geçiş yönünü, karşı girişleri, güvenlik etkilerini, kayıt izolasyonunu, avın yeniden doğmasını ve ikinci sekmede eski kayıtla yazma girişimini kontrol eder. Tarayıcıda doğu ve kuzey geçişleri, geri dönüş, kayıt yükleme ve T8 eşkıya pususu denendi.
+
 Proje kökünde `node --test tests/*.test.cjs` çalıştır. Testler 12 biyom × 8 Tier için 96 haritada kaynakların bölge seviyesini aşmadığını, fiziksel yerleşim aralıklarını, açık geçitleri ve her kaynağa toplama mesafesinden ulaşılabildiğini doğrular. Aynı ayarlarla tekrar üretim, sıfır yoğunluk, farklı seed, T8 kesim, odun düşmesi, maden, çalı, yeniden oluşma, altı yol türü, engel açıklıkları, bağlantı noktaları, eğim ve enerji de sınanır.
 
 Chrome’da normal oyunun kaydıyla test oturumu karşılaştırıldı. Hareket, sol tuşla ağaç kesimi, devrilme ve odun düşmesi, kazmayla toplama, ayar kaydı ve yükleme, F8 ve JSON çıktısı doğrulandı. Aynı ayarlardan çıkan JSON eşleşti. Ana kayıt değişmedi.
 
 ## Görseller
+
+Dünya haritasının simgeleri SVG, tabelalar ve geçici kamp çadırları Canvas ile çiziliyor. Eşkıyaların mevcut sekiz yönlü görselleri ve kılıç animasyonları kullanılıyor. Özel bir kamp görseli henüz yok.
 
 Ağaç ve kaynaklar için kullanılan 76 görsel yüklendi. Su ve kuru otlar kodla çiziliyor. Geyik, tilki, pars ve aslan mevcut animasyonlarını kullanıyor. Tavşan, ceylan, yaban keçisi, kurt, sırtlan, yılan, akrep ve akbaba için test haritasında geçici hareketli Canvas çizimleri var. Dört av ürünü için SVG simgeleri eklendi.

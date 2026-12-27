@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<title>Kervancı · Hicaz yolları</title>
+<p>Hicaz test dünyası yalnızca yerel dosya veya localhost üzerinden açılabilir.</p>
+<script>
+  if (location.protocol === "file:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
+    location.replace("../../src/games/kervanci/index.html?haritaTest=1&dunya=1");
+  }
+</script>
+</html>

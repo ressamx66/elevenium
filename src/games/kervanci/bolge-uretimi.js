@@ -185,14 +185,20 @@ window.KervanciRegionGenerator = (() => {
     const biome = config.biomes[region.biome];
     const random = randomStream(seed);
     const area = width * height / 1e6;
-    const count = key => Math.round(area * config.limits[key] * density[key] / 100);
+    const risk = config.risk[region.security];
+    const count = key => Math.round(area * config.limits[key] *
+      Math.min(100, density[key] * (key === "predators" || key === "bandits" ? risk[key] : 1)) / 100);
     const spawn = { x: Math.round(width / 2), y: Math.round(height / 2) };
     const gates = [
       { side: "west", x: 38, y: spawn.y, opposite: "east" },
       { side: "east", x: width - 38, y: spawn.y, opposite: "west" }
     ];
+    if (region.neighbors.north) gates.push({ side: "north", x: spawn.x, y: 38, opposite: "south" });
+    if (region.neighbors.south) gates.push({ side: "south", x: spawn.x, y: height - 38, opposite: "north" });
     const exits = gates.map(gate => ({ ...gate, to: region.neighbors[gate.side] ?? null }));
-    const entrances = gates.map(({ side, x, y }) => ({ side, x: x + (side === "west" ? 54 : -54), y }));
+    const entrances = gates.map(({ side, x, y }) => ({ side,
+      x: x + (side === "west" ? 54 : side === "east" ? -54 : 0),
+      y: y + (side === "north" ? 54 : side === "south" ? -54 : 0) }));
     const water = [];
     const relief = [];
     const index = spatialIndex(128);
@@ -283,9 +289,17 @@ window.KervanciRegionGenerator = (() => {
     }
     const nodes = assignResources(groups, region, catalog, random);
     const population = window.KervanciFauna.populate(map, count, sites, clear, index.add, randomStream(seed + 923));
-    for (const { x, y } of choose(count("bandits"), 62, p => random() + p.vegetation * .5)) {
-      population.push({ group: "bandits", species: "Eşkıya", x, y });
+    const camps = [];
+    const sentries = choose(count("bandits"), 62, p => random() + p.vegetation * .5 +
+      (risk.ambush && roadClearance(paths, p.x, p.y) < 110 ? .7 : 0),
+      p => [spawn, ...entrances].every(anchor => distance(p, anchor) >= risk.sight + 90));
+    for (const [i, { x, y }] of sentries.entries()) {
+      const id = region.id + "-bandit-" + i;
+      const ambush = i > 0 && random() < risk.ambush;
+      if (risk.ambush && !ambush) camps.push({ id, x, y });
+      population.push({ id, group: "bandits", species: "Eşkıya", x, y, ambush });
     }
+    map.camps = camps;
     map.nodes = nodes;
     map.population = population;
     return map;

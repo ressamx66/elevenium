@@ -30,6 +30,7 @@
     <div class="region-top">
       <div><small>KERVANCI &nbsp; / &nbsp; GELİŞTİRME</small><h2 id="region-title">Bölge atölyesi</h2></div>
       <div class="region-tools">
+        <button id="enter-world" class="primary">Hicaz’a Gir</button>
         <button id="save-region">Ayarları Kaydet</button><button id="load-region">Ayarları Yükle</button>
         <button id="default-region">Varsayılana Dön</button><button id="export-region">Haritayı Dışa Aktar</button>
       </div>
@@ -103,7 +104,7 @@
         <h3>Yaban hayatı</h3>
         <div id="population-stats"></div>
         <label class="animal-labels"><input id="animal-labels" type="checkbox"> Davranışları göster</label>
-        <p>Sürü işaretçisine tıklayarak yakınında başla. Eşkıya konumları şimdilik taslak.</p>
+        <p>Hayvan veya eşkıya işaretçisine tıklayarak yakınında başla.</p>
         <h3>Tier dağılımı</h3>
         <div id="tier-bars"></div>
         <div id="tier-bands"></div>
@@ -113,7 +114,7 @@
         <h3>Deneme oturumu</h3>
         <p>1 · T8 balta &nbsp; 2 · T8 kazma<br>Kaynağa yaklaş ve sol tuşu basılı tut. F8 ile panele dön.</p>
         <p>3 · Kılıç &nbsp; 5 · Yay &nbsp; 7 · Mızrak<br>Avladığın hayvana yaklaşarak ganimeti topla.</p>
-        <p>Ana kayıt korunur. Yeniden başlatınca toplama ilerlemesi sıfırlanır.</p>
+        <p>Hicaz’da ilerlemen otomatik kaydolur. Tek bölge denemeleri geçicidir. Taif kaydın ayrı tutulur.</p>
       </aside>
     </div>`;
   document.body.append(open, panel);
@@ -186,7 +187,8 @@
     const density = {};
     for (const key of Object.keys(config.densityLabels)) density[key] = Number(values[key]);
     for (const key of Object.keys(config.bounds)) values[key] = Number(values[key]);
-    return config.settings({ ...values, name: values.name.trim(), density, landmarks: options.landmarks });
+    const live = test.journey && options === test.settings ? { id: options.id, neighbors: options.neighbors } : {};
+    return config.settings({ ...values, ...live, name: values.name.trim(), density, landmarks: options.landmarks });
   }
   function row(parent, label, value) {
     const el = document.createElement("div");
@@ -265,7 +267,9 @@
       const count = animals.filter(a => a.type === type).length;
       row(pop, fauna[type].name, active ? active.filter(a => a.hp && a.type === type).length + " / " + count : count);
     }
-    row(pop, "Eşkıya", map.population.length - animals.length);
+    const bandits = map.population.length - animals.length;
+    row(pop, "Eşkıya", active ? test.bandits.filter(b => b.hp).length + " / " + bandits : bandits);
+    row(pop, "Kamp / pusu", map.camps.length + " / " + map.population.filter(p => p.ambush).length);
   }
 
   function marker(x, y, radius, color, stroke, label) {
@@ -344,10 +348,14 @@
       for (const p of map.population) marker(p.x, p.y, 21, categories[p.group][1], "#fff6d3",
         p.type ? p.species[0] : "");
     }
-    for (const gate of map.exits) marker(gate.x, gate.y, 22, "#f7da99", "#5c4328", gate.side === "east" ? "D" : "B");
+    for (const gate of map.exits) {
+      if (test.journey && map === test.map && !gate.to) continue;
+      marker(gate.x, gate.y, 22, "#f7da99", "#5c4328", { east: "D", west: "B", north: "K", south: "G" }[gate.side]);
+    }
     const symbols = { city: "Ş", village: "K", well: "S", oasis: "V" };
     for (const site of map.landmarks) marker(site.x, site.y, 20, "#ffefb8", "#5c4328", symbols[site.type]);
-    const start = focus ? { x: focus.x - 35, y: focus.y } : (point || map.spawn);
+    const start = test.journey && !restart && map === test.map && test.current ? test.current :
+      focus ? { x: focus.x - 35, y: focus.y } : (point || map.spawn);
     marker(start.x, start.y, 22, "#2b201f", "#ffedac");
     marker(start.x, start.y, 10, "#fff3ac", "#fff3ac");
     const key = find("#region-key");
@@ -371,7 +379,7 @@
     if (layers.has("population")) for (const k of ["herbivores", "predators", "bandits"]) legend(...categories[k]);
     if (layers.has("walk")) legend("Erişilebilir", "#72f5c1");
     if (layers.has("collision")) legend("Çarpışma", "#ff233f");
-    if (!layers.size) legend("B / D · Batı ve doğu", "#f7da99");
+    if (!layers.size) legend(test.journey ? "K / G / D / B · Geçitler" : "B / D · Batı ve doğu", "#f7da99");
   }
   function preview(elapsed) {
     focus = map === test.map ? test.initialFocus : null;
@@ -392,6 +400,7 @@
     canvas.style.width = Math.min(box.clientWidth, box.clientHeight * map.width / map.height) + "px";
   }
   function generate(next) {
+    if (test.journey) find("#play-region").textContent = "Ayrı dene ›";
     const start = performance.now();
     map = generator.generate(next, test.catalog);
     const elapsed = performance.now() - start;
@@ -407,6 +416,16 @@
   }
   function show() {
     if (panel.open || document.querySelector("dialog[open]")) return;
+    if (test.journey && map !== test.map && !restart) {
+      options = test.settings;
+      map = test.map;
+      fill(options);
+      preview(test.elapsed);
+    }
+    if (test.journey && !restart) {
+      find("#play-region").textContent = "Oyuna dön ›";
+      draw();
+    }
     reportAnimals();
     panel.showModal();
     fit();
@@ -420,11 +439,35 @@
     else show();
   });
   action("#close-region", () => panel.close());
+  if (test.journey) {
+    find("#enter-world").textContent = "Dünya haritası · F9";
+    find("#play-region").textContent = "Oyuna dön ›";
+    test.regionChanged = () => { restart = false; test.refreshRoute?.(); };
+    form.addEventListener("input", () => { find("#play-region").textContent = "Ayrı dene ›"; });
+    for (const control of [hour, party]) control.addEventListener("change", () => {
+      find("#play-region").textContent = "Ayrı dene ›";
+    });
+    panel.addEventListener("click", event => {
+      if (event.target === canvas || restart) find("#play-region").textContent = "Ayrı dene ›";
+    });
+  }
+  action("#enter-world", () => {
+    if (test.journey) {
+      panel.close();
+      test.openAtlas();
+      return;
+    }
+    const url = new URL(location.href);
+    url.search = new URLSearchParams({ haritaTest: "1", dunya: "1", grup: party.value, vakit: hour.value,
+      etiket: test.labels ? "1" : "0" }).toString();
+    location.replace(url.href);
+  });
   action("#play-region", () => {
     const next = read();
     if (JSON.stringify(next) !== JSON.stringify(options)) generate(next);
     if (!restart && party.value === test.party && (hour.value === "gece") === test.night) return panel.close();
     const url = new URL(location.href);
+    url.searchParams.delete("dunya");
     url.searchParams.set("ayar", JSON.stringify(options));
     url.searchParams.set("grup", party.value);
     url.searchParams.set("vakit", hour.value);
@@ -502,6 +545,10 @@
   function probe({ x, y }) {
     const animal = animalAt(x, y);
     if (animal) {
+      if (animal.group === "bandits") {
+        set("#region-probe", "Eşkıya · " + (animal.ambush ? "Pusu" : "Nöbet") + " · " + config.risk[map.security].info);
+        return;
+      }
       const def = fauna[animal.type];
       set("#region-probe", "T" + animal.tier + " · " + animal.species + " · " +
         map.population.filter(p => p.herd === animal.herd).length + " birey · " +
@@ -518,7 +565,7 @@
   }
   canvas.onpointermove = event => probe(coordinates(event));
   function animalAt(x, y) {
-    return layers.has("population") && map.population.find(p => p.type && Math.hypot(p.x - x, p.y - y) < 31);
+    return layers.has("population") && map.population.find(p => Math.hypot(p.x - x, p.y - y) < 31);
   }
   canvas.onclick = event => {
     const { x, y } = coordinates(event);

@@ -13,6 +13,13 @@ window.KervanciRegionConfig = (() => {
     [10, 20, 40, 30]
   ];
   const security = { green: "Yeşil", yellow: "Sarı", red: "Kırmızı", black: "Siyah" };
+  // Risk never changes the resource tier bands. Rich deposits are a regional choice.
+  const risk = {
+    green:  { color: "#75ce94", predators: .18, power: .45, bandits: 0, hp: 0, damage: 0, sight: 0, ambush: 0, info: "Korunan yol · Eşkıya yok" },
+    yellow: { color: "#ffd268", predators: 1, power: .8, bandits: .8, hp: 3, damage: 4, sight: 145, ambush: 0, info: "Düşük eşkıya ihtimali · Hafif tehdit" },
+    red:    { color: "#ef7560", predators: 1.15, power: 1.15, bandits: 1.4, hp: 6, damage: 8, sight: 195, ambush: .4, info: "Eşkıya kampları · Pusu riski" },
+    black:  { color: "#302939", predators: 1.35, power: 1.45, bandits: 2, hp: 9, damage: 12, sight: 235, ambush: .65, info: "Yoğun pusu · Çok güçlü düşmanlar" }
+  };
   const surfaces = {
     caravan: { name: "Ana kervan yolu", speed: 1.2, energy: .8, color: "#f7d58c" },
     dirt: { name: "Toprak yol", speed: 1.1, energy: .9, color: "#d0ab70" },
@@ -134,5 +141,5 @@ window.KervanciRegionConfig = (() => {
     }
     return result;
   }
-  return { version: 3, limits, tierBands, biomes, security, densityLabels, bounds, settings, terrain, profileDensity };
+  return { version: 4, limits, tierBands, biomes, security, risk, densityLabels, bounds, settings, terrain, profileDensity };
 })();
