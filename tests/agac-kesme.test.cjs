@@ -55,6 +55,33 @@ test("Ağaç aralıklı kesilir, ödüller bir kez oluşur ve kısmi toplanır",
   assert.equal(game.treeCutProfile(tree, "axe").fallWood, 3);
 });
 
+test("Ağacı deviren vuruş yere düşecek odunların aşınmasını da düşer", () => {
+  const game = createGame();
+  const tree = [...game.treeTiers].find(([, tier]) => tier === 8)[0];
+  const axe = { kind: "axe8", count: 1 };
+  game.world.quick[0] = axe;
+  game.select(0);
+  const { interval, cutWood, fallWood } = game.treeCutProfile(tree, axe.kind);
+  const start = 1000000;
+  for (let i = 0; i < game.treeSettings.hits - 1; i++) {
+    assert.equal(game.collect(tree, start + i * interval, axe.kind), true);
+  }
+  const before = game.durability(axe);
+  const lastHit = start + (game.treeSettings.hits - 1) * interval;
+  assert.equal(game.collect(tree, lastHit, axe.kind), true);
+  assert.equal(before - game.durability(axe), fallWood);
+  assert.equal(game.items.axe8.maxDurability - game.durability(axe), cutWood + fallWood);
+
+  const landed = lastHit + game.treeSettings.fallMs;
+  game.updateTrees(landed);
+  const drop = game.treeDrops.find(entry => entry.id.startsWith(tree.tree.id + "-fall-"));
+  assert.ok(drop);
+  const after = game.durability(axe);
+  game.updateTrees(landed + 400, () => true, () => true, { x: drop.x, y: drop.y });
+  assert.ok(!game.treeDrops.includes(drop));
+  assert.equal(game.durability(axe), after);
+});
+
 test("Kesim tablosu tüm balta ve ağaç eşleşmelerine uygulanır", () => {
   const game = createGame();
   const durations = [20000, 18000, 16200, 14580, 13122, 11810, 10629, 9566];

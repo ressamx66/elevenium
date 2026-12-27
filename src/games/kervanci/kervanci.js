@@ -934,7 +934,7 @@
     sound: kind => window.KervanciSpecialAudio.play(kind),
     hit: (kind, target, damage, now) => {
       window.KervanciSpecialAudio.play("impact");
-      hitCombatTarget(target, kind, now, null, damage);
+      hitWithWeapon(target, kind, now, null, damage, special.active?.wear);
     }
   });
   const healing = window.KervanciHealing.create({
@@ -2427,7 +2427,8 @@
 
   function canUseClip(clip) {
     if (riding() || special.active || sittingAt !== null || standingAt !== null) return false;
-    return clip && (!clip.map || world.map === clip.map) && !playerBusy();
+    return clip && harvest.durability(harvest.equippedWeapon()) > 0 &&
+      (!clip.map || world.map === clip.map) && !playerBusy();
   }
 
   function attack(now) {
@@ -2542,7 +2543,7 @@
   let lastToolCombatHit = -Infinity;
   function strikeEnemy(now) {
     const weapon = harvest.items[swingItem]?.weapon;
-    const combatInterval = weapon === "axe" ? 1000 : weapon === "pickaxe" ? 1200 : 0;
+    const combatInterval = weapon === "axe" || weapon === "pickaxe" ? 1200 : 0;
     if (combatInterval && now - lastToolCombatHit < combatInterval) return;
     if (combatInterval) lastToolCombatHit = now;
     for (const target of combatTargets) {
@@ -2564,7 +2565,7 @@
       if (firstResourceContact(ray) <= Math.max(0, distance - enemy.radius)) return;
     }
     const item = harvest.items[swingItem];
-    hitCombatTarget(enemy, item.weapon, now, swordImpact, item.damage);
+    hitWithWeapon(enemy, item.weapon, now, swordImpact, item.damage);
   }
 
   function swordArcContains(dx, dy, radius) {
@@ -2581,12 +2582,21 @@
     const reach = meleeReach.spear;
     const { target, distance } = firstEnemyContact(ray);
     if (target && distance <= reach && distance < firstResourceContact(ray)) {
-      hitCombatTarget(target, "spear", now, spearImpact, harvest.items[swingItem].damage);
+      hitWithWeapon(target, "spear", now, spearImpact, harvest.items[swingItem].damage);
     }
   }
 
+  function hitWithWeapon(target, weapon, now, sound, amount, wear = harvest.wearRecord(harvest.equippedWeapon())) {
+    if (wear.remaining <= 0) return;
+    hitCombatTarget(target, weapon, now, sound, amount);
+    harvest.wearEquipment(wear, 1);
+  }
+
   function hitCombatTarget(target, weapon, now, sound, amount) {
-    const damage = harvest.damageAfterArmor(amount, weapon, target.shieldTier);
+    const shield = harvest.items["shield" + target.shieldTier];
+    const remaining = target.shieldDurability ?? shield?.maxDurability ?? 0;
+    const damage = harvest.damageAfterArmor(amount, weapon, target.shieldTier, remaining);
+    if (shield && amount > damage) target.shieldDurability = Math.max(0, remaining - (amount - damage));
     if (!damage) return;
     if (weapon === "axe" || weapon === "knife" || weapon === "pickaxe") weapon = "sword";
     if (herds && !target.isBandit) {
@@ -2608,7 +2618,7 @@
     }
   }
 
-  function attachWildlifeArrow(target, point, now, spear = false) {
+  function attachWildlifeArrow(target, point, now, spearStack = null) {
     const facing = (target.row - 2) * Math.PI / 4;
     const body = target.frame(now);
     const x = point.x - body.x, y = (point.y - body.y) / .65;
@@ -2618,7 +2628,7 @@
     const ax = Math.cos(point.angle), ay = Math.sin(point.angle) / .65;
     (target.attachedArrows ||= []).push({
       x: (x * c + y * s) * Math.min(1, inset), y: (-x * s + y * c) * Math.min(1, inset),
-      dx: ax * c + ay * s, dy: -ax * s + ay * c, spear
+      dx: ax * c + ay * s, dy: -ax * s + ay * c, spear: Boolean(spearStack), spearStack
     });
   }
 
@@ -2664,9 +2674,12 @@
       return;
     }
     if (now - spearPickup.started < SPEAR_PICKUP_MS) return;
-    if (harvest.addItem(typeof found.item.spear === "string" ? found.item.spear : "spear")) {
+    const stack = found.item.spearStack ?? { kind: typeof found.item.spear === "string" ? found.item.spear : "spear" };
+    if (harvest.recoverEquipment(stack)) {
       found.animal.attachedArrows.splice(found.animal.attachedArrows.indexOf(found.item), 1);
-      combatNotice(now, "+1 mızrak");
+      save();
+      harvest.render();
+      combatNotice(now, "+1 m\u0131zrak");
     }
     spearPickup = null;
   }
@@ -2790,6 +2803,7 @@
     if (modalOpen() || changing || document.hidden || bowCharge) return;
     const kind = selectedKind();
     const ability = window.KervanciSpecial.abilities[kind];
+    if (ability && !harvest.durability(harvest.equippedWeapon())) return showBrokenEquipment(now);
     if (!ability) return combatNotice(now, "Kılıç, mızrak veya yay kuşan.");
     if (riding()) return combatNotice(now, "Özel saldırı için binekten in.");
     const wait = special.remaining(kind);
@@ -2802,6 +2816,7 @@
     notice.hidden = true;
     if (kind !== "bow") {
       if (!special.start(kind, now, specialDamage(kind))) return;
+      special.active.wear = harvest.wearRecord(harvest.equippedWeapon());
       held = false;
       mining = null;
       swingKind = queuedKind = aimTarget = null;
@@ -2817,11 +2832,12 @@
     beginSwing(now, "bow", actionClips.bow, target);
   }
 
+  let rainWear = null;
   function hitRainArea(center, radius, damage, now) {
     for (const target of combatTargets) {
       if (!targetVisible(target)) continue;
       const dx = target.x - center.x, dy = target.y - center.y;
-      if (dx * dx + dy * dy <= radius * radius) hitCombatTarget(target, "arrow", now, null, damage);
+      if (rainWear && dx * dx + dy * dy <= radius * radius) hitWithWeapon(target, "arrow", now, null, damage, rainWear);
     }
   }
 
@@ -2832,8 +2848,9 @@
       showNoArrows(now);
       return;
     }
+    const wear = harvest.wearRecord(harvest.equippedWeapon());
     if (path) {
-      arrows.push({ path, progress: 0, damage: harvest.items[selectedItem()].damage });
+      arrows.push({ path, progress: 0, damage: harvest.items[selectedItem()].damage, wear });
     } else {
       const origin = bowAim(1);
       const tip = arrowLength - bowStringX(1);
@@ -2842,6 +2859,7 @@
         y: player.y + origin.y + Math.sin(origin.angle) * tip
       };
       special.start("bow", now);
+      rainWear = wear;
       rain.release(now, { ...release, angle: origin.angle }, specialDamage("bow"));
     }
     save();
@@ -2896,6 +2914,10 @@
 
   function showNoArrows(now) {
     combatNotice(now, "Ok kalmadı");
+  }
+
+  function showBrokenEquipment(now) {
+    combatNotice(now, "Ekipmanın dayanıklılığı tükendi.");
   }
 
   function combatNotice(now, message) {
@@ -3002,17 +3024,21 @@
       }
       arrows.splice(i, 1);
       if (hitEnemy) {
-        if (arrow.spear) hitCombatTarget(target, "spear", now, spearImpact,
-          arrow.damage * equipment.spear.chargedMultiplier);
-        else hitCombatTarget(target, "arrow", now, arrowImpact,
-          arrow.damage * bowTrajectory.damageMultiplier(path, t));
+        if (arrow.spear) {
+          hitCombatTarget(target, "spear", now, spearImpact, arrow.damage * equipment.spear.chargedMultiplier);
+          harvest.spendWear(harvest.wearRecord(arrow.stack), 1);
+        } else {
+          hitCombatTarget(target, "arrow", now, arrowImpact, arrow.damage * bowTrajectory.damageMultiplier(path, t));
+          harvest.wearEquipment(arrow.wear, 1);
+        }
       } else if (path.blocked) {
         arrowImpacts.push({ x: end.x, y: end.y, at: now });
         playOneShot(arrowImpact);
       }
       if (arrow.spear) {
-        if (hitEnemy && wildlife.includes(target) && !target.hp) attachWildlifeArrow(target, end, now, arrow.kind);
-        else thrownSpears.push({ kind: arrow.kind, map: world.map, x: end.x, y: end.groundY, drawY: end.y, angle: end.angle });
+        if (hitEnemy && wildlife.includes(target) && !target.hp) attachWildlifeArrow(target, end, now, arrow.stack);
+        else thrownSpears.push({ stack: arrow.stack, map: world.map, x: end.x, y: end.groundY, drawY: end.y, angle: end.angle });
+        save();
       }
     }
   }
@@ -3046,7 +3072,7 @@
       enemy.hidden = enemy.ambush;
     }
     Object.assign(enemy, enemyHome, {
-      hp: enemyStats.hp, hitAt: -Infinity, alerted: false, returning: false, attackAt: 0, readyAt: 0
+      shieldDurability: undefined, hp: enemyStats.hp, hitAt: -Infinity, alerted: false, returning: false, attackAt: 0, readyAt: 0
     });
   }
 
@@ -3097,7 +3123,7 @@
   function damagePlayer(now, amount, source) {
     const health = state.stats.health;
     const incoming = defense.damage(amount, source.type);
-    const damage = harvest.damageAfterArmor(incoming, source.attacker.weaponType ?? "sword", harvest.activeShieldTier());
+    const damage = harvest.blockWithShield(incoming, source.attacker.weaponType ?? "sword");
     if (!damage) return;
     health.current = Math.max(0, window.KervanciIbadet.roundStat(health.current - damage));
     playerHitAt = now;
@@ -4435,6 +4461,7 @@
     waterOrder = null;
     const now = performance.now();
     aim(event);
+    if (clip && !harvest.durability(harvest.equippedWeapon())) return showBrokenEquipment(now);
     if (!harvest.canUsePickaxe(kind)) {
       notice.textContent = "Bu kazma için " + harvest.items[harvest.pickaxeRequirement(kind)].name + " ustalığı 6/6 olmalı.";
       notice.hidden = false;
@@ -4559,9 +4586,10 @@
       const path = bowTrajectory.create(spearReleasePoint(facing), spearAimPoint(target), 0, 0, 355, city,
         point => nodes.some(node => bowTrajectory.hitsObstacle(point, node)) ||
           solids.some(box => bowTrajectory.hitsObstacle(point, box)));
-      const kind = charge.item;
-      if (!harvest.consume({ [kind]: 1 })) return;
-      arrows.push({ path, progress: 0, spear: true, kind, damage: harvest.items[kind].damage, delay: SPEAR_RELEASE_DELAY });
+      const stack = harvest.takeEquippedWeapon();
+      if (!stack) return;
+      arrows.push({ path, progress: 0, spear: true, stack, damage: harvest.items[stack.kind].damage,
+        delay: SPEAR_RELEASE_DELAY });
       beginSwing(now, "spear", actionClips.spear, target);
       spearThrowPose = { started: now, facing: swingFacing };
       swingEffectPending = false;
@@ -5331,7 +5359,11 @@
       for (let i = thrownSpears.length - 1; i >= 0; i--) {
         const spear = thrownSpears[i];
         if (spear.map === world.map && Math.hypot(player.x - spear.x, player.y - spear.y) <= player.radius + 5 &&
-            harvest.addItem(spear.kind ?? "spear")) thrownSpears.splice(i, 1);
+            harvest.recoverEquipment(spear.stack ?? { kind: spear.kind ?? "spear" })) {
+          thrownSpears.splice(i, 1);
+          save();
+          harvest.render();
+        }
       }
     }
     arrowDrops.update(now, !playerBusy() && !document.hidden ? player : null, () => {

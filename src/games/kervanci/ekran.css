@@ -274,6 +274,7 @@ body:not(.expedition) :is(.expedition-control, .expedition-control + dd) { displ
     0 0 0 1px #552e15, 0 2px 5px #241104b0;
 }
 .equipment-slot:hover, .equipment-slot:focus-visible { filter: brightness(1.13); }
+.equipment-slot[data-broken="true"] img { filter: grayscale(1) brightness(.65); }
 .equipment-slot[data-drop-state="ready"] { outline: 2px solid #c9ec91; }
 .equipment-slot[data-drop-state="blocked"] { outline: 2px solid #f58162; }
 .equipment-slot > * { pointer-events: none; }

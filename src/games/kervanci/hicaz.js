@@ -133,7 +133,7 @@ window.KervanciHicaz = (() => {
         respawn: a.hp ? 0 : now + Math.max(0, a.respawnAt - herds.time) * 1000
       }));
       const enemies = bandits.map(b => ({ id: b.id, x: b.x, y: b.y, hp: b.hp, facing: b.facing,
-        hidden: b.hidden, respawn: b.hp ? 0 : now + Math.max(0, b.respawnAt - tick) }));
+        hidden: b.hidden, shieldDurability: b.shieldDurability, respawn: b.hp ? 0 : now + Math.max(0, b.respawnAt - tick) }));
       data.changes[map.id] = { seed: map.seed, nodes: changed, animals, bandits: enemies,
         environment: test.environment?.snapshot(),
         treeDrops: treeDrops.slice(), dirhemDrops: dirhemDrops.slice(), spears: spears.slice() };
@@ -178,7 +178,7 @@ window.KervanciHicaz = (() => {
         const old = delta.bandits.find(other => other.id === b.id);
         if (!old || (!old.hp && old.respawn <= now)) continue;
         Object.assign(b, { x: old.x, y: old.y, hp: old.hp, facing: old.facing,
-          hidden: old.hidden, respawnAt: old.hp ? 0 : tick + old.respawn - now,
+          hidden: old.hidden, shieldDurability: old.shieldDurability, respawnAt: old.hp ? 0 : tick + old.respawn - now,
           returning: !!old.hp && Math.hypot(b.home.x - old.x, b.home.y - old.y) > 1 });
       }
       world.treeDrops.push(...delta.treeDrops.filter(d => d.expires > now));

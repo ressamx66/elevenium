@@ -194,6 +194,7 @@
     toolRecipes[spear] = { category: "Yakın Dövüş Silahları", shop: "spearmaster", needs, price: fee };
     toolRecipes[knife] = { category: "Yakın Dövüş Silahları", shop: "knifemaster", needs: knifeNeeds, price: fee };
   }
+  const weaponUses = { sword: 240, knife: 360, spear: 200, bow: 200 };
   // Keep full precision through tier scaling, distance and armor.
   for (const [kind, item] of Object.entries(items)) {
     const family = item.marketGroup || item.tool || kind;
@@ -201,6 +202,7 @@
       : item.bowTier ?? item.axeTier ?? item.tier ?? 1;
     if (family === "shield") {
       item.shieldTier = tier;
+      item.maxDurability = 100 + 100 * tier;
       item.slashArmor = tier * 2;
       item.pierceArmor = tier;
       continue;
@@ -212,6 +214,7 @@
     else continue;
     item.weapon = family;
     item.weaponTier = tier;
+    item.maxDurability = weaponUses[family] ?? Math.round(240 * 1.1 ** (tier - 1));
   }
 
   // Indices address the existing quick slots first, then the bag.
@@ -225,26 +228,56 @@
     return items[stack?.kind]?.weapon ? stack : null;
   }
 
+  const durability = stack => stack?.wear?.remaining ?? items[stack?.kind]?.maxDurability ?? 0;
+
+  // Only the first item in a stack can have wear. The rest are unused.
+  function wearRecord(stack) {
+    return stack.wear ||= { remaining: durability(stack) };
+  }
+
+  function spendWear(record, amount) {
+    if (!record || !(amount > 0) || record.remaining <= 0) return false;
+    record.remaining = Math.max(0, record.remaining - amount);
+    return true;
+  }
+
+  function wearEquipment(record, amount) {
+    if (!spendWear(record, amount)) return;
+    save();
+    render();
+  }
+
   function equippedShield() {
     // Existing saves use the strongest quick-slot shield until the player chooses one.
     if (world.shieldSlot === undefined) {
-      return world.quick.reduce((best, stack) =>
-        (items[stack?.kind]?.shieldTier || 0) > (items[best?.kind]?.shieldTier || 0) ? stack : best, null);
+      const shields = world.quick.filter(stack => items[stack?.kind]?.shieldTier);
+      const strongest = (candidates) => candidates.reduce((best, stack) =>
+        items[stack.kind].shieldTier > (items[best?.kind]?.shieldTier || 0) ? stack : best, null);
+      return strongest(shields.filter(stack => durability(stack) > 0)) ?? strongest(shields);
     }
     const stack = inventoryStack(world.shieldSlot);
     return items[stack?.kind]?.shieldTier ? stack : null;
   }
 
   function activeShieldTier() {
-    return items[equippedShield()?.kind]?.shieldTier ?? 0;
+    const stack = equippedShield();
+    return durability(stack) > 0 ? items[stack.kind].shieldTier : 0;
   }
 
-  function damageAfterArmor(amount, weapon, shieldTier) {
+  function damageAfterArmor(amount, weapon, shieldTier, remaining = Infinity) {
     if (!(amount > 0)) return 0;
     const shield = items["shield" + shieldTier];
     const piercing = ["arrow", "bow", "spear", "pickaxe"].includes(weapon);
     const armor = piercing ? shield?.pierceArmor : shield?.slashArmor;
-    return Math.max(1, amount - (armor || 0));
+    return Math.max(1, amount - Math.min(remaining, armor || 0));
+  }
+
+  function blockWithShield(amount, weapon) {
+    const stack = equippedShield();
+    const tier = items[stack?.kind]?.shieldTier;
+    const damage = damageAfterArmor(amount, weapon, tier, durability(stack));
+    if (tier && damage < amount) wearEquipment(wearRecord(stack), amount - damage);
+    return damage;
   }
 
   miningProgress.uses ||= {};
@@ -465,11 +498,15 @@
     node.hp = treeSettings.hits - tree.hits;
     const kind = treeWoodKind(node);
     const earned = Math.min(profile.cutWood, Math.floor(tree.hits * (profile.cutWood + 1) / treeSettings.hits));
+    const axe = equippedWeapon();
+    const wear = axe?.kind === tool ? wearRecord(axe) : null;
+    const earnedNow = Math.min(Math.max(0, earned - tree.cutWoodGranted), wear?.remaining ?? Infinity);
     let overflow = 0;
-    while (tree.cutWoodGranted < earned) {
+    for (let i = 0; i < earnedNow; i++) {
       tree.cutWoodGranted++;
       if (!giveResource(kind)) overflow++;
     }
+    spendWear(wear, earnedNow);
     if (overflow) {
       treeDrops.push({ id: tree.id + "-hit-" + tree.hits, kind, sourceId: tree.id, needsPlacement: true,
         x: node.x + 16, y: node.y + 8, count: overflow, expires: now + treeSettings.dropMs, landed: now });
@@ -479,8 +516,10 @@
       awardToolXp(tool, treeXp[(treeTiers.get(node) ?? 1) - 1]);
       tree.fallAt = now;
       tree.direction = player && player.x > node.x ? -1 : 1;
-      tree.fallWood = profile.fallWood;
-      tree.dropPositions = Array.from({ length: Math.min(4, profile.fallWood) }, (_, i) => ({
+      // Charge the final swing for the falling logs before they can be picked up.
+      tree.fallWood = Math.min(profile.fallWood, wear?.remaining ?? Infinity);
+      spendWear(wear, tree.fallWood);
+      tree.dropPositions = Array.from({ length: Math.min(4, tree.fallWood) }, (_, i) => ({
         x: node.x + tree.direction * (14 + i * 8), y: node.y + (i % 2 ? 14 : -10)
       }));
       node.respawnAt = now + treeSettings.fallMs + treeSettings.respawnMs * (window.KervanciMapTest?.environment?.regrowth(node.kind) ?? 1);
@@ -503,6 +542,7 @@
         const piles = positions.length ? positions : [node];
         piles.forEach((pos, index) => {
           const count = Math.floor(fallWood / piles.length) + (index < fallWood % piles.length ? 1 : 0);
+          if (!count) return;
           treeDrops.push({ id: tree.id + "-fall-" + index, kind: treeWoodKind(node), ...pos, count,
             landed: tree.fallAt + treeSettings.fallMs, expires: tree.fallAt + treeSettings.fallMs + treeSettings.dropMs });
         });
@@ -601,7 +641,7 @@
           if (empty ? slot !== null : slot?.kind !== kind) continue;
           const added = Math.min(left, settings.stack - (slot?.count || 0));
           if (!added) continue;
-          group[i] = { kind, count: (slot?.count || 0) + added };
+          group[i] = { ...slot, kind, count: (slot?.count || 0) + added };
           left -= added;
         }
       }
@@ -624,7 +664,11 @@
     if (item.shieldTier) {
       combat = "\nKesici zırh: " + item.slashArmor + " · Delici zırh: " + item.pierceArmor;
     }
-    if (item.weapon || item.shieldTier) combat += "\nDayanıklılık: " + (stack.durability ?? 100) + "/100";
+    if (item.maxDurability) {
+      combat += "\nDayan\u0131kl\u0131l\u0131k: " + durability(stack).toLocaleString("tr-TR", { maximumFractionDigits: 2 })
+        + "/" + item.maxDurability;
+      if (!durability(stack)) combat += " \u00b7 Kullan\u0131lamaz";
+    }
     return item.name + " · Adet: " + stack.count + combat
       + "\nBirim ağırlık: " + formatWeight(item.grams)
       + "\nToplam ağırlık: " + formatWeight(item.grams * stack.count);
@@ -650,7 +694,7 @@
           if (empty ? stack !== null : stack?.kind !== kind) continue;
           const added = Math.min(left, settings.stack - (stack?.count || 0));
           if (!added) continue;
-          group[i] = { kind, count: (stack?.count || 0) + added };
+          group[i] = { ...stack, kind, count: (stack?.count || 0) + added };
           left -= added;
         }
       }
@@ -662,6 +706,32 @@
     if (added) { save(); render(); }
     return added;
   }
+  function takeEquippedWeapon() {
+    const source = equippedWeapon();
+    if (!durability(source)) return null;
+    const index = world.selected;
+    const slots = index < world.quick.length ? world.quick : world.bag;
+    const slot = slots === world.quick ? index : index - world.quick.length;
+    const stack = { ...source, count: 1 };
+    removeFromStack(slots, slot, 1);
+    return stack;
+  }
+
+  function recoverEquipment(stack) {
+    const { kind } = stack;
+    if (!items[kind]?.weapon || weight() + items[kind].grams > settings.capacityGrams) return false;
+    for (const empty of [false, true]) {
+      for (const slots of [world.quick, world.bag]) {
+        const index = slots.findIndex(slot => empty ? !slot :
+          slot?.kind === kind && !slot.wear && slot.count < settings.stack);
+        if (index < 0) continue;
+        slots[index] = { ...stack, count: (slots[index]?.count ?? 0) + 1 };
+        return true;
+      }
+    }
+    return false;
+  }
+
   const recipes = {
     arrow: { wood: 1, amount: 5 },
     spear: { wood: 3, amount: 1 }
@@ -686,6 +756,19 @@
     return true;
   }
 
+  function removeFromStack(slots, index, amount) {
+    const stack = slots[index];
+    stack.count -= amount;
+    if (!stack.count) slots[index] = null;
+    else delete stack.wear;
+  }
+
+  // The worn item moves first. Two worn items need separate slots.
+  function moveIntoStack(targetSlots, index, from, amount) {
+    const to = targetSlots[index];
+    targetSlots[index] = { ...from, ...to, count: (to?.count ?? 0) + amount };
+  }
+
   function removeItems(groups, needs) {
     for (const [kind, required] of Object.entries(needs)) {
       let remaining = required;
@@ -693,9 +776,8 @@
         for (let i = 0; remaining && i < group.length; i++) {
           if (!matchesMaterial(group[i], kind)) continue;
           const removed = Math.min(group[i].count, remaining);
-          group[i].count -= removed;
+          removeFromStack(group, i, removed);
           remaining -= removed;
-          if (!group[i].count) group[i] = null;
         }
       }
     }
@@ -756,7 +838,7 @@
             if (empty ? slot !== null : slot?.kind !== input) continue;
             const added = Math.min(left, settings.stack - (slot?.count || 0));
             if (!added) continue;
-            group[i] = { kind: input, count: (slot?.count || 0) + added };
+            group[i] = { ...slot, kind: input, count: (slot?.count || 0) + added };
             remaining[input] -= added;
             room -= added * items[input].grams;
             left -= added;
@@ -857,7 +939,11 @@
       kinds[node.kind]?.tool === "pickaxe" && Math.hypot(node.x - source.x, node.y - source.y) <= nearbyFindRadius);
     if (!nearby.length) return null;
     const found = nearby[Math.min(nearby.length - 1, Math.floor(random() * nearby.length))];
+    const pick = equippedWeapon();
+    const equipped = pick?.kind === tool;
+    if (equipped && !durability(pick)) return null;
     if (random() >= nearbyFindChance(tool, found.kind) || !giveResource(found.kind, carriers)) return null;
+    if (equipped) spendWear(wearRecord(pick), 1);
     const xp = awardMiningXp(tool, found.kind);
     save();
     render();
@@ -868,6 +954,9 @@
     const def = kinds[node.kind];
     const family = items[tool]?.tool;
     if (!family || def.tool !== family || !(node.hp > 0)) return false;
+    const equipped = equippedWeapon();
+    const activeTool = equipped?.kind === tool ? equipped : null;
+    if (activeTool && !durability(activeTool)) return false;
     if (node.kind === "wood") return hitTree(node, now, tool, player);
     if (family === "pickaxe" && (!canUsePickaxe(tool) || miningDuration(node.kind, tool) === null)) return false;
     if (family === "axe") {
@@ -875,6 +964,7 @@
       world.lastHit = now;
     }
     if (!giveResource(node.kind, carriers)) return "full";
+    if (activeTool && (family === "axe" || family === "pickaxe")) spendWear(wearRecord(activeTool), 1);
     if (family === "pickaxe") awardMiningXp(tool, node.kind);
     if (--node.hp === 0) {
       const environment = window.KervanciMapTest?.environment;
@@ -905,14 +995,13 @@
     const to = getStack(target);
     const sourceSlots = groupSlots(source.group);
     const targetSlots = groupSlots(target.group);
-    if (to && from.kind !== to.kind) {
+    if (mustSwap(from, to)) {
       sourceSlots[source.index] = to;
       targetSlots[target.index] = from;
     } else {
       const moved = Math.min(splitCount(from, half), stackRoom(from, to));
-      targetSlots[target.index] = { ...from, count: (to?.count || 0) + moved };
-      from.count -= moved;
-      if (!from.count) sourceSlots[source.index] = null;
+      moveIntoStack(targetSlots, target.index, from, moved);
+      removeFromStack(sourceSlots, source.index, moved);
     }
     save();
     render();
@@ -920,7 +1009,9 @@
   }
 
   const splitCount = (stack, half) => half && !items[stack.kind].liters ? Math.floor(stack.count / 2) : stack.count;
-  const stackRoom = (from, to) => (items[from.kind].liters ? 1 : settings.stack) - (to?.count || 0);
+  const stackRoom = (from, to) => from.wear && to?.wear ? 0 :
+    (items[from.kind].liters ? 1 : settings.stack) - (to?.count || 0);
+  const mustSwap = (from, to) => to && (from.kind !== to.kind || (from.wear && to.wear));
   function canTransfer(source, target, half) {
     if ((source.group === "depot" || target.group === "depot") &&
         (!depot?.visible() || source.group !== target.group)) return false;
@@ -928,7 +1019,7 @@
     const from = getStack(source);
     const to = getStack(target);
     if (!from) return false;
-    return to && from.kind !== to.kind ? !half : Math.min(splitCount(from, half), stackRoom(from, to)) > 0;
+    return mustSwap(from, to) ? !half : Math.min(splitCount(from, half), stackRoom(from, to)) > 0;
   }
 
   function mountTransferPlan(source, mountSlots, target, half, capacityGrams, sourceMountSlots = mountSlots) {
@@ -950,10 +1041,9 @@
   function transferMount(source, mountSlots, target, half, capacityGrams, sourceMountSlots) {
     const plan = mountTransferPlan(source, mountSlots, target, half, capacityGrams, sourceMountSlots);
     if (!plan) return false;
-    const { fromSlots, toSlots, from, to, index, amount } = plan;
-    toSlots[index] = { ...from, count: (to?.count || 0) + amount };
-    from.count -= amount;
-    if (!from.count) fromSlots[source.index] = null;
+    const { fromSlots, toSlots, from, index, amount } = plan;
+    moveIntoStack(toSlots, index, from, amount);
+    removeFromStack(fromSlots, source.index, amount);
     save();
     render();
     return true;
@@ -970,7 +1060,7 @@
         !Number.isInteger(quantity) || quantity < 1 || (to && to.kind !== from.kind)) return false;
     const unitWeight = items[from.kind].grams;
     quantity = fitQuantity(Math.min(quantity, from.count), from.kind,
-      (items[from.kind].liters ? 1 : settings.stack) - (to?.count || 0));
+      stackRoom(from, to));
     if (source.group === "depot" && target.group !== "depot") {
       // Expired depots remain withdrawable; take as much as the bag can hold.
       quantity = Math.min(quantity, Math.floor(Math.max(0, settings.capacityGrams - weight()) / unitWeight));
@@ -984,9 +1074,8 @@
     const weightDelta = unitWeight * quantity;
     if (target.group === "depot" && source.group !== "depot" &&
         (!depot.rented() || stackWeight(depot.items) + weightDelta > depot.capacity())) return false;
-    targetSlots[target.index] = { ...from, count: (to?.count || 0) + quantity };
-    from.count -= quantity;
-    if (!from.count) sourceSlots[source.index] = null;
+    moveIntoStack(targetSlots, target.index, from, quantity);
+    removeFromStack(sourceSlots, source.index, quantity);
     save();
     render();
     return quantity;
@@ -1181,6 +1270,7 @@
         const stack = shield ? equippedShield() : equippedWeapon();
         const item = items[stack?.kind];
         slot.dataset.weapon = item?.weapon || "";
+        slot.dataset.broken = String(Boolean(item && !durability(stack)));
         icon.hidden = !item;
         if (item) icon.src = assetRoot + item.icon;
         value.textContent = item ? (shield ? item.slashArmor + "/" + item.pierceArmor :
@@ -1351,7 +1441,7 @@
     bag.querySelector(".item-slot.is-inspected")?.classList.remove("is-inspected");
   });
   render();
-  window.KervanciKaynak = { equippedWeapon, activeShieldTier, damageAfterArmor, settings, treeSettings, treeDrops, treeCutProfile, updateTrees, items, kinds, world, assetRoot, collect, miningDuration, refill, weight, addItem,
+  window.KervanciKaynak = { durability, wearRecord, spendWear, wearEquipment, blockWithShield, takeEquippedWeapon, recoverEquipment, equippedWeapon, activeShieldTier, damageAfterArmor, settings, treeSettings, treeDrops, treeCutProfile, updateTrees, items, kinds, world, assetRoot, collect, miningDuration, refill, weight, addItem,
     treeTiers, bindTrees, treeWoodKinds, treeXp, resourceRadius,
     itemRoom, storeItem, formatWeight, stackTooltip,
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
