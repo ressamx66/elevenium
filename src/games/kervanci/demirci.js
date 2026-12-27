@@ -190,7 +190,11 @@ window.KervanciWorkshop = {
     function render() {
       const isSmith = shop === "blacksmith";
       const isCarpenter = shop === "carpenter";
-      const specialistTitle = { shieldmaster: "Kalkan üretimi", swordmaster: "Kılıç üretimi" }[shop];
+      const specialistTitle = {
+        shieldmaster: "Kalkan üretimi",
+        swordmaster: "Kılıç üretimi",
+        spearmaster: "Mızrak üretimi"
+      }[shop];
       const shopRecipes = Object.entries(harvest.toolRecipes).filter(([, recipe]) =>
         (recipe.shop ?? "blacksmith") === shop);
       const query = normalize(search.value.trim());

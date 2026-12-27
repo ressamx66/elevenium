@@ -1467,7 +1467,7 @@
   const waterskinGrid = waterskinMarket.querySelector(".waterskin-market-grid");
   const waterskinFeedback = document.getElementById("waterskin-market-feedback");
   const waterskinBalance = document.getElementById("waterskin-market-balance");
-  const equipmentMarket = new Map(["shield", "sword"].map(group => [group, {
+  const equipmentMarket = new Map(["shield", "sword", "spear"].map(group => [group, {
     grid: document.getElementById(group + "-market-grid"),
     feedback: document.getElementById(group + "-market-feedback")
   }]));
@@ -5076,7 +5076,7 @@
         startDrinking(performance.now());
         return;
       }
-      if (["blacksmith", "jeweler", "carpenter", "shieldmaster", "swordmaster"].includes(nearby.id)) {
+      if (["blacksmith", "jeweler", "carpenter", "shieldmaster", "swordmaster", "spearmaster"].includes(nearby.id)) {
         openWorkshop(nearby);
         return;
       }

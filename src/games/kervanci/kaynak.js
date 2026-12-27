@@ -169,17 +169,22 @@
     ["Akik", 2600, 4400, 500, { wood7: 528, cutAgate: 80 }],
     ["Elmas", 2800, 8200, 900, { wood8: 600, cutDiamond: 111 }]
   ];
+  const spearWeights = [800, 1100, 1300, 1450, 1550, 1650, 1750, 1850];
   const swordWeights = [650, 900, 1100, 1200, 1300, 1400, 1500, 1600];
   for (const [index, [material, shieldWeight, price, fee, needs]] of equipmentTiers.entries()) {
     const tier = index + 1;
     const shield = "shield" + tier;
     const sword = "sword" + tier;
+    const spear = "spear" + tier;
     items[shield] = { name: "T" + tier + " " + material + " kalkan", grams: shieldWeight, price, marketGroup: "shield",
       icon: "silah/kalkanlar/kalkan-t" + tier + ".png" };
     items[sword] = { name: "T" + tier + " " + material + " kılıç", grams: swordWeights[index], price, marketGroup: "sword",
       icon: "silah/kiliclar/kilic-t" + tier + ".png" };
+    items[spear] = { name: "T" + tier + " " + material + " mızrak", grams: spearWeights[index], price, marketGroup: "spear",
+      icon: "silah/mizraklar/mizrak-t" + tier + ".png" };
     toolRecipes[shield] = { category: "Kalkanlar", shop: "shieldmaster", needs, price: fee };
     toolRecipes[sword] = { category: "Yakın Dövüş Silahları", shop: "swordmaster", needs, price: fee };
+    toolRecipes[spear] = { category: "Yakın Dövüş Silahları", shop: "spearmaster", needs, price: fee };
   }
   miningProgress.uses ||= {};
   miningProgress.xp ||= { ...miningProgress.uses };
