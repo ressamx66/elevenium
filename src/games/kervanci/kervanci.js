@@ -625,6 +625,25 @@
     image.src = "../../../assets/image/kahraman/kah-x2/mizrak_atis/frames/mizrak_at_" + direction + ".png";
     return image;
   });
+  const bowShotSheets = ["dogu", "guneydogu", "guney", "guneybati",
+    "bati", "kuzeybati", "kuzey", "kuzeydogu"].map(direction => {
+    const image = new Image();
+    image.src = "../../../assets/image/kahraman/kah-x2/ok_atis/frames/" + direction + ".png" +
+      (direction === "dogu" || direction === "bati" ? "?v=3" : "");
+    return image;
+  });
+  function drawBowShot(facing, frame) {
+    const sheet = bowShotSheets[facing];
+    if (!sheet?.naturalWidth) return false;
+    const scale = 48 / 360;
+    const widthScale = facing === 1 || facing === 3 ? .84 : 1;
+    ctx.save();
+    ctx.scale(widthScale, 1);
+    ctx.drawImage(sheet, frame * 444, 0, 444, 444,
+      -222 * scale, 24 - 420 * scale, 444 * scale, 444 * scale);
+    ctx.restore();
+    return true;
+  }
   const SPEAR_RELEASE_DELAY = 0.08;
   const SPEAR_THROW_RECOVERY_MS = 430;
   // Palm positions in frame 5 of each 444px throw strip, in facing order.
@@ -2152,7 +2171,15 @@
         } else spearThrowPose = null;
       }
     }
-    if (throwDrawn) {
+    let bowDrawn = false;
+    if (isMustafa && kind === "bow" && !action && swinging && drinkStartedAt === null) {
+      const elapsed = now - swungAt;
+      const frame = bowAimPose ? 3 : elapsed < 70 ? 4 : elapsed < 150 ? 5 : elapsed < 260 ? 6 : 7;
+      bowDrawn = drawBowShot(bowAimPose?.facing ?? facing, frame);
+    }
+    if (bowDrawn) {
+      // The sheet includes the bow and the nocked arrow.
+    } else if (throwDrawn) {
       // The sprite already includes the held spear until the release frame.
     } else if (drinkStartedAt !== null && image.complete && image.naturalWidth) {
       drawDrinkingPlayer(image, (now - drinkStartedAt) / drinkClip.duration);
