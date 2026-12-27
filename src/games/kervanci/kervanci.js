@@ -637,6 +637,7 @@
   let bowCharge = null;
   let spearCharge = null;
   const SPEAR_CHARGE_MS = 2000;
+  const swingCooldown = kind => harvest.combatTime(kind, actionClips[kind]?.cooldown ?? 0);
   const PICK_CHARGE_MS = 5000;
   let pickCharge = null;
   const thrownSpears = [];
@@ -2225,7 +2226,7 @@
       if (spearCharge) {
         const angle = pointer ? Math.atan2(pointer.y + camera.y - player.y, pointer.x + camera.x - player.x) : facing * Math.PI / 4;
         const facing = spearCharge.facing ?? aimFacing(angle);
-        const progress = Math.min(1, (now - spearCharge.started) / SPEAR_CHARGE_MS);
+        const progress = Math.min(1, (now - spearCharge.started) / spearCharge.duration);
         throwDrawn = drawSpearThrow(facing, Math.min(4, Math.floor(progress * 5)));
       } else if (spearThrowPose) {
         const elapsed = now - spearThrowPose.started;
@@ -2493,7 +2494,7 @@
       return;
     }
     let start = now;
-    let interval = clip.cooldown;
+    let interval = swingCooldown(kind);
     const tree = clip.harvest && !clip.mining && world.map === "rural" ? aimedResource() : null;
     const treeTarget = tree?.kind === "wood" ? tree : null;
     if (clip.harvest && !clip.mining && world.map === "rural") {
@@ -2593,6 +2594,12 @@
   }
 
   function hitCombatTarget(target, weapon, now, sound, amount) {
+    const hpBefore = target.hp;
+    applyCombatDamage(target, weapon, now, sound, amount);
+    harvest.awardCombatXp(weapon === "arrow" ? "bow" : weapon, hpBefore - target.hp);
+  }
+
+  function applyCombatDamage(target, weapon, now, sound, amount) {
     const shield = harvest.items["shield" + target.shieldTier];
     const remaining = target.shieldDurability ?? shield?.maxDurability ?? 0;
     const damage = harvest.damageAfterArmor(amount, weapon, target.shieldTier, remaining);
@@ -2810,7 +2817,7 @@
     if (wait) return combatNotice(now, ability.name + " için " + Math.ceil(wait / 1000) + " sn kaldı.");
     if (kind === "bow" && !harvest.count("arrow")) return showNoArrows(now);
     if (!canUseClip(actionClips[kind]) || nextSwing !== null ||
-        now < swungAt + (actionClips[swingKind]?.cooldown ?? 0)) {
+        now < swungAt + swingCooldown(swingKind)) {
       return combatNotice(now, "Önce mevcut eylemi bitir.");
     }
     notice.hidden = true;
@@ -4342,7 +4349,7 @@
     for (const arrow of arrows) if (!(arrow.delay > 0)) drawFlyingArrow(arrow);
     const charge = pickCharge || spearCharge;
     if (charge) {
-      const duration = pickCharge ? PICK_CHARGE_MS : SPEAR_CHARGE_MS;
+      const duration = pickCharge ? PICK_CHARGE_MS : spearCharge.duration;
       const progress = Math.min(1, Math.max(0, (now - charge.started) / duration));
       ctx.save();
       ctx.fillStyle = "#302219";
@@ -4489,14 +4496,15 @@
     }
     if (kind === "bow") {
       if (!harvest.count("arrow")) return showNoArrows(now);
-      if (bowCharge || rain.pending || now < swungAt + (actionClips[swingKind]?.cooldown ?? 0)) return;
+      if (bowCharge || rain.pending || now < swungAt + swingCooldown(swingKind)) return;
       const arcHeight = bowTrajectory.DEFAULT_ARC;
       bowCharge = { item: selectedItem(), pointerId: event.pointerId, arcHeight, desiredHeight: arcHeight };
       bowPreview(bowCharge);
       return;
     }
     if (kind === "spear") {
-      spearCharge = { item: selectedItem(), pointerId: event.pointerId, started: now };
+      spearCharge = { item: selectedItem(), pointerId: event.pointerId, started: now,
+        duration: harvest.combatTime("spear", SPEAR_CHARGE_MS) };
       return;
     }
     held = true;
@@ -4504,7 +4512,7 @@
     queuedKind = kind;
     const lastClip = actionClips[swingKind];
     const readyAt = swungAt + (lastClip?.harvest && !lastClip.mining
-      ? (treeTarget ? 0 : harvest.axeInterval()) : lastClip?.cooldown ?? 0);
+      ? (treeTarget ? 0 : harvest.axeInterval()) : swingCooldown(swingKind));
     const delay = treeTarget ? harvest.axeInterval(Date.now(), treeTarget, kind) - clip.duration * clip.contactPhase
       : clip.harvest && !clip.mining ? harvest.axeInterval() : clip.startDelay ?? 0;
     nextSwing = Math.max(now + delay, readyAt);
@@ -4573,7 +4581,7 @@
       aim(event);
       const now = performance.now();
       const target = { x: pointer.x + camera.x, y: pointer.y + camera.y };
-      if (now - charge.started < SPEAR_CHARGE_MS) {
+      if (now - charge.started < charge.duration) {
         beginSwing(now, "spear", actionClips.spear, target);
         return;
       }
@@ -4629,7 +4637,9 @@
     if (actionClips[queuedKind]?.mining) swingEffectPending = false;
   });
 
-  const skillsUi = window.KervanciSkills.mount({ dialog: skillsDialog, harvest, state });
+  const skillsUi = window.KervanciSkills.mount({
+    dialog: skillsDialog, harvest, state, swordCooldown: actionClips.sword.cooldown, spearChargeMs: SPEAR_CHARGE_MS
+  });
   const skillsButton = document.getElementById("open-skills");
   const skillReadyNotice = document.getElementById("skill-ready-notice");
   let skillNoticeTimer;
@@ -4637,7 +4647,7 @@
   let displayedSkillNotice;
   function showSkillReady({ tool, level }) {
     displayedSkillNotice = { tool, level };
-    skillReadyNotice.textContent = "Ustalık eşiğine ulaştın! · " + harvest.items[tool].name + " " + level + "/6";
+    skillReadyNotice.textContent = "Ustalık eşiğine ulaştın! · " + (harvest.combatSkill(tool)?.name ?? harvest.items[tool].name) + " " + level + "/6";
     skillReadyNotice.hidden = false;
     skillsButton.classList.add("is-skill-ready");
     skillsButton.setAttribute("aria-label", "Yetenek ağacı · Yeni seviye için XP hazır");
@@ -4656,6 +4666,9 @@
   });
 
   function skillNoticeStillReady({ tool, level }) {
+    if (harvest.combatSkill(tool)) {
+      return harvest.combatLevel(tool) < level && harvest.combatXp(tool) >= harvest.combatGoal(level);
+    }
     const skill = harvest.toolSkills.find(entry => entry.id === tool);
     return !!skill && harvest.skillLevel(tool) < level && harvest.miningProgress.xp[tool] >= harvest.skillXpTarget(skill, level);
   }

@@ -228,11 +228,68 @@
     return items[stack?.kind]?.weapon ? stack : null;
   }
 
-  const durability = stack => stack?.wear?.remaining ?? items[stack?.kind]?.maxDurability ?? 0;
+  const combatProgress = world.combatProgress ||= { xp: {}, levels: {} };
+  const combatSkills = [
+    { id: "sword", name: "K\u0131l\u0131\u00e7 Ustal\u0131\u011f\u0131", x: 110, y: 200, reduction: .12 },
+    { id: "spear", name: "M\u0131zrak Ustal\u0131\u011f\u0131", x: 290, y: 200, reduction: .15 },
+    { id: "bow", name: "Yay Ustal\u0131\u011f\u0131", x: 470, y: 200, uses: 36 },
+    { id: "knife", name: "B\u0131\u00e7ak Ustal\u0131\u011f\u0131", x: 650, y: 200, uses: 65 }
+  ];
+  const combatSkill = id => combatSkills.find(skill => skill.id === id);
+  const combatLevel = id => combatProgress.levels[id] || 0;
+  const combatXp = id => combatProgress.xp[id] || 0;
+  const combatGoal = level => [0, 60, 150, 300, 520, 800, 1200][level];
+  const combatCost = level => [0, 15, 30, 60, 100, 150, 220][level];
+  const combatTime = (id, ms, level = combatLevel(id)) =>
+    Math.round(ms * (1 - (combatSkill(id)?.reduction || 0) * level / 6));
+  const extraUses = (id, level = combatLevel(id)) => Math.round((combatSkill(id)?.uses || 0) * level / 6);
+  const maxDurability = (kind, level) => {
+    const item = items[kind];
+    return item?.maxDurability ? item.maxDurability + extraUses(item.weapon, level) : 0;
+  };
+
+  function awardCombatXp(id, healthLost) {
+    if (!combatSkill(id) || !(healthLost > 0)) return;
+    const previous = combatXp(id);
+    const total = combatProgress.xp[id] = previous + healthLost;
+    const level = combatLevel(id) + 1;
+    save();
+    if (previous < combatGoal(level) && total >= combatGoal(level)) notifySkillReady(id, level);
+  }
+
+  function upgradeCombatSkill(id) {
+    const level = combatLevel(id) + 1;
+    if (!combatSkill(id) || level > 6) return "max";
+    if (combatXp(id) < combatGoal(level)) return "xp";
+    if (state.dirhem < combatCost(level)) return "money";
+    state.dirhem -= combatCost(level);
+    combatProgress.levels[id] = level;
+    save();
+    render();
+    if (combatXp(id) >= combatGoal(level + 1)) notifySkillReady(id, level + 1);
+    return "ok";
+  }
+
+  function notifySkillReady(tool, level) {
+    window.dispatchEvent(new CustomEvent("kervanci-skill-ready", { detail: { tool, level } }));
+  }
+
+  function durability(stack) {
+    if (!stack?.wear) return maxDurability(stack?.kind);
+    // A mastery upgrade adds capacity while preserving wear on usable gear.
+    if (stack.wear.remaining <= 0) return 0;
+    const bonus = extraUses(items[stack.kind]?.weapon);
+    return stack.wear.remaining + bonus - (stack.wear.masteryBonus || 0);
+  }
 
   // Only the first item in a stack can have wear. The rest are unused.
   function wearRecord(stack) {
-    return stack.wear ||= { remaining: durability(stack) };
+    const remaining = durability(stack);
+    const record = stack.wear ||= { remaining };
+    record.remaining = remaining;
+    const bonus = extraUses(items[stack.kind]?.weapon);
+    if (bonus) record.masteryBonus = bonus;
+    return record;
   }
 
   function spendWear(record, amount) {
@@ -666,7 +723,7 @@
     }
     if (item.maxDurability) {
       combat += "\nDayan\u0131kl\u0131l\u0131k: " + durability(stack).toLocaleString("tr-TR", { maximumFractionDigits: 2 })
-        + "/" + item.maxDurability;
+        + "/" + maxDurability(stack.kind);
       if (!durability(stack)) combat += " \u00b7 Kullan\u0131lamaz";
     }
     return item.name + " · Adet: " + stack.count + combat
@@ -1452,6 +1509,8 @@
     nearbyFindChance, nearbyFindRadius, tryNearbyFind,
     skillXpTarget, pickaxeRequirement, canUsePickaxe, useMiningSupply, miningSkills, axeSkills, toolSkills, canUpgradeToolSkill,
     skillLevel, skillCost, upgradeMiningSkill, axeMultiplier,
+    combatSkills, combatSkill, combatLevel, combatXp, combatGoal, combatCost,
+    combatTime, awardCombatXp, upgradeCombatSkill, maxDurability,
     eatHoney, useZItem, eatChili, canLoadZ, loadZ, unloadZ, axeInterval, honeyDurationMs, chiliDurationMs, movementSupplyMultiplier,
     transferMount, mountTransferPlan, clearInventoryDrag
   };

@@ -1,7 +1,7 @@
 "use strict";
 
 window.KervanciSkills = {
-  mount({ dialog, harvest, state }) {
+  mount({ dialog, harvest, state, swordCooldown, spearChargeMs }) {
     let selected = "pickaxe";
     let branch = "pickaxe";
     let selectedOre = "sandstone";
@@ -18,9 +18,16 @@ window.KervanciSkills = {
       node.addEventListener("click", action);
       return node;
     };
-    const activeSkills = () => branch === "axe" ? harvest.axeSkills : harvest.miningSkills;
-    const status = skill => !harvest.canUpgradeToolSkill(skill.id) ? "locked" :
-      harvest.skillLevel(skill.id) ? "learned" : "available";
+    const isCombat = () => branch === "combat";
+    const activeSkills = () => {
+      if (isCombat()) return harvest.combatSkills;
+      return branch === "axe" ? harvest.axeSkills : harvest.miningSkills;
+    };
+    const levelOf = id => isCombat() ? harvest.combatLevel(id) : harvest.skillLevel(id);
+    const iconId = id => id === "knife" ? "knife1" : id;
+    const skillName = skill => skill.name ?? harvest.items[skill.id].name;
+    const status = skill => !isCombat() && !harvest.canUpgradeToolSkill(skill.id) ? "locked" :
+      levelOf(skill.id) ? "learned" : "available";
     const labels = { learned: "Öğrenildi", available: "Açılabilir", locked: "Kilitli" };
     const speedMultiplier = (id, level) => branch === "axe" ?
       harvest.axeMultiplier(id, level) :
@@ -32,7 +39,7 @@ window.KervanciSkills = {
     const mined = id => harvest.miningProgress.uses[id] || 0;
     function icon(id, className) {
       const img = el("img", className);
-      img.src = harvest.assetRoot + harvest.items[id].icon;
+      img.src = harvest.assetRoot + harvest.items[iconId(id)].icon;
       img.alt = "";
       return img;
     }
@@ -55,7 +62,7 @@ window.KervanciSkills = {
       }
       tree.append(svg);
       for (const skill of activeSkills()) {
-        const level = harvest.skillLevel(skill.id);
+        const level = levelOf(skill.id);
         const node = button("", () => {
           selected = skill.id;
           message = "";
@@ -66,12 +73,13 @@ window.KervanciSkills = {
         node.style.left = skill.x / 760 * 100 + "%";
         node.style.top = skill.y / 400 * 100 + "%";
         node.setAttribute("aria-pressed", String(selected === skill.id));
-        node.setAttribute("aria-label", harvest.items[skill.id].name + ", " + labels[status(skill)] + ", seviye " + level + "/6");
-        node.title = harvest.items[skill.id].name + " · " + labels[status(skill)] + " · " + level + "/6";
+        node.setAttribute("aria-label", skillName(skill) + ", " + labels[status(skill)] + ", seviye " + level + "/6");
+        node.title = skillName(skill) + " · " + labels[status(skill)] + " · " + level + "/6";
         const medallion = el("span", "skill-medallion");
         medallion.append(icon(skill.id), el("span", "skill-state-mark", { learned: "✓", available: "✦", locked: "▣" }[status(skill)]));
-        node.append(medallion, el("span", "skill-name", harvest.items[skill.id].name),
-          el("span", "skill-level", level + "/6 · " + compact.format(mined(skill.id))));
+        node.append(medallion, el("span", "skill-name", skillName(skill)),
+          el("span", "skill-level", level + "/6 · " +
+            (isCombat() ? compact.format(harvest.combatXp(skill.id)) + " XP" : compact.format(mined(skill.id)))));
         tree.append(node);
       }
       scroll.append(tree);
@@ -79,12 +87,13 @@ window.KervanciSkills = {
     }
     function details() {
       const skill = activeSkills().find(entry => entry.id === selected);
+      if (isCombat()) return combatDetails(skill);
       const isAxe = branch === "axe";
       const level = harvest.skillLevel(skill.id);
       const currentStatus = status(skill);
       const panel = el("aside", "skill-detail");
       const badge = el("div", "skill-detail-heading");
-      badge.append(icon(skill.id), el("h3", "", harvest.items[skill.id].name));
+      badge.append(icon(skill.id), el("h3", "", skillName(skill)));
       panel.append(badge, el("span", "skill-status " + currentStatus, labels[currentStatus]));
       panel.append(el("p", "skill-description", isAxe ? "Bu baltayla ağaç kesme süresini kısaltır." :
         "Bu kazmayla yapılan madencilikte toplama süresini iyileştirir."));
@@ -146,6 +155,52 @@ window.KervanciSkills = {
       const feedback = el("p", "skill-feedback", message);
       feedback.setAttribute("role", "status");
       panel.append(feedback);
+      return panel;
+    }
+    function combatDetails(skill) {
+      const id = skill.id;
+      const level = levelOf(id);
+      const nextLevel = level + 1;
+      const xp = harvest.combatXp(id);
+      const goal = harvest.combatGoal(nextLevel);
+      const cost = harvest.combatCost(nextLevel);
+      const panel = el("aside", "skill-detail");
+      const heading = el("div", "skill-detail-heading");
+      heading.append(icon(id), el("h3", "", skill.name));
+
+      const bonus = (atLevel) => {
+        if (id === "sword") return harvest.combatTime(id, swordCooldown, atLevel) + " ms sald\u0131r\u0131 aral\u0131\u011f\u0131";
+        if (id === "spear") return number.format(harvest.combatTime(id, spearChargeMs, atLevel) / 1000) + " sn \u015farj";
+        return harvest.maxDurability(iconId(id), atLevel) + " kullan\u0131m dayan\u0131kl\u0131l\u0131\u011f\u0131";
+      };
+      panel.append(heading, el("p", "skill-stat", "Seviye · " + level + "/6"));
+      const pips = el("div", "skill-pips");
+      pips.setAttribute("aria-hidden", "true");
+      for (let i = 0; i < 6; i++) pips.append(el("i", i < level ? "filled" : ""));
+      panel.append(pips, el("p", "skill-stat", "\u015eu an · " + bonus(level)));
+      const stats = el("section", "skill-extra");
+      stats.append(el("h4", "", "Sava\u015f XP'si"),
+        el("p", "", number.format(xp) + (goal ? " / " + goal : "") + " XP"),
+        el("p", "skill-requirement", "Bu silahla hedeften eksiltti\u011fin her can 1 XP kazand\u0131r\u0131r. Ustal\u0131k t\u00fcm tier'lar\u0131nda ge\u00e7erlidir."));
+      if (goal) {
+        panel.append(el("p", "skill-stat", "Sonraki seviye · " + bonus(nextLevel)));
+        const progress = el("progress", "skill-xp");
+        progress.max = goal;
+        progress.value = Math.min(xp, goal);
+        progress.setAttribute("aria-label", "Sonraki seviyenin XP hedefi");
+        stats.append(progress, el("p", "", "Kalan · " + number.format(Math.max(0, goal - xp)) + " XP"));
+      }
+      panel.append(stats);
+      const upgrade = button(goal ? (level ? "Geli\u015ftir" : "\u00d6\u011fren") + " (" + cost + " dirhem)" : "Ustal\u0131k tamamland\u0131", () => {
+        const result = harvest.upgradeCombatSkill(id);
+        message = { ok: "Ustal\u0131k geli\u015ftirildi.", xp: "Yeterli XP yok.", money: "Dirhem yetersiz.", max: "Ustal\u0131k tamamland\u0131." }[result];
+        document.getElementById("dirhem").textContent = state.dirhem + " dirhem";
+        render();
+      }, "skill-upgrade");
+      upgrade.disabled = !goal || xp < goal || state.dirhem < cost;
+      const feedback = el("p", "skill-feedback", message);
+      feedback.setAttribute("role", "status");
+      panel.append(upgrade, feedback);
       return panel;
     }
     function miningSummary(skill, level) {
@@ -224,10 +279,11 @@ window.KervanciSkills = {
       header.append(heading, close);
       const sub = el("div", "skill-section-title");
       const branches = el("div", "skill-branches");
-      for (const [id, label] of [["pickaxe", "Madencilik"], ["axe", "Odunculuk"]]) {
+      for (const [id, label] of [["pickaxe", "Madencilik"], ["axe", "Odunculuk"], ["combat", "Sava\u015f"]]) {
         const control = button(label, () => {
           if (branch === id) return;
-          branch = selected = id;
+          branch = id;
+          selected = isCombat() ? "sword" : id;
           message = "";
           render();
           dialog.querySelector(".skill-branches [aria-pressed='true']")?.focus();
