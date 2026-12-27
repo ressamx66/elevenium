@@ -164,14 +164,16 @@ window.KervanciEnvironmentArt = (() => {
     function rain(ctx, c, t) {
       ctx.strokeStyle = "#d8f0ff99"; ctx.lineWidth = 1.2;
       ctx.beginPath();
-      for (const p of particles.slice(0, window.KervanciGrafik?.current.particles ?? 400)) {
+      const quality = window.KervanciGrafik.current;
+      for (let i = 0; i < quality.particles; i++) {
+        const p = particles[i];
         const x = c.x + wrap(p.x * c.width - t * 117 * p.size, c.width + 30) - 12;
         const y = c.y + wrap(p.y * c.height + t * 665 * p.size, c.height + 38) - 19;
         line(ctx, x, y, x - p.size * 4, y + p.size * 21);
       }
       ctx.stroke();
       ctx.beginPath(); ctx.lineWidth = .85;
-      for (let i = 0; i < (window.KervanciGrafik?.current.rings ?? 70); i++) {
+      for (let i = 0; i < quality.rings; i++) {
         const p = particles[i], f = (p.phase + t * 1.7) % 1;
         if (f > .55) continue;
         const x = c.x + p.x * c.width, y = c.y + p.y * c.height;
@@ -184,14 +186,15 @@ window.KervanciEnvironmentArt = (() => {
       ctx.strokeStyle = storm ? "#ffe6af6e" : "#ffedd876";
       ctx.lineWidth = storm ? 1.7 : 1.1;
       ctx.beginPath();
-      for (let i = 0; i < Math.min(storm ? 330 : 60, window.KervanciGrafik?.current.wind ?? 330); i++) {
+      const count = Math.min(storm ? 330 : 60, window.KervanciGrafik.current.wind);
+      for (let i = 0; i < count; i++) {
         const p = particles[i];
         const x = c.x + wrap(p.x * c.width + t * (storm ? 840 : 100) * p.size, c.width + 50) - 28;
         const y = c.y + p.y * c.height + 14 * Math.sin(p.phase + t * 2);
         line(ctx, x, y, x + (storm ? 34 : 3) * p.size, y - p.size * 3);
       }
       ctx.stroke();
-      if (storm) for (let i = 0; i < 10; i++) {
+      if (storm) for (let i = 0; i < Math.round(count / 33); i++) {
         const p = particles[i];
         const x = c.x - 430 + wrap(p.x * c.width + 315 * p.size * t, c.width + 860);
         const y = c.y + p.y * c.height;
@@ -239,15 +242,9 @@ window.KervanciEnvironmentArt = (() => {
       }
     }
     const clamp01 = n => Math.min(1, Math.max(0, n));
-    function air(ctx, c, player) {
-      const f = env.conditions, t = env.elapsed, night = 1 - env.daylight;
-      if (window.KervanciGrafik?.current.off) {
-        weatherNotice(f);
-        return;
-      }
-      lastWeather = "";
-      const notice = document.getElementById("weather-text");
-      if (notice) notice.hidden = true;
+    // Soft gradients need far fewer pixels than silhouettes and labels.
+    let sky, skyKey;
+    function paintSky(ctx, c, player, f, t, night, quality) {
       const coat = color => { ctx.fillStyle = color; ctx.fillRect(c.x, c.y, c.width, c.height); };
       ctx.save();
       const golden = 4 * night * (1 - night);
@@ -270,8 +267,11 @@ window.KervanciEnvironmentArt = (() => {
         shade.addColorStop(0, "#ffca7930"); shade.addColorStop(.18, "#442d4a48");
         shade.addColorStop(.42, "#17265094"); shade.addColorStop(1, "#060e2cd6");
         ctx.globalAlpha = night; coat(shade);
-        for (const fire of lights.slice(0, window.KervanciGrafik?.current.lights ?? Infinity)) {
+        let remaining = quality.lights;
+        for (const fire of lights) {
+          if (!remaining) break;
           if (!inView(fire, c, 120)) continue;
+          remaining--;
           const light = ctx.createRadialGradient(fire.x, fire.y, 0, fire.x, fire.y, 94 + 4 * Math.sin(t * 7));
           light.addColorStop(0, "#ffab5299"); light.addColorStop(1, "#ff873600");
           ctx.fillStyle = light; ctx.fillRect(fire.x - 100, fire.y - 100, 200, 200);
@@ -282,6 +282,49 @@ window.KervanciEnvironmentArt = (() => {
         const fog = ctx.createRadialGradient(player.x, player.y, radius * .38, player.x, player.y, radius * 1.56);
         fog.addColorStop(0, "#e9d6b200");
         fog.addColorStop(1, f.kind === "sand" ? "#d9a35acb" : "#98a9b03f"); coat(fog);
+      }
+      ctx.restore();
+    }
+
+    function air(ctx, c, player) {
+      const f = env.conditions, quality = window.KervanciGrafik.current;
+      if (quality.off) {
+        weatherNotice(f);
+        return;
+      }
+      if (lastWeather) {
+        lastWeather = "";
+        const notice = document.getElementById("weather-text");
+        if (notice) notice.hidden = true;
+      }
+      const t = env.elapsed, night = 1 - env.daylight;
+      ctx.save();
+      if (quality.simple) {
+        if (night > 0 || f.kind !== "clear") {
+          ctx.globalAlpha = Math.min(.58, night * .44 + (f.kind === "clear" ? 0 : .14));
+          ctx.fillStyle = night > .35 ? "#060e2c" : f.kind === "rain" ? "#294961" : "#d18b3b";
+          ctx.fillRect(c.x, c.y, c.width, c.height);
+          ctx.globalAlpha = 1;
+        }
+      } else if (night > 0 || f.kind !== "clear") {
+        const flicker = night && quality.lights && lights.length ? Math.floor(t * 10) : 0;
+        const key = [c.width, c.height, Math.round(c.x), Math.round(c.y), Math.round(player.x),
+          Math.round(player.y), f.kind, env.minute < 720, Math.round(night * 255), quality.lights, flicker].join("/");
+        if (key !== skyKey) {
+          sky ??= document.createElement("canvas");
+          const ratio = Math.min(.25, 512 / c.width, 320 / c.height);
+          const w = Math.ceil(c.width * ratio), h = Math.ceil(c.height * ratio);
+          if (sky.width !== w) sky.width = w;
+          if (sky.height !== h) sky.height = h;
+          const layer = sky.getContext("2d");
+          layer.resetTransform();
+          layer.clearRect(0, 0, w, h);
+          layer.scale(w / c.width, h / c.height);
+          layer.translate(-c.x, -c.y);
+          paintSky(layer, c, player, f, t, night, quality);
+          skyKey = key;
+        }
+        ctx.drawImage(sky, c.x, c.y, c.width, c.height);
       }
       if (f.kind === "rain") rain(ctx, c, t);
       if (f.kind === "sand" || f.kind === "heat" || f.kind === "drought") wind(ctx, c, t, f.kind === "sand");

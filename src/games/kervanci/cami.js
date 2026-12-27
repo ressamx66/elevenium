@@ -50,9 +50,10 @@
   function renderStats(increased) {
     for (const [key, stat] of Object.entries(state.stats)) {
       const { row, value, meter } = statRows[key];
-      value.textContent = formatStat(stat.current) + "/" + formatStat(stat.max);
-      meter.max = stat.max;
-      meter.value = stat.current;
+      const text = formatStat(stat.current) + "/" + formatStat(stat.max);
+      if (value.textContent !== text) value.textContent = text;
+      if (meter.max !== stat.max) meter.max = stat.max;
+      if (meter.value !== stat.current) meter.value = stat.current;
       if (key === increased) row.animate(
         [{ transform: "translateY(-4px)", filter: "brightness(1.65)" }, { transform: "none" }],
         { duration: 650 }

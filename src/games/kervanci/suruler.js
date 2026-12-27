@@ -14,7 +14,7 @@ window.KervanciHerds = (() => {
   const running = new Set(["flee", "chase", "return"]);
 
   // The immutable spawn plan is separate from health, AI timers and inventory.
-  function create(map, { blocked, damagePlayer, collect, environment }) {
+  function create(map, { blocked, damagePlayer, collect, environment, inView }) {
     let time = 0, safeUntil = 3;
     const herds = new Map(), animals = [];
     for (const spawn of map.population) {
@@ -288,7 +288,8 @@ window.KervanciHerds = (() => {
           continue;
         }
         a.accumulated += dt;
-        const far = d > 1050 && !running.has(a.state) && a.state !== "attack";
+        const far = d > 620 && !running.has(a.state) && a.state !== "attack" &&
+          (inView ? !inView(a) : d > 1050);
         if (far && a.accumulated < .3) continue;
         const elapsed = a.accumulated;
         a.accumulated = 0;

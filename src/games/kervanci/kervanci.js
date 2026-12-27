@@ -11,7 +11,7 @@
   const { secondsPerHour } = window.KervanciIbadet.settings;
   let city = maps[world.map];
   const canvas = document.querySelector("canvas");
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", { alpha: false });
   const dialog = document.getElementById("place-dialog");
   const workshopPanel = document.getElementById("workshop-panel");
   const skillsDialog = document.createElement("dialog");
@@ -711,16 +711,17 @@
   const clamp = (value, max) => Math.max(0, Math.min(max, value));
   const screen = window.KervanciScreen;
   const camera = { x: 0, y: 0 };
-  function resizeView() {
+  const graphics = window.KervanciGrafik;
+  function resizeView(keepCamera = false) {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    const view = screen.viewport(rect.width, rect.height, city, window.devicePixelRatio);
+    const view = screen.viewport(rect.width, rect.height, city, graphics.density(rect.width, rect.height, window.devicePixelRatio));
     if (canvas.width !== view.pixelsX) canvas.width = view.pixelsX;
     if (canvas.height !== view.pixelsY) canvas.height = view.pixelsY;
     camera.width = view.width;
     camera.height = view.height;
     camera.zoom = view.zoom;
-    screen.follow(camera, city, player);
+    if (keepCamera !== true) screen.follow(camera, city, player);
     if (pointer) pointer = screen.pointerPosition(camera, rect, lastAim);
   }
   let nearby = null;
@@ -864,6 +865,7 @@
   const banditFacing = heading => (Math.round(heading / (Math.PI / 4)) + 10) % 8;
   const enemies = session ? [] : [enemy, bandit];
   const herdControls = {
+    inView: a => inView(a.x, a.y, 140),
     blocked: resourceBlocks,
     damagePlayer: (amount, attacker, now) => damagePlayer(now, amount, { type: "enemy", attacker }),
     collect(kind, count, animal) {
@@ -1155,12 +1157,18 @@
     const target = overlaps ? .35 : 1;
     const step = Math.min(1, (now - previous.time) / harvest.treeSettings.fadeMs);
     const alpha = previous.alpha + (target - previous.alpha) * step;
-    treeOpacity.set(node, { alpha, time: now });
+    previous.alpha = alpha;
+    previous.time = now;
+    treeOpacity.set(node, previous);
     const flipped = tree.state === "STANDING" ? !!node.mirror : tree.direction < 0;
     const landed = tree.state === "STUMP" && Number.isFinite(tree.fallAt) && elapsed >= fallMs;
     if (landed) {
       const canopy = canopyOpacity(elapsed - fallMs);
       if (canopy > 0) drawTreeFrame(art.fallen, node.x, root, flipped, alpha * canopy, scale);
+    }
+    if (tree.state === "STANDING" && !displayFrame.angle) {
+      drawStandingTree(node, displayFrame, root, flipped, scale, shake, alpha);
+      return;
     }
     drawTreeFrame(displayFrame, node.x + shake, root, flipped, alpha, scale);
     const contactAt = tree.fallAt + beforeFallMs + mainFallFrameMs;
@@ -1625,10 +1633,23 @@
       ground.fillStyle = i % 2 ? "#77513625" : "#fff0cc32";
       ground.fillRect(rand() * city.width, rand() * city.height, 1 + rand() * 5, 1 + rand() * 2);
     }
+    // The walls, buildings and their shadows never change during a visit.
+    ground.lineCap = "butt";
+    ground.lineJoin = "miter";
+    if (world.map === "taif") {
+      ground.fillStyle = "#6c4732";
+      ground.fillRect(gate.x - gate.width / 2, gate.y, gate.width, 8);
+      for (const wall of [...gateTowers, ...westTowers]) drawWall(ground, wall);
+    } else {
+      drawWall(ground, { x: city.exit.x - 16, y: city.exit.y - 65, w: 32, h: 28 });
+      drawWall(ground, { x: city.exit.x - 16, y: city.exit.y + 37, w: 32, h: 28 });
+    }
+    for (const wall of city.walls) drawWall(ground, wall);
+    for (const place of city.places) drawPlace(ground, place);
     return layer;
   }
 
-  function drawWall({ x, y, w, h }) {
+  function drawWall(ctx, { x, y, w, h }) {
     ctx.fillStyle = "#68482f45";
     ctx.fillRect(x + 10, y + 10, w, h);
     ctx.fillStyle = "#946b49";
@@ -1645,7 +1666,7 @@
   const placeName = place => place.id.startsWith("TE-") ?
     place.id + " · " + (homeRecord(place).owner ? "Dolu" : "Boş") : place.name;
 
-  function drawPlace(place) {
+  function drawPlace(ctx, place) {
     const { x, y, w, h, tint, id } = place;
     const center = x + w / 2;
     ctx.fillStyle = "#5e3e2d44";
@@ -1681,6 +1702,12 @@
       ctx.fillRect(x + w - 36, y + h - 24, 16, 12);
       ctx.fillRect(center - 18, y + h - 19, 36, 19);
     }
+  }
+
+  function drawEntrance(place) {
+    const { x, y, w, h } = place;
+    const center = x + w / 2;
+    if (!inView(center, y + h / 2, Math.max(w, h) / 2 + 85)) return;
     ctx.fillStyle = "#382719";
     ctx.font = "600 16px system-ui";
     ctx.textAlign = "center";
@@ -2689,7 +2716,7 @@
       const end = bowTrajectory.point(path, t);
       if (!arrow.spear) {
         if (hitEnemy && wildlife.includes(target)) attachWildlifeArrow(target, end, now);
-        else arrowDrops.drop(end.x, end.groundY, end.angle, now, end.y);
+        else arrowDrops.drop(end.x, end.groundY, end.angle, now, end.y, Math.atan2(path.dy, path.dx));
       }
       arrows.splice(i, 1);
       if (hitEnemy) {
@@ -3814,33 +3841,83 @@
   const townSky = session?.expedition && window.KervanciEnvironment.townSky(
     window.KervanciHicaz.regions.get(window.KervanciHicaz.start).settings, state);
   const townSkies = new Map();
+  function inView(x, y, margin) {
+    return x >= camera.x - margin && y >= camera.y - margin &&
+      x <= camera.x + camera.width + margin && y <= camera.y + camera.height + margin;
+  }
+  // Scale the static terrain once per resolution. Keep only one extra surface,
+  // bounded even when the player has a very large map or a high-DPI screen.
+  let backdrop;
+  function drawStandingTree(node, frame, root, flipped, scale, shake, alpha) {
+    const { sx, sy, trees } = backdrop;
+    const { image, rootX, rootY } = frame;
+    const width = Math.ceil(image.naturalWidth * scale * sx);
+    const height = Math.ceil(image.naturalHeight * scale * sy);
+    const left = flipped ? image.naturalWidth - rootX : rootX;
+    const x = Math.round((node.x + shake - camera.x - left * scale) * sx);
+    const y = Math.round((root - camera.y - rootY * scale) * sy);
+    if (x + width < 0 || y + height < 0 || x >= canvas.width || y >= canvas.height) return;
+    let tile = trees.get(node);
+    if (!tile) {
+      if (backdrop.treePixels + width * height > 5000000) {
+        drawTreeFrame(frame, node.x + shake, root, flipped, alpha, scale);
+        return;
+      }
+      tile = document.createElement("canvas");
+      tile.width = width;
+      tile.height = height;
+      const painter = tile.getContext("2d");
+      if (flipped) { painter.translate(width, 0); painter.scale(-1, 1); }
+      painter.drawImage(image, 0, 0, width, height);
+      trees.set(node, tile);
+      backdrop.treePixels += width * height;
+    }
+    ctx.save();
+    ctx.resetTransform();
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(tile, x, y);
+    ctx.restore();
+  }
+  function drawFloor(source, sx, sy) {
+    if (backdrop?.source !== source || backdrop.sx !== sx || backdrop.sy !== sy) {
+      const width = Math.ceil(source.width * sx), height = Math.ceil(source.height * sy);
+      let image = source;
+      if ((sx !== 1 || sy !== 1) && width * height <= 8000000) {
+        image = document.createElement("canvas");
+        image.width = width;
+        image.height = height;
+        image.getContext("2d", { alpha: false }).drawImage(source, 0, 0, source.width * sx, source.height * sy);
+      }
+      backdrop = { source, image, sx, sy, trees: new WeakMap(), treePixels: 0 };
+    }
+    if (backdrop.image === source) {
+      ctx.drawImage(source, camera.x, camera.y, camera.width, camera.height, 0, 0, canvas.width, canvas.height);
+    } else {
+      ctx.drawImage(backdrop.image, Math.round(camera.x * sx), Math.round(camera.y * sy),
+        canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
+    }
+  }
   function draw(now) {
     treeLandingEffects.prune(Date.now());
     if (!floors.has(world.map)) floors.set(world.map, terrain());
+    const sx = canvas.width / camera.width, sy = canvas.height / camera.height;
+    drawFloor(floors.get(world.map), sx, sy);
     ctx.save();
-    ctx.scale(canvas.width / camera.width, canvas.height / camera.height);
+    ctx.scale(sx, sy);
     ctx.translate(-camera.x, -camera.y);
-    ctx.drawImage(floors.get(world.map), 0, 0);
     mapTest?.weatherArt.ground(ctx, camera);
     mapTest?.drawCamps?.(ctx, camera);
     ctx.fillStyle = "#6c4732";
     ctx.font = "600 16px system-ui";
     ctx.textAlign = "center";
-    if (world.map === "taif") {
-      ctx.fillRect(gate.x - gate.width / 2, gate.y, gate.width, 8);
-      if (!session?.expedition) ctx.fillText("Taif Kapısı", gate.x, gate.y + 56);
-      gateTowers.forEach(drawWall);
-      westTowers.forEach(drawWall);
+    if (world.map === "taif" && !session?.expedition) {
+      ctx.fillText("Taif Kapısı", gate.x, gate.y + 56);
       ctx.fillStyle = "#473123";
-      if (!session?.expedition) ctx.fillText(city.eastExit.name, city.eastExit.x - 12, city.eastExit.y - 26);
-    } else if (!mapTest) {
-      drawWall({ x: city.exit.x - 16, y: city.exit.y - 65, w: 32, h: 28 });
-      drawWall({ x: city.exit.x - 16, y: city.exit.y + 37, w: 32, h: 28 });
+      ctx.fillText(city.eastExit.name, city.eastExit.x - 12, city.eastExit.y - 26);
     }
     ctx.fillStyle = "#473123";
     if (!session) ctx.fillText(city.exit.name, city.exit.x + 22, city.exit.y - 26);
-    city.walls.forEach(drawWall);
-    city.places.forEach(drawPlace);
+    city.places.forEach(drawEntrance);
     rain.drawGround();
     if (world.map === "rural") dirhemDrops.forEach(drop => drawDirhemDrop(drop, now));
     if (world.map === "rural") drawWoodDrops(now);
@@ -3858,8 +3935,12 @@
     }
     const visibleNodes = mapTest ? mapTest.index.query(camera.x - 320, camera.y - 100,
       camera.x + camera.width + 320, camera.y + camera.height + 330) : resources();
-    const nodes = visibleNodes.filter(node => node.kind === "wood" || active(node) ||
-      kinds[node.kind].tool === "pickaxe" && now - (hitTimes.get(node) ?? -Infinity) < 120).sort((a, b) => a.y - b.y);
+    const nodes = visibleNodes.filter(node => {
+      if (node.kind === "wood") return inView(node.x, node.y, 330);
+      const def = kinds[node.kind];
+      return inView(node.x, node.y, Math.max(def.w, def.h) / 2 + 18) &&
+        (active(node) || (def.tool === "pickaxe" && now - (hitTimes.get(node) ?? -Infinity) < 120));
+    });
     const showEnemy = enemyVisible() || (world.map === "rural" && enemyDeath);
     const actors = nodes.map(node => ({ y: node.y, draw: time => drawResource(node, time) }));
     const followers = caravanFollowers();
@@ -3882,8 +3963,7 @@
     }
     if (herds) {
       for (const a of wildlife) {
-        if (a.hidden || a.x < camera.x - 120 || a.y < camera.y - 100 ||
-            a.x > camera.x + camera.width + 120 || a.y > camera.y + camera.height + 140) continue;
+        if (a.hidden || !inView(a.x, a.y, 140)) continue;
         const draw = time => {
           const frame = a.draw(ctx, time);
           if (!frame) return;
@@ -3976,6 +4056,7 @@
       ctx.fillStyle = "#ffefc6";
       for (const place of city.places) {
         const x = place.x + place.w / 2, y = place.y - 10;
+        if (!inView(x, y, 120)) continue;
         const label = placeName(place);
         ctx.globalAlpha = Math.abs(x - player.x) < 80 && Math.abs(y - player.y + 40) < 57 ? .4 : 1;
         ctx.strokeText(label, x, y);
@@ -4734,6 +4815,7 @@
   }
 
   const updateHudVisibility = screen.mount(resizeView, message => combatNotice(performance.now(), message));
+  window.addEventListener("kervanci-resolution", () => resizeView(true));
   resizeView();
   updateRegion();
   harvest.refill(Date.now(), canRefill);
@@ -4763,9 +4845,11 @@
   }
   let previous = performance.now();
   function frame(now) {
+    graphics.sample(now, !document.hidden && !changing && !modalOpen());
     if (spearCharge && (selectedKind() !== "spear" || modalOpen() || changing || document.hidden)) spearCharge = null;
-    speedHud.hidden = session?.expedition || selectedKind() !== "bow";
-    cooldownHud.hidden = session?.expedition || selectedKind() !== "bow";
+    const hideBowTests = session?.expedition || selectedKind() !== "bow";
+    if (speedHud.hidden !== hideBowTests) speedHud.hidden = hideBowTests;
+    if (cooldownHud.hidden !== hideBowTests) cooldownHud.hidden = hideBowTests;
     if (selectedKind() === "bow" && !playerBusy() && now >= cooldownRepeatAt) {
       const direction = Number(keys.has("KeyP")) - Number(keys.has("KeyO"));
       if (direction) {

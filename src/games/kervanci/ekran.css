@@ -187,6 +187,24 @@ body:has(#game-menu[open]) > :is(#recipe-tracker, #world-open, #climate-open, #r
   padding: 14px;
 }
 .menu-panel > strong { font: bold 22px Georgia, serif; }
+.graphics-options { padding: 0 7px 10px; }
+.graphics-options label {
+  display: flex; justify-content: space-between; align-items: center; gap: 5px;
+  padding: 4px 0; font: 500 14px system-ui; cursor: pointer;
+}
+.graphics-options select {
+  font: inherit; padding: 3px 6px; border-radius: 5px;
+  border: 1px solid #98744d; color: #ffe6b9; background: #39291e;
+}
+.graphics-options input { accent-color: var(--gold); width: 16px; height: 16px; }
+.graphics-options small { color: #dbb88c; font: 12px system-ui; }
+#fps-meter {
+  position: absolute; top: calc(100% + 6px); right: 0; border: 1px solid #826444;
+  color: #b7e7b0; background: #291c17e6; padding: 3px 8px; border-radius: 6px;
+  font: 600 12px/1.3 system-ui; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+#fps-meter[data-slow="true"] { color: #ffc389; }
+main:has(#fps-meter:not([hidden])) #job-tracker { margin-top: 24px; }
 .menu-panel > small { display: block; font-size: 12px; margin: 3px 0 11px; color: #dbb88c; }
 .menu-panel :is(button, summary, a) {
   display: block;

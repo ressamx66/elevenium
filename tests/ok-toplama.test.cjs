@@ -39,3 +39,10 @@ test("Ok 30 saniyede kaybolur ve sahne temizliği çalışır", () => {
   drops.clear();
   assert.equal(drops.entries.length, 0);
 });
+
+test("Karakter okun ucuna ulaşmadan gövdesine dokunarak alabilir", () => {
+  const drops = window.KervanciArrowDrops.create();
+  drops.drop(100, 100, 0, 0);
+  drops.update(100, { x: 78, y: 100, radius: 8 }, () => 1);
+  assert.equal(drops.entries.length, 0);
+});

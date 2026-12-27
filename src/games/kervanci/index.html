@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="skills-ui.css?v=axe-mastery">
   <link rel="stylesheet" href="demirci.css?v=craft-glow">
   <link rel="stylesheet" href="tarif-takip.css?v=compact-fee">
-  <link rel="stylesheet" href="ekran.css?v=taif-sefer">
-  <script defer src="taif.js?v=jeweler-district"></script>
+  <link rel="stylesheet" href="ekran.css?v=perf1">
+  <script defer src="taif.js?v=archer-hunter-shops"></script>
   <script defer src="ibadet.js?v=makeup-prayer"></script>
   <script defer src="yaban-hayati.js?v=leylek"></script>
   <script defer src="bolge-ayarlari.js"></script>
@@ -18,15 +18,15 @@
   <script defer src="yol-uretimi.js"></script>
   <script defer src="bolge-uretimi.js"></script>
   <script defer src="arazi-cizimi.js"></script>
-  <script defer src="suruler.js?v=leylek"></script>
+  <script defer src="suruler.js?v=perf1"></script>
   <script defer src="yaban-cizimi.js?v=leylek"></script>
   <script defer src="hicaz.js"></script>
   <script defer src="patikalar.js"></script>
   <script defer src="cevre.js"></script>
-  <script defer src="grafik.js?v=off"></script>
-  <script defer src="cevre-cizimi.js?v=off"></script>
+  <script defer src="grafik.js?v=perf1"></script>
+  <script defer src="cevre-cizimi.js?v=perf1"></script>
   <script defer src="harita-testi.js"></script>
-  <script defer src="cami.js?v=taif-sefer"></script>
+  <script defer src="cami.js?v=perf1"></script>
   <script defer src="kaynak.js?v=region-test"></script>
   <script defer src="demirci.js?v=pickaxe-mastery"></script>
   <script defer src="tarif-takip.js?v=pickaxe-mastery"></script>
@@ -38,7 +38,7 @@
   <script defer src="ozel-saldiri.js?v=spear-colors"></script>
   <script defer src="sifa.js?v=healing-1"></script>
   <script defer src="defans.js?v=defense-1"></script>
-  <script defer src="ok-toplama.js?v=3"></script>
+  <script defer src="ok-toplama.js?v=pickup"></script>
   <script defer src="ok-yorungesi.js?v=obstacle-heights"></script>
   <script defer src="ganimet.js?v=1"></script>
   <script defer src="gezgin-kervan.js?v=stock-refresh"></script>
@@ -52,7 +52,7 @@
   <script defer src="pars-animasyonu.js"></script>
   <script defer src="aslan-govde.js"></script>
   <script defer src="ekran.js?v=1"></script>
-  <script defer src="kervanci.js?v=taif-sefer"></script>
+  <script defer src="kervanci.js?v=pickup"></script>
   <script defer src="harita-paneli.js"></script>
   <script defer src="dunya-haritasi.js"></script>
   <script defer src="cevre-paneli.js"></script>
@@ -60,6 +60,7 @@
 <body>
   <main aria-label="Kervancı">
     <section class="player-hud" aria-label="Karakter durumu">
+      <span id="fps-meter" hidden>FPS ölçülüyor…</span>
       <button id="portrait" type="button" aria-label="Karakter seç" aria-haspopup="dialog" title="Karakter seç">
         <img alt="" draggable="false" src="../../../assets/image/kahraman/kah01a.png">
       </button>
@@ -89,6 +90,12 @@
         <nav class="menu-panel" aria-label="Oyun menüsü">
           <strong>Kervancı</strong>
           <small>Hicaz · MS 7. yüzyıl</small>
+          <div class="graphics-options">
+            <label>Grafik kalitesi <select id="graphics-level"></select></label>
+            <label>Otomatik performans <input id="graphics-auto" type="checkbox"></label>
+            <label>FPS göstergesi <input id="fps-toggle" type="checkbox"></label>
+            <small id="graphics-status"></small>
+          </div>
           <button id="open-character-select" type="button" aria-haspopup="dialog">Karakter</button>
           <button id="open-skills" type="button" aria-haspopup="dialog">Yetenek ağacı</button>
           <button id="open-recipes" type="button" aria-haspopup="dialog" aria-controls="recipes-dialog">Tarifler</button>
