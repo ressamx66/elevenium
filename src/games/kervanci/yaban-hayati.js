@@ -3,6 +3,8 @@
 window.KervanciFauna = (() => {
   // Baseline stats at the species' first eligible tier. Times are in seconds.
   const species = {
+    stork: { name: "Leylek", tier: 1, habitat: "grass", max: 8, herd: 2, speed: 112, sight: 155,
+      radius: 13, hp: 2, activity: "day", respawn: 65, loot: { gameMeat: 2, plume: 1 } },
     rabbit: { name: "Tavşan", tier: 1, habitat: "grass", max: 40, herd: 3, speed: 163, sight: 135,
       radius: 9, hp: 1, activity: "both", respawn: 32, loot: { gameMeat: 1 } },
     gazelle: { name: "Ceylan", tier: 1, habitat: "plain", max: 48, herd: 6, speed: 184, sight: 160,
@@ -42,9 +44,9 @@ window.KervanciFauna = (() => {
     oasis: [["gazelle", "rabbit", "deer"], ["snake", "fox", "hyena"]],
     acacia: [["gazelle", "rabbit", "deer"], ["hyena", "lion", "wolf", "fox"]],
     sidr: [["gazelle", "deer", "rabbit"], ["leopard", "fox", "wolf", "lion"]],
-    palms: [["rabbit", "gazelle"], ["fox", "snake", "scorpion"]],
+    palms: [["stork", "rabbit", "gazelle"], ["fox", "snake", "scorpion"]],
     wadi: [["ibex", "rabbit"], ["snake", "vulture", "scorpion", "hyena"]],
-    farms: [["rabbit", "deer", "gazelle"], ["fox", "wolf"]],
+    farms: [["stork", "rabbit", "deer", "gazelle"], ["fox", "wolf"]],
     basalt: [["ibex", "rabbit"], ["scorpion", "snake", "wolf", "vulture"]]
   };
 

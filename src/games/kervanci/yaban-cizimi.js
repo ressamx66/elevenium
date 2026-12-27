@@ -1,6 +1,12 @@
 "use strict";
 
 window.KervanciWildlifeArt = (() => {
+  const storkSheets = ["kuzey", "kuzeydogu", "dogu", "guneydogu", "guney", "guneybati", "bati", "kuzeybati"].map(dir => {
+    const image = new Image();
+    image.src = "../../../assets/image/hayvan/leylek/leylek-" + dir + "-ucus.png";
+    return image;
+  });
+  const storkCycle = [0, 1, 2, 3, 4, 5, 6, 7, 9, 8, 5, 4, 3, 2, 1];
   const colors = {
     rabbit: ["#93613d", "#e7c9a1"], gazelle: ["#aa622d", "#f4dcac"], ibex: ["#77503b", "#c5a079"],
     wolf: ["#49413b", "#b2a795"], hyena: ["#784c31", "#c79962"], vulture: ["#332b28", "#857362"]
@@ -33,12 +39,30 @@ window.KervanciWildlifeArt = (() => {
       } else {
         a.frame = now => body(a, now);
         a.draw = (ctx, now) => {
-          if (a.type === "deer") drawDeer(ctx, a, now, sprites.deer);
+          if (a.type === "stork") drawStork(ctx, a, now);
+          else if (a.type === "deer") drawDeer(ctx, a, now, sprites.deer);
           else sketch(ctx, a, now);
           return body(a, now);
         };
       }
     }
+  }
+
+  function drawStork(ctx, a, now) {
+    const image = storkSheets[a.row];
+    if (!image?.naturalWidth) return;
+    const down = fall(a, now);
+    const frame = storkCycle[Math.floor(a.phase * 2) % storkCycle.length];
+    const size = 91;
+    ctx.save();
+    ctx.fillStyle = "#45311f40";
+    ctx.beginPath();
+    ctx.ellipse(a.x, a.y + 2, 19, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const height = size * (1 - .55 * down);
+    ctx.drawImage(image, (down ? 0 : frame) * 256, 0, 256, 256,
+      a.x - size / 2, a.y - height - 4 * (1 - down), size, height);
+    ctx.restore();
   }
   function drawDeer(ctx, a, now, sprites) {
     const anim = window.KervanciDeerAnimation;

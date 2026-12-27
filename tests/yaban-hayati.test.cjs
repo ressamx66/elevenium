@@ -46,7 +46,8 @@ test("Popülasyon planı bireyleri yaşam alanına, Tier tavanına ve sürü kap
   }
   assert.ok(plan.population.filter(a => a.type === "wolf").length >= 2);
   assert.ok(plan.population.filter(a => a.type === "ibex").length >= 2);
-  assert.equal(Object.keys(fauna.species).length, 12);
+  assert.equal(Object.keys(fauna.species).length, 13);
+  assert.equal(fauna.species.stork.name, "Leylek");
   assert.ok(config.profileDensity("sidr", 8).predators > config.profileDensity("sidr", 1).predators);
   assert.equal(config.settings({ tier: 8, density: { predators: 0 } }).density.predators, 0);
   assert.throws(() => config.settings({ tier: 1, predatorsType: "lion" }));

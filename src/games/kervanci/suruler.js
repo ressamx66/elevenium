@@ -28,7 +28,7 @@ window.KervanciHerds = (() => {
         radius: def.radius, sight: def.sight + (def.aggression ? levels * 11 : 0),
         speed: def.speed * (.97 + .06 * random()), damage: def.damage ? Math.max(1, Math.round((def.damage + Math.floor(levels * .65)) * power)) : 0,
         row: Math.floor(random() * 8), phase: random() * 8, side: random() < .5 ? -1 : 1,
-        bodyHeight: ({ scorpion: 4, snake: 5, rabbit: 9, deer: 22, gazelle: 24, ibex: 19, lion: 23,
+        bodyHeight: ({ stork: 26, scorpion: 4, snake: 5, rabbit: 9, deer: 22, gazelle: 24, ibex: 19, lion: 23,
           leopard: 18, wolf: 16, hyena: 16, fox: 13, vulture: 13 })[spawn.type] };
       let herd = herds.get(a.herd);
       if (!herd) {
