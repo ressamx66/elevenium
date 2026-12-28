@@ -762,6 +762,16 @@
   let noticeUntil = 0;
   const hitTimes = new WeakMap();
   const floors = new Map();
+  const buildingImages = new Map();
+  for (const [mapId, map] of Object.entries(maps)) {
+    for (const place of map.places) {
+      if (!place.image) continue;
+      const image = new Image();
+      image.addEventListener("load", () => floors.delete(mapId));
+      buildingImages.set(place, image);
+      image.src = assetRoot + place.image;
+    }
+  }
   const fade = document.getElementById("map-fade");
   const notice = document.getElementById("harvest-notice");
   const dirhemLabel = document.getElementById("dirhem");
@@ -1746,6 +1756,13 @@
   function drawPlace(ctx, place) {
     const { x, y, w, h, tint, id } = place;
     const center = x + w / 2;
+    const image = buildingImages.get(place);
+    if (image?.complete && image.naturalWidth) {
+      const scale = Math.min(w / image.naturalWidth, h / image.naturalHeight);
+      const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
+      ctx.drawImage(image, center - width / 2, y + h - height, width, height);
+      return;
+    }
     ctx.fillStyle = "#5e3e2d44";
     ctx.fillRect(x + 10, y + 12, w, h);
     ctx.fillStyle = tint;
@@ -3849,6 +3866,19 @@
     ctx.fillRect(x - 18, top, 36, 5);
     ctx.fillStyle = ratio > .6 ? "#7cbb53" : ratio > .3 ? "#efcb63" : "#d95a4e";
     ctx.fillRect(x - 17, top + 1, 34 * ratio, 3);
+    if (maximum !== undefined) {
+      ctx.save();
+      ctx.font = "bold 11px system-ui";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#302219";
+      ctx.fillStyle = "#fff1c9";
+      const label = Math.ceil(current) + "/" + maximum;
+      ctx.strokeText(label, x, top - 2);
+      ctx.fillText(label, x, top - 2);
+      ctx.restore();
+    }
   }
 
   function banditWidth(image) {
