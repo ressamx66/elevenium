@@ -590,6 +590,10 @@
       tree.state = "FALLING";
       awardToolXp(tool, treeXp[(treeTiers.get(node) ?? 1) - 1]);
       tree.fallAt = now;
+      // Saves already in mid-fall still use the legacy duration when this field is absent.
+      if (treeTiers.get(node) === 4 && window.KervanciPineFall) {
+        tree.fallDurationMs = window.KervanciPineFall.durationMs;
+      }
       tree.direction = player && player.x > node.x ? -1 : 1;
       // Charge the final swing for the falling logs before they can be picked up.
       tree.fallWood = Math.min(profile.fallWood, wear?.remaining ?? Infinity);
@@ -597,7 +601,8 @@
       tree.dropPositions = Array.from({ length: Math.min(4, tree.fallWood) }, (_, i) => ({
         x: node.x + tree.direction * (14 + i * 8), y: node.y + (i % 2 ? 14 : -10)
       }));
-      node.respawnAt = now + treeSettings.fallMs + treeSettings.respawnMs * (window.KervanciMapTest?.environment?.regrowth(node.kind) ?? 1);
+      node.respawnAt = now + (tree.fallDurationMs ?? treeSettings.fallMs) +
+        treeSettings.respawnMs * (window.KervanciMapTest?.environment?.regrowth(node.kind) ?? 1);
     }
     save();
     render();
@@ -608,8 +613,9 @@
     let changed = false;
     for (const node of world.nodes) {
       const tree = node.tree;
-      if (!tree) continue;
-      if (tree.state === "FALLING" && now >= tree.fallAt + treeSettings.fallMs) {
+      if (!tree || tree.state === "STANDING") continue;
+      const landedAt = tree.fallAt + (tree.fallDurationMs ?? treeSettings.fallMs);
+      if (tree.state === "FALLING" && now >= landedAt) {
         const fallWood = tree.fallWood ?? 7;
         const positions = (tree.dropPositions || []).map(point => findTreeDrop(node, point, validDrop));
         if (positions.some(point => !point)) continue;
@@ -619,7 +625,7 @@
           const count = Math.floor(fallWood / piles.length) + (index < fallWood % piles.length ? 1 : 0);
           if (!count) return;
           treeDrops.push({ id: tree.id + "-fall-" + index, kind: treeWoodKind(node), ...pos, count,
-            landed: tree.fallAt + treeSettings.fallMs, expires: tree.fallAt + treeSettings.fallMs + treeSettings.dropMs });
+            landed: landedAt, expires: landedAt + treeSettings.dropMs });
         });
         delete tree.dropPositions;
         delete tree.fallWood;
@@ -629,6 +635,7 @@
         tree.state = "STANDING";
         tree.hits = 0;
         tree.cutWoodGranted = 0;
+        delete tree.fallDurationMs;
         node.hp = treeSettings.hits;
         node.respawnAt = 0;
         changed = true;

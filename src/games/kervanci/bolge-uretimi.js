@@ -300,7 +300,17 @@ window.KervanciRegionGenerator = (() => {
       population.push({ id, group: "bandits", species: "Eşkıya", x, y, ambush });
     }
     map.camps = camps;
-    map.nodes = nodes;
+    // Thin the trees after generation to keep existing resource IDs and save data aligned.
+    // Trees are ordered by tier band, so sample across the full list.
+    const trees = nodes.filter(node => node.kind === "wood");
+    const limit = config.maxTreesPerMap;
+    if (trees.length > limit) {
+      const kept = new Set(Array.from({ length: limit }, (_, i) =>
+        trees[Math.floor((i + .5) * trees.length / limit)]));
+      map.nodes = nodes.filter(node => node.kind !== "wood" || kept.has(node));
+    } else {
+      map.nodes = nodes;
+    }
     map.population = population;
     return map;
   }

@@ -92,17 +92,33 @@ test("Seed, sürüm ve ayarlar temel haritayı belirler. Oyuncu ve güvenlik Tie
   assert.deepEqual(generate({ security: "black" }).nodes, testMap.map.nodes);
   assert.notDeepEqual(generate({ seed: 0 }).nodes, testMap.map.nodes);
   const compare = ["sidr", "acacia", "rock"].map(biome => generate({ biome, tier: 4 }));
-  assert.equal(new Set(compare.map(map => map.nodes.filter(node => node.kind === "wood").length)).size, 3);
+  const counts = compare.map(map => map.nodes.filter(node => node.kind === "wood").length);
+  assert.equal(counts[0], 15);
+  assert.ok(counts[0] >= counts[1] && counts[1] > counts[2]);
   assert.equal(new Set(compare.map(map => map.id)).size, 3);
   const linked = generate({ id: "sidr", neighbors: { east: "wadi" } });
   assert.equal(linked.exits[1].to, "wadi");
   assert.equal(linked.exits[1].opposite, "west");
 });
 
+test("Çam testi 15 çam, demir balta ve tam balta ustalığıyla ayrı oturum kurar", () => {
+  const { game, testMap } = session({}, { protocol: "file:", search: "?haritaTest=1&camTest=1" });
+  const trees = game.world.nodes.filter(node => node.kind === "wood");
+  assert.equal(testMap.pineTest, true);
+  assert.equal(testMap.pineTestTrees, 15);
+  assert.equal(trees.length, 15);
+  assert.ok(trees.every(node => game.treeTiers.get(node) === 4));
+  assert.equal(game.world.quick[0].kind, "axe4", JSON.stringify(game.world.quick.slice(0, 2)));
+  for (const skill of game.axeSkills) {
+    assert.equal(game.miningProgress.levels[skill.id], 6);
+    assert.equal(game.miningProgress.xp[skill.id], game.skillXpTarget(skill, 6));
+  }
+});
+
 test("Tier bantları uygun kaynaklara yeniden dağıtılır, yoğunluklar bağımsızdır", () => {
   const { generator, testMap, config } = session();
   for (let tier = 1; tier <= 8; tier++) {
-    const map = generator.generate({ tier, density: { rocks: 0, shrubs: 0 } }, testMap.catalog);
+    const map = generator.generate({ tier, density: { trees: 10, rocks: 0, shrubs: 0 } }, testMap.catalog);
     const target = config.tierBands[Math.floor((tier - 1) / 2)];
     for (const [i, percent] of target.entries()) {
       const count = map.nodes.filter(n => Math.floor((n.tier - 1) / 2) === i).length;
@@ -113,7 +129,8 @@ test("Tier bantları uygun kaynaklara yeniden dağıtılır, yoğunluklar bağı
   const empty = generator.generate({ density, roads: 0 }, testMap.catalog);
   assert.equal(empty.nodes.length + empty.population.length + empty.paths.length + empty.terrain.water.length, 0);
   const full = generator.generate({ density: { ...density, trees: 100, water: 100 } }, testMap.catalog);
-  assert.ok(full.nodes.length > 0 && full.nodes.every(n => n.kind === "wood"));
+  assert.equal(full.nodes.length, 15);
+  assert.ok(full.nodes.every(n => n.kind === "wood"));
   const rocky = generator.generate({ biome: "rock", tier: 8 }, testMap.catalog);
   assert.ok(Math.abs(rocky.nodes.filter(n => n.tier <= 2).length - rocky.nodes.length * .1) <= 1);
   const rareOres = rare => generator.generate({ tier: 4, density: { ...density, ores: 100, rare } }, testMap.catalog)

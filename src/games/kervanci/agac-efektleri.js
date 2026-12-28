@@ -2,7 +2,7 @@
 
 window.KervanciTreeEffects = (() => {
   const settings = {
-    leafCount: [320, 480],
+    leafCount: [30, 60],
     leafSize: [2.5, 6.5],
     leafLifeMs: [3000, 4800],
     groundLeafLifeMs: [5400, 7800],

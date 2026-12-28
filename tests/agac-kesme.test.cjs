@@ -12,12 +12,82 @@ function createGame() {
     KervanciMaps: { rural: { width: 4000, height: 4000, exit: { x: 0, y: 0 }, enemySpawn: { x: 0, y: 0 } } },
     dispatchEvent() {}
   };
-  const context = { window, document: { getElementById: element, createElement: element }, Event, CustomEvent };
-  for (const file of ["ibadet.js", "kaynak.js"]) {
+  const context = { window, location: { search: "" }, URLSearchParams,
+    document: { getElementById: element, createElement: element }, Event, CustomEvent };
+  for (const file of ["ibadet.js", "cam-devrilme.js", "kaynak.js"]) {
     runInNewContext(readFileSync(join(__dirname, "../src/games/kervanci", file), "utf8"), context);
   }
   return window.KervanciKaynak;
 }
+
+test("Normal oyunda çeyrek çam atlası seçilir, kareler ve kök paket verileriyle eşleşir", () => {
+  const window = {};
+  runInNewContext(readFileSync(join(__dirname, "../src/games/kervanci/cam-devrilme.js"), "utf8"), {
+    window, location: { search: "" }, URLSearchParams
+  });
+  const clip = window.KervanciPineFall;
+  const atlas = JSON.parse(readFileSync(join(__dirname,
+    "../assets/image/agaclar/T4_Cam-48-Ceyrek/cam-48.json"), "utf8"));
+  assert.equal(clip.variant, "quarter");
+  assert.equal(clip.file, "agaclar/T4_Cam-48-Ceyrek/atlas.png");
+  assert.equal(clip.fps, atlas.fps);
+  assert.equal(clip.durationMs, atlas.durationMs);
+  assert.equal(clip.frameCount, atlas.frameCount);
+  assert.deepEqual([clip.width, clip.height], atlas.frameSize);
+  assert.deepEqual([clip.rootX, clip.rootY], atlas.pivotPx);
+  assert.equal(clip.drawScale, 2);
+  assert.deepEqual(JSON.parse(JSON.stringify(clip.rects[47])), [1232, 720, 176, 144]);
+});
+
+test("İlk atlas test sayfasında karşılaştırma için seçilebilir", () => {
+  const window = { KervanciMapTest: { pineTest: true } };
+  runInNewContext(readFileSync(join(__dirname, "../src/games/kervanci/cam-devrilme.js"), "utf8"), {
+    window, location: { search: "?haritaTest=1&camTest=1&camVar=original" }, URLSearchParams
+  });
+  const clip = window.KervanciPineFall;
+  const atlas = JSON.parse(readFileSync(join(__dirname,
+    "../assets/image/agaclar/T4_Cam-Devrilme/atlas/cam-48.json"), "utf8"));
+  const sequence = JSON.parse(readFileSync(join(__dirname,
+    "../assets/image/agaclar/T4_Cam-Devrilme/02-akici-48/cam-48.json"), "utf8"));
+  assert.equal(clip.variant, "original");
+  assert.equal(clip.file, "agaclar/T4_Cam-Devrilme/atlas/cam-48.png");
+  assert.equal(clip.fps, atlas.fps);
+  assert.equal(clip.fps, sequence.fps);
+  assert.equal(clip.durationMs, sequence.durationMs);
+  assert.deepEqual([clip.rootX, clip.rootY], atlas.pivotPx);
+  assert.deepEqual(JSON.parse(JSON.stringify(clip.rects)), atlas.frameRects);
+});
+
+test("Çam kütüğe geçtiğinde odun düşer ve eski devrilme kayıtları kendi sürelerini korur", () => {
+  const game = createGame();
+  const [pine] = [...game.treeTiers].find(([, tier]) => tier === 4);
+  const axe = "axe4";
+  const start = 1000000;
+  const { interval, fallWood } = game.treeCutProfile(pine, axe);
+  for (let i = 0; i < 40; i++) assert.equal(game.collect(pine, start + i * interval, axe), true);
+  const landedAt = pine.tree.fallAt + 2000;
+  game.updateTrees(landedAt - 1);
+  assert.equal(pine.tree.state, "FALLING");
+  assert.equal(game.treeDrops.length, 0);
+  game.updateTrees(landedAt);
+  assert.equal(pine.tree.state, "STUMP");
+  assert.equal(game.treeDrops.reduce((total, drop) => total + drop.count, 0), fallWood);
+  assert.ok(game.treeDrops.every(drop => drop.kind === "wood4" && drop.landed === landedAt));
+  const point = game.treeDrops[0];
+  const before = game.count("wood4");
+  game.updateTrees(landedAt + 400, () => false, () => true, point);
+  assert.ok(game.count("wood4") > before);
+  game.updateTrees(pine.respawnAt);
+  assert.equal(pine.tree.state, "STANDING");
+  assert.equal(pine.tree.fallDurationMs, undefined);
+
+  pine.tree.state = "FALLING";
+  pine.tree.fallAt = landedAt + 100000;
+  game.updateTrees(pine.tree.fallAt + 2000);
+  assert.equal(pine.tree.state, "FALLING");
+  game.updateTrees(pine.tree.fallAt + game.treeSettings.fallMs);
+  assert.equal(pine.tree.state, "STUMP");
+});
 
 test("Ağaç aralıklı kesilir, ödüller bir kez oluşur ve kısmi toplanır", () => {
   const game = createGame();
@@ -115,7 +185,7 @@ test("Kesim tablosu tüm balta ve ağaç eşleşmelerine uygulanır", () => {
       }
       assert.equal(tree.tree.fallAt, start + duration);
       assert.equal(game.count("wood" + treeTier), during);
-      const landedAt = tree.tree.fallAt + game.treeSettings.fallMs;
+      const landedAt = tree.tree.fallAt + (treeTier === 4 ? 2000 : game.treeSettings.fallMs);
       game.updateTrees(landedAt - 1, () => false);
       assert.equal(game.treeDrops.length, 0);
       game.updateTrees(landedAt, () => false);

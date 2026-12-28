@@ -700,11 +700,7 @@
     const sound = def.sound ? new Audio("../../../assets/sounds/kaynak/" + def.sound) : null;
     return [kind, { image, sound }];
   }));
-  const gate = maps.taif.gate;
-  const gateTowers = [-gate.width / 2 - 30, gate.width / 2].map(offset => ({
-    x: gate.x + offset, y: gate.y - 10, w: 30, h: 54
-  }));
-  const westTowers = [-89, 65].map(offset => ({ x: 164, y: maps.taif.exit.y + offset, w: 47, h: 24 }));
+  const { gate, gateTowers, westTowers } = maps.taif;
   const citySolids = [...maps.taif.walls, ...gateTowers, ...westTowers, ...maps.taif.places];
   for (const node of world.nodes) bowTrajectory.setResourceHeight(node, harvest.treeTiers.get(node));
   for (const map of Object.values(maps)) {
@@ -762,8 +758,29 @@
   let noticeUntil = 0;
   const hitTimes = new WeakMap();
   const floors = new Map();
+  const taifArt = window.KervanciTaifArt;
+  let townFloor;
+  async function requestTownFloor() {
+    if (!taifArt || townFloor) return;
+    townFloor = new Image();
+    townFloor.decoding = "async";
+    townFloor.fetchPriority = "high";
+    townFloor.src = assetRoot + "bina/taif-zemin.webp";
+    try {
+      await townFloor.decode();
+    } catch {
+      return loadBuildings("taif", maps.taif);
+    }
+    if (townFloor.naturalWidth !== maps.taif.width || townFloor.naturalHeight !== maps.taif.height) {
+      return loadBuildings("taif", maps.taif);
+    }
+    // Prepare the decoded texture outside the frame loop, including on first arrival.
+    if (window.createImageBitmap) townFloor = await createImageBitmap(townFloor).catch(() => townFloor);
+    taifArt.prepare(maps.taif);
+    floors.set("taif", townFloor);
+  }
   const buildingImages = new Map();
-  for (const [mapId, map] of Object.entries(maps)) {
+  function loadBuildings(mapId, map) {
     for (const place of map.places) {
       if (!place.image) continue;
       const image = new Image();
@@ -772,6 +789,10 @@
       image.src = assetRoot + place.image;
     }
   }
+  for (const [mapId, map] of Object.entries(maps)) {
+    if (mapId !== "taif" || !taifArt) loadBuildings(mapId, map);
+  }
+  if (world.map === "taif") requestTownFloor();
   const fade = document.getElementById("map-fade");
   const notice = document.getElementById("harvest-notice");
   const dirhemLabel = document.getElementById("dirhem");
@@ -1128,6 +1149,22 @@
   const woodPulls = [];
   const { canopyOpacity, woodPose } = window.KervanciTreeEffects;
   const treeLandingEffects = window.KervanciTreeEffects.create();
+  const { beforeFallMs, fallMs, fadeMs: treeFadeMs } = harvest.treeSettings;
+  const mainFallFrameMs = (fallMs - beforeFallMs) / 4;
+  const pineFall = window.KervanciPineFall;
+  let pineFrames;
+  function sharedPineFrames() {
+    if (!pineFrames) {
+      const image = new Image();
+      image.decoding = "async";
+      image.src = assetRoot + pineFall.file;
+      // Every cut pine reads a rectangle from the same decoded texture.
+      pineFrames = pineFall.rects.map(rect => ({
+        image, rect, rootX: pineFall.rootX, rootY: pineFall.rootY, angle: 0
+      }));
+    }
+    return pineFrames;
+  }
 
   function treeBurst(node, now, falling = false) {
     const count = falling ? 12 : 3 + Math.floor(Math.random() * 3);
@@ -1139,31 +1176,43 @@
     if (treeParticles.length > 240) treeParticles.splice(0, treeParticles.length - 240);
   }
 
-  function drawTreeFrame({ image, rootX, rootY, angle }, x, root, flipped, alpha, scale) {
+  function drawTreeFrame({ image, rootX, rootY, angle, rect }, x, root, flipped, alpha, scale) {
     if (!image.complete || !image.naturalWidth) return;
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.translate(x, root);
     if (flipped) ctx.scale(-1, 1);
     if (angle) ctx.rotate(angle);
-    ctx.drawImage(image, -rootX * scale, -rootY * scale, image.naturalWidth * scale, image.naturalHeight * scale);
+    if (rect) {
+      const [sx, sy, width, height] = rect;
+      ctx.drawImage(image, sx, sy, width, height, -rootX * scale, -rootY * scale, width * scale, height * scale);
+    } else {
+      ctx.drawImage(image, -rootX * scale, -rootY * scale, image.naturalWidth * scale, image.naturalHeight * scale);
+    }
     ctx.restore();
   }
 
-  function drawTree(node, now) {
+  function drawTree(node, now, wallNow) {
     const tree = node.tree;
     if (!tree) return;
-    const wallNow = Date.now();
-    const { beforeFallMs, fallMs } = harvest.treeSettings;
-    const mainFallFrameMs = (fallMs - beforeFallMs) / 4;
-    const elapsed = Math.max(0, wallNow - tree.fallAt);
+    const standing = tree.state === "STANDING";
+    const stump = tree.state === "STUMP";
+    const elapsed = standing ? 0 : Math.max(0, wallNow - tree.fallAt);
     const art = treeArtByTier.get(harvest.treeTiers.get(node)) ?? treeArt[0];
+    const frames = art.tier === 4 && pineFall ? sharedPineFrames() : null;
+    const pineClip = !standing && frames && tree.fallDurationMs === pineFall.durationMs &&
+      frames[0].image.complete && frames[0].image.naturalWidth;
+    const duration = tree.fallDurationMs ?? fallMs;
     let displayFrame = art.frames[0];
-    if (tree.state === "STUMP") displayFrame = art.stump;
+    if (pineClip) {
+      const frame = stump ? frames.length - 1 : Math.min(frames.length - 1, Math.floor(elapsed * pineFall.fps / 1000));
+      displayFrame = frames[frame];
+    } else if (stump) displayFrame = art.stump;
     else if (tree.state === "FALLING") {
-      const framePosition = elapsed < beforeFallMs
-        ? elapsed / beforeFallMs * 3
-        : 3 + (elapsed - beforeFallMs) / mainFallFrameMs;
+      const legacyElapsed = elapsed * fallMs / duration;
+      const framePosition = legacyElapsed < beforeFallMs
+        ? legacyElapsed / beforeFallMs * 3
+        : 3 + (legacyElapsed - beforeFallMs) / mainFallFrameMs;
       for (const frame of art.frames) {
         if (frame.start > framePosition) break;
         if (frame.image.complete && frame.image.naturalWidth) displayFrame = frame;
@@ -1172,31 +1221,40 @@
     const { image } = displayFrame;
     if (!image.complete || !image.naturalWidth) return;
     const root = node.y + 19;
-    const scale = art.scale * (node.scale ?? 1);
-    const height = image.naturalHeight * scale;
-    const age = now - (hitTimes.get(node) ?? -Infinity);
-    const shake = age < 220 && tree.state === "STANDING" ? Math.sin(age * .07) * 1.4 * (1 - age / 220) : 0;
-    const overlaps = tree.state !== "STUMP" && player.y < node.y && Math.abs(player.x - node.x) < 50 &&
-      player.y + 20 > root - height && player.y - 24 < root - 12;
-    const previous = treeOpacity.get(node) ?? { alpha: 1, time: now };
-    const target = overlaps ? .35 : 1;
-    const step = Math.min(1, (now - previous.time) / harvest.treeSettings.fadeMs);
-    const alpha = previous.alpha + (target - previous.alpha) * step;
-    previous.alpha = alpha;
-    previous.time = now;
-    treeOpacity.set(node, previous);
-    const flipped = tree.state === "STANDING" ? !!node.mirror : tree.direction < 0;
-    const landed = tree.state === "STUMP" && Number.isFinite(tree.fallAt) && elapsed >= fallMs;
-    if (landed) {
-      const canopy = canopyOpacity(elapsed - fallMs);
+    const scale = art.scale * (node.scale ?? 1) * (pineClip ? pineFall.drawScale : 1);
+    const hitAt = standing ? hitTimes.get(node) : undefined;
+    const age = hitAt === undefined ? Infinity : now - hitAt;
+    const shake = age < 220 ? Math.sin(age * .07) * 1.4 * (1 - age / 220) : 0;
+    const overlaps = !stump && player.y < node.y && Math.abs(player.x - node.x) < 50 &&
+      player.y + 20 > root - (displayFrame.rect?.[3] ?? image.naturalHeight) * scale && player.y - 24 < root - 12;
+    let alpha = 1;
+    const fade = treeOpacity.get(node);
+    if (fade) {
+      const target = overlaps ? .35 : 1;
+      const step = Math.min(1, (now - fade.time) / treeFadeMs);
+      alpha = fade.alpha + (target - fade.alpha) * step;
+      if (!overlaps && alpha >= .998) treeOpacity.delete(node);
+      else {
+        fade.alpha = alpha;
+        fade.time = now;
+      }
+    } else if (overlaps) {
+      treeOpacity.set(node, { alpha: 1, time: now });
+    }
+    const flipped = standing ? !!node.mirror : tree.direction < 0;
+    const landed = stump && Number.isFinite(tree.fallAt) && elapsed >= duration;
+    if (landed && !pineClip) {
+      const canopy = canopyOpacity(elapsed - duration);
       if (canopy > 0) drawTreeFrame(art.fallen, node.x, root, flipped, alpha * canopy, scale);
     }
-    if (tree.state === "STANDING" && !displayFrame.angle) {
-      drawStandingTree(node, displayFrame, root, flipped, scale, shake, alpha);
+    if (standing && !displayFrame.angle) {
+      drawStandingTree(node, displayFrame, art, root, flipped, scale, shake, alpha);
       return;
     }
     drawTreeFrame(displayFrame, node.x + shake, root, flipped, alpha, scale);
-    const contactAt = tree.fallAt + beforeFallMs + mainFallFrameMs;
+    // The atlas already contains needles and dust at impact and during the fade.
+    if (pineClip) return;
+    const contactAt = tree.fallAt + (beforeFallMs + mainFallFrameMs) * duration / fallMs;
     if ((tree.state === "FALLING" && wallNow >= contactAt) || landed) {
       treeLandingEffects.draw(ctx, node, root, contactAt, wallNow, camera, art.family);
     }
@@ -1308,6 +1366,7 @@
   }
 
   function changeMap(exit) {
+    if (exit.to === "taif") requestTownFloor();
     changing = true;
     waterOrder = null;
     sittingAt = standingAt = null;
@@ -3737,8 +3796,8 @@
     ctx.restore();
   }
 
-  function drawResource(node, now) {
-    if (node.kind === "wood") return drawTree(node, now);
+  function drawResource(node, now, wallNow) {
+    if (node.kind === "wood") return drawTree(node, now, wallNow);
     const def = kinds[node.kind];
     const age = now - (hitTimes.get(node) ?? -Infinity);
     const shake = age < settings.shakeMs ? Math.sin((settings.shakeMs - age) * .07) * 3.5 * (1 - age / settings.shakeMs) : 0;
@@ -4208,7 +4267,8 @@
   // Scale the static terrain once per resolution. Keep only one extra surface,
   // bounded even when the player has a very large map or a high-DPI screen.
   let backdrop;
-  function drawStandingTree(node, frame, root, flipped, scale, shake, alpha) {
+  const treeCacheBudget = 5000000;
+  function drawStandingTree(node, frame, art, root, flipped, scale, shake, alpha) {
     const { sx, sy, trees } = backdrop;
     const { image, rootX, rootY } = frame;
     const width = Math.ceil(image.naturalWidth * scale * sx);
@@ -4217,26 +4277,34 @@
     const x = Math.round((node.x + shake - camera.x - left * scale) * sx);
     const y = Math.round((root - camera.y - rootY * scale) * sy);
     if (x + width < 0 || y + height < 0 || x >= canvas.width || y >= canvas.height) return;
-    let tile = trees.get(node);
+    // Bucket the cached raster size. Draw at the exact world size and root to
+    // keep silhouettes aligned with falling frames, hitboxes and existing saves.
+    const scaleStep = Math.round((node.scale ?? 1) * 32);
+    const key = art.tier + ":" + scaleStep + ":" + Number(flipped);
+    let tile = trees.get(key);
     if (!tile) {
-      if (backdrop.treePixels + width * height > 5000000) {
+      const rasterScale = art.scale * scaleStep / 32;
+      const rasterWidth = Math.max(1, Math.ceil(image.naturalWidth * rasterScale * sx));
+      const rasterHeight = Math.max(1, Math.ceil(image.naturalHeight * rasterScale * sy));
+      const pixels = rasterWidth * rasterHeight;
+      if (backdrop.treePixels + pixels > treeCacheBudget) {
         drawTreeFrame(frame, node.x + shake, root, flipped, alpha, scale);
         return;
       }
       tile = document.createElement("canvas");
-      tile.width = width;
-      tile.height = height;
+      tile.width = rasterWidth;
+      tile.height = rasterHeight;
       const painter = tile.getContext("2d");
-      if (flipped) { painter.translate(width, 0); painter.scale(-1, 1); }
-      painter.drawImage(image, 0, 0, width, height);
-      trees.set(node, tile);
-      backdrop.treePixels += width * height;
+      if (flipped) { painter.translate(rasterWidth, 0); painter.scale(-1, 1); }
+      painter.drawImage(image, 0, 0, rasterWidth, rasterHeight);
+      trees.set(key, tile);
+      backdrop.treePixels += pixels;
     }
-    ctx.save();
-    ctx.resetTransform();
-    ctx.globalAlpha = alpha;
-    ctx.drawImage(tile, x, y);
-    ctx.restore();
+    // The actor pass is already transformed to world coordinates.
+    // Only fading trees need to touch the context state.
+    if (alpha !== 1) ctx.globalAlpha = alpha;
+    ctx.drawImage(tile, camera.x + x / sx, camera.y + y / sy, width / sx, height / sy);
+    if (alpha !== 1) ctx.globalAlpha = 1;
   }
   function drawFloor(source, sx, sy) {
     if (backdrop?.source !== source || backdrop.sx !== sx || backdrop.sy !== sy) {
@@ -4248,7 +4316,7 @@
         image.height = height;
         image.getContext("2d", { alpha: false }).drawImage(source, 0, 0, source.width * sx, source.height * sy);
       }
-      backdrop = { source, image, sx, sy, trees: new WeakMap(), treePixels: 0 };
+      backdrop = { source, image, sx, sy, trees: new Map(), treePixels: 0 };
     }
     if (backdrop.image === source) {
       ctx.drawImage(source, camera.x, camera.y, camera.width, camera.height, 0, 0, canvas.width, canvas.height);
@@ -4258,7 +4326,8 @@
     }
   }
   function draw(now) {
-    treeLandingEffects.prune(Date.now());
+    const wallNow = Date.now();
+    treeLandingEffects.prune(wallNow);
     if (!floors.has(world.map)) floors.set(world.map, terrain());
     const sx = canvas.width / camera.width, sy = canvas.height / camera.height;
     drawFloor(floors.get(world.map), sx, sy);
@@ -4270,14 +4339,20 @@
     ctx.fillStyle = "#6c4732";
     ctx.font = "600 16px system-ui";
     ctx.textAlign = "center";
-    if (world.map === "taif" && !session?.expedition) {
-      ctx.fillText("Taif Kapısı", gate.x, gate.y + 56);
+    const showTown = world.map === "taif" && floors.get("taif") === townFloor;
+    if (showTown) {
+      taifArt.wayfinding(ctx, city, session?.expedition, inView);
+      if (nearby && !nearby.to) taifArt.threshold(ctx, nearby);
+    } else {
+      if (world.map === "taif" && !session?.expedition) {
+        ctx.fillText("Taif Kapısı", gate.x, gate.y + 56);
+        ctx.fillStyle = "#473123";
+        ctx.fillText(city.eastExit.name, city.eastExit.x - 12, city.eastExit.y - 26);
+      }
       ctx.fillStyle = "#473123";
-      ctx.fillText(city.eastExit.name, city.eastExit.x - 12, city.eastExit.y - 26);
+      if (!session) ctx.fillText(city.exit.name, city.exit.x + 22, city.exit.y - 26);
+      city.places.forEach(drawEntrance);
     }
-    ctx.fillStyle = "#473123";
-    if (!session) ctx.fillText(city.exit.name, city.exit.x + 22, city.exit.y - 26);
-    city.places.forEach(drawEntrance);
     rain.drawGround();
     if (world.map === "rural") dirhemDrops.forEach(drop => drawDirhemDrop(drop, now));
     if (world.map === "rural") drawWoodDrops(now);
@@ -4301,7 +4376,7 @@
         (active(node) || (def.tool === "pickaxe" && now - (hitTimes.get(node) ?? -Infinity) < 120));
     });
     const showEnemy = enemyVisible() || (world.map === "rural" && enemyDeath);
-    const actors = nodes.map(node => ({ y: node.y, draw: time => drawResource(node, time) }));
+    const actors = nodes.map(node => ({ y: node.y, node }));
     const followers = caravanFollowers();
     const leader = riding() && drinkStartedAt === null ? {
       x: player.x, y: player.y, mount: mounts.list[mounts.riding], stride: riddenStride(mounts.list[mounts.riding]), rider: true
@@ -4372,9 +4447,11 @@
       for (const member of traveler.members()) actors.push({ y: member.y, draw: () => drawTraveler(member) });
     }
     actors.sort((a, b) => a.y - b.y);
-    for (const actor of actors) if (actor.y <= player.y) actor.draw(now);
+    const drawActor = actor => actor.node ? drawResource(actor.node, now, wallNow) : actor.draw(now);
+    let actorIndex = 0;
+    for (; actorIndex < actors.length && actors[actorIndex].y <= player.y; actorIndex++) drawActor(actors[actorIndex]);
     drawPlayer(now, leader);
-    for (const actor of actors) if (actor.y > player.y) actor.draw(now);
+    for (; actorIndex < actors.length; actorIndex++) drawActor(actors[actorIndex]);
     drawSpearPickup(now);
     for (const arrow of arrows) if (!(arrow.delay > 0)) drawFlyingArrow(arrow);
     const charge = pickCharge || spearCharge;
@@ -4415,6 +4492,12 @@
         townSkies.set(city, window.KervanciEnvironmentArt.create(townSky, lights));
       }
       townSkies.get(city).air(ctx, camera, player);
+    }
+    if (showTown) {
+      for (const place of city.places) {
+        if (inView(place.x + place.w / 2, place.y, 130)) taifArt.label(ctx, place, player);
+      }
+    } else if (!mapTest && townSky) {
       // Keep shop and house names readable under the night and storm overlays.
       ctx.save();
       ctx.font = "600 16px system-ui";

@@ -248,7 +248,7 @@
     const maximum = key => Math.round(map.width * map.height / 1e6 * config.limits[key] * map.density[key] / 100);
     const reasons = [];
     if (map.tier === 1 && maximum("ores")) reasons.push("Madenler T2’de başlar.");
-    if (count("trees") < maximum("trees")) reasons.push("Ağaçlar için uygun alan sınırlı.");
+    if (count("trees") < Math.min(config.maxTreesPerMap, maximum("trees"))) reasons.push("Ağaçlar için uygun alan sınırlı.");
     if (count("rocks") + count("shrubs") < maximum("rocks") + maximum("shrubs")) {
       reasons.push("T1 kaya ve çalı sayısı Tier hedefi ve boş alana göre sınırlandı.");
     }

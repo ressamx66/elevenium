@@ -6,6 +6,7 @@ window.KervanciRegionConfig = (() => {
     trees: 28, rocks: 10, ores: 20, shrubs: 10, herbivores: 6, predators: 4,
     bandits: 3, water: 3, relief: 6
   };
+  const maxTreesPerMap = 15;
   const tierBands = [
     [100, 0, 0, 0],
     [50, 50, 0, 0],
@@ -141,5 +142,5 @@ window.KervanciRegionConfig = (() => {
     }
     return result;
   }
-  return { version: 4, limits, tierBands, biomes, security, risk, densityLabels, bounds, settings, terrain, profileDensity };
+  return { version: 4, limits, maxTreesPerMap, tierBands, biomes, security, risk, densityLabels, bounds, settings, terrain, profileDensity };
 })();

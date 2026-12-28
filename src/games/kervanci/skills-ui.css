@@ -134,3 +134,22 @@
 @media (prefers-reduced-motion: reduce) {
   #skills-dialog * { scroll-behavior: auto; }
 }
+
+.combat-skill-grid { min-width: 760px; padding: 18px 12px; }
+.combat-skill-row {
+  display: grid;
+  grid-template-columns: 112px repeat(8, minmax(65px, 1fr));
+  align-items: center;
+  min-height: 88px;
+  border-bottom: 1px solid #684c32;
+}
+.combat-skill-row:last-child { border-bottom: 0; }
+.combat-skill-label { color: #efd7ad; font: 700 13px Georgia, serif; }
+#skills-dialog .combat-skill-node {
+  position: relative;
+  transform: none;
+  width: auto;
+  min-height: 76px;
+}
+.combat-skill-node .skill-medallion { width: 40px; height: 40px; }
+.combat-skill-node .skill-medallion img { width: 29px; height: 29px; }

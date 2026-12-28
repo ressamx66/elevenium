@@ -16,6 +16,7 @@
   const generator = window.KervanciRegionGenerator;
   const terrain = window.KervanciTerrain;
   const test = window.KervanciMapTest = { expedition, prepare, ground: window.KervanciTerrainArt?.ground, measure, canStart };
+  test.pineTest = !expedition && params.get("camTest") === "1";
   test.climate = { weather: "auto", event: "auto", season: "auto", clockRate: 1, trails: true, weight: 1 };
   const atlas = window.KervanciHicaz;
   const journey = test.journey = expedition || params.get("dunya") === "1" ? atlas.open({
@@ -65,10 +66,27 @@
       test.settings = config.settings();
       test.error = "Bağlantıdaki ayarlar geçersiz. Varsayılan bölge açıldı.";
     }
+    if (test.pineTest) test.settings.density.trees = 100;
     const start = performance.now();
     const map = generator.generate(test.settings, catalog);
     test.elapsed = performance.now() - start;
     test.install(map);
+    if (test.pineTest) {
+      const trees = map.nodes.filter(node => node.kind === "wood").slice(0, 15);
+      if (trees.length !== 15) throw new Error("Çam testi için 15 ağaç üretilemedi.");
+      for (const node of trees) node.tier = 4;
+      map.nodes = [...map.nodes.filter(node => node.kind !== "wood"), ...trees];
+      test.map.nodes = map.nodes;
+      test.index = generator.spatialIndex(192);
+      world.nodes = map.nodes.map(node => {
+        const live = { ...node, hp: test.catalog.kinds[node.kind].max, respawnAt: 0 };
+        test.index.add(live);
+        return live;
+      });
+      world.treeDrops = [];
+      world.dirhemDrops = [];
+      test.pineTestTrees = trees.length;
+    }
     world.map = "rural";
     if (journey && journey.hero) {
       const { x, y } = world.position || {};
@@ -102,6 +120,15 @@
     world.quick[6] = { kind: "spear", count: 3 };
     if (test.night) window.KervanciSave.state.minute = 1260;
     miningProgress.levels.pickaxe7 = 6;
+    if (test.pineTest) {
+      world.quick[0] = { kind: "axe4", count: 1 };
+      world.selected = 0;
+      for (let tier = 1; tier <= 8; tier++) {
+        const skillId = tier === 1 ? "axe" : "axe" + tier;
+        miningProgress.levels[skillId] = 6;
+        miningProgress.xp[skillId] = 1200 * 2 ** (tier - 1);
+      }
+    }
   }
 
   function enterTown(world, zone) {

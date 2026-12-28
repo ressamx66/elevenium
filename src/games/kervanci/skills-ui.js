@@ -44,7 +44,38 @@ window.KervanciSkills = {
       img.alt = "";
       return img;
     }
+    function combatGraph() {
+      const scroll = el("div", "skill-scroll combat-skill-scroll");
+      const grid = el("div", "combat-skill-grid");
+      for (const skill of harvest.combatSkills) {
+        const row = el("div", "combat-skill-row");
+        row.append(el("span", "combat-skill-label", skillName(skill)));
+        for (let tier = 1; tier <= 8; tier++) {
+          const level = harvest.combatLevel(skill.id, tier);
+          const unlocked = harvest.combatUnlocked(skill.id, tier);
+          const stateClass = !unlocked ? "locked" : level ? "learned" : "available";
+          const node = button("", () => {
+            selected = skill.id;
+            combatTier = tier;
+            message = "";
+            render();
+          }, "skill-node combat-skill-node " + stateClass);
+          node.dataset.skill = skill.id;
+          node.setAttribute("aria-pressed", String(selected === skill.id && combatTier === tier));
+          node.setAttribute("aria-label", skillName(skill) + " T" + tier + ", " + level + "/6");
+          const medal = el("span", "skill-medallion");
+          medal.append(icon(skill.id));
+          node.append(medal, el("span", "skill-name", "T" + tier),
+            el("span", "skill-level", level + "/6"));
+          row.append(node);
+        }
+        grid.append(row);
+      }
+      scroll.append(grid);
+      return scroll;
+    }
     function graph() {
+      if (isCombat()) return combatGraph();
       const scroll = el("div", "skill-scroll");
       const tree = el("div", "skill-tree");
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -167,7 +198,7 @@ window.KervanciSkills = {
       const cost = harvest.combatCost(nextLevel);
       const panel = el("aside", "skill-detail");
       const heading = el("div", "skill-detail-heading");
-      heading.append(icon(id), el("h3", "", skill.name));
+      heading.append(icon(id), el("h3", "", skill.name + " · T" + combatTier));
 
       const bonus = (atLevel) => {
         if (id === "sword") return harvest.combatTime(id, swordCooldown, atLevel) + " ms sald\u0131r\u0131 aral\u0131\u011f\u0131";
@@ -286,6 +317,7 @@ window.KervanciSkills = {
           if (branch === id) return;
           branch = id;
           selected = isCombat() ? "sword" : id;
+          combatTier = 1;
           message = "";
           render();
           dialog.querySelector(".skill-branches [aria-pressed='true']")?.focus();
@@ -294,19 +326,7 @@ window.KervanciSkills = {
         branches.append(control);
       }
       sub.append(branches, el("span", "", state.dirhem + " dirhem"));
-      if (isCombat()) {
-        const tiers = el("div", "skill-branches");
-        for (let tier = 1; tier <= 8; tier++) {
-          const control = button("T" + tier, () => {
-            combatTier = tier;
-            message = "";
-            render();
-          });
-          control.setAttribute("aria-pressed", String(tier === combatTier));
-          tiers.append(control);
-        }
-        sub.append(tiers);
-      }
+
       const layout = el("div", "skill-layout");
       layout.append(graph(), details());
       const support = supplies();
