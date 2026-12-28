@@ -154,7 +154,6 @@
     const suffix = tier === 1 ? "" : tier;
     const wood = "wood" + tier;
     const { [wood]: woodAmount, ...headMaterials } = axeMaterials[index];
-    const woodenHead = tier === 1 ? 2 : 0;
     const headFee = Math.round(price * .5);
     const handleFee = Math.round(price * .2);
     for (const family of ["axe", "pickaxe"]) {
@@ -164,14 +163,15 @@
       const tool = items[kind];
       const label = family === "axe" ? "balta" : "kazma";
       tool.marketPrice = price * 4;
-      items[head] = { name: tool.name + " başı", grams: 650, icon: tool.icon };
-      items[handle] = { name: "T" + tier + " " + label + " sapı", grams: 350, icon: items[wood].icon };
+      items[head] = { name: tool.name + " başı", grams: 650, icon: "alet/parcalar/" + head + ".png" };
+      items[handle] = { name: "T" + tier + " " + label + " sapı", grams: 350, icon: "alet/parcalar/handle" + tier + ".png" };
+      if (tier <= 2) continue;
       toolRecipes[head] = {
-        category: "Aletler", family, shop: "blacksmith",
-        needs: woodenHead ? { [wood]: woodenHead } : headMaterials, price: headFee
+        category: "Aletler", family, shop: tier >= 7 ? "jeweler" : "blacksmith",
+        needs: headMaterials, price: headFee
       };
       toolRecipes[handle] = {
-        category: "Saplar", shop: "carpenter", needs: { [wood]: woodAmount - woodenHead }, price: handleFee
+        category: "Saplar", shop: "carpenter", needs: { [wood]: woodAmount }, price: handleFee
       };
       toolRecipes[kind] = {
         category: "Aletler", shop: family === "axe" ? "carpenter" : "miner",

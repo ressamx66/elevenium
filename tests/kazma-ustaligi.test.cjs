@@ -58,12 +58,12 @@ test("Binekler arası aktarım yarım yığını ve hedef ağırlığını korur
   assert.equal(donkey[1], null);
 });
 
-test("Kazma üretimi ve kullanımı önceki ustalıkla açılır, XP ilgili kazmaya yazılır", () => {
+test("Kazma kullanımı önceki ustalıkla açılır, XP ilgili kazmaya yazılır", () => {
   const { game, state } = createGame();
   const rock = { kind: "stone", hp: 3 };
   assert.equal(game.skillLevel("pickaxe"), 0);
   assert.equal(game.canUsePickaxe("pickaxe"), true);
-  assert.equal(game.craftTool("pickaxe2"), "locked");
+  assert.equal(game.craftTool("pickaxe2"), "invalid");
   assert.equal(game.collect(rock, 1000, "pickaxe2"), false);
   assert.equal(rock.hp, 3);
   assert.equal(game.upgradeMiningSkill("pickaxe"), "xp");
@@ -75,40 +75,54 @@ test("Kazma üretimi ve kullanımı önceki ustalıkla açılır, XP ilgili kazm
   }
   assert.equal(state.dirhem, 850);
   assert.equal(game.miningProgress.xp.pickaxe, 1200);
-  const cargo = [[{ kind: "stone", count: 50 }, { kind: "wood2", count: 20 }]];
-  assert.equal(game.toolRecipes.pickaxeHead2.shop, "blacksmith");
-  assert.equal(game.toolRecipes.pickaxeHandle2.shop, "carpenter");
-  assert.equal(game.toolRecipes.pickaxe2.shop, "miner");
-  assert.equal(game.craftTool("pickaxeHead2", cargo), "ok");
-  assert.equal(game.craftTool("pickaxeHandle2", cargo), "ok");
-  assert.equal(game.craftTool("pickaxe2", cargo), "ok");
-  assert.equal(state.dirhem, 825);
+  assert.equal(game.canUsePickaxe("pickaxe2"), true);
   assert.equal(game.skillLevel("pickaxe2"), 0);
   assert.equal(game.collect(rock, 2000, "pickaxe2"), true);
   assert.equal(game.miningProgress.xp.pickaxe2, 4);
   assert.equal(game.upgradeMiningSkill("pickaxe2"), "xp");
 });
 
-test("Taş balta Akasya odunu ister ve eski siparişte fazla kalan malzeme iade edilir", () => {
+test("T1–T2 atölye tarifleri kaldırılır, pazar fiyatı ve eski siparişlerin iadesi korunur", () => {
   const { game, state } = createGame();
   game.toolOrders.axe2 = { wood: 20, stone: 20, axe: 1 };
-  const cargo = [[{ kind: "stone", count: 50 }, { kind: "wood1", count: 20 }]];
-
-  assert.equal(game.craftTool("axeHandle2", cargo), "missing");
-  assert.equal(game.count("wood1", cargo), 20);
-  assert.equal(game.count("axe2", cargo), 0);
+  for (const family of ["axe", "pickaxe"]) {
+    for (const tier of [1, 2]) {
+      const tool = family + (tier === 1 ? "" : tier);
+      assert.ok(game.items[tool].marketPrice > 0);
+      for (const kind of [tool, family + "Head" + tier, family + "Handle" + tier]) {
+        assert.equal(game.craftTool(kind), "invalid");
+      }
+    }
+  }
   assert.equal(game.refundTool("axe2"), "ok");
   assert.equal(game.toolOrders.axe2, undefined);
-
-  cargo[0][1] = { kind: "wood2", count: 20 };
-  assert.equal(game.craftTool("axeHead2", cargo), "ok");
-  assert.equal(game.craftTool("axeHandle2", cargo), "ok");
-  assert.equal(game.toolRecipes.axe2.shop, "carpenter");
-  assert.equal(game.craftTool("axe2", cargo), "ok");
-  assert.equal(game.count("axe2", cargo), 1);
-  assert.equal(state.dirhem, 975);
   assert.equal(game.count("wood"), 20);
-  assert.equal(game.toolOrders.axe2, undefined);
+  assert.equal(state.dirhem, 1000);
+});
+
+test("T3–T8 baş ve sapları doğru atölyelerde üretilir ve parçaların görselleri bulunur", () => {
+  const { game } = createGame();
+  for (const family of ["axe", "pickaxe"]) {
+    for (const tier of [3, 4, 5, 6, 7, 8]) {
+      const head = family + "Head" + tier;
+      const handle = family + "Handle" + tier;
+      const assembly = game.toolRecipes[family + tier];
+      assert.equal(game.toolRecipes[head].shop, tier >= 7 ? "jeweler" : "blacksmith");
+      assert.equal(game.toolRecipes[handle].shop, "carpenter");
+      assert.equal(assembly.shop, family === "axe" ? "carpenter" : "miner");
+      assert.equal(assembly.needs[head], 1);
+      assert.equal(assembly.needs[handle], 1);
+      for (const kind of [head, handle]) {
+        const png = readFileSync(join(__dirname, "../assets/image", game.items[kind].icon));
+        assert.equal(png.toString("ascii", 1, 4), "PNG");
+        assert.equal(png[25], 6);
+      }
+    }
+  }
+  const cargo = [[{ kind: "bronzeBar", count: 4 }, { kind: "wood3", count: 32 }]];
+  assert.equal(game.craftTool("axeHead3", cargo), "ok");
+  assert.equal(game.craftTool("axeHandle3", cargo), "ok");
+  assert.equal(game.craftTool("axe3", cargo), "ok");
 });
 
 test("Bal su ihtiyacını artırır ve süresi dolana kadar yeniden yenemez", () => {

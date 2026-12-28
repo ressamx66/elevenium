@@ -5113,8 +5113,10 @@
       card.append(image, title, materials, fee, track);
       const location = document.createElement("p");
       location.className = "recipe-location";
+      const head = Object.keys(recipe.needs).find(id => harvest.toolRecipes[id]?.family === family);
+      const headShop = harvest.toolRecipes[head]?.shop === "jeweler" ? "Kuyumcuda" : "Demircide";
       location.textContent = (recipe.shop === "miner" ? "Madenci" : "Marangoz") +
-        " · Baş Demircide, sap Marangozda üretilir.";
+        " · Baş " + headShop + ", sap Marangozda üretilir.";
       card.insertBefore(location, materials);
       const parent = harvest.pickaxeRequirement(kind);
       if (parent) {
@@ -5123,6 +5125,26 @@
         requirement.textContent = harvest.items[parent].name + " ustalığı 6/6 (" + harvest.skillLevel(parent) + "/6)";
         card.insertBefore(requirement, fee);
       }
+      grid.append(card);
+    }
+    for (const [kind, materials] of Object.entries(harvest.toolOrders)) {
+      if (harvest.toolRecipes[kind] || !harvest.items[kind] ||
+          !kind.startsWith(family) || !Object.values(materials).some(Boolean)) continue;
+      const card = document.createElement("article");
+      card.className = "recipe-card";
+      const title = document.createElement("h3");
+      title.textContent = harvest.items[kind].name + " · Eski sipariş";
+      const refund = document.createElement("button");
+      refund.type = "button";
+      refund.className = "recipe-track-guide";
+      refund.textContent = "Malzemeyi geri al";
+      refund.addEventListener("click", () => {
+        const result = harvest.refundTool(kind);
+        if (result === "ok") renderRecipeGuide(family);
+        else if (result === "partial") refund.textContent = "Kalan malzemeyi geri al";
+        else refund.textContent = "Çantada yer açıp tekrar dene";
+      });
+      card.append(title, refund);
       grid.append(card);
     }
   }

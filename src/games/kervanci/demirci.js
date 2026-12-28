@@ -190,6 +190,7 @@ window.KervanciWorkshop = {
     function render() {
       const isSmith = shop === "blacksmith";
       const isCarpenter = shop === "carpenter";
+      const isJeweler = shop === "jeweler";
       const specialistTitle = {
         miner: "Kazma montajı",
         shieldmaster: "Kalkan üretimi",
@@ -207,7 +208,7 @@ window.KervanciWorkshop = {
       stationNav.hidden = !isSmith;
       stationButtons.forEach((control, index) => control.setAttribute("aria-pressed", String(stations[index] === station)));
       const crafting = isSmith && station.id === "forge" && !query;
-      hint.hidden = !crafting && !specialistTitle && !isCarpenter;
+      hint.hidden = !crafting && !specialistTitle && !isCarpenter && !isJeweler;
       categoryNav.hidden = !crafting;
       categoryNav.replaceChildren();
       toolNav.hidden = !crafting || selectedCategory !== "Aletler";
@@ -259,7 +260,7 @@ window.KervanciWorkshop = {
         if (selectedCategory === "Aletler") recipes = recipes.filter(([, recipe]) => recipe.family === selectedTool);
       } else {
         recipes = isSmith ? processing.filter(([, recipe]) => (recipe.workshop || "furnace") === station.id) :
-          specialistTitle ? shopRecipes : processing;
+          isJeweler ? [...processing, ...shopRecipes] : shopRecipes;
       }
       const cargo = getCargo();
       grid.replaceChildren(...recipes.map(([kind, recipe]) => isCarpenter && !recipe.needs

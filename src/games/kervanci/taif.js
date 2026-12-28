@@ -41,10 +41,10 @@ window.KERVANCI_TAIF = {
     { id: "knifemaster", name: "Bıçak Ustası", description: "Bıçak ustasının çalışma dükkânı.", x: 660, y: 625, w: 160, h: 126, tint: "#756052" },
     { id: "spearmaster", name: "Mızrak Ustası", description: "Mızrakların hazırlandığı atölye.", x: 1080, y: 637, w: 160, h: 126, tint: "#89633f" },
     { id: "carpenter", name: "Marangoz", description: "Balta ve kazma sapı üretilir, baltalar burada birleştirilir.", x: 1296, y: 637, w: 196, h: 126, tint: "#89633f" },
-    { id: "blacksmith", name: "Demirci", description: "Balta ve kazma başları üretilir, cevherler işlenir.", x: 1296, y: 960, w: 196, h: 126, tint: "#5e5551" },
+    { id: "blacksmith", name: "Demirci", description: "Tunç, demir, gümüş ve altın alet başları üretilir, cevherler işlenir.", x: 1296, y: 960, w: 196, h: 126, tint: "#5e5551" },
     { id: "shieldmaster", name: "Kalkan Ustası", description: "Odun ve maden kullanarak kalkan üretir.", x: 1080, y: 960, w: 160, h: 126, tint: "#65734a" },
     { id: "miner", name: "Madenci", description: "Kazma başı ve sapı burada birleştirilir.", x: 1296, y: 1283, w: 196, h: 126, tint: "#6b625b" },
-    { id: "jeweler", name: "Kuyumcu", description: "Değerli taşların ve madenlerin işlendiği dükkân.", x: 365, y: 1283, w: 226, h: 126, tint: "#a48753" },
+    { id: "jeweler", name: "Kuyumcu", description: "Akik ve elmas işlenir, bu taşlardan balta ve kazma başları üretilir.", x: 365, y: 1283, w: 226, h: 126, tint: "#a48753" },
     { id: "fletcher", name: "Okçu Dükkânı", description: "Yay ve okların hazırlandığı okçu dükkânı.", x: 660, y: 1283, w: 160, h: 126, tint: "#876441" },
     { id: "hunter", name: "Avcı Dükkânı", description: "Av malzemelerinin bulunduğu avcı dükkânı.", x: 1100, y: 1283, w: 160, h: 126, tint: "#65734a" }
   ]
