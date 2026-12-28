@@ -75,8 +75,14 @@ test("Kazma üretimi ve kullanımı önceki ustalıkla açılır, XP ilgili kazm
   }
   assert.equal(state.dirhem, 850);
   assert.equal(game.miningProgress.xp.pickaxe, 1200);
-  const cargo = [[{ kind: "stone", count: 50 }, { kind: "wood2", count: 20 }, { kind: "pickaxe", count: 1 }]];
+  const cargo = [[{ kind: "stone", count: 50 }, { kind: "wood2", count: 20 }]];
+  assert.equal(game.toolRecipes.pickaxeHead2.shop, "blacksmith");
+  assert.equal(game.toolRecipes.pickaxeHandle2.shop, "carpenter");
+  assert.equal(game.toolRecipes.pickaxe2.shop, "miner");
+  assert.equal(game.craftTool("pickaxeHead2", cargo), "ok");
+  assert.equal(game.craftTool("pickaxeHandle2", cargo), "ok");
   assert.equal(game.craftTool("pickaxe2", cargo), "ok");
+  assert.equal(state.dirhem, 825);
   assert.equal(game.skillLevel("pickaxe2"), 0);
   assert.equal(game.collect(rock, 2000, "pickaxe2"), true);
   assert.equal(game.miningProgress.xp.pickaxe2, 4);
@@ -85,19 +91,22 @@ test("Kazma üretimi ve kullanımı önceki ustalıkla açılır, XP ilgili kazm
 
 test("Taş balta Akasya odunu ister ve eski siparişte fazla kalan malzeme iade edilir", () => {
   const { game, state } = createGame();
-  game.toolOrders.axe2 = { wood: 20, stone: 40, axe: 1 };
-  const cargo = [[{ kind: "stone", count: 10 }, { kind: "wood1", count: 20 }]];
+  game.toolOrders.axe2 = { wood: 20, stone: 20, axe: 1 };
+  const cargo = [[{ kind: "stone", count: 50 }, { kind: "wood1", count: 20 }]];
 
-  assert.equal(game.craftTool("axe2", cargo), "partial");
+  assert.equal(game.craftTool("axeHandle2", cargo), "missing");
   assert.equal(game.count("wood1", cargo), 20);
   assert.equal(game.count("axe2", cargo), 0);
+  assert.equal(game.refundTool("axe2"), "ok");
+  assert.equal(game.toolOrders.axe2, undefined);
 
-  cargo[0][0] = { kind: "wood2", count: 20 };
+  cargo[0][1] = { kind: "wood2", count: 20 };
+  assert.equal(game.craftTool("axeHead2", cargo), "ok");
+  assert.equal(game.craftTool("axeHandle2", cargo), "ok");
+  assert.equal(game.toolRecipes.axe2.shop, "carpenter");
   assert.equal(game.craftTool("axe2", cargo), "ok");
   assert.equal(game.count("axe2", cargo), 1);
   assert.equal(state.dirhem, 975);
-  assert.equal(game.toolOrders.axe2.wood, 20);
-  assert.equal(game.refundTool("axe2"), "ok");
   assert.equal(game.count("wood"), 20);
   assert.equal(game.toolOrders.axe2, undefined);
 });

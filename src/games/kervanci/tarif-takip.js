@@ -116,6 +116,7 @@ window.KervanciRecipeTracker = {
       const visit = () => {
         if (!onGoToRecipe(recipe)) {
           go.textContent = recipe.shop === "carpenter" ? "Marangoz'a yaklaş" :
+            recipe.shop === "miner" ? "Madenciye yaklaş" :
             recipe.shop === "jeweler" ? "Kuyumcu'ya yaklaş" :
             recipe.shop === "shieldmaster" ? "Kalkan Ustası’na yaklaş" :
             recipe.shop === "swordmaster" ? "Kılıç Ustası’na yaklaş" :

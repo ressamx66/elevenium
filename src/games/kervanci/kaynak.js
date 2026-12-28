@@ -150,12 +150,32 @@
     { wood8: 960, cutDiamond: 288 }
   ];
   for (const [index, price] of toolPrices.entries()) {
-    const suffix = index === 0 ? "" : index + 1;
+    const tier = index + 1;
+    const suffix = tier === 1 ? "" : tier;
+    const wood = "wood" + tier;
+    const { [wood]: woodAmount, ...headMaterials } = axeMaterials[index];
+    const woodenHead = tier === 1 ? 2 : 0;
+    const headFee = Math.round(price * .5);
+    const handleFee = Math.round(price * .2);
     for (const family of ["axe", "pickaxe"]) {
-      const previous = index > 0 ? family + (index === 1 ? "" : index) : null;
-      const materials = axeMaterials[index];
-      toolRecipes[family + suffix] = {
-        category: "Aletler", needs: previous ? { ...materials, [previous]: 1 } : { ...materials }, price
+      const kind = family + suffix;
+      const head = family + "Head" + tier;
+      const handle = family + "Handle" + tier;
+      const tool = items[kind];
+      const label = family === "axe" ? "balta" : "kazma";
+      tool.marketPrice = price * 4;
+      items[head] = { name: tool.name + " başı", grams: 650, icon: tool.icon };
+      items[handle] = { name: "T" + tier + " " + label + " sapı", grams: 350, icon: items[wood].icon };
+      toolRecipes[head] = {
+        category: "Aletler", family, shop: "blacksmith",
+        needs: woodenHead ? { [wood]: woodenHead } : headMaterials, price: headFee
+      };
+      toolRecipes[handle] = {
+        category: "Saplar", shop: "carpenter", needs: { [wood]: woodAmount - woodenHead }, price: handleFee
+      };
+      toolRecipes[kind] = {
+        category: "Aletler", shop: family === "axe" ? "carpenter" : "miner",
+        needs: { [head]: 1, [handle]: 1 }, price: price - headFee - handleFee
       };
     }
   }
@@ -1588,7 +1608,11 @@
     skillLevel, skillCost, upgradeMiningSkill, prepareEquipmentForUse, axeMultiplier,
     combatSkills, combatSkill, combatLevel, combatXp, combatGoal, combatCost,
     combatTime, awardCombatXp, upgradeCombatSkill, maxDurability, combatKey, combatUnlocked, weaponUsable,
-    combatTierItem: (id, tier) => Object.keys(items).find(kind => items[kind].weapon === id && items[kind].weaponTier === tier),
+    combatTierItem: (id, tier) => {
+      const tierItem = id + tier;
+      if (items[tierItem]?.weapon === id && items[tierItem].weaponTier === tier) return tierItem;
+      return Object.keys(items).find(kind => items[kind].weapon === id && items[kind].weaponTier === tier);
+    },
     eatHoney, useZItem, eatChili, canLoadZ, loadZ, unloadZ, axeInterval, honeyDurationMs, chiliDurationMs, movementSupplyMultiplier,
     transferMount, mountTransferPlan, clearInventoryDrag
   };

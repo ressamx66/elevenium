@@ -685,6 +685,9 @@
     if (item.weapon === "knife") {
       equipment[kind] = { height: 28, mustafaHeight: 19, normalized: true, grip: [.5, .77], axis: [.35, -.7], mirror: 1, mirrorWest: -1 };
     }
+    if (item.marketGroup === "sword") {
+      equipment[kind] = { ...equipment.sword, normalized: true, grip: [.5, .18], axis: [0, 1] };
+    }
     if (!item.tool || kind === item.tool) continue;
     actionClips[kind] = actionClips[item.tool];
     equipment[kind] = { ...equipment[item.tool] };
@@ -950,6 +953,13 @@
     target === deer ? world.map === "rural" && !deer.fall : enemyVisible(target);
   let enemyDeath = null;
   const selectedItem = () => harvest.equippedWeapon()?.kind;
+  function heldEquipment(kind) {
+    if (kind === "knife" || kind === "sword") {
+      const item = selectedItem();
+      if (harvest.items[item]?.weapon === kind) return equipment[item] ?? equipment[kind];
+    }
+    return equipment[kind];
+  }
   const selectedKind = () => {
     const kind = selectedItem();
     const item = harvest.items[kind];
@@ -1563,7 +1573,7 @@
   const waterskinGrid = waterskinMarket.querySelector(".waterskin-market-grid");
   const waterskinFeedback = document.getElementById("waterskin-market-feedback");
   const waterskinBalance = document.getElementById("waterskin-market-balance");
-  const equipmentMarket = new Map(["shield", "sword", "spear", "knife"].map(group => [group, {
+  const equipmentMarket = new Map(["shield", "sword", "spear", "knife", "axe", "pickaxe"].map(group => [group, {
     grid: document.getElementById(group + "-market-grid"),
     feedback: document.getElementById(group + "-market-feedback")
   }]));
@@ -1632,8 +1642,9 @@
     waterskinGrid.append(card);
   }
   for (const [kind, item] of Object.entries(harvest.items)) {
-    const section = equipmentMarket.get(item.marketGroup);
+    const section = equipmentMarket.get(item.marketGroup ?? item.tool);
     if (!section) continue;
+    const cost = item.marketPrice ?? item.price;
     const { grid, feedback } = section;
     const card = document.createElement("article");
     card.className = "waterskin-market-card";
@@ -1643,14 +1654,14 @@
     const name = document.createElement("h4");
     name.textContent = item.name;
     const price = document.createElement("strong");
-    price.textContent = item.price.toLocaleString("tr-TR") + " dirhem";
+    price.textContent = cost.toLocaleString("tr-TR") + " dirhem";
     const buy = document.createElement("button");
     buy.type = "button";
     buy.textContent = "Satın al";
     buy.setAttribute("aria-label", item.name + " satın al");
     buy.addEventListener("click", () => {
       feedback.hidden = false;
-      if (state.dirhem < item.price) {
+      if (state.dirhem < cost) {
         feedback.textContent = "Bu ürün için yeterli dirhemin yok.";
         return;
       }
@@ -1658,7 +1669,7 @@
         feedback.textContent = "Envanterinde yeterli yer veya taşıma kapasitesi yok.";
         return;
       }
-      state.dirhem -= item.price;
+      state.dirhem -= cost;
       save();
       harvest.render();
       dirhemLabel.textContent = state.dirhem + " dirhem";
@@ -2247,7 +2258,7 @@
     }
     const action = special.active;
     const kind = action?.kind ?? selectedKind();
-    const tool = kind === "knife" ? equipment[selectedItem()] : equipment[kind];
+    const tool = heldEquipment(kind);
     const clip = actionClips[kind];
     const isMustafa = selectedCharacter === "mustafa";
     const harvesting = isMustafa && !action && clip?.harvest;
@@ -3474,7 +3485,7 @@
       drawSpearPlayer(image, facing, flip, phase);
       return;
     }
-    const tool = kind === "knife" ? equipment[selectedItem()] : equipment[kind];
+    const tool = heldEquipment(kind);
     const clip = actionClips[kind];
     const { shoulder, grip, hidden } = rightArms[facing];
     const sign = flip ? -1 : 1;
@@ -4599,6 +4610,11 @@
     const now = performance.now();
     aim(event);
     if (clip && !harvest.durability(harvest.equippedWeapon())) return showBrokenEquipment(now);
+    const item = harvest.items[selectedItem()];
+    if (clip && !harvest.weaponUsable(harvest.equippedWeapon())) {
+      combatNotice(now, "Bu silah için T" + (item.weaponTier - 1) + " ustalığı 6/6 olmalı.");
+      return;
+    }
     if (!harvest.canUsePickaxe(kind)) {
       notice.textContent = "Bu kazma için " + harvest.items[harvest.pickaxeRequirement(kind)].name + " ustalığı 6/6 olmalı.";
       notice.hidden = false;
@@ -4899,7 +4915,8 @@
       const tier = Number(match[1]);
       const suffixedTier = tier === 1 ? "" : String(tier);
       const kind = equipmentFamily === "axe" || equipmentFamily === "pickaxe"
-        ? equipmentFamily + suffixedTier : harvest.combatTierItem(equipmentFamily, tier);
+        ? equipmentFamily + suffixedTier
+        : equipmentFamily === "bow" && tier === 1 ? "bow" : equipmentFamily + tier;
       if (!kind || !harvest.items[kind]) {
         commandResult.textContent = "Bu tier için ekipman tanımı bulunamadı.";
         return;
@@ -4910,8 +4927,10 @@
         return;
       }
       const prepared = match[2] ? harvest.prepareEquipmentForUse(kind) : null;
+      const locked = !harvest.weaponUsable({ kind });
       commandResult.textContent = harvest.items[kind].name + " verildi." +
-        (prepared ? " XP şartı tamamlandı, önceki tier kilitleri açıldı. Kullanıma hazır." : "");
+        (prepared ? " XP şartı tamamlandı, önceki tier kilitleri açıldı. Kullanıma hazır." :
+          locked ? " Kullanım kilidini açmak için " + command + " " + tier + "+ yaz." : "");
       return;
     }
     if (command === "/harita") {
@@ -5092,6 +5111,11 @@
       track.textContent = recipeTracker.isTracked(kind) ? "Eksikleri Göster" : "Takip Et";
       track.addEventListener("click", () => recipeTracker.track(kind));
       card.append(image, title, materials, fee, track);
+      const location = document.createElement("p");
+      location.className = "recipe-location";
+      location.textContent = (recipe.shop === "miner" ? "Madenci" : "Marangoz") +
+        " · Baş Demircide, sap Marangozda üretilir.";
+      card.insertBefore(location, materials);
       const parent = harvest.pickaxeRequirement(kind);
       if (parent) {
         const requirement = document.createElement("p");
@@ -5416,7 +5440,7 @@
         startDrinking(performance.now());
         return;
       }
-      if (["blacksmith", "jeweler", "carpenter", "shieldmaster", "swordmaster", "spearmaster", "knifemaster"].includes(nearby.id)) {
+      if (["blacksmith", "jeweler", "carpenter", "miner", "shieldmaster", "swordmaster", "spearmaster", "knifemaster"].includes(nearby.id)) {
         openWorkshop(nearby);
         return;
       }
