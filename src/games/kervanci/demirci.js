@@ -89,7 +89,11 @@ window.KervanciWorkshop = {
         hasMaterials &&= enough;
         canDeliver ||= delivered < required && available > 0;
         const line = create("li", enough ? "smith-enough" : "smith-missing");
-        const name = create("span", "", material.name);
+        const materialRecipe = harvest.toolRecipes[input];
+        const sourceShop = materialRecipe ? {
+          blacksmith: "demirci", jeweler: "kuyumcu", carpenter: "marangoz", miner: "madenci"
+        }[materialRecipe.shop] : null;
+        const name = create("span", "", material.name + (sourceShop ? " (" + sourceShop + ")" : ""));
         const quantity = create("strong", "", format.format(available) + "/" + format.format(required));
         line.append(icon(material.icon), name, quantity);
         if (delivered) {
@@ -198,6 +202,12 @@ window.KervanciWorkshop = {
         spearmaster: "Mızrak üretimi",
         knifemaster: "Bıçak üretimi"
       }[shop];
+      const workshopGuides = {
+        blacksmith: "Demirci · T3–T6 tunç, demir, gümüş ve altın balta/kazma başı. Başları alıp ilgili sapa götürün. Akik ve elmas başları Kuyumcuda yapılır. T1–T2 burada üretilmez.",
+        jeweler: "Kuyumcu · T7 akik ve T8 elmas balta/kazma başı. Başları alıp aynı tier sap için Marangoza götürün.",
+        carpenter: "Marangoz · T3–T8 balta ve kazma sapları. T3–T8 balta montajı için aynı tier balta başı ile sapı buraya getirin. Kazma parçalarını Madenciye götürün.",
+        miner: "Madenci · T3–T8 kazma montajı. Aynı tier kazma başı ile sapını Demirci/Kuyumcu ve Marangozdan getirip burada birleştirin."
+      };
       const shopRecipes = Object.entries(harvest.toolRecipes).filter(([, recipe]) =>
         (recipe.shop ?? "blacksmith") === shop);
       const query = normalize(search.value.trim());
@@ -209,6 +219,7 @@ window.KervanciWorkshop = {
       stationButtons.forEach((control, index) => control.setAttribute("aria-pressed", String(stations[index] === station)));
       const crafting = isSmith && station.id === "forge" && !query;
       hint.hidden = !crafting && !specialistTitle && !isCarpenter && !isJeweler;
+      hint.textContent = workshopGuides[shop] || "Malzemeleri parça parça teslim edebilirsin. Ücret, üretim tamamlandığında alınır.";
       categoryNav.hidden = !crafting;
       categoryNav.replaceChildren();
       toolNav.hidden = !crafting || selectedCategory !== "Aletler";

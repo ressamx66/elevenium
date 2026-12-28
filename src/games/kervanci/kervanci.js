@@ -5439,6 +5439,7 @@
       keys.add(event.code);
     }
     if (event.code === "KeyE" && nearby && !playerBusy() && !special.active && !event.repeat) {
+      event.preventDefault();
       keys.clear();
       if (nearby.to) {
         if (session?.journey && window.KervanciHicaz.regions.has(nearby.to)) crossRegion(nearby);
