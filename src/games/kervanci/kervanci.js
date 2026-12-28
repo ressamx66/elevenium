@@ -4813,12 +4813,54 @@
   const commandResult = document.getElementById("command-result");
   const pickaxeCommands = new Map(harvest.miningSkills.map(({ id }) =>
     ["/yt_seviye_kazma_" + harvest.items[id].tier, id]));
+  const mapCommands = new Map([
+    ["/hurma_bahceleri", "hurma"], ["/sidr_vadisi", "sidr"],
+    ["/bakir_tepeleri", "bakir"], ["/sarp_gecit", "sarp"],
+    ["/taif_cevresi", "taif-cevresi"], ["/akasya_ovasi", "akasya"],
+    ["/kuru_dere", "dere"], ["/kara_harre", "harre"],
+    ["/ceylan_vadisi", "vadi"], ["/kervan_vahasi", "vaha"],
+    ["/kizil_kumlar", "kum"], ["/issiz_col", "col"],
+    ["/taif", "taif"], ["/taif_sehri", "taif"]
+  ]);
   const xpNumber = new Intl.NumberFormat("tr-TR");
   const signedXpNumber = new Intl.NumberFormat("tr-TR", { signDisplay: "exceptZero" });
 
   document.getElementById("command-form").addEventListener("submit", event => {
     event.preventDefault();
     const [command, amount, ...extra] = commandInput.value.trim().split(/\s+/);
+    const destination = mapCommands.get(command);
+    if (destination) {
+      if (amount || extra.length) {
+        commandResult.textContent = "Harita ışınlanma komutuna ek değer yazma.";
+        return;
+      }
+      if (!session?.journey) {
+        commandResult.textContent = "Işınlanma komutları yalnızca Dünya veya Sefer haritasında kullanılabilir.";
+        return;
+      }
+      if (destination === "taif") {
+        if (!session.expedition) {
+          commandResult.textContent = "Taif Şehri komutu Sefer oturumunda kullanılabilir.";
+          return;
+        }
+        commandDialog.close();
+        changeMap({ to: "taif", spawn: maps.taif.spawn, facing: 2,
+          message: "Komutla Taif Şehri’ne ışınlandın." });
+        return;
+      }
+      const region = window.KervanciHicaz.regions.get(destination)?.settings;
+      if (!region) {
+        commandResult.textContent = "Harita konumu bulunamadı.";
+        return;
+      }
+      const started = performance.now();
+      const map = window.KervanciRegionGenerator.generate(region, session.catalog);
+      const elapsed = performance.now() - started;
+      commandDialog.close();
+      changeMap({ to: "rural", map, elapsed, spawn: map.spawn, facing: 2,
+        message: "Komutla " + region.name + " konumuna ışınlandın." });
+      return;
+    }
     if (command === "/dirhem") {
       const quantity = Number(amount);
       if (!/^\d+$/.test(amount) || !Number.isSafeInteger(quantity) || quantity < 1 || extra.length) {
