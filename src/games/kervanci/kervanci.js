@@ -4828,6 +4828,21 @@
   document.getElementById("command-form").addEventListener("submit", event => {
     event.preventDefault();
     const [command, amount, ...extra] = commandInput.value.trim().split(/\s+/);
+    if (command === "/harita") {
+      if (amount || extra.length) {
+        commandResult.textContent = "/harita komutuna ek değer yazma.";
+        return;
+      }
+      const destinations = [...mapCommands]
+        .filter(([code]) => code !== "/taif_sehri")
+        .map(([code, id]) => {
+          const name = id === "taif" ? "Taif Şehri · Sefer" :
+            window.KervanciHicaz.regions.get(id)?.settings.name || id;
+          return code + "  —  " + name;
+        });
+      commandResult.textContent = "Harita ışınlanma komutları\n" + destinations.join("\n");
+      return;
+    }
     const destination = mapCommands.get(command);
     if (destination) {
       if (amount || extra.length) {

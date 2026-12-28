@@ -206,7 +206,7 @@ kbd { margin-inline-start: .35rem; color: #f1bd79; }
   font: 1rem monospace;
 }
 #command-help { color: #d6ba98; font-size: .85rem; }
-#command-result { min-height: 1.55em; margin-bottom: 0; color: #f1bd79; }
+#command-result { min-height: 1.55em; max-height: 11rem; overflow-y: auto; margin-bottom: 0; color: #f1bd79; white-space: pre-line; }
 
 #mosque-dialog {
   width: min(660px, calc(100% - 2rem));
