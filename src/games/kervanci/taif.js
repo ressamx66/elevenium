@@ -93,6 +93,12 @@ window.KervanciMaps = {
   },
   rural: {
     name: "Taif Kırsalı", width: 1920, height: 1440, walls: [], places: [],
+    wildPlants: [
+      { kind: "wildPalm", x: 1640, y: 596 },
+      { kind: "oasisFlax", x: 1722, y: 598 },
+      { kind: "desertHemp", x: 1795, y: 592 },
+      { kind: "wildHemp", x: 1690, y: 527 }
+    ],
     exit: { x: 1800, y: 700, name: "Taif", to: "taif", spawn: { x: 246, y: 700 }, facing: 0 },
     enemySpawn: { x: 1610, y: 738 },
     paths: [{ points: [[1920, 700], [1640, 700], [1420, 750], [1130, 795], [810, 740], [480, 820], [0, 830]], width: 65 }]

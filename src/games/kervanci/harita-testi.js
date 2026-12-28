@@ -168,6 +168,7 @@
           color: config.risk[next.security].color });
       }
     }
+    if (map.id === atlas.start) addTaifPlants(map, rural.wildPlants || []);
     test.index = generator.spatialIndex(192);
     world.nodes = map.nodes.map(node => {
       const delta = journey && journey.nodes[node.id];
@@ -177,6 +178,24 @@
       test.index.add(live);
       return live;
     });
+  }
+
+  function addTaifPlants(map, plants) {
+    const entry = map.entrances.find(gate => gate.side === "west");
+    if (!entry || !plants.length || map.nodes.some(node => node.id === "taif-plant-0")) return;
+    // Try nearby clear ground on either side of the entrance.
+    for (const east of [130, 200, 270, 340]) {
+      for (const north of [-108, 108, -175, 175]) {
+        const cluster = plants.map(({ kind }, index) => {
+          const x = entry.x + east + index % 2 * 82;
+          const y = entry.y + north + Math.floor(index / 2) * 73;
+          return { kind, x, y, id: "taif-plant-" + index, radius: test.catalog.resourceRadius({ kind }) };
+        });
+        if (!cluster.every(({ x, y }) => canStart(map, x, y) && !terrain.obstacleAt(map, x, y, 34))) continue;
+        map.nodes.push(...cluster);
+        return;
+      }
+    }
   }
 
   function canStart(map, x, y) {

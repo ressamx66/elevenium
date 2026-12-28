@@ -85,6 +85,21 @@
     wood: { tool: "axe", count: 40, max: 10, image: "kaynak/k-agac.png", w: 56, h: 57 },
     food: { tool: "axe", count: 12, max: 5, image: "kaynak/k-berry.png", w: 64, h: 34, sound: "topla_berry.mp3" }
   };
+  const wildPlantAssets = "kaynak/T1-4_Yabani_Bitkiler/";
+  for (const [id, name, body, fiber, w, h] of [
+    ["wildPalm", "Yabani hurma çalısı", "T1-yabani_hurma_calisi", "t1-lif_hurma", 100, 100],
+    ["oasisFlax", "Vaha keteni", "T2-vaha_keteni", "t2-lif_keten", 71, 88],
+    ["desertHemp", "Çöl keneviri", "T3-col_keneviri", "t3-lif_kenevir", 75, 96],
+    ["wildHemp", "Yabani kendir", "T4-yabani_kendir", "t4-lif_kendir", 76, 96]
+  ]) {
+    const reward = id + "Fiber";
+    items[reward] = { name: name + " lifi", grams: 50, icon: wildPlantAssets + fiber + ".png" };
+    kinds[id] = {
+      name, tier: Number(id.match(/\d+$/)?.[0] || (id === "wildPalm" ? 1 : id === "oasisFlax" ? 2 : id === "desertHemp" ? 3 : 4)),
+      tool: "knife", max: 1, image: wildPlantAssets + body + ".png",
+      stump: wildPlantAssets + body + "_kok.png", reward, w, h
+    };
+  }
   // Stable resource IDs keep existing map nodes and inventory stacks compatible.
   // Each row pairs the inventory icon with the map sprite and its world dimensions.
   const minerals = [
@@ -580,7 +595,7 @@
     if (!world.nodes) {
       world.quick[0] = { kind: "axe", count: 1 };
       world.nodes = [];
-      populate(rural, world.nodes, Object.keys(kinds));
+      populate(rural, world.nodes, Object.keys(kinds).filter(kind => kinds[kind].count));
       save();
     } else {
       // Keep old saves' resource positions, damage and respawn timers.
@@ -606,6 +621,10 @@
       return true;
     });
     if (world.nodes.length !== originalNodeCount) save();
+    const missingPlants = (rural.wildPlants || []).filter(({ kind }) =>
+      !world.nodes.some(node => node.kind === kind));
+    for (const plant of missingPlants) world.nodes.push({ ...plant, hp: kinds[plant.kind].max, respawnAt: 0 });
+    if (missingPlants.length) save();
   }
   const treeDrops = world.treeDrops ||= [];
   const treeTiers = new Map();
@@ -823,7 +842,10 @@
         + "/" + maxDurability(stack.kind);
       if (!durability(stack)) combat += " \u00b7 Kullan\u0131lamaz";
     }
-    return item.name + " · Adet: " + stack.count + combat
+    const tier = item.tool === "knife" ? "T" + item.tier + " · "
+      : item.axeTier || item.tier || item.bowTier || item.shieldTier
+        ? "T" + (item.axeTier || item.tier || item.bowTier || item.shieldTier) + " · " : "";
+    return tier + item.name + " · Adet: " + stack.count + combat
       + "\nBirim ağırlık: " + formatWeight(item.grams)
       + "\nToplam ağırlık: " + formatWeight(item.grams * stack.count);
   };
@@ -1106,21 +1128,23 @@
 
   function collect(node, now, tool, carriers = [], player = null) {
     const def = kinds[node.kind];
-    const family = items[tool]?.tool;
+    const item = items[tool];
+    const family = item?.tool ?? item?.weapon;
     if (!family || def.tool !== family || !(node.hp > 0)) return false;
     const equipped = equippedWeapon();
     const activeTool = equipped?.kind === tool ? equipped : null;
     if (activeTool && !durability(activeTool)) return false;
     if (node.kind === "wood") return hitTree(node, now, tool, player);
+    if (def.tool === "knife" && item.tier < def.tier) return false;
     if (family === "pickaxe" && (!canUsePickaxe(tool) || miningDuration(node.kind, tool) === null)) return false;
     if (family === "axe") {
       if (now - (world.lastHit || 0) < axeInterval(now)) return false;
       world.lastHit = now;
     }
-    if (!giveResource(node.kind, carriers)) return "full";
-    if (activeTool && (family === "axe" || family === "pickaxe")) spendWear(wearRecord(activeTool), 1);
+    if (!giveResource(def.reward ?? node.kind, def.reward ? [] : carriers)) return "full";
+    if (activeTool && (family === "axe" || family === "pickaxe" || family === "knife")) spendWear(wearRecord(activeTool), 1);
     if (family === "pickaxe") awardMiningXp(tool, node.kind);
-    if (--node.hp === 0) {
+    if (--node.hp === 0 && !def.stump) {
       const environment = window.KervanciMapTest?.environment;
       node.respawnAt = now + settings.respawnMs * (environment?.regrowth(node.kind) ?? 1);
       if (environment && node.kind === "food") environment.ecology.forage = Math.max(0, environment.ecology.forage - 2);

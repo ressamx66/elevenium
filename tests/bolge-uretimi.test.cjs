@@ -351,6 +351,12 @@ test("Taif seferi eski karakteri bir kez alır, yerel kaynakları ve avı şehre
   const entry = atlas.arrival(map, t.gates[0], "taif");
   assert.ok(t.canStart(map, entry.x, entry.y));
   t.install(map);
+  const plants = world.nodes.filter(node => game.kinds[node.kind].tool === "knife");
+  assert.equal(plants.length, 4);
+  for (const plant of plants) {
+    assert.ok(Math.hypot(plant.x - entry.x, plant.y - entry.y) <= 450);
+    assert.ok(t.index.query(plant.x - 1, plant.y - 1, plant.x + 1, plant.y + 1).includes(plant));
+  }
   world.map = "rural";
   world.position = entry;
   game.bindTrees();

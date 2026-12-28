@@ -700,8 +700,10 @@
   const resourceArt = Object.fromEntries(Object.entries(kinds).map(([kind, def]) => {
     const image = new Image();
     image.src = assetRoot + def.image;
+    const stump = def.stump ? new Image() : null;
+    if (stump) stump.src = assetRoot + def.stump;
     const sound = def.sound ? new Audio("../../../assets/sounds/kaynak/" + def.sound) : null;
-    return [kind, { image, sound }];
+    return [kind, { image, stump, sound }];
   }));
   const { gate, gateTowers, westTowers } = maps.taif;
   const citySolids = [...maps.taif.walls, ...gateTowers, ...westTowers, ...maps.taif.places];
@@ -2647,6 +2649,13 @@
   let lastToolCombatHit = -Infinity;
   function strikeEnemy(now) {
     const weapon = harvest.items[swingItem]?.weapon;
+    if (weapon === "knife" && world.map === "rural") {
+      const plant = resourceInReach(swingAngle, "knife");
+      if (plant) {
+        collectResource(plant, now, swingItem);
+        return;
+      }
+    }
     const combatInterval = weapon === "axe" || weapon === "pickaxe" ? 1200 : 0;
     if (combatInterval && now - lastToolCombatHit < combatInterval) return;
     if (combatInterval) lastToolCombatHit = now;
@@ -3331,16 +3340,19 @@
   }
 
   // Keep closest-point blade contact limited to a single target.
-  function resourceInReach(angle) {
+  function resourceInReach(angle, tool) {
     const dx = Math.cos(angle);
     const dy = Math.sin(angle);
     let target;
     let nearest = Infinity;
     for (const node of resources()) {
       if (!active(node)) continue;
+      const isPlant = kinds[node.kind].tool === "knife";
+      if (isPlant !== (tool === "knife")) continue;
+      if (isPlant && (harvest.items[tool]?.tier || 1) < kinds[node.kind].tier) continue;
       const x = node.x - player.x;
       const y = node.y - player.y;
-      const along = clamp(x * dx + y * dy, settings.reach);
+      const along = clamp(x * dx + y * dy, tool === "knife" ? meleeReach.knife : settings.reach);
       const distance = Math.hypot(x, y);
       if (x * dx + y * dy <= 0 || distance >= nearest ||
           Math.hypot(x - dx * along, y - dy * along) > harvest.resourceHitRadius(node)) continue;
@@ -3827,6 +3839,15 @@
   function drawResource(node, now, wallNow) {
     if (node.kind === "wood") return drawTree(node, now, wallNow);
     const def = kinds[node.kind];
+    const art = resourceArt[node.kind];
+    if (art.stump && node.hp === 0) {
+      const image = art.stump;
+      if (image.complete && image.naturalWidth) {
+        const height = def.w * image.naturalHeight / image.naturalWidth;
+        ctx.drawImage(image, node.x - def.w / 2, node.y + def.h / 2 - height, def.w, height);
+      }
+      return;
+    }
     const age = now - (hitTimes.get(node) ?? -Infinity);
     const shake = age < settings.shakeMs ? Math.sin((settings.shakeMs - age) * .07) * 3.5 * (1 - age / settings.shakeMs) : 0;
     const x = node.x + shake;
@@ -3834,12 +3855,16 @@
     ctx.beginPath();
     ctx.ellipse(x, node.y + def.h * .34, def.w * .42, def.h * .11, 0, 0, Math.PI * 2);
     ctx.fill();
-    const image = resourceArt[node.kind].image;
+    const image = art.image;
     if (image.complete && image.naturalWidth) {
       ctx.save();
       if (def.tool === "pickaxe" && age < 120) ctx.filter = "brightness(" + (1 + .35 * (1 - age / 120)) + ")";
       ctx.drawImage(image, x - def.w / 2, node.y - def.h / 2, def.w, def.h);
       ctx.restore();
+    }
+    if (def.tool === "knife") {
+      label("T" + def.tier + " " + def.name, x, node.y - def.h / 2 - 10);
+      return;
     }
     if (def.tool === "pickaxe") return;
     if (node.hp === null || node.hp >= def.max) return;
@@ -4401,7 +4426,7 @@
       if (node.kind === "wood") return inView(node.x, node.y, 330);
       const def = kinds[node.kind];
       return inView(node.x, node.y, Math.max(def.w, def.h) / 2 + 18) &&
-        (active(node) || (def.tool === "pickaxe" && now - (hitTimes.get(node) ?? -Infinity) < 120));
+        (active(node) || def.stump || (def.tool === "pickaxe" && now - (hitTimes.get(node) ?? -Infinity) < 120));
     });
     const showEnemy = enemyVisible() || (world.map === "rural" && enemyDeath);
     const actors = nodes.map(node => ({ y: node.y, node }));

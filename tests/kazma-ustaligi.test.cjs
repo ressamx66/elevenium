@@ -15,12 +15,37 @@ function createGame() {
     KervanciMaps: { rural: { width: 4000, height: 4000, exit: { x: 0, y: 0 }, enemySpawn: { x: 0, y: 0 } } },
     dispatchEvent(event) { events.push(event); }
   };
+  runInNewContext(readFileSync(join(__dirname, "../src/games/kervanci/taif.js"), "utf8"), { window });
   runInNewContext(readFileSync(join(__dirname, "../src/games/kervanci/ibadet.js"), "utf8"), { window });
   runInNewContext(readFileSync(join(__dirname, "../src/games/kervanci/kaynak.js"), "utf8"), {
     window, document: { getElementById: element, createElement: element }, Event, CustomEvent
   });
   return { game: window.KervanciKaynak, state, events };
 }
+
+test("Taif kırsalındaki dört bitki yalnızca bıçakla bir kez toplanır ve sapı kalır", () => {
+  const { game } = createGame();
+  const plants = game.world.nodes.filter(node => game.kinds[node.kind].tool === "knife");
+  assert.equal(plants.length, 4);
+  assert.equal(new Set(plants.map(plant => plant.kind)).size, 4);
+  for (const plant of plants) {
+    const def = game.kinds[plant.kind];
+    for (const asset of [def.image, def.stump, game.items[def.reward].icon]) {
+      const png = readFileSync(join(__dirname, "../assets/image", asset));
+      assert.equal(png.toString("ascii", 1, 4), "PNG");
+      assert.equal(png[25], 6);
+    }
+    assert.equal(game.collect(plant, 1000, "axe"), false);
+    assert.equal(game.collect(plant, 1000, "pickaxe"), false);
+    assert.equal(game.collect(plant, 1000, "sword1"), false);
+    assert.equal(game.collect(plant, 1000, "knife1"), true);
+    assert.equal(plant.hp, 0);
+    assert.equal(game.count(def.reward), 1);
+    assert.equal(game.collect(plant, 2000, "knife1"), false);
+    game.refill(120000);
+    assert.equal(plant.hp, 0);
+  }
+});
 
 test("Yetenek bildirimi yalnızca sonraki XP eşiği ilk kez geçildiğinde oluşur", () => {
   const { game, events } = createGame();
