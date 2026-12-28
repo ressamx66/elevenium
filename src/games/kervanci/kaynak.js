@@ -408,6 +408,54 @@
     const parent = toolSkills.find(skill => skill.id === id)?.parent;
     return !parent || skillLevel(parent) >= 6;
   }
+  function prepareEquipmentForUse(kind) {
+    const item = items[kind];
+    const family = item?.tool || item?.weapon;
+    if (!item || !["axe", "pickaxe", "knife", "spear", "sword", "bow"].includes(family)) return null;
+    const tier = item.axeTier ?? item.bowTier ?? item.weaponTier ?? item.tier ?? 1;
+    if (family === "axe" || family === "pickaxe") {
+      const id = family + (tier === 1 ? "" : tier);
+      const skill = toolSkills.find(entry => entry.id === id);
+      if (!skill) return null;
+      const parents = [];
+      let parent = skill.parent;
+      while (parent) {
+        const entry = toolSkills.find(candidate => candidate.id === parent);
+        if (!entry) return null;
+        parents.unshift(entry);
+        parent = entry.parent;
+      }
+      for (const entry of parents) {
+        miningProgress.xp[entry.id] = Math.max(miningProgress.xp[entry.id] || 0, skillXpTarget(entry, 6));
+        miningProgress.levels[entry.id] = 6;
+      }
+      const level = skillLevel(id);
+      const readyXp = skillXpTarget(skill, Math.min(6, level + 1));
+      const previousXp = miningProgress.xp[id] || 0;
+      miningProgress.xp[id] = Math.max(previousXp, readyXp);
+      if (level < 6 && previousXp < readyXp && canUpgradeToolSkill(id)) notifySkillReady(id, level + 1);
+      save();
+      return { family, tier, xp: miningProgress.xp[id], unlockedTiers: parents.length };
+    }
+
+    const skill = combatSkill(family);
+    if (!skill) return null;
+    for (let previousTier = 1; previousTier < tier; previousTier++) {
+      const key = combatKey(family, previousTier);
+      combatProgress.xp[key] = Math.max(combatXp(family, previousTier), combatGoal(6, previousTier));
+      combatProgress.levels[key] = 6;
+    }
+    const level = combatLevel(family, tier);
+    const readyLevel = Math.min(6, level + 1);
+    const readyXp = combatGoal(readyLevel, tier);
+    const previousXp = combatXp(family, tier);
+    combatProgress.xp[combatKey(family, tier)] = Math.max(previousXp, readyXp);
+    if (level < 6 && previousXp < readyXp && combatUnlocked(family, tier)) {
+      notifySkillReady(combatKey(family, tier), level + 1);
+    }
+    save();
+    return { family, tier, xp: combatXp(family, tier), unlockedTiers: Math.max(0, tier - 1) };
+  }
   function upgradeMiningSkill(id) {
     const skill = toolSkills.find(entry => entry.id === id);
     if (!skill || skillLevel(id) >= 6) return "max";
@@ -491,6 +539,11 @@
   function resourceRadius(node) {
     const def = kinds[node.kind];
     return node.kind === "wood" ? 7 : Math.min(def.w, def.h) * .32;
+  }
+  function resourceHitRadius(node) {
+    // Tree art is much wider than its physical trunk point. Keep movement and
+    // collision at the small radius, while giving axe aim a forgiving trunk area.
+    return node.kind === "wood" ? 34 * (node.scale ?? 1) : resourceRadius(node) + 5;
   }
   if (window.KervanciMapTest) {
     Object.assign(items, {
@@ -591,9 +644,8 @@
       awardToolXp(tool, treeXp[(treeTiers.get(node) ?? 1) - 1]);
       tree.fallAt = now;
       // Saves already in mid-fall still use the legacy duration when this field is absent.
-      if (treeTiers.get(node) === 4 && window.KervanciPineFall) {
-        tree.fallDurationMs = window.KervanciPineFall.durationMs;
-      }
+      const fallClip = window.KervanciTreeFalls?.[treeTiers.get(node)];
+      if (fallClip) tree.fallDurationMs = fallClip.durationMs;
       tree.direction = player && player.x > node.x ? -1 : 1;
       // Charge the final swing for the falling logs before they can be picked up.
       tree.fallWood = Math.min(profile.fallWood, wear?.remaining ?? Infinity);
@@ -1524,7 +1576,7 @@
   });
   render();
   window.KervanciKaynak = { durability, wearRecord, spendWear, wearEquipment, blockWithShield, takeEquippedWeapon, recoverEquipment, equippedWeapon, activeShieldTier, damageAfterArmor, settings, treeSettings, treeDrops, treeCutProfile, updateTrees, items, kinds, world, assetRoot, collect, miningDuration, refill, weight, addItem,
-    treeTiers, bindTrees, treeWoodKinds, treeXp, resourceRadius,
+    treeTiers, bindTrees, treeWoodKinds, treeXp, resourceRadius, resourceHitRadius,
     itemRoom, storeItem, formatWeight, stackTooltip,
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
     recipes, craftAtCarpenter, processing, processAtStation, fitQuantity,
@@ -1533,7 +1585,7 @@
     miningProgress, miningXp, lastMiningXp, changeMiningXp, miningMultiplier, miningKinds, effectiveMiningDuration, requiredPickaxe,
     nearbyFindChance, nearbyFindRadius, tryNearbyFind,
     skillXpTarget, pickaxeRequirement, canUsePickaxe, useMiningSupply, miningSkills, axeSkills, toolSkills, canUpgradeToolSkill,
-    skillLevel, skillCost, upgradeMiningSkill, axeMultiplier,
+    skillLevel, skillCost, upgradeMiningSkill, prepareEquipmentForUse, axeMultiplier,
     combatSkills, combatSkill, combatLevel, combatXp, combatGoal, combatCost,
     combatTime, awardCombatXp, upgradeCombatSkill, maxDurability, combatKey, combatUnlocked, weaponUsable,
     combatTierItem: (id, tier) => Object.keys(items).find(kind => items[kind].weapon === id && items[kind].weaponTier === tier),

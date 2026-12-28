@@ -1125,8 +1125,23 @@
     lowHealth: treeSound("agac_az_can", .42),
     finalHit: treeSound("balta_sonvurus", .62),
     beforeFall: treeSound("agac_devrilme_oncesi", .55),
-    fall: treeSound("agac_devrilme", .65)
+    fall: treeSound("agac_devrilme", .65),
+    fallShort: treeSound("agac_devrilme_kisa", .65)
   };
+
+  function fadeAndStopTreeSound(audio, durationMs, fadeMs = 180) {
+    window.setTimeout(() => {
+      const startedAt = Date.now();
+      const startingVolume = audio.volume;
+      const fade = () => {
+        const progress = Math.min(1, (Date.now() - startedAt) / fadeMs);
+        audio.volume = startingVolume * (1 - progress);
+        if (progress >= 1) audio.pause();
+        else window.setTimeout(fade, 30);
+      };
+      fade();
+    }, Math.max(0, durationMs - fadeMs));
+  }
 
   function playTreeHit(node, falling) {
     if (!falling) {
@@ -1139,9 +1154,20 @@
     playOneShot(treeAudio.finalHit);
     const beforeFall = treeAudio.beforeFall.cloneNode();
     beforeFall.volume = treeAudio.beforeFall.volume;
-    beforeFall.addEventListener("ended", () => {
-      if (world.map === "rural" && !changing) playOneShot(treeAudio.fall);
-    }, { once: true });
+    const clip = window.KervanciTreeFalls?.[harvest.treeTiers.get(node)];
+    if (clip) {
+      const falling = treeAudio.fallShort.cloneNode();
+      falling.volume = treeAudio.fallShort.volume;
+      playOneShot(falling);
+      fadeAndStopTreeSound(beforeFall, clip.impactMs);
+      // The edited file has a quiet tail after its main crash. Fade that tail
+      // shortly after the two-second tree animation reaches its stump frame.
+      fadeAndStopTreeSound(falling, clip.durationMs + 800, 200);
+    } else {
+      beforeFall.addEventListener("ended", () => {
+        if (world.map === "rural" && !changing) playOneShot(treeAudio.fall);
+      }, { once: true });
+    }
     playOneShot(beforeFall);
   }
   const treeParticles = [];
@@ -1151,21 +1177,6 @@
   const treeLandingEffects = window.KervanciTreeEffects.create();
   const { beforeFallMs, fallMs, fadeMs: treeFadeMs } = harvest.treeSettings;
   const mainFallFrameMs = (fallMs - beforeFallMs) / 4;
-  const pineFall = window.KervanciPineFall;
-  let pineFrames;
-  function sharedPineFrames() {
-    if (!pineFrames) {
-      const image = new Image();
-      image.decoding = "async";
-      image.src = assetRoot + pineFall.file;
-      // Every cut pine reads a rectangle from the same decoded texture.
-      pineFrames = pineFall.rects.map(rect => ({
-        image, rect, rootX: pineFall.rootX, rootY: pineFall.rootY, angle: 0
-      }));
-    }
-    return pineFrames;
-  }
-
   function treeBurst(node, now, falling = false) {
     const count = falling ? 12 : 3 + Math.floor(Math.random() * 3);
     for (let i = 0; i < count; i++) {
@@ -1199,16 +1210,19 @@
     const stump = tree.state === "STUMP";
     const elapsed = standing ? 0 : Math.max(0, wallNow - tree.fallAt);
     const art = treeArtByTier.get(harvest.treeTiers.get(node)) ?? treeArt[0];
-    const frames = art.tier === 4 && pineFall ? sharedPineFrames() : null;
-    const pineClip = !standing && frames && tree.fallDurationMs === pineFall.durationMs &&
+    const treeFall = window.KervanciTreeFalls?.[art.tier];
+    const frames = !standing && treeFall ? treeFall.getFrames() : null;
+    const treeClip = !standing && frames && tree.fallDurationMs === treeFall.durationMs &&
       frames[0].image.complete && frames[0].image.naturalWidth;
     const duration = tree.fallDurationMs ?? fallMs;
-    let displayFrame = art.frames[0];
-    if (pineClip) {
-      const frame = stump ? frames.length - 1 : Math.min(frames.length - 1, Math.floor(elapsed * pineFall.fps / 1000));
+    let displayFrame = treeFall?.standing?.image.complete && treeFall.standing.image.naturalWidth
+      ? treeFall.standing : art.frames[0];
+    if (stump) displayFrame = treeFall?.stump?.image.complete && treeFall.stump.image.naturalWidth
+      ? treeFall.stump : art.stump;
+    if (treeClip && !stump) {
+      const frame = Math.min(frames.length - 1, Math.floor(elapsed * treeFall.fps / 1000));
       displayFrame = frames[frame];
-    } else if (stump) displayFrame = art.stump;
-    else if (tree.state === "FALLING") {
+    } else if (!stump && tree.state === "FALLING") {
       const legacyElapsed = elapsed * fallMs / duration;
       const framePosition = legacyElapsed < beforeFallMs
         ? legacyElapsed / beforeFallMs * 3
@@ -1221,7 +1235,9 @@
     const { image } = displayFrame;
     if (!image.complete || !image.naturalWidth) return;
     const root = node.y + 19;
-    const scale = art.scale * (node.scale ?? 1) * (pineClip ? pineFall.drawScale : 1);
+    const usesNewStaticArt = !!treeFall?.standing && (standing || stump) && displayFrame === (standing ? treeFall.standing : treeFall.stump);
+    const usesNewClipArt = !!treeClip;
+    const scale = (usesNewClipArt || usesNewStaticArt ? treeFall.drawScale : art.scale) * (node.scale ?? 1);
     const hitAt = standing ? hitTimes.get(node) : undefined;
     const age = hitAt === undefined ? Infinity : now - hitAt;
     const shake = age < 220 ? Math.sin(age * .07) * 1.4 * (1 - age / 220) : 0;
@@ -1243,7 +1259,7 @@
     }
     const flipped = standing ? !!node.mirror : tree.direction < 0;
     const landed = stump && Number.isFinite(tree.fallAt) && elapsed >= duration;
-    if (landed && !pineClip) {
+    if (landed && !treeClip) {
       const canopy = canopyOpacity(elapsed - duration);
       if (canopy > 0) drawTreeFrame(art.fallen, node.x, root, flipped, alpha * canopy, scale);
     }
@@ -1253,7 +1269,7 @@
     }
     drawTreeFrame(displayFrame, node.x + shake, root, flipped, alpha, scale);
     // The atlas already contains needles and dust at impact and during the fade.
-    if (pineClip) return;
+    if (treeClip) return;
     const contactAt = tree.fallAt + (beforeFallMs + mainFallFrameMs) * duration / fallMs;
     if ((tree.state === "FALLING" && wallNow >= contactAt) || landed) {
       treeLandingEffects.draw(ctx, node, root, contactAt, wallNow, camera, art.family);
@@ -3316,7 +3332,7 @@
       const along = clamp(x * dx + y * dy, settings.reach);
       const distance = Math.hypot(x, y);
       if (x * dx + y * dy <= 0 || distance >= nearest ||
-          Math.hypot(x - dx * along, y - dy * along) > radius(node) + 5) continue;
+          Math.hypot(x - dx * along, y - dy * along) > harvest.resourceHitRadius(node)) continue;
       nearest = distance;
       target = node;
     }
@@ -3392,7 +3408,8 @@
       hitTimes.set(target, now);
       if (target.kind === "wood") {
         const falling = target.tree.state === "FALLING";
-        treeBurst(target, now, falling);
+        const tier = harvest.treeTiers.get(target);
+        if (!(falling && window.KervanciTreeFalls?.[tier])) treeBurst(target, now, falling);
         playTreeHit(target, falling);
       } else if (kinds[target.kind].tool === "pickaxe") {
         miningRewards.push({ node: target, at: now, xp: harvest.miningXp[target.kind] });
@@ -4280,10 +4297,10 @@
     // Bucket the cached raster size. Draw at the exact world size and root to
     // keep silhouettes aligned with falling frames, hitboxes and existing saves.
     const scaleStep = Math.round((node.scale ?? 1) * 32);
-    const key = art.tier + ":" + scaleStep + ":" + Number(flipped);
+    const key = art.tier + ":" + scaleStep + ":" + Number(flipped) + ":" + (image.currentSrc || image.src);
     let tile = trees.get(key);
     if (!tile) {
-      const rasterScale = art.scale * scaleStep / 32;
+      const rasterScale = scale * scaleStep / 32 / (node.scale ?? 1);
       const rasterWidth = Math.max(1, Math.ceil(image.naturalWidth * rasterScale * sx));
       const rasterHeight = Math.max(1, Math.ceil(image.naturalHeight * rasterScale * sy));
       const pixels = rasterWidth * rasterHeight;
@@ -4813,6 +4830,13 @@
   const commandResult = document.getElementById("command-result");
   const pickaxeCommands = new Map(harvest.miningSkills.map(({ id }) =>
     ["/yt_seviye_kazma_" + harvest.items[id].tier, id]));
+  const equipmentCommands = new Map([
+    ["/balta", "axe"], ["/kazma", "pickaxe"],
+    ["/bicak", "knife"], ["/bıçak", "knife"],
+    ["/mizrak", "spear"], ["/mızrak", "spear"],
+    ["/kilic", "sword"], ["/kılıc", "sword"], ["/kılıç", "sword"],
+    ["/yay", "bow"]
+  ]);
   const mapCommands = new Map([
     ["/hurma_bahceleri", "hurma"], ["/sidr_vadisi", "sidr"],
     ["/bakir_tepeleri", "bakir"], ["/sarp_gecit", "sarp"],
@@ -4822,24 +4846,80 @@
     ["/kizil_kumlar", "kum"], ["/issiz_col", "col"],
     ["/taif", "taif"], ["/taif_sehri", "taif"]
   ]);
+  function formatMapCommands(includeAlias) {
+    return [...mapCommands]
+      .filter(([code]) => includeAlias || code !== "/taif_sehri")
+      .map(([code, id]) => {
+        const name = id === "taif" ? "Taif Şehri · Sefer" :
+          window.KervanciHicaz.regions.get(id)?.settings.name || id;
+        return code + "  —  " + name;
+      });
+  }
   const xpNumber = new Intl.NumberFormat("tr-TR");
   const signedXpNumber = new Intl.NumberFormat("tr-TR", { signDisplay: "exceptZero" });
 
   document.getElementById("command-form").addEventListener("submit", event => {
     event.preventDefault();
-    const [command, amount, ...extra] = commandInput.value.trim().split(/\s+/);
+    const [rawCommand, amount, ...extra] = commandInput.value.trim().split(/\s+/);
+    const command = rawCommand.toLocaleLowerCase("tr-TR").normalize("NFC");
+    if (command === "/help") {
+      if (amount || extra.length) {
+        commandResult.textContent = "/help komutuna ek değer yazma.";
+        return;
+      }
+      const tools = [...pickaxeCommands].map(([code, id]) =>
+        code + " <XP>  —  " + harvest.items[id].name + " ustalık XP’sini değiştir.");
+      commandResult.textContent = [
+        "Komutlar",
+        "/help  —  Bu komut listesini göster.",
+        "/harita  —  Harita ışınlanma kodlarını göster.",
+        ...formatMapCommands(true),
+        "/dirhem <miktar>  —  Dirhem ekle.",
+        "/ok <miktar>  —  Ok ekle.",
+        "/mızrak <miktar> veya /mizrak <miktar>  —  Mızrak ekle.",
+        "/balta <1–8>[+]  —  Belirtilen tier baltayı ver.",
+        "/kazma <1–8>[+]  —  Belirtilen tier kazmayı ver.",
+        "/bicak <1–8>[+]  —  Belirtilen tier bıçağı ver.",
+        "/mizrak <1–8>[+]  —  Belirtilen tier mızrağı ver.",
+        "/kilic <1–8>[+]  —  Belirtilen tier kılıcı ver.",
+        "/yay <1–8>[+]  —  Belirtilen tier yayı ver.",
+        "+ kullanılırsa yetenek XP’si tamamlanır, önceki tier kilitleri dirhem harcamadan açılır.",
+        ...tools
+      ].join("\n");
+      return;
+    }
+    const equipmentFamily = equipmentCommands.get(command);
+    const legacySpearQuantity = equipmentFamily === "spear" && /^\d+$/.test(amount || "") && Number(amount) > 8;
+    if (equipmentFamily && !legacySpearQuantity) {
+      const match = /^([1-8])(\+?)$/.exec(amount || "");
+      if (!match || extra.length) {
+        commandResult.textContent = "Tier için 1 ile 8 arasında sayı yaz. XP şartı ve kilitler için sonuna + ekle. Örnek /bicak 8+";
+        return;
+      }
+      const tier = Number(match[1]);
+      const suffixedTier = tier === 1 ? "" : String(tier);
+      const kind = equipmentFamily === "axe" || equipmentFamily === "pickaxe"
+        ? equipmentFamily + suffixedTier : harvest.combatTierItem(equipmentFamily, tier);
+      if (!kind || !harvest.items[kind]) {
+        commandResult.textContent = "Bu tier için ekipman tanımı bulunamadı.";
+        return;
+      }
+      const added = harvest.addItem(kind, 1);
+      if (!added) {
+        commandResult.textContent = "Envanterinde yer veya taşıma kapasitesi yok. Ekipman eklenmedi.";
+        return;
+      }
+      const prepared = match[2] ? harvest.prepareEquipmentForUse(kind) : null;
+      commandResult.textContent = harvest.items[kind].name + " verildi." +
+        (prepared ? " XP şartı tamamlandı, önceki tier kilitleri açıldı. Kullanıma hazır." : "");
+      return;
+    }
     if (command === "/harita") {
       if (amount || extra.length) {
         commandResult.textContent = "/harita komutuna ek değer yazma.";
         return;
       }
-      const destinations = [...mapCommands]
-        .filter(([code]) => code !== "/taif_sehri")
-        .map(([code, id]) => {
-          const name = id === "taif" ? "Taif Şehri · Sefer" :
-            window.KervanciHicaz.regions.get(id)?.settings.name || id;
-          return code + "  —  " + name;
-        });
+      const destinations = formatMapCommands(false);
       commandResult.textContent = "Harita ışınlanma komutları\n" + destinations.join("\n");
       return;
     }

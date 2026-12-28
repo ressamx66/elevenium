@@ -13,8 +13,9 @@ function createGame() {
     dispatchEvent() {}
   };
   const context = { window, location: { search: "" }, URLSearchParams,
+    Image: class { set src(value) { this.url = value; } },
     document: { getElementById: element, createElement: element }, Event, CustomEvent };
-  for (const file of ["ibadet.js", "cam-devrilme.js", "kaynak.js"]) {
+  for (const file of ["ibadet.js", "cam-devrilme.js", "agac-devrilme.js", "kaynak.js"]) {
     runInNewContext(readFileSync(join(__dirname, "../src/games/kervanci", file), "utf8"), context);
   }
   return window.KervanciKaynak;
@@ -87,6 +88,79 @@ test("Çam kütüğe geçtiğinde odun düşer ve eski devrilme kayıtları kend
   assert.equal(pine.tree.state, "FALLING");
   game.updateTrees(pine.tree.fallAt + game.treeSettings.fallMs);
   assert.equal(pine.tree.state, "STUMP");
+});
+
+test("Tier 1–5 yeni atlas kareleri 24 FPS kullanır ve kesim iki saniyede kütüğe geçer", () => {
+  const window = {};
+  runInNewContext(readFileSync(join(__dirname, "../src/games/kervanci/agac-devrilme.js"), "utf8"), {
+    window, Image: class { set src(value) { this.url = value; } }, URLSearchParams
+  });
+  const sizes = [[256,224,8,78,190,1],[224,176,8,68,146,1],[256,192,8,78,160,1],
+    [176,144,8,44,124,2],[640,512,6,196,436,.5]];
+  for (let tier = 1; tier <= 5; tier++) {
+    const clip = window.KervanciTreeFalls[tier];
+    const [width,height,columns,rootX,rootY,drawScale] = sizes[tier-1];
+    assert.equal(clip.fps, 24);
+    assert.equal(clip.frameCount, 48);
+    assert.equal(clip.durationMs, 2000);
+    assert.equal(clip.impactFrame, 24);
+    assert.equal(clip.impactMs, 1000);
+    assert.equal(clip.drawScale, drawScale);
+    const frames = clip.getFrames();
+    assert.equal(frames.length, 48);
+    assert.deepEqual(Array.from(frames[47].rect), [(columns === 6 ? 5 : 7) * width, (columns === 6 ? 7 : 5) * height, width, height]);
+    assert.deepEqual([frames[0].rootX, frames[0].rootY], [rootX, rootY]);
+  }
+  for (let tier = 1; tier <= 5; tier++) {
+    const game = createGame();
+    const tree = [...game.treeTiers].find(([, value]) => value === tier)[0];
+    const start = 2000000;
+    const tool = "axe" + (tier === 1 ? "" : tier);
+    const { interval } = game.treeCutProfile(tree, tool);
+    for (let hit = 1; hit <= 40; hit++) assert.equal(game.collect(tree, start + hit * interval, tool), true);
+    assert.equal(tree.tree.fallDurationMs, 2000);
+    game.updateTrees(tree.tree.fallAt + 1999, () => false);
+    assert.equal(tree.tree.state, "FALLING");
+    game.updateTrees(tree.tree.fallAt + 2000, () => false);
+    assert.equal(tree.tree.state, "STUMP");
+  }
+});
+
+test("Ekipmanı hazır et komutu için tier ustalığının XP hedeflerini doldurur", () => {
+  const game = createGame();
+  const cases = [
+    ["axe8", "axe", 8], ["pickaxe5", "pickaxe", 5],
+    [game.combatTierItem("knife", 7), "knife", 7], [game.combatTierItem("spear", 4), "spear", 4],
+    [game.combatTierItem("sword", 6), "sword", 6], [game.combatTierItem("bow", 8), "bow", 8]
+  ];
+  for (const [kind, family, tier] of cases) {
+    const prepared = game.prepareEquipmentForUse(kind);
+    assert.equal(prepared.family, family);
+    assert.equal(prepared.tier, tier);
+    assert.equal(prepared.unlockedTiers, tier - 1);
+    const item = game.items[kind];
+    if (item.tool === "axe" || item.tool === "pickaxe") {
+      const skillId = family + (tier === 1 ? "" : tier);
+      const skill = game.toolSkills.find(entry => entry.id === skillId);
+      assert.ok(game.miningProgress.xp[skillId] >= game.skillXpTarget(skill, 1));
+      assert.equal(game.skillLevel(skillId), 0);
+      if (family === "pickaxe") assert.equal(game.canUsePickaxe(skillId), true);
+      if (tier > 1) assert.equal(game.skillLevel(family + (tier - 1 === 1 ? "" : tier - 1)), 6);
+    } else {
+      assert.equal(game.combatUnlocked(family, tier), true);
+      assert.ok(game.combatXp(family, tier) >= game.combatGoal(1, tier));
+      assert.equal(game.combatLevel(family, tier), 0);
+      if (tier > 1) assert.equal(game.combatLevel(family, tier - 1), 6);
+    }
+  }
+});
+
+test("Ağaçların balta hedef alanı geniş, fiziksel yarıçapı değişmeden kalır", () => {
+  const game = createGame();
+  const tree = { kind: "wood", scale: 1 };
+  assert.equal(game.resourceRadius(tree), 7);
+  assert.equal(game.resourceHitRadius(tree), 34);
+  assert.equal(Math.round(game.resourceHitRadius({ ...tree, scale: 1.08 }) * 100) / 100, 36.72);
 });
 
 test("Ağaç aralıklı kesilir, ödüller bir kez oluşur ve kısmi toplanır", () => {
@@ -185,7 +259,7 @@ test("Kesim tablosu tüm balta ve ağaç eşleşmelerine uygulanır", () => {
       }
       assert.equal(tree.tree.fallAt, start + duration);
       assert.equal(game.count("wood" + treeTier), during);
-      const landedAt = tree.tree.fallAt + (treeTier === 4 ? 2000 : game.treeSettings.fallMs);
+      const landedAt = tree.tree.fallAt + (treeTier <= 5 ? 2000 : game.treeSettings.fallMs);
       game.updateTrees(landedAt - 1, () => false);
       assert.equal(game.treeDrops.length, 0);
       game.updateTrees(landedAt, () => false);
