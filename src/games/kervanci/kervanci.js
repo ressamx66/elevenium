@@ -2428,7 +2428,7 @@
 
   function canUseClip(clip) {
     if (riding() || special.active || sittingAt !== null || standingAt !== null) return false;
-    return clip && harvest.durability(harvest.equippedWeapon()) > 0 &&
+    return clip && harvest.weaponUsable(harvest.equippedWeapon()) && harvest.durability(harvest.equippedWeapon()) > 0 &&
       (!clip.map || world.map === clip.map) && !playerBusy();
   }
 
@@ -2589,14 +2589,14 @@
 
   function hitWithWeapon(target, weapon, now, sound, amount, wear = harvest.wearRecord(harvest.equippedWeapon())) {
     if (wear.remaining <= 0) return;
-    hitCombatTarget(target, weapon, now, sound, amount);
+    hitCombatTarget(target, weapon, now, sound, amount, wear.weaponTier);
     harvest.wearEquipment(wear, 1);
   }
 
-  function hitCombatTarget(target, weapon, now, sound, amount) {
+  function hitCombatTarget(target, weapon, now, sound, amount, tier = 1) {
     const hpBefore = target.hp;
     applyCombatDamage(target, weapon, now, sound, amount);
-    harvest.awardCombatXp(weapon === "arrow" ? "bow" : weapon, hpBefore - target.hp);
+    harvest.awardCombatXp(weapon === "arrow" ? "bow" : weapon, hpBefore - target.hp, tier);
   }
 
   function applyCombatDamage(target, weapon, now, sound, amount) {
@@ -3032,10 +3032,10 @@
       arrows.splice(i, 1);
       if (hitEnemy) {
         if (arrow.spear) {
-          hitCombatTarget(target, "spear", now, spearImpact, arrow.damage * equipment.spear.chargedMultiplier);
+          hitCombatTarget(target, "spear", now, spearImpact, arrow.damage * equipment.spear.chargedMultiplier, harvest.items[arrow.stack.kind].weaponTier);
           harvest.spendWear(harvest.wearRecord(arrow.stack), 1);
         } else {
-          hitCombatTarget(target, "arrow", now, arrowImpact, arrow.damage * bowTrajectory.damageMultiplier(path, t));
+          hitCombatTarget(target, "arrow", now, arrowImpact, arrow.damage * bowTrajectory.damageMultiplier(path, t), arrow.wear.weaponTier);
           harvest.wearEquipment(arrow.wear, 1);
         }
       } else if (path.blocked) {
@@ -4647,7 +4647,7 @@
   let displayedSkillNotice;
   function showSkillReady({ tool, level }) {
     displayedSkillNotice = { tool, level };
-    skillReadyNotice.textContent = "Ustalık eşiğine ulaştın! · " + (harvest.combatSkill(tool)?.name ?? harvest.items[tool].name) + " " + level + "/6";
+    skillReadyNotice.textContent = "Ustalık eşiğine ulaştın! · " + (harvest.combatSkill(tool.split(":")[0])?.name ?? harvest.items[tool].name) + " " + level + "/6";
     skillReadyNotice.hidden = false;
     skillsButton.classList.add("is-skill-ready");
     skillsButton.setAttribute("aria-label", "Yetenek ağacı · Yeni seviye için XP hazır");
@@ -4666,8 +4666,10 @@
   });
 
   function skillNoticeStillReady({ tool, level }) {
-    if (harvest.combatSkill(tool)) {
-      return harvest.combatLevel(tool) < level && harvest.combatXp(tool) >= harvest.combatGoal(level);
+    const [family, tierText] = tool.split(":");
+    const tier = Number(tierText || 1);
+    if (harvest.combatSkill(family)) {
+      return harvest.combatLevel(family, tier) < level && harvest.combatXp(family, tier) >= harvest.combatGoal(level, tier);
     }
     const skill = harvest.toolSkills.find(entry => entry.id === tool);
     return !!skill && harvest.skillLevel(tool) < level && harvest.miningProgress.xp[tool] >= harvest.skillXpTarget(skill, level);

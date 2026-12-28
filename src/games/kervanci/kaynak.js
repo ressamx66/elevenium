@@ -236,37 +236,54 @@
     { id: "knife", name: "B\u0131\u00e7ak Ustal\u0131\u011f\u0131", x: 650, y: 200, uses: 65 }
   ];
   const combatSkill = id => combatSkills.find(skill => skill.id === id);
-  const combatLevel = id => combatProgress.levels[id] || 0;
-  const combatXp = id => combatProgress.xp[id] || 0;
-  const combatGoal = level => [0, 60, 150, 300, 520, 800, 1200][level];
+  const combatKey = (id, tier = 1) => tier === 1 ? id : id + ":" + tier;
+  const combatLevel = (id, tier = 1) => combatProgress.levels[combatKey(id, tier)] || 0;
+  const combatUnlocked = (id, tier) => tier <= 1 || combatLevel(id, tier - 1) >= 6;
+  function weaponUsable(stack) {
+    const item = items[stack?.kind];
+    return !combatSkill(item?.weapon) || combatUnlocked(item.weapon, item.weaponTier);
+  }
+  function equippedCombatTier(id) {
+    const item = items[equippedWeapon()?.kind];
+    return item?.weapon === id ? item.weaponTier : 1;
+  }
+  const combatXp = (id, tier = 1) => combatProgress.xp[combatKey(id, tier)] || 0;
+  const combatGoal = (level, tier = 1) => {
+    const base = [0, 300, 750, 1500, 2600, 4000, 6000][level];
+    return base === undefined ? undefined : Math.round(base * 1.5 ** (tier - 1));
+  };
   const combatCost = level => [0, 15, 30, 60, 100, 150, 220][level];
-  const combatTime = (id, ms, level = combatLevel(id)) =>
+  const combatTime = (id, ms, level = combatLevel(id, equippedCombatTier(id))) =>
     Math.round(ms * (1 - (combatSkill(id)?.reduction || 0) * level / 6));
-  const extraUses = (id, level = combatLevel(id)) => Math.round((combatSkill(id)?.uses || 0) * level / 6);
+  const extraUses = (id, level = combatLevel(id, equippedCombatTier(id))) => Math.round((combatSkill(id)?.uses || 0) * level / 6);
   const maxDurability = (kind, level) => {
     const item = items[kind];
-    return item?.maxDurability ? item.maxDurability + extraUses(item.weapon, level) : 0;
+    return item?.maxDurability ? item.maxDurability + extraUses(item.weapon, level ?? combatLevel(item.weapon, item.weaponTier)) : 0;
   };
 
-  function awardCombatXp(id, healthLost) {
+  function awardCombatXp(id, healthLost, tier = 1) {
     if (!combatSkill(id) || !(healthLost > 0)) return;
-    const previous = combatXp(id);
-    const total = combatProgress.xp[id] = previous + healthLost;
-    const level = combatLevel(id) + 1;
+    if (!combatUnlocked(id, tier)) return;
+    const key = combatKey(id, tier);
+    const previous = combatXp(id, tier);
+    const total = combatProgress.xp[key] = previous + healthLost;
+    const level = combatLevel(id, tier) + 1;
     save();
-    if (previous < combatGoal(level) && total >= combatGoal(level)) notifySkillReady(id, level);
+    if (level <= 6 && previous < combatGoal(level, tier) && total >= combatGoal(level, tier)) notifySkillReady(key, level);
   }
 
-  function upgradeCombatSkill(id) {
-    const level = combatLevel(id) + 1;
+  function upgradeCombatSkill(id, tier = 1) {
+    const key = combatKey(id, tier);
+    const level = combatLevel(id, tier) + 1;
+    if (!combatUnlocked(id, tier)) return "locked";
     if (!combatSkill(id) || level > 6) return "max";
-    if (combatXp(id) < combatGoal(level)) return "xp";
+    if (combatXp(id, tier) < combatGoal(level, tier)) return "xp";
     if (state.dirhem < combatCost(level)) return "money";
     state.dirhem -= combatCost(level);
-    combatProgress.levels[id] = level;
+    combatProgress.levels[key] = level;
     save();
     render();
-    if (combatXp(id) >= combatGoal(level + 1)) notifySkillReady(id, level + 1);
+    if (level < 6 && combatXp(id, tier) >= combatGoal(level + 1, tier)) notifySkillReady(key, level + 1);
     return "ok";
   }
 
@@ -278,7 +295,7 @@
     if (!stack?.wear) return maxDurability(stack?.kind);
     // A mastery upgrade adds capacity while preserving wear on usable gear.
     if (stack.wear.remaining <= 0) return 0;
-    const bonus = extraUses(items[stack.kind]?.weapon);
+    const bonus = extraUses(items[stack.kind]?.weapon, combatLevel(items[stack.kind]?.weapon, items[stack.kind]?.weaponTier));
     return stack.wear.remaining + bonus - (stack.wear.masteryBonus || 0);
   }
 
@@ -286,8 +303,9 @@
   function wearRecord(stack) {
     const remaining = durability(stack);
     const record = stack.wear ||= { remaining };
+    record.weaponTier = items[stack.kind]?.weaponTier;
     record.remaining = remaining;
-    const bonus = extraUses(items[stack.kind]?.weapon);
+    const bonus = extraUses(items[stack.kind]?.weapon, combatLevel(items[stack.kind]?.weapon, items[stack.kind]?.weaponTier));
     if (bonus) record.masteryBonus = bonus;
     return record;
   }
@@ -1510,7 +1528,8 @@
     skillXpTarget, pickaxeRequirement, canUsePickaxe, useMiningSupply, miningSkills, axeSkills, toolSkills, canUpgradeToolSkill,
     skillLevel, skillCost, upgradeMiningSkill, axeMultiplier,
     combatSkills, combatSkill, combatLevel, combatXp, combatGoal, combatCost,
-    combatTime, awardCombatXp, upgradeCombatSkill, maxDurability,
+    combatTime, awardCombatXp, upgradeCombatSkill, maxDurability, combatKey, combatUnlocked, weaponUsable,
+    combatTierItem: (id, tier) => Object.keys(items).find(kind => items[kind].weapon === id && items[kind].weaponTier === tier),
     eatHoney, useZItem, eatChili, canLoadZ, loadZ, unloadZ, axeInterval, honeyDurationMs, chiliDurationMs, movementSupplyMultiplier,
     transferMount, mountTransferPlan, clearInventoryDrag
   };
