@@ -918,6 +918,7 @@
     blocked: resourceBlocks,
     damagePlayer: (amount, attacker, now) => damagePlayer(now, amount, { type: "enemy", attacker }),
     collect(kind, count, animal) {
+      if (harvest.items[kind]?.knifeLoot) return 0;
       const taken = harvest.addItem(kind, count);
       notice.textContent = taken ? animal.species + " · +" + taken + " " + harvest.items[kind].name : "Çantada yer yok.";
       notice.hidden = false;
@@ -1575,7 +1576,7 @@
   const waterskinGrid = waterskinMarket.querySelector(".waterskin-market-grid");
   const waterskinFeedback = document.getElementById("waterskin-market-feedback");
   const waterskinBalance = document.getElementById("waterskin-market-balance");
-  const equipmentMarket = new Map(["shield", "sword", "spear", "knife", "axe", "pickaxe"].map(group => [group, {
+  const equipmentMarket = new Map(["shield", "sword", "spear", "knife", "axe", "pickaxe", "bow"].map(group => [group, {
     grid: document.getElementById(group + "-market-grid"),
     feedback: document.getElementById(group + "-market-feedback")
   }]));
@@ -2650,6 +2651,28 @@
   function strikeEnemy(now) {
     const weapon = harvest.items[swingItem]?.weapon;
     if (weapon === "knife" && world.map === "rural") {
+      const corpse = wildlife.find(animal => {
+        if (animal.hp || animal.hidden || !Object.keys(animal.drops || {}).some(kind => harvest.items[kind]?.knifeLoot)) return false;
+        const dx = animal.x - player.x, dy = animal.y - player.y;
+        return Math.hypot(dx, dy) <= meleeReach.knife + animal.radius && swordArcContains(dx, dy, animal.radius);
+      });
+      if (corpse) {
+        const kind = Object.keys(corpse.drops).find(id => harvest.items[id]?.knifeLoot);
+        const wear = harvest.wearRecord(harvest.equippedWeapon());
+        if (wear.remaining > 0) {
+          const taken = harvest.addItem(kind, 1);
+          if (taken) {
+            delete corpse.drops[kind];
+            if (!Object.keys(corpse.drops).length) corpse.drops = null;
+            harvest.wearEquipment(wear, 1);
+            storePosition();
+          }
+          notice.textContent = taken ? "+1 " + harvest.items[kind].name : "Çantada yer yok.";
+          notice.hidden = false;
+          noticeUntil = now + 1750;
+        }
+        return;
+      }
       const plant = resourceInReach(swingAngle, "knife");
       if (plant) {
         collectResource(plant, now, swingItem);
@@ -2708,6 +2731,11 @@
   function hitCombatTarget(target, weapon, now, sound, amount, tier = 1) {
     const hpBefore = target.hp;
     applyCombatDamage(target, weapon, now, sound, amount);
+    if (weapon === "spear" && hpBefore > 0 && target.hp === 0) {
+      const type = herds ? target.type : target === fox ? "fox" : target === pars ? "leopard" : target === lion ? "lion" : null;
+      const intestine = harvest.animalIntestines[type];
+      if (intestine) (target.drops ||= {})[intestine] = 1;
+    }
     harvest.awardCombatXp(weapon === "arrow" ? "bow" : weapon, hpBefore - target.hp, tier);
   }
 
@@ -3349,7 +3377,6 @@
       if (!active(node)) continue;
       const isPlant = kinds[node.kind].tool === "knife";
       if (isPlant !== (tool === "knife")) continue;
-      if (isPlant && (harvest.items[tool]?.tier || 1) < kinds[node.kind].tier) continue;
       const x = node.x - player.x;
       const y = node.y - player.y;
       const along = clamp(x * dx + y * dy, tool === "knife" ? meleeReach.knife : settings.reach);
@@ -3863,7 +3890,17 @@
       ctx.restore();
     }
     if (def.tool === "knife") {
-      label("T" + def.tier + " " + def.name, x, node.y - def.h / 2 - 10);
+      const name = "T" + def.tier + " " + def.name;
+      const y = node.y - def.h / 2 - 10;
+      ctx.save();
+      ctx.font = "600 12px system-ui";
+      ctx.textAlign = "center";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#302219";
+      ctx.fillStyle = "#ffe0a0";
+      ctx.strokeText(name, x, y);
+      ctx.fillText(name, x, y);
+      ctx.restore();
       return;
     }
     if (def.tool === "pickaxe") return;
@@ -4466,7 +4503,8 @@
           if (a.hp) drawNearbyWildlifeHealth(a, frame.top + 4, a.hp / a.maxHp);
           if ((mapTest.labels || near) && (a.hp || a.drops)) {
             const label = a.hp ? "T" + a.tier + " " + a.species +
-              (mapTest.labels ? " · " + window.KervanciHerds.labels[a.state] : "") : "Av ganimeti";
+              (mapTest.labels ? " · " + window.KervanciHerds.labels[a.state] : "") :
+              Object.keys(a.drops || {}).some(kind => harvest.items[kind]?.knifeLoot) ? "Bıçakla bağırsak topla" : "Av ganimeti";
             ctx.save();
             ctx.textAlign = "center";
             ctx.font = "600 11px system-ui";
@@ -5140,7 +5178,9 @@
       location.className = "recipe-location";
       const head = Object.keys(recipe.needs).find(id => harvest.toolRecipes[id]?.family === family);
       const headShop = harvest.toolRecipes[head]?.shop === "jeweler" ? "Kuyumcuda" : "Demircide";
-      location.textContent = (recipe.shop === "miner" ? "Madenci" : "Marangoz") +
+      location.textContent = family === "bow"
+        ? "Kol çiftini Marangozda, kabza ve kirişi Okçuda yaptır. Üç parçayı Okçuda birleştir."
+        : (recipe.shop === "miner" ? "Madenci" : "Marangoz") +
         " · Baş " + headShop + ", sap Marangozda üretilir.";
       card.insertBefore(location, materials);
       const parent = harvest.pickaxeRequirement(kind);
@@ -5488,7 +5528,7 @@
         startDrinking(performance.now());
         return;
       }
-      if (["blacksmith", "jeweler", "carpenter", "miner", "shieldmaster", "swordmaster", "spearmaster", "knifemaster"].includes(nearby.id)) {
+      if (["blacksmith", "jeweler", "carpenter", "miner", "shieldmaster", "swordmaster", "spearmaster", "knifemaster", "fletcher"].includes(nearby.id)) {
         openWorkshop(nearby);
         return;
       }
@@ -5665,6 +5705,7 @@
           if (!animal.hp && now - animal.deadAt > 30000 &&
               Math.hypot(player.x - animal.x, player.y - animal.y) > 250) {
             animal.attachedArrows = [];
+            animal.drops = null;
             animal.revive();
           }
         }

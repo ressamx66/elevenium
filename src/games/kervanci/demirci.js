@@ -89,10 +89,10 @@ window.KervanciWorkshop = {
         hasMaterials &&= enough;
         canDeliver ||= delivered < required && available > 0;
         const line = create("li", enough ? "smith-enough" : "smith-missing");
-        const materialRecipe = harvest.toolRecipes[input];
-        const sourceShop = materialRecipe ? {
-          blacksmith: "demirci", jeweler: "kuyumcu", carpenter: "marangoz", miner: "madenci"
-        }[materialRecipe.shop] : null;
+        const source = harvest.toolRecipes[input]?.shop ?? harvest.processing[input]?.station;
+        const sourceShop = {
+          blacksmith: "demirci", jeweler: "kuyumcu", carpenter: "marangoz", miner: "madenci", fletcher: "okçu"
+        }[source];
         const name = create("span", "", material.name + (sourceShop ? " (" + sourceShop + ")" : ""));
         const quantity = create("strong", "", format.format(available) + "/" + format.format(required));
         line.append(icon(material.icon), name, quantity);
@@ -200,13 +200,15 @@ window.KervanciWorkshop = {
         shieldmaster: "Kalkan üretimi",
         swordmaster: "Kılıç üretimi",
         spearmaster: "Mızrak üretimi",
-        knifemaster: "Bıçak üretimi"
+        knifemaster: "Bıçak üretimi",
+        fletcher: "Yay kabzası, kirişi ve montajı"
       }[shop];
       const workshopGuides = {
-        blacksmith: "Demirci · T3–T6 tunç, demir, gümüş ve altın balta/kazma başı. Başları alıp ilgili sapa götürün. Akik ve elmas başları Kuyumcuda yapılır. T1–T2 burada üretilmez.",
-        jeweler: "Kuyumcu · T7 akik ve T8 elmas balta/kazma başı. Başları alıp aynı tier sap için Marangoza götürün.",
-        carpenter: "Marangoz · T3–T8 balta ve kazma sapları. T3–T8 balta montajı için aynı tier balta başı ile sapı buraya getirin. Kazma parçalarını Madenciye götürün.",
-        miner: "Madenci · T3–T8 kazma montajı. Aynı tier kazma başı ile sapını Demirci/Kuyumcu ve Marangozdan getirip burada birleştirin."
+        blacksmith: "T3–T6 alet başları ve külçeler burada üretilir. Yay kabzası için gereken külçeyi Okçuya götür.",
+        jeweler: "T7–T8 alet başları burada üretilir. Yay kabzası için akiki veya elması burada işlettirip Okçuya götür.",
+        carpenter: "Balta ve kazma sapları ile T1–T8 yay kolu çiftleri burada üretilir. Yay kollarını Okçuya, kazma parçalarını Madenciye götür. Balta montajı burada yapılır.",
+        miner: "T3–T8 kazma montajı için aynı tier kazma başı ve sapı getir.",
+        fletcher: "Kabza için tarifteki malzemeyi getir. Külçeleri Demircide, akik ve elması Kuyumcuda işlettir. T1–T4 kiriş için bitki lifi, T5–T8 için hayvan bağırsağı getir. Bağırsak için ilgili hayvanı mızrakla avla, ardından bıçakla topla. Yay montajı için aynı tier kol çifti, kabza ve kiriş gerekir."
       };
       const shopRecipes = Object.entries(harvest.toolRecipes).filter(([, recipe]) =>
         (recipe.shop ?? "blacksmith") === shop);

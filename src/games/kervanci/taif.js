@@ -45,7 +45,7 @@ window.KERVANCI_TAIF = {
     { id: "shieldmaster", name: "Kalkan Ustası", description: "Odun ve maden kullanarak kalkan üretir.", x: 1080, y: 960, w: 160, h: 126, tint: "#65734a" },
     { id: "miner", name: "Madenci", description: "Kazma başı ve sapı burada birleştirilir.", x: 1296, y: 1283, w: 196, h: 126, tint: "#6b625b" },
     { id: "jeweler", name: "Kuyumcu", description: "Akik ve elmas işlenir, bu taşlardan balta ve kazma başları üretilir.", x: 365, y: 1283, w: 226, h: 126, tint: "#a48753" },
-    { id: "fletcher", name: "Okçu Dükkânı", description: "Yay ve okların hazırlandığı okçu dükkânı.", x: 660, y: 1283, w: 160, h: 126, tint: "#876441" },
+    { id: "fletcher", name: "Okçu Dükkânı", description: "Burada yay kabzası ve kirişi hazırlanır, yay parçaları birleştirilir.", x: 660, y: 1283, w: 160, h: 126, tint: "#876441" },
     { id: "hunter", name: "Avcı Dükkânı", description: "Av malzemelerinin bulunduğu avcı dükkânı.", x: 1100, y: 1283, w: 160, h: 126, tint: "#65734a" }
   ]
 };

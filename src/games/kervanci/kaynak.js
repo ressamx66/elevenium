@@ -86,19 +86,31 @@
     food: { tool: "axe", count: 12, max: 5, image: "kaynak/k-berry.png", w: 64, h: 34, sound: "topla_berry.mp3" }
   };
   const wildPlantAssets = "kaynak/T1-4_Yabani_Bitkiler/";
-  for (const [id, name, body, fiber, w, h] of [
-    ["wildPalm", "Yabani hurma çalısı", "T1-yabani_hurma_calisi", "t1-lif_hurma", 100, 100],
-    ["oasisFlax", "Vaha keteni", "T2-vaha_keteni", "t2-lif_keten", 71, 88],
-    ["desertHemp", "Çöl keneviri", "T3-col_keneviri", "t3-lif_kenevir", 75, 96],
-    ["wildHemp", "Yabani kendir", "T4-yabani_kendir", "t4-lif_kendir", 76, 96]
+  const bowFibers = [];
+  for (const [tier, id, name, body, fiber, w, h] of [
+    [1, "wildPalm", "Yabani Hurma Çalısı", "T1-yabani_hurma_calisi", "t1-lif_hurma", 100, 100],
+    [2, "oasisFlax", "Vaha Keteni", "T2-vaha_keteni", "t2-lif_keten", 71, 88],
+    [3, "desertHemp", "Çöl Keneviri", "T3-col_keneviri", "t3-lif_kenevir", 75, 96],
+    [4, "wildHemp", "Yabani Kendir", "T4-yabani_kendir", "t4-lif_kendir", 76, 96]
   ]) {
     const reward = id + "Fiber";
-    items[reward] = { name: name + " lifi", grams: 50, icon: wildPlantAssets + fiber + ".png" };
+    items[reward] = { name: name + " lifi", tier, grams: 50, icon: wildPlantAssets + fiber + ".png" };
+    bowFibers.push(reward);
     kinds[id] = {
-      name, tier: Number(id.match(/\d+$/)?.[0] || (id === "wildPalm" ? 1 : id === "oasisFlax" ? 2 : id === "desertHemp" ? 3 : 4)),
+      name, tier,
       tool: "knife", max: 1, image: wildPlantAssets + body + ".png",
       stump: wildPlantAssets + body + "_kok.png", reward, w, h
     };
+  }
+  const animalIntestines = {};
+  for (const [tier, type, name, file] of [
+    [5, "gazelle", "Ceylan", "ceylan"], [6, "fox", "Tilki", "tilki"],
+    [7, "leopard", "Pars", "pars"], [8, "lion", "Aslan", "aslan"]
+  ]) {
+    const id = "intestine" + tier;
+    animalIntestines[type] = id;
+    items[id] = { name: name + " bağırsağı", tier, grams: 150, knifeLoot: true,
+      icon: "kaynak/bagirsak/t" + tier + "-bgs_" + file + ".jpg" };
   }
   // Stable resource IDs keep existing map nodes and inventory stacks compatible.
   // Each row pairs the inventory icon with the map sprite and its world dimensions.
@@ -205,6 +217,28 @@
     ["Elmas", 2800, 8200, 900, { wood8: 600, cutDiamond: 111 }]
   ];
   const knifeWeights = [250, 350, 400, 450, 500, 550, 600, 650];
+  const bowGripMaterials = ["wood1", "stone", "bronzeBar", "ironBar", "silverBar", "goldBar", "cutAgate", "cutDiamond"];
+  for (const [index, price] of toolPrices.entries()) {
+    const tier = index + 1;
+    const bow = tier === 1 ? "bow" : "bow" + tier;
+    const limbs = "bowLimbs" + tier;
+    const grip = "bowGrip" + tier;
+    const string = "bowString" + tier;
+    const wood = "wood" + tier;
+    const gripMaterial = bowGripMaterials[index];
+    const stringMaterial = bowFibers[index] ?? "intestine" + tier;
+    const category = "Yay ve Oklar";
+    items[bow].marketPrice = price * 4;
+    const partArt = "silah/yays/govde/ty" + tier;
+    items[limbs] = { name: "T" + tier + " Yay kolu çifti", grams: 500, icon: partArt + "-kol.jpg" };
+    items[grip] = { name: "T" + tier + " Yay kabzası", grams: 250, icon: partArt + "-kabza.jpg" };
+    items[string] = { name: "T" + tier + " Yay kirişi", grams: 50, icon: partArt + "-kırıs.jpg" };
+    toolRecipes[limbs] = { category, shop: "carpenter", needs: { [wood]: tier * 2 }, price: Math.ceil(price / 4) };
+    toolRecipes[grip] = { category, shop: "fletcher",
+      needs: { [gripMaterial]: tier }, price: Math.ceil(price / 4) };
+    toolRecipes[string] = { category, shop: "fletcher", needs: { [stringMaterial]: 1 }, price: Math.ceil(price / 4) };
+    toolRecipes[bow] = { category, shop: "fletcher", needs: { [limbs]: 1, [grip]: 1, [string]: 1 }, price: Math.ceil(price / 4) };
+  }
   const knifeIconMaterials = ["ahsap", "stone", "tunc", "demir", "gumus", "altin", "akik", "dia"];
   const spearWeights = [800, 1100, 1300, 1450, 1550, 1650, 1750, 1850];
   const swordWeights = [650, 900, 1100, 1200, 1300, 1400, 1500, 1600];
@@ -842,10 +876,9 @@
         + "/" + maxDurability(stack.kind);
       if (!durability(stack)) combat += " \u00b7 Kullan\u0131lamaz";
     }
-    const tier = item.tool === "knife" ? "T" + item.tier + " · "
-      : item.axeTier || item.tier || item.bowTier || item.shieldTier
-        ? "T" + (item.axeTier || item.tier || item.bowTier || item.shieldTier) + " · " : "";
-    return tier + item.name + " · Adet: " + stack.count + combat
+    const tier = item.axeTier ?? item.tier ?? item.bowTier ?? item.shieldTier ?? item.weaponTier;
+    const name = tier && !/^T\d+\s/.test(item.name) ? "T" + tier + " · " + item.name : item.name;
+    return name + " · Adet: " + stack.count + combat
       + "\nBirim ağırlık: " + formatWeight(item.grams)
       + "\nToplam ağırlık: " + formatWeight(item.grams * stack.count);
   };
@@ -1135,7 +1168,6 @@
     const activeTool = equipped?.kind === tool ? equipped : null;
     if (activeTool && !durability(activeTool)) return false;
     if (node.kind === "wood") return hitTree(node, now, tool, player);
-    if (def.tool === "knife" && item.tier < def.tier) return false;
     if (family === "pickaxe" && (!canUsePickaxe(tool) || miningDuration(node.kind, tool) === null)) return false;
     if (family === "axe") {
       if (now - (world.lastHit || 0) < axeInterval(now)) return false;
@@ -1624,7 +1656,7 @@
     itemRoom, storeItem, formatWeight, stackTooltip,
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
     recipes, craftAtCarpenter, processing, processAtStation, fitQuantity,
-    toolRecipes, toolOrders, craftTool, refundTool,
+    toolRecipes, toolOrders, craftTool, refundTool, animalIntestines,
     setMountCapacityResolver(resolver) { mountCapacity = resolver; },
     miningProgress, miningXp, lastMiningXp, changeMiningXp, miningMultiplier, miningKinds, effectiveMiningDuration, requiredPickaxe,
     nearbyFindChance, nearbyFindRadius, tryNearbyFind,

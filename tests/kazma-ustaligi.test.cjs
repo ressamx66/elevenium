@@ -23,6 +23,32 @@ function createGame() {
   return { game: window.KervanciKaynak, state, events };
 }
 
+test("Sekiz yay aynı tier parçalarla hazırlanır ve Genel Pazar fiyatı vardır", () => {
+  const { game, state } = createGame();
+  state.dirhem = 10000;
+  for (let tier = 1; tier <= 8; tier++) {
+    const bow = tier === 1 ? "bow" : "bow" + tier;
+    const parts = ["bowLimbs", "bowGrip", "bowString"].map(part => part + tier);
+    const recipe = game.toolRecipes[bow];
+    assert.equal(recipe.shop, "fletcher");
+    assert.deepEqual(Object.keys(recipe.needs), parts);
+    assert.ok(game.items[bow].marketPrice > 0);
+    assert.equal(game.toolRecipes[parts[0]].shop, "carpenter");
+    assert.equal(game.toolRecipes[parts[1]].shop, "fletcher");
+    assert.equal(game.toolRecipes[parts[2]].shop, "fletcher");
+    for (const part of parts) {
+      assert.ok(readFileSync(join(__dirname, "../assets/image", game.items[part].icon)).length);
+      for (const [material, amount] of Object.entries(game.toolRecipes[part].needs)) {
+        assert.equal(game.addItem(material, amount), amount);
+      }
+      assert.equal(game.craftTool(part), "ok");
+    }
+    const before = game.count(bow);
+    assert.equal(game.craftTool(bow), "ok");
+    assert.equal(game.count(bow), before + 1);
+  }
+});
+
 test("Taif kırsalındaki dört bitki yalnızca bıçakla bir kez toplanır ve sapı kalır", () => {
   const { game } = createGame();
   const plants = game.world.nodes.filter(node => game.kinds[node.kind].tool === "knife");
