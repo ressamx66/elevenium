@@ -1802,7 +1802,6 @@
   }
 
   function terrain() {
-    if (city.landscape) return city.landscape.ground;
     if (mapTest) return mapTest.ground(mapTest.map);
     const layer = document.createElement("canvas");
     layer.width = city.width;
@@ -4443,8 +4442,12 @@
   function draw(now) {
     const wallNow = Date.now();
     treeLandingEffects.prune(wallNow);
-    if (city.landscape && !city.landscape.ground.naturalWidth) return;
-    if (!floors.has(world.map)) floors.set(world.map, terrain());
+    const landscapeGround = city.landscape?.ground;
+    if (landscapeGround?.complete && landscapeGround.naturalWidth) {
+      if (floors.get(world.map) !== landscapeGround) floors.set(world.map, landscapeGround);
+    } else if (!floors.has(world.map)) {
+      floors.set(world.map, terrain());
+    }
     const sx = canvas.width / camera.width, sy = canvas.height / camera.height;
     drawFloor(floors.get(world.map), sx, sy);
     ctx.save();

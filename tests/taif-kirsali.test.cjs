@@ -4,6 +4,32 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { runInNewContext } = require("node:vm");
 
+test("Rural maps draw a cached fallback while the ground image loads or fails", () => {
+  const source = readFileSync(join(__dirname, "../src/games/kervanci/kervanci.js"), "utf8");
+  const start = source.indexOf("  function draw(now) {");
+  const end = source.indexOf("    ctx.save();", start);
+  const ground = { complete: false, naturalWidth: 0 };
+  const fallback = {};
+  const rendered = [];
+  let fallbackCount = 0;
+  const context = {
+    city: { landscape: { ground } }, world: { map: "rural" }, floors: new Map(),
+    canvas: { width: 800, height: 600 }, camera: { width: 800, height: 600 },
+    treeLandingEffects: { prune() {} },
+    terrain() { fallbackCount++; return fallback; },
+    drawFloor(image) { rendered.push(image); }
+  };
+  runInNewContext(source.slice(start, end) + "}", context);
+  context.draw(0);
+  ground.complete = true; // A failed image is also complete, but has no natural width.
+  context.draw(1);
+  ground.naturalWidth = 3840;
+  context.draw(2);
+  assert.deepEqual(rendered, [fallback, fallback, ground]);
+  assert.equal(fallbackCount, 1);
+  assert.equal(context.floors.get("rural"), ground);
+});
+
 function load(search = "?kirsal2=1") {
   const storage = new Map();
   const location = { search, href: "file:///index.html" + search, assign(url) { this.href = url.href; } };
