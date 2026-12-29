@@ -141,8 +141,9 @@
     const road = { to: atlas.start, name: "Taif Çevresi · T1", color: config.risk.green.color };
     test.gates = zone === "homes" ? [{ ...homes.exit, side: "west", color: "#ffd47d" }] : [
       { ...taif.gate, ...road, side: "south" },
-      { x: taif.exit.x, y: taif.exit.y, ...road, side: "west" },
-      { ...taif.eastExit, side: "east", color: "#ffd47d" }
+      { x: taif.exit.x, y: taif.exit.y, to: "homes", name: "Taif Evleri", side: "west",
+        spawn: { x: 1640, y: 470 }, facing: 4, color: "#ffd47d" },
+      { ...taif.eastExit, ...road, side: "east" }
     ];
   }
 

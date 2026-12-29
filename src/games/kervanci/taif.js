@@ -74,12 +74,12 @@ const homes = [
 window.KervanciMaps = {
   taif: {
     ...window.KERVANCI_TAIF, name: "Taif",
-    eastExit: { x: 1733, y: 818, name: "Taif Evleri", to: "homes", spawn: { x: 280, y: 470 }, facing: 0 },
-    exit: { x: 196, y: 700, name: "Taif Kırsalı", to: "rural", spawn: { x: 1710, y: 700 }, facing: 4 }
+    eastExit: { x: 1733, y: 818, name: "Taif Çevresi", to: "rural", spawn: { x: 1710, y: 700 }, facing: 4 },
+    exit: { x: 196, y: 700, name: "Taif Evleri", to: "homes", spawn: { x: 1640, y: 470 }, facing: 4 }
   },
   homes: {
     name: "Taif Evleri", width: 1920, height: 1200, walls: [],
-    exit: { x: 196, y: 470, name: "Taif", to: "taif", spawn: { x: 1640, y: 818 }, facing: 4 },
+    exit: { x: 196, y: 470, name: "Taif", to: "taif", spawn: { x: 246, y: 700 }, facing: 0 },
     paths: [
       { points: [[180, 470], [1750, 470]], width: 74 },
       { points: [[300, 335], [1630, 335]], width: 66 },
@@ -99,7 +99,7 @@ window.KervanciMaps = {
       { kind: "desertHemp", x: 1795, y: 592 },
       { kind: "wildHemp", x: 1690, y: 527 }
     ],
-    exit: { x: 1800, y: 700, name: "Taif", to: "taif", spawn: { x: 246, y: 700 }, facing: 0 },
+    exit: { x: 1800, y: 700, name: "Taif", to: "taif", spawn: { x: 1665, y: 818 }, facing: 4 },
     enemySpawn: { x: 1610, y: 738 },
     paths: [{ points: [[1920, 700], [1640, 700], [1420, 750], [1130, 795], [810, 740], [480, 820], [0, 830]], width: 65 }]
   }

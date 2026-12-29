@@ -313,7 +313,18 @@ test("Sefer Taif’te başlar, 12 bölgenin her birinden şehre rota bulunur", (
   assert.equal(game.world.quick[0].kind, "axe");
   assert.equal(game.world.nodes.length, 0);
   assert.equal(t.gates.find(g => g.side === "south").to, atlas.start);
-  assert.equal(t.gates.find(g => g.to === "homes").x, window.KervanciMaps.taif.eastExit.x);
+  const homesGate = t.gates.find(g => g.to === "homes");
+  const surroundingsGate = t.gates.find(g => g.side === "east");
+  assert.equal(homesGate.x, window.KervanciMaps.taif.exit.x);
+  assert.equal(homesGate.name, "Taif Evleri");
+  assert.equal(homesGate.spawn.x, 1640);
+  assert.equal(surroundingsGate.x, window.KervanciMaps.taif.eastExit.x);
+  assert.equal(surroundingsGate.to, atlas.start);
+  assert.equal(surroundingsGate.name, "Taif Çevresi · T1");
+  assert.equal(window.KervanciMaps.homes.exit.spawn.x, 246);
+  assert.equal(window.KervanciMaps.homes.exit.spawn.y, 700);
+  assert.equal(window.KervanciMaps.rural.exit.spawn.x, 1665);
+  assert.equal(window.KervanciMaps.rural.exit.spawn.y, 818);
   assert.equal(atlas.regions.size, 12);
   for (const id of atlas.regions.keys()) {
     const outward = atlas.route("taif", id), back = atlas.route(id, "taif");
