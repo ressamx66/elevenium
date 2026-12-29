@@ -919,6 +919,20 @@
   });
   const banditFacing = heading => (Math.round(heading / (Math.PI / 4)) + 10) % 8;
   const enemies = session ? [] : [enemy, bandit];
+  const secondBandit = !session && !terrainPlan && window.KervanciBanditTwo.create(assetRoot, banditHeight);
+  if (secondBandit) {
+    const home = { x: 1410, y: 750 };
+    for (const offset of [0, -45, 45, -90, 90, -135]) {
+      const x = home.x + offset;
+      if (world.nodes.every(node => Math.hypot(x - node.x, home.y - node.y) > bandit.radius + harvest.resourceRadius(node))) {
+        home.x = x;
+        break;
+      }
+    }
+    const stats = { ...banditStats, windup: secondBandit.contacts[0] };
+    secondBandit.actor = { ...bandit, ...home, home, stats, animation: secondBandit };
+    enemies.push(secondBandit.actor);
+  }
   const herdControls = {
     inView: a => inView(a.x, a.y, 140),
     blocked: resourceBlocks,
@@ -1444,6 +1458,9 @@
     bandit.walking = false;
     bandit.alerted = false;
     bandit.returning = true;
+    if (secondBandit) Object.assign(secondBandit.actor, {
+      attackAt: 0, contactAt: -Infinity, walking: false, alerted: false, returning: true
+    });
     notice.hidden = true;
     fade.classList.add("dark");
     setTimeout(() => {
@@ -3355,6 +3372,18 @@
     }
 
     const distance = Math.hypot(player.x - enemy.x, player.y - enemy.y);
+    if (enemy.animation && (enemy.attackAt || now - enemy.contactAt < enemy.animation.tail)) {
+      enemy.animation.advanceAttack(enemy, now, () => {
+        playOneShot(banditWhoosh);
+        const heading = Math.atan2(player.y - enemy.y, player.x - enemy.x);
+        if (enemy.swingHit || distance > enemyStats.reach ||
+            Math.cos(heading - enemy.attackAngle) < Math.SQRT1_2 ||
+            !enemyCanSeePlayer(distance, enemy, enemyStats)) return;
+        enemy.swingHit = true;
+        damagePlayer(now, enemyStats.damage, { type: "enemy", attacker: enemy });
+      });
+      return;
+    }
     if (enemy.alerted && Math.hypot(player.x - enemyHome.x, player.y - enemyHome.y) > enemyStats.leash) {
       enemy.alerted = false;
       enemy.returning = true;
@@ -3390,6 +3419,10 @@
       return;
     }
     if (distance <= enemyStats.reach && now >= enemy.readyAt) {
+      if (enemy.animation) {
+        enemy.swingHit = false;
+        enemy.nextContact = 0;
+      }
       enemy.attackAt = now + enemyStats.windup;
       enemy.attackAngle = heading;
       if (enemy.isBandit) enemy.facing = banditFacing(heading);
@@ -4529,6 +4562,14 @@
     }
     if (showEnemy) actors.push({ y: enemy.y, draw: drawEnemy });
     for (const b of enemies) {
+      if (b.animation && world.map === "rural") {
+        if (inView(b.x, b.y, 140)) actors.push({ y: b.y, draw: time => {
+          b.animation.draw(ctx, b, time);
+          if (b.hp && Math.hypot(b.x - player.x, b.y - player.y) <= WILDLIFE_HEALTH_RANGE)
+            drawHealthBar(b.x, b.y - banditHeight - 3, b.hp / b.stats.hp, b.hp, b.stats.hp);
+        } });
+        continue;
+      }
       if (b.isBandit && enemyVisible(b) && b.x >= camera.x - 80 && b.x <= camera.x + camera.width + 80 &&
           b.y >= camera.y - 20 && b.y <= camera.y + camera.height + 100) {
         actors.push({ y: b.y, draw: now => drawBandit(now, b) });
@@ -5845,6 +5886,12 @@
       refillEnemy(now, bandit, banditHome, banditStats);
       updateEnemy(dt, now, enemy, enemyHome, enemyStats);
       updateEnemy(dt, now, bandit, banditHome, banditStats);
+      if (secondBandit) {
+        const b = secondBandit.actor;
+        refillEnemy(now, b, b.home, b.stats);
+        if (!b.walking) b.walkStart = now;
+        updateEnemy(dt, now, b, b.home, b.stats);
+      }
     } else if (!changing && !modalOpen() && !document.hidden) {
       for (const b of enemies) {
         refillEnemy(now, b, b.home, b.stats);
