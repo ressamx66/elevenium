@@ -408,18 +408,14 @@
     return durability(stack) > 0 ? items[stack.kind].shieldTier : 0;
   }
 
-  function damageAfterArmor(amount, weapon, shieldTier, remaining = Infinity) {
-    if (!(amount > 0)) return 0;
-    const shield = items["shield" + shieldTier];
-    const piercing = ["arrow", "bow", "spear", "pickaxe"].includes(weapon);
-    const armor = piercing ? shield?.pierceArmor : shield?.slashArmor;
-    return Math.max(1, amount - Math.min(remaining, armor || 0));
+  function damageAfterArmor(amount, weapon, shieldTier, remaining = Infinity, strength) {
+    return window.KervanciSavasHesabi.afterArmor(amount, weapon, items["shield" + shieldTier], strength, remaining);
   }
 
   function blockWithShield(amount, weapon) {
     const stack = equippedShield();
     const tier = items[stack?.kind]?.shieldTier;
-    const damage = damageAfterArmor(amount, weapon, tier, durability(stack));
+    const damage = damageAfterArmor(amount, weapon, tier, durability(stack), state.stats.strength?.current);
     if (tier && damage < amount) wearEquipment(wearRecord(stack), amount - damage);
     return damage;
   }

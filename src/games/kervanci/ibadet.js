@@ -1,7 +1,8 @@
 "use strict";
 
 (() => {
-  const settings = { secondsPerHour: 300, capacityLimit: 200, startingMinute: 360, sectionMs: 2000 };
+  const settings = { secondsPerHour: 300, capacityLimit: 200, startingStrength: 50,
+    strengthLimit: 1000, strengthDailyGain: 1, startingMinute: 360, sectionMs: 2000 };
   const attributes = {
     hunger: ["Açlık", "◈", "#ae784b", "Açlığa dayanma kapasitemi artır."],
     thirst: ["Susuzluk", "◆", "#67b5eb", "Susuzluğa dayanma kapasitemi artır."],
@@ -20,9 +21,15 @@
   const statNumber = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2, useGrouping: false });
   const formatStat = value => statNumber.format(value);
   const roundStat = value => Math.round(value * 100) / 100;
+  const clampStrength = value => Number.isFinite(value)
+    ? Math.max(settings.startingStrength, Math.min(settings.strengthLimit, value))
+    : settings.startingStrength;
   const initial = () => ({
     day: 1, minute: settings.startingMinute, dirhem: 25, daily: daily(),
-    stats: Object.fromEntries(Object.keys(attributes).map(key => [key, { current: 50, max: 50 }]))
+    stats: Object.fromEntries(Object.keys(attributes).map(key => {
+      const start = key === "strength" ? settings.startingStrength : 50;
+      return [key, { current: start, max: start }];
+    }))
   });
 
   function create(storage) {
@@ -32,6 +39,9 @@
       const saved = JSON.parse(storage.getItem(key));
       if (saved && saved.stats && saved.daily && Number.isFinite(saved.minute)) state = saved;
     } catch {}
+    const strength = state.stats.strength ||= {};
+    strength.current = clampStrength(strength.current);
+    strength.max = Math.max(strength.current, clampStrength(strength.max));
     const prayerDay = () => state.day - (state.minute < 300 ? 1 : 0);
     state.daily.day ??= prayerDay();
     function syncPrayerDay() {
@@ -101,7 +111,10 @@
           return true;
         }
       }
-      state.stats[stat].max = Math.min(settings.capacityLimit, state.stats[stat].max + 1);
+      const gain = stat === "strength" ? settings.strengthDailyGain : 1;
+      state.stats[stat].max = Math.min(stat === "strength" ? settings.strengthLimit : settings.capacityLimit,
+        state.stats[stat].max + gain);
+      state.stats[stat].current = Math.min(state.stats[stat].max, state.stats[stat].current + gain);
       save();
       return true;
     }
@@ -116,5 +129,5 @@
     return { state, save, advance, current, prayerMode, complete, pending, bonusReady, finishPart, claim, heal };
   }
 
-  window.KervanciIbadet = { settings, attributes, prayers, create, formatStat, roundStat };
+  window.KervanciIbadet = { settings, attributes, prayers, create, formatStat, roundStat, clampStrength };
 })();

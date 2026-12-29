@@ -4,6 +4,7 @@
   const maps = window.KervanciMaps;
   const session = window.KervanciMapTest;
   const harvest = window.KervanciKaynak;
+  const combat = window.KervanciSavasHesabi;
   const { world, settings, kinds, assetRoot, bag } = harvest;
   // Only generated regions use terrain, weather, herds and regional collisions.
   let mapTest = world.map === "rural" ? session : null;
@@ -922,6 +923,7 @@
     inView: a => inView(a.x, a.y, 140),
     blocked: resourceBlocks,
     damagePlayer: (amount, attacker, now) => damagePlayer(now, amount, { type: "enemy", attacker }),
+    attackDamage: (amount, attacker) => combat.attackDamage(amount, attacker.strength, attacker.maxDamageBonuses),
     collect(kind, count, animal) {
       if (harvest.items[kind]?.knifeLoot) return 0;
       const taken = harvest.addItem(kind, count);
@@ -2747,20 +2749,22 @@
 
   function hitCombatTarget(target, weapon, now, sound, amount, tier = 1) {
     const hpBefore = target.hp;
-    applyCombatDamage(target, weapon, now, sound, amount);
+    const shield = harvest.items["shield" + target.shieldTier];
+    const remaining = target.shieldDurability ?? shield?.maxDurability ?? 0;
+    const attackDamage = combat.attackDamage(amount, state.stats.strength.current, world.maxDamageBonuses);
+    const damage = harvest.damageAfterArmor(attackDamage, weapon, target.shieldTier, remaining, target.strength);
+    if (shield && attackDamage > damage) target.shieldDurability = Math.max(0, remaining - (attackDamage - damage));
+    applyCombatDamage(target, weapon, now, sound, damage);
     if (weapon === "spear" && hpBefore > 0 && target.hp === 0) {
       const type = target.type ?? (target === fox ? "fox" : target === pars ? "leopard" : target === lion ? "lion" : null);
       const intestine = harvest.animalIntestines[type];
       if (intestine) (target.drops ||= {})[intestine] = 1;
     }
-    harvest.awardCombatXp(weapon === "arrow" ? "bow" : weapon, hpBefore - target.hp, tier);
+    const xpDamage = combat.combatXpDamage(amount, weapon, shield, remaining, hpBefore - target.hp);
+    harvest.awardCombatXp(weapon === "arrow" ? "bow" : weapon, xpDamage, tier);
   }
 
-  function applyCombatDamage(target, weapon, now, sound, amount) {
-    const shield = harvest.items["shield" + target.shieldTier];
-    const remaining = target.shieldDurability ?? shield?.maxDurability ?? 0;
-    const damage = harvest.damageAfterArmor(amount, weapon, target.shieldTier, remaining);
-    if (shield && amount > damage) target.shieldDurability = Math.max(0, remaining - (amount - damage));
+  function applyCombatDamage(target, weapon, now, sound, damage) {
     if (!damage) return;
     if (weapon === "axe" || weapon === "knife" || weapon === "pickaxe") weapon = "sword";
     const herd = herds || (target.def && localHerd);
@@ -2960,8 +2964,7 @@
 
   function specialDamage(kind) {
     const weapon = equipment[kind];
-    const power = Math.max(.5, Math.min(2, state.stats.strength.current / 50));
-    return harvest.items[selectedItem()].damage * (weapon.specialMultiplier ?? 1) * power;
+    return harvest.items[selectedItem()].damage * (weapon.specialMultiplier ?? 1);
   }
 
   function startSpecial(now) {
@@ -3289,7 +3292,8 @@
 
   function damagePlayer(now, amount, source) {
     const health = state.stats.health;
-    const incoming = defense.damage(amount, source.type);
+    const attackDamage = combat.attackDamage(amount, source.attacker.strength, source.attacker.maxDamageBonuses);
+    const incoming = defense.damage(attackDamage, source.type);
     const damage = harvest.blockWithShield(incoming, source.attacker.weaponType ?? "sword");
     if (!damage) return;
     health.current = Math.max(0, window.KervanciIbadet.roundStat(health.current - damage));

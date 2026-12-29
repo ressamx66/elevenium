@@ -42,7 +42,9 @@
     element("span", icon + " " + name, row);
     const value = element("strong", "", row);
     const meter = element("progress", "", row);
-    meter.setAttribute("aria-label", name);
+    const label = key === "strength" ? name + " · Üst sınır " + settings.strengthLimit : name;
+    meter.setAttribute("aria-label", label);
+    if (key === "strength") row.title = label;
     statRows[key] = { row, value, meter };
   }
   document.getElementById("dirhem").textContent = state.dirhem + " dirhem";
@@ -94,8 +96,11 @@
     content.replaceChildren();
     const instructions = bonus
       ? "Ödülünü almak için bir dua seç. Seçtiğin özelliğin maksimum kapasitesi 1 artar."
-      : morningMakeup ? "Sabah kazası duanı tamamlamak için dua düğmesine bas." : "Ödülünü almak için aşağıdaki dua düğmesine bas. " +
-        attributes[prayers[index].stat][0] + " kapasiten 1 artar. Mevcut değerin aynı kalır.";
+      : morningMakeup ? "Sabah kazası duanı tamamlamak için dua düğmesine bas."
+      : prayers[index].stat === "strength"
+      ? "Ödül olarak gücün ve güç kapasiten " + settings.strengthDailyGain + " puan artar. Üst sınır " + settings.strengthLimit + "."
+        : "Ödülünü almak için aşağıdaki dua düğmesine bas. " + attributes[prayers[index].stat][0] +
+          " değerin ve kapasiten 1 artar.";
     element("p", instructions, content, "prayer-instructions");
     const choices = element("div", "", content, "prayer-list");
     const day = state.day;
@@ -105,10 +110,14 @@
         "Ya Rabbi, vaktinde kılamadığım sabah namazım için beni bağışla." : prayers[index].dua, choices, () => {
         if (state.day !== day) return;
         const before = state.stats[stat].max;
+        const currentBefore = state.stats[stat].current;
         if (!book.claim(index, stat)) return;
-        renderStats(state.stats[stat].max > before ? stat : undefined);
-        const announcement = morningMakeup ? "Günlük seri bozulmadı." : state.stats[stat].max > before
-          ? attributes[stat][0] + " kapasitesi +1"
+        const capacityGain = state.stats[stat].max - before;
+        const currentGain = state.stats[stat].current - currentBefore;
+        renderStats(capacityGain || currentGain ? stat : undefined);
+        const announcement = morningMakeup ? "Günlük seri bozulmadı." : currentGain > 0
+          ? attributes[stat][0] + " +" + formatStat(currentGain)
+          : capacityGain > 0 ? attributes[stat][0] + " kapasitesi +" + formatStat(capacityGain)
           : attributes[stat][0] + " kapasitesi üst sınırda.";
         if (!bonus && book.bonusReady()) {
           showReward("bonus");
