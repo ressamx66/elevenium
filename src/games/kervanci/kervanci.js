@@ -2821,6 +2821,10 @@
   let spearPickup = null;
   function nearbyEmbeddedSpear(now) {
     if (world.map !== "rural") return null;
+    for (const item of deer.spearDrops || []) {
+      if (Math.hypot(player.x - item.x, player.y - item.y) <= player.radius + 34)
+        return { animal: deer, item, x: item.x, y: item.y };
+    }
     for (const animal of wildlife) {
       if (animal.hp || !animal.attachedArrows?.some(a => a.spear)) continue;
       const body = animal.frame(now);
@@ -2844,7 +2848,8 @@
     if (now - spearPickup.started < SPEAR_PICKUP_MS) return;
     const stack = found.item.spearStack ?? { kind: typeof found.item.spear === "string" ? found.item.spear : "spear" };
     if (harvest.recoverEquipment(stack)) {
-      found.animal.attachedArrows.splice(found.animal.attachedArrows.indexOf(found.item), 1);
+      const drops = found.animal === deer ? deer.spearDrops : found.animal.attachedArrows;
+      drops.splice(drops.indexOf(found.item), 1);
       save();
       harvest.render();
       combatNotice(now, "+1 m\u0131zrak");
@@ -3204,8 +3209,13 @@
         playOneShot(arrowImpact);
       }
       if (arrow.spear) {
-        if (hitEnemy && wildlife.includes(target) && !target.hp) attachWildlifeArrow(target, end, now, arrow.stack);
-        else thrownSpears.push({ stack: arrow.stack, map: world.map, x: end.x, y: end.groundY, drawY: end.y, angle: end.angle });
+        if (hitEnemy && wildlife.includes(target) && !target.hp) {
+          attachWildlifeArrow(target, end, now, arrow.stack);
+        } else if (hitEnemy && target === deer && deer.fall) {
+          (deer.spearDrops ||= []).push({ x: end.x, y: end.groundY, drawY: end.y,
+            angle: end.angle, spearStack: arrow.stack });
+        } else thrownSpears.push({ stack: arrow.stack, map: world.map,
+          x: end.x, y: end.groundY, drawY: end.y, angle: end.angle });
         save();
       }
     }
@@ -4654,6 +4664,8 @@
     ctx.save();
     deerAnimation.drawShadow(ctx, deerSprites, frame, deer.x, deer.y, .65);
     deerAnimation.draw(ctx, deerSprites, frame, deer.x, deer.y, .65);
+    for (const spear of deer.spearDrops || [])
+      drawThrownSpear(spear.x, spear.drawY, spear.angle);
     if (deer.fall) drawDeerDust(deer.fall);
     ctx.restore();
   }
