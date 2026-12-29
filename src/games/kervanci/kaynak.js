@@ -614,14 +614,25 @@
     // collision at the small radius, while giving axe aim a forgiving trunk area.
     return node.kind === "wood" ? 34 * (node.scale ?? 1) : resourceRadius(node) + 5;
   }
-  if (window.KervanciMapTest) {
+  if (window.KervanciMapTest || rural.landscape) {
     Object.assign(items, {
       gameMeat: { name: "Av eti", grams: 500, icon: "kaynak/av-eti.svg" },
       hide: { name: "Ham deri", grams: 450, icon: "kaynak/av-deri.svg" },
       plume: { name: "Akbaba tüyü", grams: 15, icon: "kaynak/av-tuy.svg" },
       venom: { name: "Zehir kesesi", grams: 50, icon: "kaynak/av-zehir.svg" }
     });
+  }
+  if (window.KervanciMapTest) {
     window.KervanciMapTest.prepare(world, rural, { kinds, grades: nearbyFindGrades, resourceRadius }, miningProgress);
+  } else if (rural.landscape) {
+    if (!world.nodes) {
+      // One node per planned slot. The tier order, health and respawn rules
+      // stay in this catalogue, shared with the original rural map.
+      world.nodes = Object.entries(rural.landscape.config.resources).flatMap(([kind, slots]) =>
+        slots.map(([x, y]) => ({ kind, x, y, hp: kinds[kind].max, respawnAt: 0 })));
+      save();
+    }
+    rural.landscape.place(world.nodes);
   } else {
     // Taif kırsalında her ağaç tier'ı ve her maden türü bir kez bulunur.
     kinds.wood.count = treeTierOrder.length;

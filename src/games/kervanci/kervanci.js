@@ -805,6 +805,8 @@
   const loot = window.KervanciLoot;
   if (loot.prune(dirhemDrops, Date.now())) save();
   const resources = () => world.map === "rural" ? world.nodes : [];
+  const terrainPlan = maps.rural.landscape?.config;
+  const habitat = terrainPlan?.habitat;
   const enemyHome = maps.rural.enemySpawn;
   const deerAnimation = window.KervanciDeerAnimation;
   const deerSprites = { idle: new Image(), walk: new Image(), run: new Image() };
@@ -820,19 +822,21 @@
   for (const [pose, file] of Object.entries({ idle: "tilki-durus-8yon.png", walk: "tilki-yuruyus-8yon.png", run: "tilki-kosu-8yon.png", fall: "tilki-ok-dusus-8yon.png" })) {
     foxSprites[pose].src = assetRoot + "hayvan/tilki/" + file;
   }
-  const fox = window.KervanciFoxAnimation.createFox({ x: 1250, y: 540 },
+  const fox = window.KervanciFoxAnimation.createFox(habitat?.fox ?? { x: 1250, y: 540 },
     (x, y) => x >= 18 && y >= 18 && x <= maps.rural.width - 18 &&
       y <= maps.rural.height - 18 && !resourceBlocks(x, y, 12));
   const parsSprites = { idle: new Image(), walk: new Image(), run: new Image(), attack: new Image(), fall: new Image() };
   for (const [pose, file] of Object.entries({ idle: "pars-durus-8yon.png", walk: "pars-yuruyus-8yon.png", run: "pars-kosu-8yon.png", attack: "pars-saldiri-8yon.png", fall: "pars-dusme-8yon.png" })) {
     parsSprites[pose].src = assetRoot + "hayvan/pars/" + file;
   }
-  const pars = window.KervanciParsAnimation.createPars({ x: 680, y: 380 },
+  const pars = window.KervanciParsAnimation.createPars(habitat?.pars ?? { x: 680, y: 380 },
     (x, y) => x >= 18 && y >= 18 && x <= maps.rural.width - 18 &&
       y <= maps.rural.height - 18 && !resourceBlocks(x, y, 14),
     obstaclesAlongWildlife);
   function obstaclesAlongWildlife(x, y, endX, endY) {
       const dx = endX - x, dy = endY - y, length2 = dx * dx + dy * dy;
+      // A big cat may jump over ore but never through the outcrop behind it.
+      if (city.landscape?.crosses({x,y}, {x:endX,y:endY})) return [{ height: Infinity }];
       return resources().filter(active).map(node => {
         const t = length2 ? Math.max(0, Math.min(1, ((node.x - x) * dx + (node.y - y) * dy) / length2)) : 0;
         return { x: node.x, y: node.y, radius: radius(node), height: node.height ?? 70, t };
@@ -843,15 +847,16 @@
   for (const [pose, file] of Object.entries({ idle: "yuruyus", walk: "yuruyus", run: "kosu", attack: "saldiri", fall: "dusme" })) {
     lionSprites[pose].src = assetRoot + "hayvan/aslan/aslan-" + file + "-8yon.png";
   }
-  const lion = window.KervanciParsAnimation.createPars({ x: 380, y: 340 },
+  const lion = window.KervanciParsAnimation.createPars(habitat?.lion ?? { x: 380, y: 340 },
     (x, y) => x >= 22 && y >= 22 && x <= maps.rural.width - 22 &&
       y <= maps.rural.height - 22 && !resourceBlocks(x, y, 18),
     obstaclesAlongWildlife, { health: 14, radius: 22, scale: .95, torso: window.KervanciLionTorso });
   const deerBody = { height: 19, radiusX: 17, radiusY: 20 };
-  const deer = deerAnimation.createPatrol({ x: maps.rural.exit.x - 190, y: maps.rural.exit.y - 95 },
+  const deer = deerAnimation.createPatrol(habitat?.deer ?? { x: maps.rural.exit.x - 190, y: maps.rural.exit.y - 95 },
     (x, y) => x >= deerRadius && y >= deerRadius &&
       x <= maps.rural.width - deerRadius && y <= maps.rural.height - deerRadius &&
-      !resourceBlocks(x, y, deerRadius));
+      !resourceBlocks(x, y, deerRadius) && (!habitat || !wildlife.some(a =>
+        a.hp && Math.hypot(a.x-x, a.y-y) < deerRadius + a.radius)));
   const enemyStats = { hp: 3, speed: 94, sight: 156, leash: 260, reach: 37, windup: 420, recover: 1100, damage: 5, reward: 3 };
   const deathFx = { duration: 560, collapse: 240, coinRelease: 165, coinFlight: 240 };
   const sandColors = ["#885739", "#b67b51", "#d9ac72", "#e8c590"];
@@ -860,7 +865,7 @@
     alerted: false, returning: false, attackAt: 0, attackAngle: 0, readyAt: 0
   };
   let playerHitAt = -Infinity;
-  const banditHome = { x: 1050, y: 783 };
+  const banditHome = habitat?.bandit ?? { x: 1050, y: 783 };
   const banditStats = { ...enemyStats, hp: 4, speed: 108, sight: 190, damage: 7, windup: 520 };
   const bandit = { ...enemy, ...banditHome, isBandit: true, shieldTier: 1, hp: banditStats.hp, facing: 4, stride: 0, walking: false, contactAt: -Infinity };
   const banditSwingTail = 230;
@@ -927,6 +932,14 @@
     }
   };
   let herds, wildlife = [fox, pars, lion];
+  const localHerd = habitat && window.KervanciHerds.create(maps.rural, {
+    ...herdControls, blocked: (x,y,r) => resourceBlocks(x,y,r,true) || [fox, pars, lion, deer].some(a =>
+      (a === deer ? !a.fall : a.hp) && Math.hypot(x-a.x, y-a.y) < r+a.radius)
+  });
+  if (localHerd) {
+    window.KervanciWildlifeArt.bind(localHerd.animals, {});
+    wildlife.push(...localHerd.animals);
+  }
   // Special attacks retain this array, so replace its contents in place on arrival.
   const combatTargets = session ? [] : [...enemies, deer, ...wildlife];
   function populateRegion() {
@@ -1222,7 +1235,7 @@
     const standing = tree.state === "STANDING";
     const stump = tree.state === "STUMP";
     const elapsed = standing ? 0 : Math.max(0, wallNow - tree.fallAt);
-    const art = treeArtByTier.get(harvest.treeTiers.get(node)) ?? treeArt[0];
+    const art = treeArtByTier.get(node.sceneryTier ?? harvest.treeTiers.get(node)) ?? treeArt[0];
     const treeFall = window.KervanciTreeFalls?.[art.tier];
     const frames = !standing && treeFall ? treeFall.getFrames() : null;
     const treeClip = !standing && frames && tree.fallDurationMs === treeFall.durationMs &&
@@ -1290,6 +1303,7 @@
   }
 
   function validWoodDrop(x, y, source) {
+    if (maps.rural.landscape?.obstacleAt(x, y, 10)) return false;
     if (mapTest && window.KervanciTerrain.obstacleAt(mapTest.map, x, y, 10)) return false;
     if (x < 18 || y < 18 || x > maps.rural.width - 18 || y > maps.rural.height - 18) return false;
     if (maps.rural.places.some(box => x > box.x - 12 && x < box.x + box.w + 12 &&
@@ -1338,7 +1352,7 @@
     }
   }
   for (const offset of [0, -45, 45, -90, 90, -135, 135]) {
-    const x = 1050 + offset;
+    const x = banditHome.x + offset;
     if (world.nodes.some(node => Math.hypot(x - node.x, banditHome.y - node.y) < bandit.radius + radius(node))) continue;
     bandit.x = banditHome.x = x;
     break;
@@ -1472,9 +1486,11 @@
     });
   }
 
-  function resourceBlocks(x, y, r) {
+  function resourceBlocks(x, y, r, terrainChecked = false) {
     const reach = r + 32;
-    const nearbyNodes = mapTest ? mapTest.index.query(x - reach, y - reach, x + reach, y + reach) : resources();
+    if (!terrainChecked && city.landscape?.obstacleAt(x, y, r)) return true;
+    const index = mapTest?.index ?? city.landscape?.nodeIndex;
+    const nearbyNodes = index ? index.query(x - reach, y - reach, x + reach, y + reach) : resources();
     return nearbyNodes.some(node => active(node) && Math.hypot(x - node.x, y - node.y) < r + radius(node));
   }
 
@@ -1784,6 +1800,7 @@
   }
 
   function terrain() {
+    if (city.landscape) return city.landscape.ground;
     if (mapTest) return mapTest.ground(mapTest.map);
     const layer = document.createElement("canvas");
     layer.width = city.width;
@@ -2696,7 +2713,7 @@
     if (distance > reach + enemy.radius) return;
     if (!swordArcContains(dx, dy, enemy.radius) &&
         !(enemy === deer && swordArcContains(dx, dy - deerBody.height, deerBody.radiusX))) return;
-    if ((enemy === deer || herds) && distance > 0) {
+    if ((enemy === deer || herds || city.landscape) && distance > 0) {
       const ray = { x: player.x, y: player.y, dx: dx / distance, dy: dy / distance };
       if (firstResourceContact(ray) <= Math.max(0, distance - enemy.radius)) return;
     }
@@ -2732,7 +2749,7 @@
     const hpBefore = target.hp;
     applyCombatDamage(target, weapon, now, sound, amount);
     if (weapon === "spear" && hpBefore > 0 && target.hp === 0) {
-      const type = herds ? target.type : target === fox ? "fox" : target === pars ? "leopard" : target === lion ? "lion" : null;
+      const type = target.type ?? (target === fox ? "fox" : target === pars ? "leopard" : target === lion ? "lion" : null);
       const intestine = harvest.animalIntestines[type];
       if (intestine) (target.drops ||= {})[intestine] = 1;
     }
@@ -2746,8 +2763,9 @@
     if (shield && amount > damage) target.shieldDurability = Math.max(0, remaining - (amount - damage));
     if (!damage) return;
     if (weapon === "axe" || weapon === "knife" || weapon === "pickaxe") weapon = "sword";
-    if (herds && !target.isBandit) {
-      if (herds.hit(target, damage, weapon, now) && sound) playOneShot(sound);
+    const herd = herds || (target.def && localHerd);
+    if (herd && !target.isBandit) {
+      if (herd.hit(target, damage, weapon, now) && sound) playOneShot(sound);
       return;
     }
     if (wildlife.includes(target)) {
@@ -3043,6 +3061,7 @@
     const solids = world.map === "taif" ? citySolids : city.places;
     charge.path = bowTrajectory.create(start, target, charge.arcHeight, launchHeight, arrowRange, city, point =>
       nodes.some(node => bowTrajectory.hitsObstacle(point, node)) ||
+      city.landscape?.blocksShot(point) ||
       solids.some(box => bowTrajectory.hitsObstacle(point, box)));
   }
 
@@ -3085,7 +3104,7 @@
   }
 
   function firstResourceContact(ray) {
-    let contact = Infinity;
+    let contact = city.landscape?.rayDistance(ray) ?? Infinity;
     for (const node of resources()) {
       if (active(node)) contact = Math.min(contact, rayContact(ray, node.x, node.y, radius(node)));
     }
@@ -3228,6 +3247,7 @@
     if (distance === 0) return true;
     const dx = (player.x - enemy.x) / distance;
     const dy = (player.y - enemy.y) / distance;
+    if (city.landscape?.crosses(enemy,player)) return false;
     if (mapTest) {
       for (let i = 6; i < distance; i += 6) {
         if (window.KervanciTerrain.obstacleAt(mapTest.map, enemy.x + i * dx, enemy.y + i * dy, 3)) return false;
@@ -3383,6 +3403,7 @@
       const distance = Math.hypot(x, y);
       if (x * dx + y * dy <= 0 || distance >= nearest ||
           Math.hypot(x - dx * along, y - dy * along) > harvest.resourceHitRadius(node)) continue;
+      if (city.landscape?.crosses(player,node)) continue;
       nearest = distance;
       target = node;
     }
@@ -4418,6 +4439,7 @@
   function draw(now) {
     const wallNow = Date.now();
     treeLandingEffects.prune(wallNow);
+    if (city.landscape && !city.landscape.ground.naturalWidth) return;
     if (!floors.has(world.map)) floors.set(world.map, terrain());
     const sx = canvas.width / camera.width, sy = canvas.height / camera.height;
     drawFloor(floors.get(world.map), sx, sy);
@@ -4457,7 +4479,8 @@
         drawThrownSpear(spear.x, spear.drawY, spear.angle);
       }
     }
-    const visibleNodes = mapTest ? mapTest.index.query(camera.x - 320, camera.y - 100,
+    const visibleIndex = mapTest?.index ?? city.landscape?.nodeIndex;
+    const visibleNodes = visibleIndex ? visibleIndex.query(camera.x - 320, camera.y - 100,
       camera.x + camera.width + 320, camera.y + camera.height + 330) : resources();
     const nodes = visibleNodes.filter(node => {
       if (node.kind === "wood") return inView(node.x, node.y, 330);
@@ -4465,8 +4488,10 @@
       return inView(node.x, node.y, Math.max(def.w, def.h) / 2 + 18) &&
         (active(node) || def.stump || (def.tool === "pickaxe" && now - (hitTimes.get(node) ?? -Infinity) < 120));
     });
-    const showEnemy = enemyVisible() || (world.map === "rural" && enemyDeath);
+    const showEnemy = (enemyVisible() || (world.map === "rural" && enemyDeath)) &&
+      (!city.landscape || inView(enemy.x, enemy.y, 150));
     const actors = nodes.map(node => ({ y: node.y, node }));
+    city.landscape?.actors(actors, ctx, camera, player, now, drawTree, wallNow);
     const followers = caravanFollowers();
     const leader = riding() && drinkStartedAt === null ? {
       x: player.x, y: player.y, mount: mounts.list[mounts.riding], stride: riddenStride(mounts.list[mounts.riding]), rider: true
@@ -4492,8 +4517,8 @@
         actors.push({ y: b.y, draw: now => drawBandit(now, b) });
       }
     }
-    if (herds) {
-      for (const a of wildlife) {
+    if (herds || (localHerd && city.landscape)) {
+      for (const a of (herds ?? localHerd).animals) {
         if (a.hidden || !inView(a.x, a.y, 140)) continue;
         const draw = time => {
           const frame = a.draw(ctx, time);
@@ -4501,9 +4526,9 @@
           drawWildlifeArrows(a, frame);
           const near = Math.hypot(player.x - a.x, player.y - a.y) <= 150;
           if (a.hp) drawNearbyWildlifeHealth(a, frame.top + 4, a.hp / a.maxHp);
-          if ((mapTest.labels || near) && (a.hp || a.drops)) {
+          if ((mapTest?.labels || near) && (a.hp || a.drops)) {
             const label = a.hp ? "T" + a.tier + " " + a.species +
-              (mapTest.labels ? " · " + window.KervanciHerds.labels[a.state] : "") :
+              (mapTest?.labels ? " · " + window.KervanciHerds.labels[a.state] : "") :
               Object.keys(a.drops || {}).some(kind => harvest.items[kind]?.knifeLoot) ? "Bıçakla bağırsak topla" : "Av ganimeti";
             ctx.save();
             ctx.textAlign = "center";
@@ -4519,13 +4544,15 @@
         if (!a.hp && a.frame(now).grounded) draw(now);
         else actors.push({ y: a.y - playerFootOffset, draw });
       }
-    } else if (world.map === "rural") {
-      actors.push({ y: deer.y, draw: time => {
+    }
+    if (!herds && world.map === "rural") {
+      if (inView(deer.x, deer.y, 140)) actors.push({ y: deer.y, draw: time => {
         drawDeer(time);
         if (!deer.fall) drawNearbyWildlifeHealth(deer, deer.y - 48, 1);
       } });
       // Grounded bodies and their arrows stay below the feet of passing actors.
       for (const animal of wildlife) {
+        if (animal.def || !inView(animal.x, animal.y, 140)) continue;
         const draw = time => {
           const body = animal === fox ? fox.draw(ctx, foxSprites, .65, time) :
             animal === lion ? lion.draw(ctx, lionSprites, time) : pars.draw(ctx, parsSprites, time);
@@ -4535,7 +4562,8 @@
         if (!animal.hp && animal.frame(now).grounded) draw(now);
         else actors.push({ y: animal.y - playerFootOffset, draw });
       }
-      for (const member of traveler.members()) actors.push({ y: member.y, draw: () => drawTraveler(member) });
+      for (const member of traveler.members()) if (inView(member.x, member.y, 180))
+        actors.push({ y: member.y, draw: () => drawTraveler(member) });
     }
     actors.sort((a, b) => a.y - b.y);
     const drawActor = actor => actor.node ? drawResource(actor.node, now, wallNow) : actor.draw(now);
@@ -4571,6 +4599,7 @@
       ctx.stroke();
       ctx.restore();
     }
+    city.landscape?.air(ctx, camera, now, state.minute, nodes);
     drawMiningFeedback(now);
     healing.draw(ctx, player);
     defense.draw(ctx, player, Boolean(leader));
@@ -4802,6 +4831,7 @@
       const facing = (Math.round(direction / (Math.PI / 4)) + 8) % 8;
       const path = bowTrajectory.create(spearReleasePoint(facing), spearAimPoint(target), 0, 0, 355, city,
         point => nodes.some(node => bowTrajectory.hitsObstacle(point, node)) ||
+          city.landscape?.blocksShot(point) ||
           solids.some(box => bowTrajectory.hitsObstacle(point, box)));
       const stack = harvest.takeEquippedWeapon();
       if (!stack) return;
@@ -4926,13 +4956,16 @@
     ["/taif", "taif"], ["/taif_sehri", "taif"]
   ]);
   function formatMapCommands(includeAlias) {
-    return [...mapCommands]
+    const ruralCodes = Object.entries(window.KervanciKirsal.routes).map(([key, route]) =>
+      "/" + key + "  —  " + route.name + " · ayrı deneme kaydı");
+    if (terrainPlan) return [...ruralCodes, "/taif  —  Taif Çarşısı", "/geri  —  Asıl kayda dön"];
+    return ruralCodes.concat([...mapCommands]
       .filter(([code]) => includeAlias || code !== "/taif_sehri")
       .map(([code, id]) => {
         const name = id === "taif" ? "Taif Şehri · Sefer" :
           window.KervanciHicaz.regions.get(id)?.settings.name || id;
         return code + "  —  " + name;
-      });
+      }));
   }
   const xpNumber = new Intl.NumberFormat("tr-TR");
   const signedXpNumber = new Intl.NumberFormat("tr-TR", { signDisplay: "exceptZero" });
@@ -4941,6 +4974,29 @@
     event.preventDefault();
     const [rawCommand, amount, ...extra] = commandInput.value.trim().split(/\s+/);
     const command = rawCommand.toLocaleLowerCase("tr-TR").normalize("NFC");
+    const routeKey = command.replace(/^\//, "").replace("ı", "i");
+    const ruralCommand = Object.hasOwn(window.KervanciKirsal.routes, routeKey);
+    const back = terrainPlan && command === "/geri";
+    const town = terrainPlan && ["/taif", "/taif_sehri"].includes(command);
+    if (ruralCommand || back || town) {
+      if (amount) {
+        commandResult.textContent = "Harita komutuna ek değer yazma.";
+        return;
+      }
+      storePosition();
+      if (town || (ruralCommand && window.KervanciKirsal.id === routeKey)) {
+        commandDialog.close();
+        changeMap(town ? maps.rural.exit : maps.taif.exit);
+      } else {
+        try {
+          if (back) window.KervanciKirsal.leave();
+          else window.KervanciKirsal.open(state, routeKey);
+        } catch {
+          commandResult.textContent = "Deneme kaydı açılamadı. Tarayıcının depolama alanını kontrol et.";
+        }
+      }
+      return;
+    }
     if (command === "/help") {
       if (amount || extra.length) {
         commandResult.textContent = "/help komutuna ek değer yazma.";
@@ -5698,22 +5754,31 @@
       if (!modalOpen() && !changing && !document.hidden) herds.update(dt, now, player, state.minute);
     } else {
       const deerCanWalk = world.map === "rural" && !modalOpen() && !changing && !document.hidden;
-      deer.update(deerCanWalk ? dt : 0, now, player);
-      fox.update(deerCanWalk ? dt : 0, world.map === "rural" ? player : null);
+      if (deerCanWalk && localHerd) localHerd.update(dt, now, player, state.minute);
+      const awake = a => !habitat || (city.landscape && (a.fall || inView(a.x, a.y, 280)));
+      if (awake(deer)) deer.update(deerCanWalk ? dt : 0, now, player);
+      if (awake(fox)) fox.update(deerCanWalk ? dt : 0, world.map === "rural" ? player : null);
       if (world.map === "rural" && !modalOpen() && !changing) {
         for (const animal of wildlife) {
+          if (animal.def) continue;
           if (!animal.hp && now - animal.deadAt > 30000 &&
               Math.hypot(player.x - animal.x, player.y - animal.y) > 250) {
+            if (habitat) {
+              const home = animal === fox ? habitat.fox : animal === lion ? habitat.lion : habitat.pars;
+              if (!deer.fall && Math.hypot(home.x-deer.x, home.y-deer.y) < animal.radius+deerRadius) continue;
+              if (wildlife.some(a => a.hp && Math.hypot(a.x-home.x, a.y-home.y) < animal.radius + a.radius) ||
+                  Math.hypot(player.x-home.x, player.y-home.y) < 180) continue;
+            }
             animal.attachedArrows = [];
             animal.drops = null;
             animal.revive();
           }
         }
       }
-      pars.update(deerCanWalk ? dt : 0, now, world.map === "rural" ? player : null,
-        () => damagePlayer(now, 8, { type: "enemy", attacker: pars }));
-      lion.update(deerCanWalk ? dt : 0, now, world.map === "rural" ? player : null,
-        () => damagePlayer(now, 12, { type: "enemy", attacker: lion }));
+      if (awake(pars)) pars.update(deerCanWalk ? dt : 0, now, world.map === "rural" ? player : null,
+        () => !city.landscape?.crosses(pars, player) && damagePlayer(now, 8, { type: "enemy", attacker: pars }));
+      if (awake(lion)) lion.update(deerCanWalk ? dt : 0, now, world.map === "rural" ? player : null,
+        () => !city.landscape?.crosses(lion, player) && damagePlayer(now, 12, { type: "enemy", attacker: lion }));
     }
     collectDirhems(now);
     updateFootsteps();

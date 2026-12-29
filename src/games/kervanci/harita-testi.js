@@ -1,6 +1,7 @@
 "use strict";
 
 (() => {
+  if (window.KervanciKirsal?.active) return;
   // Only an explicitly requested local session can replace the rural map.
   const local = location.protocol === "file:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   const params = new URLSearchParams(location.search);

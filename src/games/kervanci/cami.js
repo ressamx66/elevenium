@@ -3,7 +3,7 @@
 (() => {
   const { settings, attributes, prayers, create, formatStat } = window.KervanciIbadet;
   // Only the journey writes to its own slot.
-  const book = create(window.KervanciMapTest ? {
+  const book = create(window.KervanciKirsal?.active ? window.KervanciKirsal.storage : window.KervanciMapTest ? {
     getItem: window.KervanciMapTest.readHero, setItem() {}
   } : {
     getItem: key => localStorage.getItem(key),
