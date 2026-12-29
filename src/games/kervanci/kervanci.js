@@ -5012,6 +5012,11 @@
         "Komutlar",
         "/help  —  Bu komut listesini göster.",
         "/harita  —  Harita ışınlanma kodlarını göster.",
+        "/sa <miktar>  —  Sağlık değerini ve kapasitesini değiştir.",
+        "/en <miktar>  —  Enerji değerini ve kapasitesini değiştir.",
+        "/ac <miktar>  —  Açlık değerini ve kapasitesini değiştir.",
+        "/su <miktar>  —  Susuzluk değerini ve kapasitesini değiştir.",
+        "/gu <miktar>  —  Güç değerini ve kapasitesini değiştir.",
         ...formatMapCommands(true),
         "/dirhem <miktar>  —  Dirhem ekle.",
         "/ok <miktar>  —  Ok ekle.",
@@ -5025,6 +5030,37 @@
         "+ kullanılırsa yetenek XP’si tamamlanır, önceki tier kilitleri dirhem harcamadan açılır.",
         ...tools
       ].join("\n");
+      return;
+    }
+    const statCommands = new Map([
+      ["/sa", "health"], ["/en", "energy"], ["/ac", "hunger"],
+      ["/su", "thirst"], ["/gu", "strength"]
+    ]);
+    const statKey = statCommands.get(command);
+    if (statKey) {
+      if (!/^[+-]?\d+$/.test(amount || "") || extra.length) {
+        commandResult.textContent = "Pozitif veya negatif tam sayı gir. Örnek /sa +5 ya da /sa -5";
+        return;
+      }
+      const change = Number(amount);
+      if (!Number.isSafeInteger(change)) {
+        commandResult.textContent = "Değişim miktarı çok büyük.";
+        return;
+      }
+      const stat = state.stats[statKey];
+      const limit = statKey === "strength" ? window.KervanciIbadet.settings.strengthLimit
+        : window.KervanciIbadet.settings.capacityLimit;
+      const maximum = Math.min(limit, Math.max(0, stat.max + change));
+      const current = Math.max(0, Math.min(maximum, stat.current + change));
+      const capacityChange = maximum - stat.max;
+      const currentChange = current - stat.current;
+      stat.max = maximum;
+      stat.current = current;
+      save();
+      window.dispatchEvent(new CustomEvent("kervanci-stat-change", { detail: statKey }));
+      commandResult.textContent = window.KervanciIbadet.attributes[statKey][0] + " " +
+        (currentChange >= 0 ? "+" : "") + currentChange + " · kapasite " +
+        (capacityChange >= 0 ? "+" : "") + capacityChange + " · " + current + "/" + maximum;
       return;
     }
     const equipmentFamily = equipmentCommands.get(command);
