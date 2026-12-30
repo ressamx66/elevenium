@@ -27,16 +27,40 @@ window.KervanciMeadow = (() => {
     const horse = { ...home, state: "roam", facing: side > 0 ? 2 : 6, update, draw };
     const sheets = {};
     const dirs = ["k","kd","d","gd","g","gd","d","kd"];
+    // Mean silhouette height and hoof baseline, measured across each run.
+    const poses = {
+      k: [120,120,104], kd: [112,121,108], d: [115,113,82],
+      gd: [110,120,102], g: [119,124,104], sahlan: [118,127,105]
+    };
+    let probe = 0, detour = 1;
     let phase = 0, heading = side > 0 ? 0 : Math.PI, remaining = 1, turn = 0;
     let flip = side < 0;
     function clear(x,y) {
-      return x > 55 && y > 55 && x < map.width-55 && y < map.height-55 && !blocked(x,y,22);
+      return x > 55 && y > 55 && x < map.width-55 && y < map.height-55 && !blocked(x,y,42);
     }
     for (let i=0; i<64 && !clear(horse.x,horse.y); i++) {
       horse.x = home.x + Math.cos(i*2.4)*18*Math.sqrt(i);
       horse.y = home.y + Math.sin(i*2.4)*18*Math.sqrt(i);
     }
     Object.assign(home, { x:horse.x, y:horse.y });
+    function steer(preferred) {
+      // Keep a consistent side around a cliff even when the player is directly behind.
+      let best = heading, score = -Infinity;
+      for (const offset of [0,1,-1,2,-2,3,-3,4]) {
+        const angle = preferred + detour*offset*Math.PI/4;
+        const ux = Math.cos(angle), uy = Math.sin(angle);
+        let free = 0;
+        for (const ahead of [12,36,64,92]) {
+          if (!clear(horse.x+ux*ahead,horse.y+uy*ahead)) break;
+          free = ahead;
+        }
+        if (free === 92 && !offset) return preferred;
+        const value = free + 20*Math.cos(angle-preferred) + 14*Math.cos(angle-heading);
+        if (value > score) { best = angle; score = value; }
+      }
+      if (Math.abs(Math.sin(best-preferred)) > .1) detour = Math.sign(Math.sin(best-preferred));
+      return best;
+    }
     function update(dt,player) {
       if (dt <= 0) return;
       const dx = horse.x-player.x, dy = horse.y-player.y;
@@ -61,28 +85,34 @@ window.KervanciMeadow = (() => {
         remaining = turn = 0;
         return;
       }
-      if (turn <= 0) {
-        if (escape) {
-          heading = Math.atan2(dy,dx);
-          turn = .32;
-        } else {
-          const far = Math.hypot(home.x-horse.x,home.y-horse.y)>380;
-          heading = far ? Math.atan2(home.y-horse.y,home.x-horse.x) : random()*Math.PI*2;
-          turn = 1.3 + random()*1.8;
+      probe -= dt;
+      if (turn <= 0 || probe <= 0) {
+        let preferred = heading;
+        if (turn <= 0) {
+          if (escape) {
+            preferred = Math.atan2(dy,dx);
+            turn = .32;
+          } else {
+            const far = Math.hypot(home.x-horse.x,home.y-horse.y)>380;
+            preferred = far ? Math.atan2(home.y-horse.y,home.x-horse.x) : random()*Math.PI*2;
+            turn = 1.3 + random()*1.8;
+          }
         }
+        heading = steer(preferred);
+        // Finish rounding the obstacle before aiming directly away again.
+        if (escape && Math.cos(heading-preferred) < .8) turn = 1.5;
+        probe = .16;
       }
       const step = (escape ? 235 : 52)*dt;
-      for (const offset of [0,1,-1,2,-2,3,-3,4]) {
-        const angle = heading + offset*Math.PI/4;
-        const x = horse.x + Math.cos(angle)*step, y = horse.y + Math.sin(angle)*step;
-        if (!clear(x,y)) continue;
-        horse.x = x;
-        horse.y = y;
-        heading = angle;
-        horse.facing = (Math.round(angle*4/Math.PI)+10)%8;
-        phase += dt*(escape ? 1.2 : .55);
-        break;
+      const x = horse.x + Math.cos(heading)*step, y = horse.y + Math.sin(heading)*step;
+      if (!clear(x,y)) {
+        probe = 0;
+        return;
       }
+      horse.x = x;
+      horse.y = y;
+      horse.facing = (Math.round(heading*4/Math.PI)%8+10)%8;
+      phase += dt*(escape ? 1.2 : .55);
     }
     function draw(ctx) {
       const rear = horse.state === "rear";
@@ -99,13 +129,16 @@ window.KervanciMeadow = (() => {
       const mirror = rear ? flip : horse.facing>4;
       ctx.save();
       ctx.translate(horse.x, horse.y);
-      ctx.scale(mirror ? -.78 : .78,.78);
+      const [cx,foot,height] = poses[key];
+      const scale = (rear ? 82 : 73)/height;
+      ctx.scale(mirror ? -1 : 1,1);
       ctx.fillStyle = "#27150852";
       ctx.beginPath();
-      ctx.ellipse(0,0,key==="g" || key==="k" ? 21 : 48,9,0,0,Math.PI*2);
+      ctx.ellipse(0,0,key==="g" || key==="k" ? 16 : 37,7,0,0,Math.PI*2);
       ctx.fill();
+      ctx.scale(scale,scale);
       ctx.drawImage(image, frame%8*240, Math.floor(frame/8)*135,240,135,
-        key==="d" ? -111 : key==="gd" || key==="kd" ? -110 : -118,key==="d" ? -115 : -127,240,135);
+        -cx,-foot,240,135);
       ctx.restore();
     }
     return horse;

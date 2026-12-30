@@ -2,7 +2,9 @@
 
 window.KervanciHealing = {
   create({ world, state, heal, save, notify }) {
-    const duration = 30000;
+    const duration = 30000, effectDuration = 3000;
+    const sheet = window.Image ? new window.Image() : null;
+    if (sheet) sheet.src = "../../../assets/efekt/healing-48.webp";
     world.healingMs = Math.max(0, Math.min(duration, Number(world.healingMs) || 0));
     let previous = null, effect = null;
     function update(now, paused) {
@@ -10,7 +12,7 @@ window.KervanciHealing = {
       previous = now;
       if (paused) return;
       world.healingMs = Math.max(0, world.healingMs - elapsed);
-      if (effect && (effect.age += elapsed) >= 1500) effect = null;
+      if (effect && (effect.age += elapsed) >= effectDuration) effect = null;
     }
     function cast(now) {
       update(now, false);
@@ -25,10 +27,37 @@ window.KervanciHealing = {
     }
     function draw(ctx, player) {
       if (!effect) return;
-      const t = effect.age / 1500, fade = Math.min(1, (1 - t) * 3);
+      const age = effect.age;
       ctx.save();
       ctx.translate(player.x, player.y);
-      ctx.globalAlpha = fade;
+      if (sheet?.naturalWidth) {
+        // Four GIF frames per 250 ms, lasting 60/70/60/60 ms.
+        const ms = age % 250;
+        const frame = Math.floor(age / 250) * 4 + (ms < 60 ? 0 : ms < 130 ? 1 : ms < 190 ? 2 : 3);
+        ctx.save();
+        // Screen leaves black transparent and keeps the glow over the player.
+        ctx.globalCompositeOperation = "screen";
+        ctx.globalAlpha = Math.min(1, (effectDuration - age) / 350);
+        ctx.drawImage(sheet, frame % 8 * 240, Math.floor(frame / 8) * 135, 240, 135,
+          -120, -105, 240, 135);
+        ctx.restore();
+      }
+      const t = age / 1500;
+      if (t < 1) {
+        ctx.globalAlpha = Math.min(1, (1 - t) * 3);
+        if (!sheet?.naturalWidth) drawFallback(ctx, t);
+        ctx.fillStyle = "#bbffad";
+        ctx.strokeStyle = "#294327";
+        ctx.lineWidth = 3;
+        ctx.font = "bold 16px system-ui";
+        ctx.textAlign = "center";
+        const label = "+" + effect.amount.toLocaleString("tr-TR") + " HP";
+        ctx.strokeText(label, 0, -34 - t * 27);
+        ctx.fillText(label, 0, -34 - t * 27);
+      }
+      ctx.restore();
+    }
+    function drawFallback(ctx, t) {
       ctx.strokeStyle = "#b5e77e";
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -46,15 +75,6 @@ window.KervanciHealing = {
         ctx.fillStyle = i % 3 ? "#a9ed85" : "#ffe7a0";
         ctx.fillRect(x, y, 2.5, 2.5);
       }
-      ctx.fillStyle = "#bbffad";
-      ctx.strokeStyle = "#294327";
-      ctx.lineWidth = 3;
-      ctx.font = "bold 16px system-ui";
-      ctx.textAlign = "center";
-      const label = "+" + effect.amount.toLocaleString("tr-TR") + " HP";
-      ctx.strokeText(label, 0, -34 - t * 27);
-      ctx.fillText(label, 0, -34 - t * 27);
-      ctx.restore();
     }
     return { cast, update, draw, clear() { effect = null; }, get remaining() { return world.healingMs; } };
   }

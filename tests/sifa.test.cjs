@@ -56,3 +56,34 @@ test("Duraklatma ve yükleme bekleme süresini korur", () => {
   restored.update(110000, false);
   assert.equal(restored.cast(110000), "ok");
 });
+
+test("Şifa animasyonu başarılı kullanımda 48 kareyi bir kez oynatır", () => {
+  const t = setup();
+  window.Image = class { naturalWidth = 1920; };
+  const skill = t.make();
+  delete window.Image;
+  const frames = new Set();
+  const ctx = {
+    save() {}, restore() {}, translate() {}, strokeText() {}, fillText() {},
+    drawImage(sheet, x, y) {
+      assert.match(sheet.src, /healing-48\.webp$/);
+      frames.add(y / 135 * 8 + x / 240);
+    }
+  };
+  const player = { x: 100, y: 200 };
+  assert.equal(skill.cast(0), "full");
+  skill.draw(ctx, player);
+  assert.equal(frames.size, 0);
+  t.book.state.stats.health.current = 20;
+  assert.equal(skill.cast(0), "ok");
+  for (let ms = 0; ms < 3000; ms += 10) {
+    skill.update(ms, false);
+    if (ms === 1000) assert.equal(skill.cast(ms), "cooldown");
+    skill.draw(ctx, player);
+  }
+  assert.deepEqual([...frames], Array.from({ length: 48 }, (_, i) => i));
+  frames.clear();
+  skill.update(3000, false);
+  skill.draw(ctx, player);
+  assert.equal(frames.size, 0);
+});
