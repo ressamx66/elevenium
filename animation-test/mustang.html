@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mustang · Kervancı</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f6e8c8;background:radial-gradient(ellipse at top,#34443a,#111b19 75%);min-height:100vh;font:15px system-ui}
+main{max-width:1000px;margin:auto;padding:4vh 18px}
+header,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+small{color:#d1b581;letter-spacing:3px;font-weight:600}
+h1{font:normal 38px Georgia;margin:5px 0 18px}
+section{border:1px solid #b09864;background:#142822;box-shadow:0 12px 60px #0005;border-radius:12px;overflow:hidden}
+.stage{position:relative;background:#c7ab78}
+canvas{display:block;width:100%;height:clamp(300px,48vh,510px)}
+#status,#frame{position:absolute;top:14px;padding:7px 12px;border-radius:6px;background:#17211ad9;pointer-events:none}
+#status{left:14px}#frame{right:14px;font-variant-numeric:tabular-nums}
+.bar,footer{padding:14px 18px}
+.bar{border-top:1px solid #b3985f}
+button,select{color:inherit;background:#253f35;border:1px solid #746746;font:inherit;cursor:pointer;border-radius:5px;padding:9px 13px}
+button:hover,select:hover{border-color:#f6da98}
+button[aria-pressed=true]{color:#2b1f0e;background:linear-gradient(#f5dc99,#c69850);border-color:#f9d899}
+nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:4px 10px 18px}
+nav button{font-size:14px;padding:8px 11px}
+input{flex:1;min-width:90px;accent-color:#dab774}
+footer{font-size:13px;color:#d3c6ab;padding-inline:0}
+label{display:inline-flex;align-items:center;gap:8px}
+@media(max-width:600px){header{margin-bottom:10px}h1{font-size:29px;margin-bottom:5px}.bar{gap:5px;padding:12px 8px}.bar input{order:3;flex-basis:100%}button,select{padding:8px}#status,#frame{font-size:12px}main{padding:14px 8px}}
+</style>
+<main>
+<header><div><small>KERVANCI &nbsp; / &nbsp; BİNEK DENEMESİ</small><h1>Vahşi Mustang</h1></div>
+<div><button id="run">Koşu</button> <button id="rear">Şahlan</button></div></header>
+<section>
+<div class="stage"><canvas></canvas><span id="status">Yükleniyor…</span><span id="frame"></span></div>
+<div class="bar"><button id="play">Duraklat</button><button id="prev" aria-label="Önceki kare">‹</button>
+<input type="range" min="1" value="1" aria-label="Kare" id="seek"><button id="next" aria-label="Sonraki kare">›</button>
+<select id="speed" aria-label="Oynatma hızı"><option value=".25">0,25×</option><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option></select></div>
+<nav aria-label="Koşu yönü"></nav>
+</section>
+<footer><label>Ölçek <select id="zoom"><option value=".78">Oyun boyu</option><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option></select></label>
+<label><input type="checkbox" id="repeat">Şahlanmayı tekrarla</label>
+<span>Boşluk · Duraklat &nbsp; / &nbsp; S · Şahlan &nbsp; / &nbsp; ← → · Kare</span></footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), canvas=document.querySelector("canvas"), ctx=canvas.getContext("2d");
+const directions=["Kuzey","Kuzeydoğu","Doğu","Güneydoğu","Güney","Güneybatı","Batı","Kuzeybatı"];
+const clips=["k","kd","d","gd","g","gd","d","kd"];
+const images={};
+let direction=2,rearing=false,playing=true,elapsed=0,last=0,ready=false;
+const key=()=>rearing?"sahlan":clips[direction];
+const count=()=>rearing?80:key()==="d"?64:48;
+const start=i=>250*Math.floor(i/4)+[0,60,130,190][i%4];
+function index(){
+ const part=elapsed%250;
+ return Math.floor(elapsed/250)*4+(part<60?0:part<130?1:part<190?2:3);
+}
+function select(dir,rear=false){
+ direction=dir;rearing=rear;elapsed=0;last=0;playing=true;
+ $("seek").max=count();
+ $("run").setAttribute("aria-pressed",!rear);
+ $("rear").setAttribute("aria-pressed",rear);
+ const facing=rear?(dir>4?6:2):dir;
+ controls.forEach((b,i)=>b.setAttribute("aria-pressed",i===facing));
+ $("status").textContent=(rear?"Şahlanma":"Koşu")+" · "+directions[facing];
+ render();
+}
+const controls=directions.map((name,i)=>{
+ const button=document.createElement("button");
+ button.textContent=name;button.onclick=()=>select(i);
+ document.querySelector("nav").append(button);return button;
+});
+function render(){
+ if(!ready)return;
+ const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(2,devicePixelRatio);
+ if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ }
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.drawImage(images.land,images.land.width*.33,images.land.height*.34,images.land.width*.26,images.land.width*.26*h/w,0,0,w,h);
+ const vignette=ctx.createRadialGradient(w/2,h/2,0,w/2,h/2,w*.6);
+ vignette.addColorStop(0,"#ffdc8514");vignette.addColorStop(1,"#2a180986");
+ ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
+ const f=index(),id=key(),side=id==="d";
+ const scale=Math.min(+$("zoom").value,(h-52)/135,w/180);
+ ctx.save();ctx.translate(w/2,h/2+57*scale);ctx.scale(direction>4?-scale:scale,scale);
+ ctx.beginPath();ctx.ellipse(0,0,id==="g"||id==="k"?21:48,9,0,0,Math.PI*2);
+ ctx.fillStyle="#27150852";ctx.fill();
+ ctx.drawImage(images[id],f%8*240,Math.floor(f/8)*135,240,135,-(side?111:id==="gd"||id==="kd"?110:118),side?-115:-127,240,135);
+ ctx.restore();
+ $("frame").textContent=(f+1)+" / "+count()+" · "+count()/16+" sn";
+ $("seek").value=f+1;
+ $("play").textContent=playing?"Duraklat":"Oynat";
+}
+function tick(now){
+ if(playing){
+  const old=index();
+  elapsed+=(last?Math.min(now-last,150):0)*Number($("speed").value);
+  const end=start(count());
+  if(elapsed>=end && rearing && !$("repeat").checked)select(direction);
+  else {elapsed%=end;if(index()!==old)render()}
+ }
+ last=now;requestAnimationFrame(tick);
+}
+function seek(i){playing=false;elapsed=start((i+count())%count());render()}
+$("prev").onclick=()=>seek(index()-1);
+$("next").onclick=()=>seek(index()+1);
+$("seek").oninput=e=>seek(+e.target.value-1);
+$("zoom").onchange=render;
+$("play").onclick=()=>{playing=!playing;last=0;render()};
+$("rear").onclick=()=>select(direction,true);
+$("run").onclick=()=>select(direction);
+window.onresize=render;
+document.onkeydown=e=>{
+ if(e.target.matches("input,select")||e.repeat)return;
+ const id={Space:"play",ArrowLeft:"prev",ArrowRight:"next",KeyS:"rear"}[e.code];
+ if(id){e.preventDefault();$(id).click()}
+};
+Promise.all([...new Set(clips),"sahlan","land"].map(async id=>{
+ const im=images[id]=new Image();
+ im.src="../assets/image/"+(id==="land"?"kaynak/taif-cayirlari.webp":"hayvan/horse_mustang_ozel/"+id+".webp");
+ await im.decode()
+})).then(()=>{ready=true;select(direction);requestAnimationFrame(tick)}).catch(()=>{$("status").textContent="Görseller yüklenemedi"});
+</script></html>

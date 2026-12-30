@@ -19,6 +19,98 @@ window.KervanciMeadow = (() => {
     return { type: "water", id, x, y, points, radius };
   }
 
+  // One non-combat animal per meadow. The route supplies its own entrance.
+  function wildMustang(map, blocked, random = Math.random) {
+    const { entry } = map.landscape.config;
+    const side = entry.x < map.width / 2 ? 1 : -1;
+    const home = { x: entry.x + side * 255, y: entry.y - 85 };
+    const horse = { ...home, state: "roam", facing: side > 0 ? 2 : 6, update, draw };
+    const sheets = {};
+    const dirs = ["k","kd","d","gd","g","gd","d","kd"];
+    let phase = 0, heading = side > 0 ? 0 : Math.PI, remaining = 1, turn = 0;
+    let flip = side < 0;
+    function clear(x,y) {
+      return x > 55 && y > 55 && x < map.width-55 && y < map.height-55 && !blocked(x,y,22);
+    }
+    for (let i=0; i<64 && !clear(horse.x,horse.y); i++) {
+      horse.x = home.x + Math.cos(i*2.4)*18*Math.sqrt(i);
+      horse.y = home.y + Math.sin(i*2.4)*18*Math.sqrt(i);
+    }
+    Object.assign(home, { x:horse.x, y:horse.y });
+    function update(dt,player) {
+      if (dt <= 0) return;
+      const dx = horse.x-player.x, dy = horse.y-player.y;
+      const distance = Math.hypot(dx,dy);
+      if (horse.state === "roam" && distance < 155) {
+        horse.state = "rear";
+        phase = 0;
+        flip = dx > 0;
+      }
+      if (horse.state === "rear") {
+        phase += dt;
+        if (phase < 5) return;
+        horse.state = "flee";
+        remaining = 2;
+        phase = turn = 0;
+      }
+      const escape = horse.state === "flee";
+      remaining -= dt;
+      turn -= dt;
+      if (escape && remaining <= 0 && distance > 365) {
+        horse.state = "roam";
+        remaining = turn = 0;
+        return;
+      }
+      if (turn <= 0) {
+        if (escape) {
+          heading = Math.atan2(dy,dx);
+          turn = .32;
+        } else {
+          const far = Math.hypot(home.x-horse.x,home.y-horse.y)>380;
+          heading = far ? Math.atan2(home.y-horse.y,home.x-horse.x) : random()*Math.PI*2;
+          turn = 1.3 + random()*1.8;
+        }
+      }
+      const step = (escape ? 235 : 52)*dt;
+      for (const offset of [0,1,-1,2,-2,3,-3,4]) {
+        const angle = heading + offset*Math.PI/4;
+        const x = horse.x + Math.cos(angle)*step, y = horse.y + Math.sin(angle)*step;
+        if (!clear(x,y)) continue;
+        horse.x = x;
+        horse.y = y;
+        heading = angle;
+        horse.facing = (Math.round(angle*4/Math.PI)+10)%8;
+        phase += dt*(escape ? 1.2 : .55);
+        break;
+      }
+    }
+    function draw(ctx) {
+      const rear = horse.state === "rear";
+      const key = rear ? "sahlan" : dirs[horse.facing];
+      if (!sheets[key]) {
+        const image = sheets[key] = new Image();
+        image.src = "../../../assets/image/hayvan/horse_mustang_ozel/"+key+".webp";
+      }
+      const image = sheets[key];
+      if (!image.naturalWidth) return;
+      const ms = phase*1000, t = ms%250;
+      const frame = (Math.floor(ms/250)*4 + (t<60 ? 0 : t<130 ? 1 : t<190 ? 2 : 3)) %
+        (rear ? 80 : key==="d" ? 64 : 48);
+      const mirror = rear ? flip : horse.facing>4;
+      ctx.save();
+      ctx.translate(horse.x, horse.y);
+      ctx.scale(mirror ? -.78 : .78,.78);
+      ctx.fillStyle = "#27150852";
+      ctx.beginPath();
+      ctx.ellipse(0,0,key==="g" || key==="k" ? 21 : 48,9,0,0,Math.PI*2);
+      ctx.fill();
+      ctx.drawImage(image, frame%8*240, Math.floor(frame/8)*135,240,135,
+        key==="d" ? -111 : key==="gd" || key==="kd" ? -110 : -118,key==="d" ? -115 : -127,240,135);
+      ctx.restore();
+    }
+    return horse;
+  }
+
   function plan(map) {
     const water = [
       spring("west", 1310, 1150, [
@@ -107,7 +199,7 @@ window.KervanciMeadow = (() => {
       type, x, y, id: "k3-" + herd + "-" + i, herd, group: window.KervanciFauna.species[type].group,
       species: window.KervanciFauna.species[type].name, tier: window.KervanciFauna.species[type].tier
     })));
-    return { width: 3840, height: 2880, seed: 1729, paths, ridges, water, saplings, habitat,
+    return { width: 3840, height: 2880, seed: 1729, paths, ridges, water, saplings, habitat, wildMustang,
       resources, population, entry, exit: { ...map.exit, x: 3740, y: 1480 }, enemySpawn: {x:1920,y:1580},
       groundFile: "taif-cayirlari.webp", channel: water.flatMap(pool => pool.points.filter((_,i) => i%12===0)) };
   }

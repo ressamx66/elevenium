@@ -4723,6 +4723,10 @@
       (!city.landscape || inView(enemy.x, enemy.y, 150));
     const actors = nodes.map(node => ({ y: node.y, node }));
     city.landscape?.actors(actors, ctx, camera, player, now, drawTree, wallNow);
+    const mustang = city.landscape?.mustang;
+    if (mustang && inView(mustang.x, mustang.y, 115)) {
+      actors.push({ y: mustang.y, draw: () => mustang.draw(ctx) });
+    }
     const followers = caravanFollowers();
     const leader = riding() && drinkStartedAt === null ? {
       x: player.x, y: player.y, mount: mounts.list[mounts.riding], stride: riddenStride(mounts.list[mounts.riding]), rider: true
@@ -6062,6 +6066,10 @@
     pursue(now);
     update(dt, now);
     if (!walking || running || !mustafaWalks[player.facing]) mustafaWalkDistance = 0;
+    if (city.landscape?.config?.wildMustang && !modalOpen() && !changing && !document.hidden) {
+      const horse = city.landscape.mustang ??= city.landscape.config.wildMustang(city, resourceBlocks);
+      horse.update(dt, player);
+    }
     if (herds) {
       if (!modalOpen() && !changing && !document.hidden) herds.update(dt, now, player, state.minute);
     } else {
