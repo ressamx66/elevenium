@@ -56,10 +56,24 @@ window.KervanciOturma = (() => {
 
   function routeToShore(start, pool, blocked, intersects) {
     const nearShore = point => intersects(pool, point.x, point.y, shoreReach) && !blocked(point.x, point.y);
-    if (nearShore(start)) return [];
+    const remaining = point => Math.max(0, Math.hypot(point.x - pool.x, point.y - pool.y) - pool.radius - shoreReach);
+    return findRoute(start, blocked, nearShore, remaining);
+  }
+
+  function routeToPoint(start, target, blocked) {
+    if (blocked(target.x, target.y)) return null;
+    const distance = point => Math.hypot(point.x - target.x, point.y - target.y);
+    if (distance(start) < .01) return [];
+    if (clearLine(start, target, blocked)) return [target];
+    const route = findRoute(start, blocked, point => distance(point) <= 24 && clearLine(point, target, blocked), distance);
+    if (route && distance(route[route.length - 1]) >= .01) route.push(target);
+    return route;
+  }
+
+  function findRoute(start, blocked, reached, remaining) {
+    if (reached(start)) return [];
     const cell = 16;
-    const costToShore = point => Math.max(0, Math.hypot(point.x - pool.x, point.y - pool.y) - pool.radius - shoreReach);
-    const first = { x: start.x, y: start.y, col: 0, row: 0, cost: 0, rank: costToShore(start) };
+    const first = { x: start.x, y: start.y, col: 0, row: 0, cost: 0, rank: remaining(start) };
     const key = (col, row) => col + "," + row;
     const frontier = new Map([[key(0, 0), first]]);
     const visited = new Set();
@@ -69,7 +83,7 @@ window.KervanciOturma = (() => {
       const id = key(current.col, current.row);
       frontier.delete(id);
       visited.add(id);
-      if (nearShore(current)) {
+      if (reached(current)) {
         const path = [];
         for (let point = current; point !== first; point = point.previous) path.push(point);
         path.reverse();
@@ -93,7 +107,7 @@ window.KervanciOturma = (() => {
           if (frontier.has(nextId) && frontier.get(nextId).cost <= cost) continue;
           const next = { col, row, x: start.x + col * cell, y: start.y + row * cell, cost, previous: current };
           if (!clearLine(current, next, blocked)) continue;
-          next.rank = cost + costToShore(next);
+          next.rank = cost + remaining(next);
           frontier.set(nextId, next);
         }
       }
@@ -101,5 +115,5 @@ window.KervanciOturma = (() => {
     return null;
   }
 
-  return { draw, sitDuration, shoreReach, routeToShore };
+  return { draw, sitDuration, shoreReach, routeToShore, routeToPoint };
 })();

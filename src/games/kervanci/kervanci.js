@@ -172,7 +172,7 @@
   function toggleRide(index) {
     if (special.active) return;
     if (!mounts.list[index] || changing || drinkStartedAt !== null) return;
-    waterOrder = null;
+    moveOrder = null;
     sittingAt = standingAt = null;
     if (mounts.riding === index) {
       mounts.lastRidden = mounts.riding;
@@ -744,7 +744,9 @@
   const sittingAnimation = window.KervanciOturma;
   let sittingAt = null;
   let standingAt = null;
-  let waterOrder = null;
+  let moveOrder = null;
+  let lock = null;
+  let lockedSwing = null;
   let drinkStartedAt = null;
   let queuedKind = null;
   let swungAt = -Infinity;
@@ -1464,9 +1466,10 @@
   }
 
   function changeMap(exit) {
+    unlock();
     if (exit.to === "taif") requestTownFloor();
     changing = true;
-    waterOrder = null;
+    moveOrder = null;
     sittingAt = standingAt = null;
     pickCharge = spearCharge = null;
     mining = null;
@@ -1769,11 +1772,11 @@
     let x = axis("KeyD", "ArrowRight") - axis("KeyA", "ArrowLeft");
     let y = axis("KeyS", "ArrowDown") - axis("KeyW", "ArrowUp");
     if (x || y) {
-      waterOrder = null;
+      moveOrder = null;
       sittingAt = standingAt = null;
     }
     if (standingAt !== null && now - standingAt >= sittingAnimation.sitDuration) standingAt = null;
-    const waypoint = waterOrder?.path[0];
+    const waypoint = moveOrder?.path[0];
     if (waypoint) {
       x = waypoint.x - player.x;
       y = waypoint.y - player.y;
@@ -1804,8 +1807,9 @@
         if (waypoint) {
           const nextX = player.x + x * step / steps, nextY = player.y + y * step / steps;
           if (blocked(nextX, nextY)) {
-            waterOrder = null;
-            combatNotice(now, "Kıyıya giden yol kapandı.");
+            if (moveOrder.pursuit) unlock();
+            moveOrder = null;
+            combatNotice(now, "Yol kapandı.");
             break;
           }
           player.x = nextX;
@@ -1827,10 +1831,13 @@
       }
       running = walking && sprinting;
     }
-    if (waypoint && waterOrder && Math.hypot(player.x - waypoint.x, player.y - waypoint.y) < .01) {
-      waterOrder.path.shift();
+    if (waypoint && moveOrder && Math.hypot(player.x - waypoint.x, player.y - waypoint.y) < .01) {
+      moveOrder.path.shift();
     }
-    if (waterOrder && !waterOrder.path.length) drinkAtShore(now);
+    if (moveOrder && !moveOrder.path.length) {
+      if (moveOrder.target) drinkAtShore(now);
+      else moveOrder = null;
+    }
     if (now >= nextRideDisplay) {
       nextRideDisplay = now + 150;
       const boost = (running ? sprintMultiplier : 1) * harvest.movementSupplyMultiplier();
@@ -2533,7 +2540,7 @@
   }
 
   function startDrinking(now) {
-    waterOrder = null;
+    moveOrder = null;
     drinkSipPlayed = false;
     if (selectedCharacter === "mustafa") {
       if (riding()) toggleRide(mounts.riding);
@@ -2553,8 +2560,8 @@
   }
 
   function drinkAtShore(now) {
-    const { target } = waterOrder;
-    waterOrder = null;
+    const { target } = moveOrder;
+    moveOrder = null;
     if (mapTest.environment.nearWater(player.x, player.y)?.id !== "well") {
       combatNotice(now, "Kaynakta yeterli su kalmadı.");
       return;
@@ -2613,6 +2620,68 @@
     if (riding() || special.active || sittingAt !== null || standingAt !== null) return false;
     return clip && harvest.weaponUsable(harvest.equippedWeapon()) && harvest.durability(harvest.equippedWeapon()) > 0 &&
       (!clip.map || world.map === clip.map) && !playerBusy();
+  }
+
+  function unlock() {
+    if (moveOrder?.pursuit) moveOrder = null;
+    lock = null;
+  }
+
+  function selectEnemy(enemy) {
+    nextSwing = mining = null;
+    held = false;
+    lock = { enemy, item: selectedItem(), repath: 0 };
+  }
+
+  function pursue(now) {
+    if (!lock) return;
+    const { enemy, item } = lock;
+    const kind = selectedKind(), clip = actionClips[kind];
+    if (item !== selectedItem() || !combatTargets.includes(enemy) || !targetVisible(enemy) ||
+        enemy.hp <= 0 || !canUseClip(clip) || document.hidden || rain.pending ||
+        movementKeys.some(key => keys.has(key))) return unlock();
+    const bow = kind === "bow";
+    const point = { x: enemy.x, y: enemy.y };
+    if (bow || (kind === "spear" && enemy === deer))
+      point.y -= enemy.isBandit ? 30 : enemy === deer ? deerBody.height : enemy.bodyHeight ?? 8;
+    const dx = point.x - player.x, dy = point.y - player.y;
+    const distance = Math.hypot(dx, dy);
+    const reach = bow ? arrowRange : meleeReach[kind] + enemy.radius;
+    if (distance > Math.max(720, reach + 120)) return unlock();
+    if (bow && !harvest.count("arrow")) {
+      unlock();
+      return showNoArrows(now);
+    }
+    if (distance > reach) {
+      if (now < lock.repath) return;
+      lock.repath = now + 300;
+      const stop = bow ? reach * .85 : reach - 3;
+      const goal = { x: point.x - dx * stop / distance, y: point.y - dy * stop / distance };
+      const path = sittingAnimation.routeToPoint(player, goal, blocked);
+      if (!path) {
+        unlock();
+        return combatNotice(now, "Hedefe giden yol kapalı.");
+      }
+      moveOrder = { path, pursuit: true };
+      return;
+    }
+    moveOrder = null;
+    player.facing = (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8;
+    if (meleeHitPending || swingEffectPending || now < swungAt + swingCooldown(swingKind)) return;
+    const shot = bow && { arcHeight: bowTrajectory.DEFAULT_ARC };
+    if (bow) {
+      bowPreview(shot, point);
+      if (shot.path.blocked) {
+        unlock();
+        return combatNotice(now, "Atış yolu kapalı.");
+      }
+    }
+    beginSwing(now, kind, clip, point);
+    lockedSwing = enemy;
+    if (bow) {
+      swingEffectPending = false;
+      looseArrow(now, shot.path);
+    }
   }
 
   function attack(now) {
@@ -2708,6 +2777,7 @@
   }
 
   function beginSwing(now, kind, clip, point) {
+    lockedSwing = null;
     swungAt = now;
     swingTreeTarget = null;
     swingKind = kind;
@@ -2726,6 +2796,10 @@
 
   let lastToolCombatHit = -Infinity;
   function strikeEnemy(now) {
+    if (lockedSwing) {
+      if (targetVisible(lockedSwing)) strikeTarget(lockedSwing, now);
+      return;
+    }
     const weapon = harvest.items[swingItem]?.weapon;
     if (weapon === "knife" && world.map === "rural") {
       const corpse = wildlife.find(animal => {
@@ -3108,8 +3182,7 @@
     }
     return (Math.round(direction / sector) + 8) % 8;
   }
-  function bowPreview(charge) {
-    const target = { x: pointer.x + camera.x, y: pointer.y + camera.y };
+  function bowPreview(charge, target = { x: pointer.x + camera.x, y: pointer.y + camera.y }) {
     charge.cursor = lastAim;
     const direction = Math.atan2(target.y - player.y, target.x - player.x);
     const facing = aimFacing(direction, charge.pose?.facing);
@@ -3213,6 +3286,10 @@
   }
 
   function spearAimPoint(point) {
+    return targetAt(point)?.point ?? point;
+  }
+
+  function targetAt(point) {
     let selected = null;
     let nearest = Infinity;
     for (const candidate of combatTargets) {
@@ -3222,11 +3299,11 @@
       const radiusY = candidate.isBandit ? 33 : candidate === deer ? deerBody.radiusY : 20;
       const distance = ((point.x - candidate.x) / radiusX) ** 2 + ((point.y - centerY) / radiusY) ** 2;
       if (distance <= 1 && distance < nearest) {
-        selected = { x: candidate.x, y: centerY };
+        selected = { enemy: candidate, point: { x: candidate.x, y: centerY } };
         nearest = distance;
       }
     }
-    return selected || point;
+    return selected;
   }
 
   function updateArrows(dt, now) {
@@ -4526,6 +4603,29 @@
         canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
     }
   }
+  function drawTargetRing(target, now, hovered, start, end) {
+    const flying = target.type === "crow" || target.type === "stork";
+    const pulse = hovered ? (Math.sin(now / 145) + 1) * .5 : 0;
+    ctx.save();
+    if (hovered) {
+      ctx.globalAlpha = .98;
+      ctx.setLineDash([8, 5]);
+      ctx.lineDashOffset = -now / 38;
+    } else ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.ellipse(target.x, target.y - (flying ? target.bodyHeight : 0),
+      target.radius + (hovered ? 12 + pulse * 4 : 12),
+      flying ? (hovered ? 21 + pulse * 3 : 21) : (hovered ? 10 + pulse * 3 : 10),
+      0, start, end);
+    ctx.strokeStyle = hovered ? "#9d3f00" : "#25130e";
+    ctx.lineWidth = hovered ? 7 : 1.75;
+    ctx.stroke();
+    ctx.strokeStyle = hovered ? "#ffe500" : "#ff3025";
+    ctx.lineWidth = hovered ? 3.5 : .85;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function draw(now) {
     const wallNow = Date.now();
     treeLandingEffects.prune(wallNow);
@@ -4541,6 +4641,10 @@
     ctx.scale(sx, sy);
     ctx.translate(-camera.x, -camera.y);
     mapTest?.weatherArt.ground(ctx, camera);
+    const hoverTarget = pointer && targetAt({ x: pointer.x + camera.x, y: pointer.y + camera.y })?.enemy;
+    if (hoverTarget && targetVisible(hoverTarget) && hoverTarget !== lock?.enemy)
+      drawTargetRing(hoverTarget, now, true, Math.PI, Math.PI * 2);
+    if (lock && targetVisible(lock.enemy)) drawTargetRing(lock.enemy, now, false, Math.PI, Math.PI * 2);
     mapTest?.drawCamps?.(ctx, camera);
     ctx.fillStyle = "#6c4732";
     ctx.font = "600 16px system-ui";
@@ -4673,6 +4777,9 @@
     for (; actorIndex < actors.length && actors[actorIndex].y <= player.y; actorIndex++) drawActor(actors[actorIndex]);
     drawPlayer(now, leader);
     for (; actorIndex < actors.length; actorIndex++) drawActor(actors[actorIndex]);
+    if (hoverTarget && targetVisible(hoverTarget) && hoverTarget !== lock?.enemy)
+      drawTargetRing(hoverTarget, now, true, 0, Math.PI);
+    if (lock && targetVisible(lock.enemy)) drawTargetRing(lock.enemy, now, false, 0, Math.PI);
     drawSpearPickup(now);
     for (const arrow of arrows) if (!(arrow.delay > 0)) drawFlyingArrow(arrow);
     const charge = pickCharge || spearCharge;
@@ -4802,7 +4909,8 @@
     const kind = selectedKind();
     const clip = actionClips[kind];
     if (event.button !== 0 || playerBusy()) return;
-    waterOrder = null;
+    unlock();
+    moveOrder = null;
     const now = performance.now();
     aim(event);
     if (clip && !harvest.durability(harvest.equippedWeapon())) return showBrokenEquipment(now);
@@ -4831,6 +4939,10 @@
       return;
     }
     if (!canUseClip(clip)) return;
+    const clicked = ["sword", "knife", "bow", "spear"].includes(kind) && !rain.pending &&
+      targetAt({ x: pointer.x + camera.x, y: pointer.y + camera.y })?.enemy;
+    const clickedEnemy = clicked && (kind === "bow" || !["crow", "stork"].includes(clicked.type)) ? clicked : null;
+    if (clickedEnemy && (kind === "sword" || kind === "knife")) return selectEnemy(clickedEnemy);
     const treeTarget = target?.kind === "wood" && clip.harvest && !clip.mining ? target : null;
     if (treeTarget && !harvest.treeCutProfile(treeTarget, kind)) {
       showRequiredAxe(treeTarget, now);
@@ -4838,14 +4950,14 @@
     }
     if (kind === "bow") {
       if (!harvest.count("arrow")) return showNoArrows(now);
-      if (bowCharge || rain.pending || now < swungAt + swingCooldown(swingKind)) return;
+      if (bowCharge || rain.pending || (!clickedEnemy && now < swungAt + swingCooldown(swingKind))) return;
       const arcHeight = bowTrajectory.DEFAULT_ARC;
-      bowCharge = { item: selectedItem(), pointerId: event.pointerId, arcHeight, desiredHeight: arcHeight };
+      bowCharge = { enemy: clickedEnemy, started: now, item: selectedItem(), pointerId: event.pointerId, arcHeight, desiredHeight: arcHeight };
       bowPreview(bowCharge);
       return;
     }
     if (kind === "spear") {
-      spearCharge = { item: selectedItem(), pointerId: event.pointerId, started: now,
+      spearCharge = { enemy: clickedEnemy, item: selectedItem(), pointerId: event.pointerId, started: now,
         duration: harvest.combatTime("spear", SPEAR_CHARGE_MS) };
       return;
     }
@@ -4872,6 +4984,7 @@
   }, { passive: false, capture: true });
   let suppressAimMenu = false;
   window.addEventListener("pointerdown", event => {
+    if (event.button === 2) unlock();
     if (event.button === 2 && (bowCharge || spearCharge || pickCharge)) {
       pickCharge = bowCharge = spearCharge = null;
       suppressAimMenu = true;
@@ -4887,19 +5000,30 @@
       event.preventDefault();
       return;
     }
-    if (event.target !== canvas || !mapTest || selectedCharacter !== "mustafa") return;
-    const point = screen.pointerPosition(camera, canvas.getBoundingClientRect(), event);
-    const terrain = window.KervanciTerrain;
-    const pool = terrain.obstacleAt(mapTest.map, point.x + camera.x, point.y + camera.y);
-    if (pool?.type !== "water") return;
+    if (event.target !== canvas) return;
     event.preventDefault();
     if (playerBusy() || special.active || document.hidden) return;
+    const point = screen.pointerPosition(camera, canvas.getBoundingClientRect(), event);
+    const terrain = window.KervanciTerrain;
+    const destination = { x: point.x + camera.x, y: point.y + camera.y };
+    const pool = mapTest && selectedCharacter === "mustafa" &&
+      terrain.obstacleAt(mapTest.map, destination.x, destination.y);
     const now = performance.now();
+    moveOrder = null;
+    if (pool?.type !== "water") {
+      const path = sittingAnimation.routeToPoint(player, destination, blocked);
+      if (!path) return combatNotice(now, "Buraya giden açık bir yol bulunamadı.");
+      if (path.length) {
+        sittingAt = standingAt = null;
+        moveOrder = { path };
+      }
+      return;
+    }
     const path = sittingAnimation.routeToShore(player, pool, blocked, terrain.intersects);
     if (!path) return combatNotice(now, "Bu kıyıya yürünebilir bir yol bulunamadı.");
     keys.clear();
     if (path.length) sittingAt = standingAt = null;
-    waterOrder = { path, target: pool };
+    moveOrder = { path, target: pool };
     if (path.length) combatNotice(now, "Su kıyısına gidiyorsun.");
     else drinkAtShore(now);
   });
@@ -4923,6 +5047,7 @@
       aim(event);
       const now = performance.now();
       const target = { x: pointer.x + camera.x, y: pointer.y + camera.y };
+      if (charge.enemy && now - charge.started < charge.duration) return selectEnemy(charge.enemy);
       if (now - charge.started < charge.duration) {
         beginSwing(now, "spear", actionClips.spear, target);
         return;
@@ -4954,6 +5079,8 @@
       const charge = bowCharge;
       bowCharge = null;
       if (selectedItem() !== charge.item || !canUseClip(actionClips.bow) || document.hidden) return;
+      if (charge.enemy && performance.now() - charge.started < 250) return selectEnemy(charge.enemy);
+      if (performance.now() < swungAt + swingCooldown(swingKind)) return;
       if (event.clientX !== charge.cursor.clientX || event.clientY !== charge.cursor.clientY) {
         aim(event);
         bowPreview(charge);
@@ -5525,7 +5652,7 @@
     option.addEventListener("click", () => {
       selectedCharacter = option.dataset.character;
       sittingAt = standingAt = null;
-      waterOrder = null;
+      moveOrder = null;
       mustafaWalkDistance = 0;
       try { if (shared) save(); else if (!session) localStorage.setItem("kervanci-character", selectedCharacter); } catch {}
       renderCharacterSelection();
@@ -5567,12 +5694,13 @@
   }, true);
   window.addEventListener("keydown", event => {
     if (animalMarket.open || handleCommandShortcut(event) || commandDialog.open || characterEditor.open) return;
-    if (event.code === "Escape" && waterOrder) waterOrder = null;
+    if (event.code === "Escape" || movementKeys.includes(event.code)) unlock();
+    if (event.code === "Escape" && moveOrder) moveOrder = null;
     if (event.code === "KeyB" && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey &&
         !event.target.closest?.("input, textarea, select, [contenteditable]") &&
         selectedCharacter === "mustafa" && !playerBusy() && !special.active) {
       event.preventDefault();
-      waterOrder = null;
+      moveOrder = null;
       const now = performance.now();
       if (riding()) toggleRide(mounts.riding);
       if (sittingAt !== null) {
@@ -5777,7 +5905,7 @@
     keys.delete(event.code);
     if (spearPickup?.key === event.code) spearPickup = null;
   });
-  window.addEventListener("blur", () => { spearPickup = null; });
+  window.addEventListener("blur", () => { unlock(); spearPickup = null; });
   window.addEventListener("blur", () => {
     pickCharge = spearCharge = null;
     bowCharge = null;
@@ -5899,6 +6027,7 @@
     if (mapTest && !modalOpen() && !changing && !document.hidden) {
       mapTest.environment.advance(dt, player, world.nodes, message => combatNotice(now, message));
     }
+    pursue(now);
     update(dt, now);
     if (!walking || running || !mustafaWalks[player.facing]) mustafaWalkDistance = 0;
     if (herds) {
