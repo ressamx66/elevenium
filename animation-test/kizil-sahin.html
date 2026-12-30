@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kızıl Şahin Uçuş Testi</title>
+<style>
+  :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+  body { margin:0; background:#191714; color:#f6e8cc; display:grid; place-items:center; min-height:100vh; }
+  main { width:min(1040px,96vw); }
+  h1 { margin:0 0 8px; font-size:20px; }
+  p { margin:0 0 14px; color:#d9c9aa; font-size:14px; }
+  .stage { position:relative; aspect-ratio:4/3; background:#796044; border:1px solid #79684e; border-radius:8px; overflow:hidden; box-shadow:0 12px 40px #0008; }
+  canvas { width:100%; height:100%; display:block; }
+  .readout { position:absolute; left:12px; top:10px; padding:6px 9px; border-radius:5px; color:#fff2d6; background:#231b15c9; font:12px ui-monospace,monospace; }
+  .controls { display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin-top:12px; padding:12px; border:1px solid #514535; border-radius:8px; background:#29231c; font-size:13px; }
+  label { display:flex; align-items:center; gap:8px; }
+  input[type=range] { width:135px; accent-color:#e5a646; }
+  button { border:1px solid #8a7048; border-radius:5px; background:#423322; color:#fff1d3; padding:7px 12px; cursor:pointer; }
+  .status { margin-left:auto; color:#cdb995; }
+</style>
+</head>
+<body><main>
+<h1>Kızıl Şahin · 64 Kare Uçuş Testi</h1>
+<p>31–32. kareler tam kanat açıklığında kısa süzülme pozu verir. Diğer kareler normal akar; 64. kare şahin ekrandan çıkana kadar tutulur.</p>
+<div class="stage"><canvas id="view" width="960" height="720"></canvas><div class="readout" id="readout">yükleniyor</div></div>
+<div class="controls">
+<button id="play">Duraklat</button>
+<label>Boyut <input id="scale" type="range" min="0.18" max="0.62" step="0.01" value="0.38"><span id="scaleValue">0.38</span></label>
+<label>Hız <input id="fps" type="range" min="8" max="24" step="1" value="16"><span id="fpsValue">16 FPS</span></label>
+<label><input id="mirror" type="checkbox"> Doğuya çevir</label>
+<span class="status" id="status">64 kare yükleniyor…</span>
+</div></main>
+<script>
+const canvas=document.getElementById('view'),ctx=canvas.getContext('2d');
+const frames=Array.from({length:64},(_,i)=>{const im=new Image();im.src=`../assets/image/hayvan/kizil_sahin%20redhawk/temizlenmis/kareler/redhawk-${String(i+1).padStart(2,'0')}.png`;return im;});
+const ground=new Image();ground.src='../assets/image/kaynak/taif-kirsali.webp';
+const scaleInput=document.getElementById('scale'),fpsInput=document.getElementById('fps'),mirrorInput=document.getElementById('mirror');
+let playing=true,phase=0,last=performance.now(),frameElapsed=0,flightAge=0,flightEast=mirrorInput.checked,loadFailed=false;
+const status=document.getElementById('status'),readout=document.getElementById('readout');
+mirrorInput.onchange=()=>{flightEast=mirrorInput.checked;phase=0;frameElapsed=0;flightAge=0;};
+const glideFrames=new Set([30,31]);
+const frameTime=()=>1000/Number(fpsInput.value)*(glideFrames.has(phase)?5:1);
+document.getElementById('play').onclick=e=>{playing=!playing;e.currentTarget.textContent=playing?'Duraklat':'Oynat';};
+scaleInput.oninput=()=>document.getElementById('scaleValue').textContent=Number(scaleInput.value).toFixed(2);
+fpsInput.oninput=()=>document.getElementById('fpsValue').textContent=fpsInput.value+' FPS';
+frames.forEach(im=>im.onerror=()=>loadFailed=true);
+function loop(now){
+ const dt=Math.min(.06,(now-last)/1000);last=now;
+ const scale=Number(scaleInput.value),w=480*scale,h=270*scale;
+ const startX=flightEast?-w/2-24:canvas.width+w/2+24;
+ const exitX=flightEast?canvas.width+w/2+24:-w/2-24;
+ const regularFrames=71;
+ const flightMs=regularFrames*1000/Number(fpsInput.value);
+ const exitHoldMs=1200;
+ if(playing){
+   flightAge+=dt*1000;frameElapsed+=dt*1000;
+   while(phase<63&&frameElapsed>=frameTime()) {frameElapsed-=frameTime();phase++;}
+ }
+ const flightProgress=Math.min(1,flightAge/(flightMs+exitHoldMs));
+ const x=startX+(exitX-startX)*flightProgress;
+ if(playing&&((flightEast&&x>=exitX)||(!flightEast&&x<=exitX))){phase=0;frameElapsed=0;flightAge=0;}
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ if(ground.complete&&ground.naturalWidth){const ratio=Math.max(canvas.width/ground.width,canvas.height/ground.height);const w=ground.width*ratio,h=ground.height*ratio;ctx.drawImage(ground,(canvas.width-w)/2,(canvas.height-h)/2,w,h);}
+ else {ctx.fillStyle='#a88858';ctx.fillRect(0,0,canvas.width,canvas.height);}
+ const y=315+Math.sin(now/900)*23;
+ ctx.save();ctx.fillStyle='#33221666';ctx.beginPath();ctx.ellipse(x,y+143,24,7,0,0,Math.PI*2);ctx.fill();ctx.restore();
+ const im=frames[phase];
+ if(im.complete&&im.naturalWidth){ctx.save();if(flightEast){ctx.translate(x*2,0);ctx.scale(-1,1);}ctx.drawImage(im,x-w/2,y-h/2,w,h);ctx.restore();}
+ readout.textContent=`Kare ${String(phase+1).padStart(2,'0')} / 64${phase===63?' · çıkış pozu':''} · ${Math.round(x)}, ${Math.round(y)}`;
+ const loaded=frames.filter(f=>f.complete&&f.naturalWidth).length;
+ status.textContent=loadFailed?'Dosya yükleme hatası':`${loaded}/64 kare hazır`;
+ requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script></body></html>

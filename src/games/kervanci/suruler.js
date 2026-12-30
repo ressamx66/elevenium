@@ -28,8 +28,9 @@ window.KervanciHerds = (() => {
         radius: def.radius, sight: def.sight + (def.aggression ? levels * 11 : 0),
         speed: def.speed * (.97 + .06 * random()), damage: def.damage ? Math.max(1, Math.round((def.damage + Math.floor(levels * .65)) * power)) : 0,
         row: Math.floor(random() * 8), phase: random() * 8, side: random() < .5 ? -1 : 1,
-        bodyHeight: ({ stork: 224, crow: 224, scorpion: 4, snake: 5, rabbit: 9, deer: 22, gazelle: 24, ibex: 19, lion: 23,
+        bodyHeight: ({ stork: 224, crow: 224, hawk: 224, scorpion: 4, snake: 5, rabbit: 9, deer: 22, gazelle: 24, ibex: 19, lion: 23,
           leopard: 18, wolf: 16, hyena: 16, fox: 13, vulture: 13 })[spawn.type] };
+      if (a.type === "hawk") Object.assign(a, { flightFrame: 0, flightElapsed: 0, flightEndAt: null, flightFlip: false });
       let herd = herds.get(a.herd);
       if (!herd) {
         herd = { members: [], alarmUntil: 0, huntUntil: 0, satiatedUntil: 0 };
@@ -45,6 +46,7 @@ window.KervanciHerds = (() => {
         hitAt: -Infinity, attackAt: -Infinity, attackReady: time, alertUntil: 0, avoidUntil: 0,
         nextDecision: time + a.random() * .18, until: time + .4 + 1.8 * a.random(),
         thirstyAt: time + 12 + a.random() * 34, stuck: 0, moving: false, accumulated: 0 });
+      if (a.type === "hawk") Object.assign(a, { flightFrame: 0, flightElapsed: 0, flightEndAt: null });
     }
     function transition(a, state, duration = 0, goal = null) {
       a.state = state;
@@ -132,6 +134,7 @@ window.KervanciHerds = (() => {
           a.moving = true;
           face(a, heading);
           a.phase = (a.phase + step / (running.has(a.state) ? 13 : 5)) % 16;
+          if (a.type === "hawk" && Math.abs(Math.cos(heading)) > .25) a.flightFlip = Math.cos(heading) > 0;
           advanced = true;
           break;
         }
@@ -139,6 +142,30 @@ window.KervanciHerds = (() => {
         remaining -= step;
       }
     }
+    function advanceHawkFlight(a, dt) {
+      if (a.type !== "hawk" || !a.hp) return;
+      if (a.flightFrame >= 63) {
+        const offscreen = inView ? !inView(a) : false;
+        if (time - (a.flightEndAt ?? time) >= 1.2 && offscreen) {
+          a.flightFrame = 0;
+          a.flightElapsed = 0;
+          a.flightEndAt = null;
+        }
+        return;
+      }
+      a.flightElapsed += dt * 1000;
+      while (a.flightFrame < 63) {
+        // The source sequence alternates 60/70 ms. Hold only the two
+        // inspected full-span glide poses, keeping every other frame moving.
+        const baseDuration = a.flightFrame % 2 === 0 ? 60 : 70;
+        const frameDuration = baseDuration * ([30, 31].includes(a.flightFrame) ? 5 : 1);
+        if (a.flightElapsed < frameDuration) break;
+        a.flightElapsed -= frameDuration;
+        a.flightFrame++;
+        if (a.flightFrame === 63) a.flightEndAt = time;
+      }
+    }
+
     function findShore(a) {
       if (environment && environment.ecology.water < 5) return null;
       const pools = [...map.terrain.water].sort((p, q) => distance(a, p) - distance(a, q));
@@ -278,6 +305,7 @@ window.KervanciHerds = (() => {
       time += dt;
       const night = minute < 360 || minute >= 1080;
       for (const a of animals) {
+        advanceHawkFlight(a, dt);
         const d = distance(a, player);
         if (!a.hp) {
           const age = time - a.deadTime;

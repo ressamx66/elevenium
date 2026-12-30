@@ -20,6 +20,7 @@ function simulate(population, options = {}) {
   const loot = {};
   const herds = KervanciHerds.create(map, {
     blocked: options.blocked || (() => false),
+    inView: options.inView,
     damagePlayer(damage) { player.hp -= damage; },
     collect(kind, count) { loot[kind] = (loot[kind] || 0) + count; return count; }
   });
@@ -46,9 +47,11 @@ test("Popülasyon planı bireyleri yaşam alanına, Tier tavanına ve sürü kap
   }
   assert.ok(plan.population.filter(a => a.type === "wolf").length >= 2);
   assert.ok(plan.population.filter(a => a.type === "ibex").length >= 2);
-  assert.equal(Object.keys(fauna.species).length, 14);
+  assert.equal(Object.keys(fauna.species).length, 15);
   assert.equal(fauna.species.stork.name, "Leylek");
   assert.equal(fauna.species.crow.name, "Karga");
+  assert.equal(fauna.species.hawk.name, "Kızıl şahin");
+  assert.equal(fauna.species.hawk.group, "predators");
   assert.ok(fauna.profiles.farms[0].includes("crow"));
   assert.ok(config.profileDensity("sidr", 8).predators > config.profileDensity("sidr", 1).predators);
   assert.equal(config.settings({ tier: 8, density: { predators: 0 } }).density.predators, 0);
@@ -66,6 +69,37 @@ test("Kargalar leyleklerle aynı yükseklikte uçar ve kendi küçük sürüleri
   const start = { x: crow.x, y: crow.y };
   step(.35);
   assert.ok(Math.hypot(crow.x - start.x, crow.y - start.y) > 0);
+});
+
+test("Kızıl şahinin süzülme kareleri uzar, diğer kareler normal hızda ilerler", () => {
+  const { animals: [hawk], step } = simulate([spawn("hawk", 600, 500)]);
+  assert.equal(hawk.bodyHeight, 224);
+  assert.equal(hawk.def.loot.plume, 2);
+  hawk.flightFrame = 30; // Frame 31 in the source, one of the two glide poses.
+  hawk.flightElapsed = 0;
+  step(.25);
+  assert.equal(hawk.flightFrame, 30);
+  step(.1);
+  assert.equal(hawk.flightFrame, 31);
+  hawk.flightElapsed = 0;
+  step(.3);
+  assert.equal(hawk.flightFrame, 31);
+  step(.1);
+  assert.equal(hawk.flightFrame, 32);
+  hawk.flightElapsed = 0;
+  step(.15);
+  assert.ok(hawk.flightFrame > 32 && hawk.flightFrame < 36);
+});
+
+test("Kızıl şahin son kareyi görünürken tutar ve ekran dışına çıkınca döngüyü yeniler", () => {
+  const { animals: [hawk], herds, step } = simulate([spawn("hawk", 600, 500)], { inView: () => false });
+  hawk.flightFrame = 63;
+  hawk.flightEndAt = herds.time;
+  step(1.1);
+  assert.equal(hawk.flightFrame, 63);
+  step(.2);
+  assert.equal(hawk.flightFrame, 1);
+  assert.equal(hawk.flightEndAt, null);
 });
 
 test("Sürü tehlikeyi paylaşır, uzaklaşınca geri toplanır ve gece dinlenir", () => {

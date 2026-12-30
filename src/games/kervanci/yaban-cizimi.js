@@ -7,6 +7,8 @@ window.KervanciWildlifeArt = (() => {
     return image;
   });
   const storkCycle = [0, 1, 2, 3, 4, 5, 6, 7, 9, 8, 5, 4, 3, 2, 1];
+  const hawkAtlas = new Image();
+  let hawkAtlasRequested = false;
   const crowSheets = Object.fromEntries(["kuzey", "guney", "kuzeydogu", "guneydogu", "dogu"].map(dir => {
     const image = new Image();
     image.src = "../../../assets/image/hayvan/karga/karga-" + dir + ".png";
@@ -35,6 +37,10 @@ window.KervanciWildlifeArt = (() => {
       const center = a.y - a.bodyHeight * (1 - fall(a, now));
       return { x: a.x, y: center, top: center - 40, size: 80, grounded: fall(a, now) >= 1 };
     }
+    if (a.type === "hawk") {
+      const center = a.y - a.bodyHeight * (1 - fall(a, now));
+      return { x: a.x, y: center, top: center - 54, size: 108, grounded: fall(a, now) >= 1 };
+    }
     return { x: a.x, y: a.y - lift, top: a.y - lift * 2 - 14, size: a.radius * 4, grounded: fall(a, now) >= 1 };
   }
 
@@ -62,6 +68,7 @@ window.KervanciWildlifeArt = (() => {
         a.draw = (ctx, now) => {
           if (a.type === "stork") drawStork(ctx, a, now);
           else if (a.type === "crow") drawCrow(ctx, a, now);
+          else if (a.type === "hawk") drawHawk(ctx, a, now);
           else if (a.type === "deer") drawDeer(ctx, a, now, sprites.deer);
           else sketch(ctx, a, now);
           return body(a, now);
@@ -105,6 +112,29 @@ window.KervanciWildlifeArt = (() => {
     ctx.drawImage(image, frame * 128, 0, 128, 128, a.x - 64, center - 64, 128, 128);
     ctx.restore();
   }
+  function drawHawk(ctx, a, now) {
+    if (!hawkAtlasRequested) {
+      hawkAtlas.src = "../../../assets/image/hayvan/kizil_sahin/kizil-sahin-64-atlas.webp";
+      hawkAtlasRequested = true;
+    }
+    if (!hawkAtlas.naturalWidth) return;
+    const down = fall(a, now);
+    const center = a.y - a.bodyHeight * (1 - down);
+    const frame = Math.max(0, Math.min(63, a.flightFrame ?? 0));
+    const sx = (frame % 8) * 320, sy = Math.floor(frame / 8) * 270;
+    ctx.save();
+    ctx.fillStyle = "#45311f40";
+    ctx.beginPath();
+    ctx.ellipse(a.x, a.y + 2, 16, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (a.flightFlip) {
+      ctx.translate(a.x * 2, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(hawkAtlas, sx, sy, 320, 270, a.x - 64, center - 54, 128, 108);
+    ctx.restore();
+  }
+
   function drawDeer(ctx, a, now, sprites) {
     const anim = window.KervanciDeerAnimation;
     const pose = !a.hp ? (anim.fallClips[a.weapon] ? a.weapon : "arrow") : a.pose;

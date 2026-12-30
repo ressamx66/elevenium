@@ -7,6 +7,8 @@ window.KervanciFauna = (() => {
       radius: 13, hp: 2, activity: "day", respawn: 65, loot: { gameMeat: 2, plume: 1 } },
     crow: { name: "Karga", tier: 1, habitat: "grass", max: 14, herd: 2, speed: 118, sight: 145,
       radius: 10, hp: 1, activity: "day", respawn: 55, loot: { plume: 1 } },
+    hawk: { name: "Kızıl şahin", tier: 2, habitat: "rock", max: 8, herd: 1, speed: 138, sight: 220,
+      radius: 16, hp: 2, activity: "day", respawn: 72, aggression: 0, damage: 0, prey: [], loot: { plume: 2 } },
     rabbit: { name: "Tavşan", tier: 1, habitat: "grass", max: 40, herd: 3, speed: 163, sight: 135,
       radius: 9, hp: 1, activity: "both", respawn: 32, loot: { gameMeat: 1 } },
     gazelle: { name: "Ceylan", tier: 1, habitat: "plain", max: 48, herd: 6, speed: 184, sight: 160,
@@ -38,16 +40,16 @@ window.KervanciFauna = (() => {
     def.flees = !def.aggression;
   }
   const profiles = {
-    desert: [["rabbit", "gazelle", "crow"], ["scorpion", "snake", "vulture", "fox"]],
+    desert: [["rabbit", "gazelle", "crow"], ["scorpion", "snake", "vulture", "fox", "hawk"]],
     dunes: [["rabbit", "gazelle", "crow"], ["snake", "scorpion", "vulture"]],
     rock: [["ibex", "rabbit"], ["leopard", "snake", "scorpion", "vulture"]],
-    mountain: [["ibex", "deer"], ["wolf", "leopard", "vulture", "fox"]],
-    valley: [["gazelle", "deer", "rabbit", "crow"], ["fox", "wolf", "hyena"]],
+    mountain: [["ibex", "deer"], ["wolf", "leopard", "vulture", "fox", "hawk"]],
+    valley: [["gazelle", "deer", "rabbit", "crow"], ["fox", "wolf", "hyena", "hawk"]],
     oasis: [["gazelle", "rabbit", "deer", "crow"], ["snake", "fox", "hyena"]],
     acacia: [["gazelle", "rabbit", "deer", "crow"], ["hyena", "lion", "wolf", "fox"]],
     sidr: [["gazelle", "deer", "rabbit", "crow"], ["leopard", "fox", "wolf", "lion"]],
     palms: [["stork", "rabbit", "gazelle", "crow"], ["fox", "snake", "scorpion"]],
-    wadi: [["ibex", "rabbit", "crow"], ["snake", "vulture", "scorpion", "hyena"]],
+    wadi: [["ibex", "rabbit", "crow"], ["snake", "vulture", "scorpion", "hyena", "hawk"]],
     farms: [["stork", "rabbit", "deer", "gazelle", "crow"], ["fox", "wolf"]],
     basalt: [["ibex", "rabbit"], ["scorpion", "snake", "wolf", "vulture"]]
   };

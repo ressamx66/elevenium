@@ -75,7 +75,7 @@ window.KervanciKirsal = (() => {
     ["rabbit",[[2880,2410],[2790,2460]]],["gazelle",[[2350,1570],[2470,1660],[2530,1560]]],
     ["gazelle",[[990,1890],[1130,1850],[1160,1950]]],
     ["stork",[[2600,1350],[2510,1325]]],["stork",[[1870,700],[1950,720]]],
-    ["crow",[[3300,1400],[3370,1440]]]
+    ["crow",[[3300,1400],[3370,1440]]], ["hawk",[[3560,1550]]]
   ];
   const resources = {
     wood: [[3130,1220],[2480,1170],[2960,1910],[1820,1030],[3100,2380],[1580,475],[770,2170],[2160,1100]],
@@ -88,7 +88,7 @@ window.KervanciKirsal = (() => {
   };
   const saplings = [[3,3045,1150,.62],[3,3200,1150,.73],[2,2370,1120,.69],[2,2580,1230,.56]];
   const population = packs.flatMap(([type, positions], herd) => positions.map(([x,y], i) => ({
-    type, x, y, id: "k2-" + herd + "-" + i, herd, group: "herbivores",
+    type, x, y, id: "k2-" + herd + "-" + i, herd, group: window.KervanciFauna.species[type].group,
     species: window.KervanciFauna.species[type].name, tier: window.KervanciFauna.species[type].tier
   })));
   const config = { width: 3840, height: 2880, seed: 631, paths, ridges, channel, saplings, habitat, resources,

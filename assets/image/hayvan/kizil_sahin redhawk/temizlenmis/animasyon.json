@@ -1,0 +1,717 @@
+{
+  "source_zip": "Red-tailed_hawk_flying_in_air_92bae4d8-frames.zip",
+  "width": 480,
+  "height": 270,
+  "frame_count": 64,
+  "timing_note": "Frame durations copied from the previously inspected source GIF with the same 64-frame sequence. ZIP itself has no timing metadata.",
+  "frames": [
+    {
+      "frame": 1,
+      "bbox": [
+        117,
+        28,
+        385,
+        218
+      ],
+      "opaque_pixels": 19784
+    },
+    {
+      "frame": 2,
+      "bbox": [
+        117,
+        30,
+        385,
+        220
+      ],
+      "opaque_pixels": 19820
+    },
+    {
+      "frame": 3,
+      "bbox": [
+        119,
+        31,
+        385,
+        221
+      ],
+      "opaque_pixels": 19843
+    },
+    {
+      "frame": 4,
+      "bbox": [
+        121,
+        34,
+        384,
+        223
+      ],
+      "opaque_pixels": 19860
+    },
+    {
+      "frame": 5,
+      "bbox": [
+        122,
+        35,
+        384,
+        223
+      ],
+      "opaque_pixels": 19853
+    },
+    {
+      "frame": 6,
+      "bbox": [
+        126,
+        36,
+        382,
+        221
+      ],
+      "opaque_pixels": 19680
+    },
+    {
+      "frame": 7,
+      "bbox": [
+        129,
+        36,
+        380,
+        218
+      ],
+      "opaque_pixels": 19482
+    },
+    {
+      "frame": 8,
+      "bbox": [
+        133,
+        31,
+        378,
+        211
+      ],
+      "opaque_pixels": 19023
+    },
+    {
+      "frame": 9,
+      "bbox": [
+        133,
+        27,
+        376,
+        206
+      ],
+      "opaque_pixels": 18760
+    },
+    {
+      "frame": 10,
+      "bbox": [
+        132,
+        20,
+        373,
+        205
+      ],
+      "opaque_pixels": 18170
+    },
+    {
+      "frame": 11,
+      "bbox": [
+        129,
+        17,
+        371,
+        204
+      ],
+      "opaque_pixels": 17927
+    },
+    {
+      "frame": 12,
+      "bbox": [
+        121,
+        15,
+        366,
+        202
+      ],
+      "opaque_pixels": 17509
+    },
+    {
+      "frame": 13,
+      "bbox": [
+        118,
+        19,
+        364,
+        202
+      ],
+      "opaque_pixels": 17337
+    },
+    {
+      "frame": 14,
+      "bbox": [
+        109,
+        34,
+        358,
+        208
+      ],
+      "opaque_pixels": 16810
+    },
+    {
+      "frame": 15,
+      "bbox": [
+        105,
+        46,
+        356,
+        219
+      ],
+      "opaque_pixels": 16382
+    },
+    {
+      "frame": 16,
+      "bbox": [
+        99,
+        81,
+        355,
+        238
+      ],
+      "opaque_pixels": 15053
+    },
+    {
+      "frame": 17,
+      "bbox": [
+        101,
+        103,
+        353,
+        247
+      ],
+      "opaque_pixels": 14363
+    },
+    {
+      "frame": 18,
+      "bbox": [
+        113,
+        121,
+        350,
+        269
+      ],
+      "opaque_pixels": 13923
+    },
+    {
+      "frame": 19,
+      "bbox": [
+        118,
+        121,
+        348,
+        270
+      ],
+      "opaque_pixels": 14816
+    },
+    {
+      "frame": 20,
+      "bbox": [
+        131,
+        120,
+        347,
+        270
+      ],
+      "opaque_pixels": 16102
+    },
+    {
+      "frame": 21,
+      "bbox": [
+        138,
+        114,
+        346,
+        264
+      ],
+      "opaque_pixels": 15599
+    },
+    {
+      "frame": 22,
+      "bbox": [
+        149,
+        94,
+        344,
+        244
+      ],
+      "opaque_pixels": 13357
+    },
+    {
+      "frame": 23,
+      "bbox": [
+        158,
+        86,
+        344,
+        229
+      ],
+      "opaque_pixels": 12778
+    },
+    {
+      "frame": 24,
+      "bbox": [
+        169,
+        63,
+        350,
+        183
+      ],
+      "opaque_pixels": 13650
+    },
+    {
+      "frame": 25,
+      "bbox": [
+        169,
+        40,
+        354,
+        185
+      ],
+      "opaque_pixels": 14589
+    },
+    {
+      "frame": 26,
+      "bbox": [
+        167,
+        0,
+        346,
+        191
+      ],
+      "opaque_pixels": 17241
+    },
+    {
+      "frame": 27,
+      "bbox": [
+        161,
+        0,
+        343,
+        192
+      ],
+      "opaque_pixels": 17262
+    },
+    {
+      "frame": 28,
+      "bbox": [
+        139,
+        0,
+        342,
+        194
+      ],
+      "opaque_pixels": 15880
+    },
+    {
+      "frame": 29,
+      "bbox": [
+        127,
+        10,
+        343,
+        198
+      ],
+      "opaque_pixels": 14993
+    },
+    {
+      "frame": 30,
+      "bbox": [
+        108,
+        52,
+        339,
+        198
+      ],
+      "opaque_pixels": 13769
+    },
+    {
+      "frame": 31,
+      "bbox": [
+        103,
+        85,
+        339,
+        208
+      ],
+      "opaque_pixels": 13116
+    },
+    {
+      "frame": 32,
+      "bbox": [
+        99,
+        121,
+        338,
+        250
+      ],
+      "opaque_pixels": 12797
+    },
+    {
+      "frame": 33,
+      "bbox": [
+        104,
+        119,
+        338,
+        264
+      ],
+      "opaque_pixels": 14836
+    },
+    {
+      "frame": 34,
+      "bbox": [
+        123,
+        118,
+        339,
+        270
+      ],
+      "opaque_pixels": 16286
+    },
+    {
+      "frame": 35,
+      "bbox": [
+        133,
+        111,
+        339,
+        263
+      ],
+      "opaque_pixels": 15819
+    },
+    {
+      "frame": 36,
+      "bbox": [
+        155,
+        91,
+        341,
+        243
+      ],
+      "opaque_pixels": 13371
+    },
+    {
+      "frame": 37,
+      "bbox": [
+        162,
+        83,
+        342,
+        229
+      ],
+      "opaque_pixels": 12309
+    },
+    {
+      "frame": 38,
+      "bbox": [
+        163,
+        61,
+        342,
+        186
+      ],
+      "opaque_pixels": 13584
+    },
+    {
+      "frame": 39,
+      "bbox": [
+        163,
+        40,
+        346,
+        185
+      ],
+      "opaque_pixels": 14536
+    },
+    {
+      "frame": 40,
+      "bbox": [
+        165,
+        0,
+        346,
+        190
+      ],
+      "opaque_pixels": 16968
+    },
+    {
+      "frame": 41,
+      "bbox": [
+        165,
+        0,
+        346,
+        192
+      ],
+      "opaque_pixels": 17005
+    },
+    {
+      "frame": 42,
+      "bbox": [
+        154,
+        5,
+        344,
+        198
+      ],
+      "opaque_pixels": 15259
+    },
+    {
+      "frame": 43,
+      "bbox": [
+        145,
+        20,
+        344,
+        200
+      ],
+      "opaque_pixels": 14341
+    },
+    {
+      "frame": 44,
+      "bbox": [
+        129,
+        64,
+        344,
+        200
+      ],
+      "opaque_pixels": 13504
+    },
+    {
+      "frame": 45,
+      "bbox": [
+        124,
+        91,
+        345,
+        218
+      ],
+      "opaque_pixels": 12758
+    },
+    {
+      "frame": 46,
+      "bbox": [
+        122,
+        123,
+        344,
+        254
+      ],
+      "opaque_pixels": 12619
+    },
+    {
+      "frame": 47,
+      "bbox": [
+        123,
+        122,
+        345,
+        268
+      ],
+      "opaque_pixels": 14024
+    },
+    {
+      "frame": 48,
+      "bbox": [
+        133,
+        121,
+        344,
+        270
+      ],
+      "opaque_pixels": 15556
+    },
+    {
+      "frame": 49,
+      "bbox": [
+        136,
+        120,
+        345,
+        270
+      ],
+      "opaque_pixels": 15610
+    },
+    {
+      "frame": 50,
+      "bbox": [
+        142,
+        110,
+        344,
+        260
+      ],
+      "opaque_pixels": 14984
+    },
+    {
+      "frame": 51,
+      "bbox": [
+        150,
+        103,
+        343,
+        255
+      ],
+      "opaque_pixels": 14397
+    },
+    {
+      "frame": 52,
+      "bbox": [
+        162,
+        93,
+        343,
+        242
+      ],
+      "opaque_pixels": 12872
+    },
+    {
+      "frame": 53,
+      "bbox": [
+        165,
+        89,
+        342,
+        234
+      ],
+      "opaque_pixels": 12639
+    },
+    {
+      "frame": 54,
+      "bbox": [
+        164,
+        82,
+        340,
+        220
+      ],
+      "opaque_pixels": 13618
+    },
+    {
+      "frame": 55,
+      "bbox": [
+        164,
+        77,
+        340,
+        215
+      ],
+      "opaque_pixels": 14135
+    },
+    {
+      "frame": 56,
+      "bbox": [
+        164,
+        61,
+        344,
+        207
+      ],
+      "opaque_pixels": 14970
+    },
+    {
+      "frame": 57,
+      "bbox": [
+        162,
+        55,
+        346,
+        205
+      ],
+      "opaque_pixels": 15463
+    },
+    {
+      "frame": 58,
+      "bbox": [
+        156,
+        51,
+        348,
+        209
+      ],
+      "opaque_pixels": 16090
+    },
+    {
+      "frame": 59,
+      "bbox": [
+        153,
+        52,
+        348,
+        213
+      ],
+      "opaque_pixels": 16312
+    },
+    {
+      "frame": 60,
+      "bbox": [
+        149,
+        54,
+        345,
+        220
+      ],
+      "opaque_pixels": 16729
+    },
+    {
+      "frame": 61,
+      "bbox": [
+        147,
+        56,
+        344,
+        224
+      ],
+      "opaque_pixels": 16824
+    },
+    {
+      "frame": 62,
+      "bbox": [
+        144,
+        64,
+        340,
+        231
+      ],
+      "opaque_pixels": 16833
+    },
+    {
+      "frame": 63,
+      "bbox": [
+        144,
+        68,
+        339,
+        234
+      ],
+      "opaque_pixels": 16755
+    },
+    {
+      "frame": 64,
+      "bbox": [
+        143,
+        72,
+        337,
+        237
+      ],
+      "opaque_pixels": 16625
+    }
+  ],
+  "note": "Checkerboard matte removed by color segmentation. Some source frames have wing pixels touching canvas edges.",
+  "durations_ms": [
+    60,
+    70,
+    60,
+    60,
+    60,
+    70,
+    60,
+    60,
+    60,
+    70,
+    60,
+    60,
+    60,
+    70,
+    60,
+    60,
+    60,
+    70,
+    60,
+    60,
+    60,
+    70,
+    60,
+    60,
+    60,
+    70,
+    60,
+    60,
+    60,
+    70,
+    60,
+    60,
+    60,
+    70,
+    60,
+    60,
+    60,
+    70,
+    60,
+    60,
+    60,
+    70,
+    60,
+    60,
+    60,
+    70,
+    60,
+    60,
+    60,
+    70,
+    60,
+    60,
+    60,
+    70,
+    60,
+    60,
+    60,
+    70,
+    60,
+    60,
+    60,
+    70,
+    60,
+    60
+  ],
+  "average_fps": 16.0
+}

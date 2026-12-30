@@ -155,6 +155,11 @@ test(route + " blocks low shots at cliffs and keeps animal homes separated and c
     for (const other of homes) if (home!==other)
       assert.ok(Math.hypot(home.x-other.x,home.y-other.y)>40);
   }
+  const hawk = herd.animals.find(animal => animal.type === "hawk");
+  assert.ok(hawk, "each rural region includes its test hawk");
+  assert.equal(hawk.group, "predators");
+  assert.equal(hawk.bodyHeight, 224);
+  assert.ok(Math.hypot(hawk.x - config.entry.x, hawk.y - config.entry.y) < 300);
   for (let i=0;i<600;i++) {
     herd.update(.05,i*50,config.entry,600);
     for (const a of herd.animals) assert.ok(!obstacleAt(a.x,a.y,a.radius));

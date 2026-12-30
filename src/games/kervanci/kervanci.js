@@ -2642,7 +2642,7 @@
         movementKeys.some(key => keys.has(key))) return unlock();
     const bow = kind === "bow";
     const point = { x: enemy.x, y: enemy.y };
-    if (bow || (kind === "spear" && enemy === deer))
+    if (bow || (kind === "spear" && (enemy === deer || enemy.type === "hawk" || enemy.type === "crow" || enemy.type === "stork")))
       point.y -= enemy.isBandit ? 30 : enemy === deer ? deerBody.height : enemy.bodyHeight ?? 8;
     const dx = point.x - player.x, dy = point.y - player.y;
     const distance = Math.hypot(dx, dy);
@@ -2839,7 +2839,7 @@
   }
 
   function strikeTarget(enemy, now) {
-    if (enemy.type === "stork" || enemy.type === "crow") return;
+    if (enemy.type === "stork" || enemy.type === "crow" || enemy.type === "hawk") return;
     const dx = enemy.x - player.x;
     const dy = enemy.y - player.y;
     const distance = Math.hypot(dx, dy);
@@ -3256,7 +3256,10 @@
     let distance = Infinity;
     for (const candidate of combatTargets) {
       if (!targetVisible(candidate)) continue;
-      const hit = candidate === deer ? deerRayContact(ray) : rayContact(ray, candidate.x, candidate.y, candidate.radius);
+      const hit = candidate === deer ? deerRayContact(ray) : wildlife.includes(candidate) && candidate.bodyHeight ?
+        window.KervanciArrowDrops.contact(ray, candidate.x, candidate.y - candidate.bodyHeight,
+          candidate.type === "hawk" ? 46 : candidate.radius, candidate.type === "hawk" ? 46 : candidate.type === "stork" ? 38 : candidate.type === "crow" ? 30 : 20) :
+        rayContact(ray, candidate.x, candidate.y, candidate.radius);
       if (hit < distance) {
         target = candidate;
         distance = hit;
@@ -3276,7 +3279,7 @@
       // Sprite bodies extend above the ground anchor used for movement collisions.
       const hit = candidate === deer ? deerRayContact(ray) : wildlife.includes(candidate) ?
         window.KervanciArrowDrops.contact(ray, candidate.x, candidate.y - (candidate.bodyHeight ?? 12),
-          candidate.radius, candidate.type === "stork" ? 38 : candidate.type === "crow" ? 30 :
+          candidate.type === "hawk" ? 46 : candidate.radius, candidate.type === "hawk" ? 46 : candidate.type === "stork" ? 38 : candidate.type === "crow" ? 30 :
             candidate.bodyHeight ? Math.max(8, candidate.bodyHeight * .83) : 14) :
         window.KervanciArrowDrops.contact(ray, candidate.x, candidate.y - (candidate.isBandit ? 30 : 8),
           candidate.isBandit ? 13 : 17, candidate.isBandit ? 33 : 15);
@@ -3294,9 +3297,10 @@
     let nearest = Infinity;
     for (const candidate of combatTargets) {
       if (!targetVisible(candidate)) continue;
-      const centerY = candidate.y - (candidate.isBandit ? 30 : candidate === deer ? deerBody.height : candidate.bodyHeight ?? 12);
-      const radiusX = candidate === deer ? deerBody.radiusX : candidate.radius + 6;
-      const radiusY = candidate.isBandit ? 33 : candidate === deer ? deerBody.radiusY : 20;
+      const airborne = candidate.type === "stork" || candidate.type === "crow" || candidate.type === "hawk";
+      const centerY = candidate.y - (candidate.isBandit ? 30 : candidate === deer ? deerBody.height : airborne ? candidate.bodyHeight : candidate.bodyHeight ?? 12);
+      const radiusX = candidate === deer ? deerBody.radiusX : candidate.type === "hawk" ? 58 : candidate.radius + 6;
+      const radiusY = candidate.isBandit ? 33 : candidate === deer ? deerBody.radiusY : candidate.type === "hawk" ? 46 : 20;
       const distance = ((point.x - candidate.x) / radiusX) ** 2 + ((point.y - centerY) / radiusY) ** 2;
       if (distance <= 1 && distance < nearest) {
         selected = { enemy: candidate, point: { x: candidate.x, y: centerY } };
@@ -4604,7 +4608,7 @@
     }
   }
   function drawTargetRing(target, now, hovered, start, end) {
-    const flying = target.type === "crow" || target.type === "stork";
+    const flying = target.type === "crow" || target.type === "stork" || target.type === "hawk";
     const pulse = hovered ? (Math.sin(now / 145) + 1) * .5 : 0;
     ctx.save();
     if (hovered) {
@@ -4941,7 +4945,7 @@
     if (!canUseClip(clip)) return;
     const clicked = ["sword", "knife", "bow", "spear"].includes(kind) && !rain.pending &&
       targetAt({ x: pointer.x + camera.x, y: pointer.y + camera.y })?.enemy;
-    const clickedEnemy = clicked && (kind === "bow" || !["crow", "stork"].includes(clicked.type)) ? clicked : null;
+    const clickedEnemy = clicked && (kind === "bow" || kind === "spear" || !["crow", "stork", "hawk"].includes(clicked.type)) ? clicked : null;
     if (clickedEnemy && (kind === "sword" || kind === "knife")) return selectEnemy(clickedEnemy);
     const treeTarget = target?.kind === "wood" && clip.harvest && !clip.mining ? target : null;
     if (treeTarget && !harvest.treeCutProfile(treeTarget, kind)) {
