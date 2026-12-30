@@ -28,6 +28,12 @@
   position: relative; aspect-ratio: 920 / 600; background: #dfb675; isolation: isolate;
   border: 2px solid #947445; outline: 1px solid #534124; outline-offset: 3px; container-type: inline-size;
 }
+.atlas-chart.taif-chart { aspect-ratio: 16 / 9; }
+.taif-chart img { display: block; width: 100%; }
+.taif-chart .atlas-pin span { background: #efbd60; }
+.taif-chart .atlas-pin.here span { background: #194f49; color: #ffdc93; }
+#world-atlas .atlas-plan button[aria-pressed=true] { border-color: #e1bb7a; background: #24554b; }
+#world-atlas .atlas-plan button.here::after { content: " ✦"; color: #ffd791; }
 .atlas-chart svg { width: 100%; height: 100%; position: absolute; inset: 0; }
 #world-atlas .atlas-pin {
   position: absolute; transform: translate(-50%, -50%); padding: 0; border: none; background: none;

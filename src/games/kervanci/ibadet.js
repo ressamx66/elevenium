@@ -49,7 +49,7 @@
       state.daily = { ...daily(), day: prayerDay() };
     }
     function save() {
-      try { storage.setItem(key, JSON.stringify(state)); } catch {}
+      try { storage.beforeSave?.(state); storage.setItem(key, JSON.stringify(state)); } catch {}
       if (typeof window.dispatchEvent === "function") window.dispatchEvent(new Event("kervanci-state-saved"));
     }
     function advance(minutes) {

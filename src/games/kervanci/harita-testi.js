@@ -1,11 +1,11 @@
 "use strict";
 
 (() => {
-  if (window.KervanciKirsal?.active) return;
+  if (window.KervanciTaifWorld || window.KervanciKirsal?.active) return;
   // Only an explicitly requested local session can replace the rural map.
   const local = location.protocol === "file:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   const params = new URLSearchParams(location.search);
-  const production = location.protocol === "https:" &&
+  const production = params.get("eski") !== "1" && location.protocol === "https:" &&
     ["www.elevenium.com", "elevenium.com"].includes(location.hostname);
   const expedition = production || params.get("sefer") === "1";
   if (!local && !production) return;
@@ -50,7 +50,7 @@
         const { x, y } = world.position || {};
         if (!Number.isFinite(x) || !Number.isFinite(y) || x < 14 || x > city.width - 14 ||
             y < 14 || y > city.height - 14) {
-          const spawn = zone === "homes" ? window.KervanciMaps.taif.eastExit.spawn : city.spawn;
+          const spawn = zone === "homes" ? window.KervanciMaps.taif.exit.spawn : city.spawn;
           world.position = { ...spawn, facing: zone === "homes" ? 0 : 2 };
         }
         test.enterTown(zone);
@@ -139,7 +139,7 @@
     world.nodes = [];
     test.map = test.environment = test.weatherArt = test.herds = test.index = test.current = null;
     const road = { to: atlas.start, name: "Taif Çevresi · T1", color: config.risk.green.color };
-    test.gates = zone === "homes" ? [{ ...homes.exit, side: "west", color: "#ffd47d" }] : [
+    test.gates = zone === "homes" ? [{ ...homes.exit, side: "east", color: "#ffd47d" }] : [
       { ...taif.gate, ...road, side: "south" },
       { x: taif.exit.x, y: taif.exit.y, to: "homes", name: "Taif Evleri", side: "west",
         spawn: { x: 1640, y: 470 }, facing: 4, color: "#ffd47d" },
@@ -159,10 +159,10 @@
       journey.enter(map.id);
       test.settings = journey.current;
       if (expedition && map.id === atlas.start) {
-        const { gate } = window.KervanciMaps.taif;
+        const { eastExit } = window.KervanciMaps.taif;
         const west = map.exits.find(g => g.side === "west");
         test.gates.push({ ...west, to: "taif", name: atlas.town.settings.name, color: "#ffd47d",
-          spawn: { x: gate.x, y: gate.y - 92 }, facing: 6, message: "Taif’e döndün." });
+          spawn: { x: eastExit.x - 68, y: eastExit.y }, facing: 4, message: "Taif’e döndün." });
       }
       for (const gate of map.exits.filter(g => g.to)) {
         const next = atlas.regions.get(gate.to).settings;

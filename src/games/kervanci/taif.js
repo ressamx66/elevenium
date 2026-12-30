@@ -79,7 +79,7 @@ window.KervanciMaps = {
   },
   homes: {
     name: "Taif Evleri", width: 1920, height: 1200, walls: [],
-    exit: { x: 196, y: 470, name: "Taif", to: "taif", spawn: { x: 246, y: 700 }, facing: 0 },
+    exit: { x: 1724, y: 470, name: "Taif", to: "taif", spawn: { x: 246, y: 700 }, facing: 0 },
     paths: [
       { points: [[180, 470], [1750, 470]], width: 74 },
       { points: [[300, 335], [1630, 335]], width: 66 },

@@ -84,7 +84,7 @@ window.KervanciTaifArt = (() => {
   function prepare(map) {
     posts = [
       [1012, 605, directions("Hancı", "Pazar")],
-      [884, 915, directions("Hayvan Pazarı", "Evler")],
+      [884, 915, directions("Hayvan Pazarı", window.KervanciTaifWorld ? "Çayırlar" : "Evler")],
       [1051, 1244, directions("Kuyumcu", "Madenci")]
     ];
     for (const place of map.places) board(place.name, place.id);

@@ -1,6 +1,90 @@
 "use strict";
 
 (() => {
+  function openTaifAtlas(shared) {
+    const { world } = window.KervanciKaynak;
+    const { regions } = shared;
+    const style = document.createElement("link");
+    style.rel = "stylesheet";
+    style.href = "dunya-haritasi.css?v=taif";
+    document.head.append(style);
+    const button = document.createElement("button");
+    button.id = "world-open";
+    button.textContent = shared.error ? "Kayıt uyarısı · F9" : "Hicaz haritası · F9";
+    const dialog = shared.atlas = document.createElement("dialog");
+    dialog.id = "world-atlas";
+    dialog.setAttribute("aria-labelledby", "atlas-title");
+    dialog.innerHTML = '<header><h2 id="atlas-title">Hicaz Bölgesi</h2><div class="atlas-progress"></div>' +
+      '<button id="atlas-close" aria-label="Haritayı kapat">×</button></header>' +
+      '<div class="atlas-body"><section><div class="atlas-chart taif-chart"></div>' +
+      '<div class="atlas-legend">✦ Bulunduğun yer · Yolu görmek için bir bölge seç.</div></section>' +
+      '<aside><small>AÇIK BÖLGELER</small><div class="atlas-plan"></div>' +
+      '<p id="atlas-route" aria-live="polite"></p><p id="atlas-save"></p></aside></div>';
+    document.body.append(button, dialog);
+    const find = selector => dialog.querySelector(selector);
+    const chart = find(".atlas-chart");
+    const art = new Image();
+    art.alt = "Hicaz Bölgesi Haritası";
+    art.src = "../../../assets/image/MAP/Hicaz_Bolgesi.webp";
+    chart.append(art);
+    const order = Object.keys(regions);
+    function select(id) {
+      const current = world.region;
+      for (const el of dialog.querySelectorAll("[data-region]")) {
+        const here = el.dataset.region === current;
+        el.setAttribute("aria-pressed", el.dataset.region === id);
+        el.classList.toggle("here", here);
+        if (el.firstElementChild) el.firstElementChild.textContent = here ? "✦" : "";
+      }
+      const from = order.indexOf(current), to = order.indexOf(id);
+      const dir = from < to ? "sağ" : "sol";
+      const path = [];
+      for (let i = from; i !== to; i += Math.sign(to - from)) path.push(regions[order[i]].name);
+      path.push(regions[id].name);
+      find(".atlas-progress").textContent = regions[current].name;
+      find("#atlas-route").textContent = from === to ? "Buradasın. Geçitlerde E tuşuyla yolculuk edebilirsin." :
+        path.join(" → ") + ". " + (path.length > 2 ? "İki bölgede de " : "Önce ") + dir + " kapıya git ve E tuşuna bas.";
+      find("#atlas-save").textContent = shared.error;
+    }
+    for (const [id, region] of Object.entries(regions)) {
+      const pin = document.createElement("button");
+      pin.className = "atlas-pin";
+      pin.title = region.name;
+      pin.setAttribute("aria-label", region.name);
+      pin.style.left = region.pin[0] / 13.44 + "%";
+      pin.style.top = region.pin[1] / 7.56 + "%";
+      pin.append(document.createElement("span"));
+      const item = document.createElement("button");
+      item.textContent = region.name;
+      for (const el of [pin, item]) {
+        el.dataset.region = id;
+        el.onclick = () => select(id);
+      }
+      chart.append(pin);
+      find(".atlas-plan").append(item);
+    }
+    button.onclick = () => {
+      if (document.querySelector("dialog[open]")) return;
+      window.dispatchEvent(new Event("blur"));
+      select(world.region);
+      dialog.showModal();
+      const section = chart.parentElement;
+      section.scrollLeft = section.scrollWidth - section.clientWidth;
+    };
+    find("#atlas-close").onclick = () => dialog.close();
+    window.addEventListener("keydown", event => {
+      if (event.code === "F9") {
+        event.preventDefault();
+        if (!event.repeat) dialog.open ? dialog.close() : button.click();
+      } else if (!dialog.open) return;
+      event.stopImmediatePropagation();
+    }, true);
+  }
+
+  if (window.KervanciTaifWorld) {
+    openTaifAtlas(window.KervanciTaifWorld);
+    return;
+  }
   const test = window.KervanciMapTest;
   if (!test) return;
   const { regions, route, directions, town, start } = window.KervanciHicaz;
@@ -212,7 +296,7 @@
     const gates = home === "taif" ? [{ side: "south", to: start }] : test.gates;
     const exits = gates.map(g => '<button data-to="' + g.to + '">' + directions[g.side].glyph + " " +
       directions[g.side].name + ' · ' + places.get(g.to).settings.name + '</button>').join("");
-    const hint = inHomes() ? "Önce Taif Evleri’nin batı kapısından şehir merkezine dön." :
+    const hint = inHomes() ? "Önce Taif Evleri’nin doğu kapısından şehir merkezine dön." :
       home === "taif" ? "Ana yolu güneye doğru takip et. Batı kapısı da aynı yola çıkar." :
       "Taif Çevresi’nin batı geçidinden şehre dön.";
     find("#atlas-detail").innerHTML = `
@@ -238,9 +322,9 @@
   test.refreshRoute = () => {
     const target = journey.destination || (journey.here === "taif" ? start : null);
     const step = target && route(journey.here, target)[0];
-    nextGate = inHomes() ? "west" : step?.side;
+    nextGate = inHomes() ? "east" : step?.side;
     const dir = directions[nextGate];
-    button.textContent = inHomes() ? "← Batı · Taif  /  F9" :
+    button.textContent = inHomes() ? "→ Doğu · Taif  /  F9" :
       dir ? dir.glyph + " " + dir.name + " · " + places.get(step.id).settings.name +
       "  /  F9" : "Dünya haritası · F9";
   };

@@ -610,7 +610,7 @@
     // collision at the small radius, while giving axe aim a forgiving trunk area.
     return node.kind === "wood" ? 34 * (node.scale ?? 1) : resourceRadius(node) + 5;
   }
-  if (window.KervanciMapTest || rural.landscape) {
+  if (window.KervanciTaifWorld || window.KervanciMapTest || rural.landscape) {
     Object.assign(items, {
       gameMeat: { name: "Av eti", grams: 500, icon: "kaynak/av-eti.svg" },
       hide: { name: "Ham deri", grams: 450, icon: "kaynak/av-deri.svg" },
@@ -618,7 +618,9 @@
       venom: { name: "Zehir kesesi", grams: 50, icon: "kaynak/av-zehir.svg" }
     });
   }
-  if (window.KervanciMapTest) {
+  if (window.KervanciTaifWorld) {
+    window.KervanciTaifWorld.prepare(world, kinds);
+  } else if (window.KervanciMapTest) {
     window.KervanciMapTest.prepare(world, rural, { kinds, grades: nearbyFindGrades, resourceRadius }, miningProgress);
   } else if (rural.landscape) {
     if (!world.nodes) {

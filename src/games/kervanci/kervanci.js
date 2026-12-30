@@ -3,6 +3,7 @@
 (() => {
   const maps = window.KervanciMaps;
   const session = window.KervanciMapTest;
+  const shared = window.KervanciTaifWorld;
   const harvest = window.KervanciKaynak;
   const combat = window.KervanciSavasHesabi;
   const { world, settings, kinds, assetRoot, bag } = harvest;
@@ -45,7 +46,7 @@
     if ((world.character ?? localStorage.getItem("kervanci-character")) === "mustafa") selectedCharacter = "mustafa";
   } catch {}
   const characterEditorFrame = document.getElementById("character-editor-frame");
-  const modalOpen = () => animalMarket.open || session?.weatherPanel?.open || session?.atlas?.open || session?.panel?.open || commandDialog.open || travelerDialog.open || skillsDialog.open || recipesDialog.open || improvementsDialog.open || characterEditor.open || characterSelect.open || dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
+  const modalOpen = () => shared?.atlas?.open || animalMarket.open || session?.weatherPanel?.open || session?.atlas?.open || session?.panel?.open || commandDialog.open || travelerDialog.open || skillsDialog.open || recipesDialog.open || improvementsDialog.open || characterEditor.open || characterSelect.open || dialog.open || mosque.isOpen() || bag.open || inn.isOpen();
   const playerBusy = () => modalOpen() || changing || drinkStartedAt !== null;
   const prompt = document.getElementById("prompt");
   const keys = new Set();
@@ -641,7 +642,7 @@
   const swingCooldown = kind => harvest.combatTime(kind, actionClips[kind]?.cooldown ?? 0);
   const PICK_CHARGE_MS = 5000;
   let pickCharge = null;
-  const thrownSpears = [];
+  const thrownSpears = shared ? (world.spears ||= []) : [];
   const MIN_ARROW_SPEED = 100;
   const MAX_ARROW_SPEED = 2000;
   const ARROW_SPEED_STEP = 5;
@@ -806,9 +807,7 @@
   const loot = window.KervanciLoot;
   if (loot.prune(dirhemDrops, Date.now())) save();
   const resources = () => world.map === "rural" ? world.nodes : [];
-  const terrainPlan = maps.rural.landscape?.config;
-  const habitat = terrainPlan?.habitat;
-  const enemyHome = maps.rural.enemySpawn;
+  let terrainPlan, habitat, enemyHome, banditHome, enemy, bandit, traveler, fox, pars, lion, deer, localHerd;
   const deerAnimation = window.KervanciDeerAnimation;
   const deerSprites = { idle: new Image(), walk: new Image(), run: new Image() };
   for (const [pose, sprite] of Object.entries(deerSprites)) {
@@ -823,17 +822,10 @@
   for (const [pose, file] of Object.entries({ idle: "tilki-durus-8yon.png", walk: "tilki-yuruyus-8yon.png", run: "tilki-kosu-8yon.png", fall: "tilki-ok-dusus-8yon.png" })) {
     foxSprites[pose].src = assetRoot + "hayvan/tilki/" + file;
   }
-  const fox = window.KervanciFoxAnimation.createFox(habitat?.fox ?? { x: 1250, y: 540 },
-    (x, y) => x >= 18 && y >= 18 && x <= maps.rural.width - 18 &&
-      y <= maps.rural.height - 18 && !resourceBlocks(x, y, 12));
   const parsSprites = { idle: new Image(), walk: new Image(), run: new Image(), attack: new Image(), fall: new Image() };
   for (const [pose, file] of Object.entries({ idle: "pars-durus-8yon.png", walk: "pars-yuruyus-8yon.png", run: "pars-kosu-8yon.png", attack: "pars-saldiri-8yon.png", fall: "pars-dusme-8yon.png" })) {
     parsSprites[pose].src = assetRoot + "hayvan/pars/" + file;
   }
-  const pars = window.KervanciParsAnimation.createPars(habitat?.pars ?? { x: 680, y: 380 },
-    (x, y) => x >= 18 && y >= 18 && x <= maps.rural.width - 18 &&
-      y <= maps.rural.height - 18 && !resourceBlocks(x, y, 14),
-    obstaclesAlongWildlife);
   function obstaclesAlongWildlife(x, y, endX, endY) {
       const dx = endX - x, dy = endY - y, length2 = dx * dx + dy * dy;
       // A big cat may jump over ore but never through the outcrop behind it.
@@ -848,33 +840,14 @@
   for (const [pose, file] of Object.entries({ idle: "yuruyus", walk: "yuruyus", run: "kosu", attack: "saldiri", fall: "dusme" })) {
     lionSprites[pose].src = assetRoot + "hayvan/aslan/aslan-" + file + "-8yon.png";
   }
-  const lion = window.KervanciParsAnimation.createPars(habitat?.lion ?? { x: 380, y: 340 },
-    (x, y) => x >= 22 && y >= 22 && x <= maps.rural.width - 22 &&
-      y <= maps.rural.height - 22 && !resourceBlocks(x, y, 18),
-    obstaclesAlongWildlife, { health: 14, radius: 22, scale: .95, torso: window.KervanciLionTorso });
   const deerBody = { height: 19, radiusX: 17, radiusY: 20 };
-  const deer = deerAnimation.createPatrol(habitat?.deer ?? { x: maps.rural.exit.x - 190, y: maps.rural.exit.y - 95 },
-    (x, y) => x >= deerRadius && y >= deerRadius &&
-      x <= maps.rural.width - deerRadius && y <= maps.rural.height - deerRadius &&
-      !resourceBlocks(x, y, deerRadius) && (!habitat || !wildlife.some(a =>
-        a.hp && Math.hypot(a.x-x, a.y-y) < deerRadius + a.radius)));
   const enemyStats = { hp: 3, speed: 94, sight: 156, leash: 260, reach: 37, windup: 420, recover: 1100, damage: 5, reward: 3 };
   const deathFx = { duration: 560, collapse: 240, coinRelease: 165, coinFlight: 240 };
   const sandColors = ["#885739", "#b67b51", "#d9ac72", "#e8c590"];
-  const enemy = {
-    ...enemyHome, hp: enemyStats.hp, radius: 15, hitAt: -Infinity, respawnAt: 0,
-    alerted: false, returning: false, attackAt: 0, attackAngle: 0, readyAt: 0
-  };
   let playerHitAt = -Infinity;
-  const banditHome = habitat?.bandit ?? { x: 1050, y: 783 };
   const banditStats = { ...enemyStats, hp: 4, speed: 108, sight: 190, damage: 7, windup: 520 };
-  const bandit = { ...enemy, ...banditHome, isBandit: true, shieldTier: 1, hp: banditStats.hp, facing: 4, stride: 0, walking: false, contactAt: -Infinity };
   const banditSwingTail = 230;
   const banditHeight = 72;
-  const travelerRoad = [...(maps.rural.paths[0]?.points ?? [[city.width, city.height / 2], [0, city.height / 2]])].reverse();
-  travelerRoad.unshift([-250, travelerRoad[0][1]]);
-  travelerRoad.splice(-1, 1, [maps.rural.exit.x, maps.rural.exit.y]);
-  const traveler = window.KervanciTraveler.create(travelerRoad);
   const travelerCamel = { type: "camel" };
   const travelerMarket = window.KervanciTrade.mount({
     dialog: travelerDialog, harvest, state, save, getCargo: craftingCargo,
@@ -918,21 +891,6 @@
     return image;
   });
   const banditFacing = heading => (Math.round(heading / (Math.PI / 4)) + 10) % 8;
-  const enemies = session ? [] : [enemy, bandit];
-  const secondBandit = !session && !terrainPlan && window.KervanciBanditTwo.create(assetRoot, banditHeight);
-  if (secondBandit) {
-    const home = { x: 1410, y: 750 };
-    for (const offset of [0, -45, 45, -90, 90, -135]) {
-      const x = home.x + offset;
-      if (world.nodes.every(node => Math.hypot(x - node.x, home.y - node.y) > bandit.radius + harvest.resourceRadius(node))) {
-        home.x = x;
-        break;
-      }
-    }
-    const stats = { ...banditStats, windup: secondBandit.contacts[0] };
-    secondBandit.actor = { ...bandit, ...home, home, stats, animation: secondBandit };
-    enemies.push(secondBandit.actor);
-  }
   const herdControls = {
     inView: a => inView(a.x, a.y, 140),
     blocked: resourceBlocks,
@@ -947,14 +905,62 @@
       return taken;
     }
   };
-  let herds, wildlife = [fox, pars, lion];
-  const localHerd = habitat && window.KervanciHerds.create(maps.rural, {
-    ...herdControls, blocked: (x,y,r) => resourceBlocks(x,y,r,true) || [fox, pars, lion, deer].some(a =>
-      (a === deer ? !a.fall : a.hp) && Math.hypot(x-a.x, y-a.y) < r+a.radius)
-  });
-  if (localHerd) {
-    window.KervanciWildlifeArt.bind(localHerd.animals, {});
-    wildlife.push(...localHerd.animals);
+  let herds, wildlife;
+  function createLocalActors() {
+    terrainPlan = maps.rural.landscape?.config;
+    habitat = terrainPlan?.habitat;
+    enemyHome = maps.rural.enemySpawn;
+    fox = window.KervanciFoxAnimation.createFox(habitat?.fox ?? { x: 1250, y: 540 },
+      (x, y) => x >= 18 && y >= 18 && x <= maps.rural.width - 18 &&
+        y <= maps.rural.height - 18 && !resourceBlocks(x, y, 12));
+    pars = window.KervanciParsAnimation.createPars(habitat?.pars ?? { x: 680, y: 380 },
+      (x, y) => x >= 18 && y >= 18 && x <= maps.rural.width - 18 &&
+        y <= maps.rural.height - 18 && !resourceBlocks(x, y, 14),
+      obstaclesAlongWildlife);
+    lion = window.KervanciParsAnimation.createPars(habitat?.lion ?? { x: 380, y: 340 },
+      (x, y) => x >= 22 && y >= 22 && x <= maps.rural.width - 22 &&
+        y <= maps.rural.height - 22 && !resourceBlocks(x, y, 18),
+      obstaclesAlongWildlife, { health: 14, radius: 22, scale: .95, torso: window.KervanciLionTorso });
+    deer = deerAnimation.createPatrol(habitat?.deer ?? { x: maps.rural.exit.x - 190, y: maps.rural.exit.y - 95 },
+      (x, y) => x >= deerRadius && y >= deerRadius &&
+        x <= maps.rural.width - deerRadius && y <= maps.rural.height - deerRadius &&
+        !resourceBlocks(x, y, deerRadius) && (!habitat || !wildlife.some(a =>
+          a.hp && Math.hypot(a.x-x, a.y-y) < deerRadius + a.radius)));
+    enemy = {
+      ...enemyHome, hp: enemyStats.hp, radius: 15, hitAt: -Infinity, respawnAt: 0,
+      alerted: false, returning: false, attackAt: 0, attackAngle: 0, readyAt: 0
+    };
+    banditHome = habitat?.bandit ?? { x: 1050, y: 783 };
+    bandit = { ...enemy, ...banditHome, isBandit: true, shieldTier: 1, hp: banditStats.hp, facing: 4, stride: 0, walking: false, contactAt: -Infinity };
+    const travelerRoad = [...(maps.rural.paths[0]?.points ?? [[city.width, city.height / 2], [0, city.height / 2]])].reverse();
+    travelerRoad.unshift([-250, travelerRoad[0][1]]);
+    if (maps.rural.exit.x > maps.rural.width / 2) travelerRoad.splice(-1, 1, [maps.rural.exit.x, maps.rural.exit.y]);
+    traveler = window.KervanciTraveler.create(travelerRoad);
+    wildlife = [fox, pars, lion];
+    localHerd = habitat && window.KervanciHerds.create(maps.rural, {
+      ...herdControls, blocked: (x,y,r) => resourceBlocks(x,y,r,true) || [fox, pars, lion, deer].some(a =>
+        (a === deer ? !a.fall : a.hp) && Math.hypot(x-a.x, y-a.y) < r+a.radius)
+    });
+    if (localHerd) {
+      window.KervanciWildlifeArt.bind(localHerd.animals, {});
+      wildlife.push(...localHerd.animals);
+    }
+  }
+  createLocalActors();
+  const enemies = session ? [] : [enemy, bandit];
+  const secondBandit = !shared && !session && !terrainPlan && window.KervanciBanditTwo.create(assetRoot, banditHeight);
+  if (secondBandit) {
+    const home = { x: 1410, y: 750 };
+    for (const offset of [0, -45, 45, -90, 90, -135]) {
+      const x = home.x + offset;
+      if (world.nodes.every(node => Math.hypot(x - node.x, home.y - node.y) > bandit.radius + harvest.resourceRadius(node))) {
+        home.x = x;
+        break;
+      }
+    }
+    const stats = { ...banditStats, windup: secondBandit.contacts[0] };
+    secondBandit.actor = { ...bandit, ...home, home, stats, animation: secondBandit };
+    enemies.push(secondBandit.actor);
   }
   // Special attacks retain this array, so replace its contents in place on arrival.
   const combatTargets = session ? [] : [...enemies, deer, ...wildlife];
@@ -1367,11 +1373,23 @@
       ctx.drawImage(woodArt, pull.x + (player.x - pull.x) * t - 8, pull.y + (player.y - pull.y) * t - 8, 16, 12);
     }
   }
-  for (const offset of [0, -45, 45, -90, 90, -135, 135]) {
-    const x = banditHome.x + offset;
-    if (world.nodes.some(node => Math.hypot(x - node.x, banditHome.y - node.y) < bandit.radius + radius(node))) continue;
-    bandit.x = banditHome.x = x;
-    break;
+  function positionLocalActors() {
+    for (const offset of [0, -45, 45, -90, 90, -135, 135]) {
+      const x = banditHome.x + offset;
+      if (world.nodes.some(node => Math.hypot(x - node.x, banditHome.y - node.y) < bandit.radius + radius(node))) continue;
+      bandit.x = banditHome.x = x;
+      break;
+    }
+    if (shared && world.map === "rural") shared.restore(world.actors, enemies, wildlife, deer, localHerd);
+  }
+  positionLocalActors();
+  if (shared) {
+    shared.storage.beforeSave = () => {
+      world.character = selectedCharacter;
+      if (world.map === "rural" && !shared.switching) {
+        world.actors = shared.snapshot(enemies, wildlife, deer);
+      }
+    };
   }
   const canRefill = node => world.map !== "rural" ||
     Math.hypot(player.x - node.x, player.y - node.y) >= player.radius + radius(node);
@@ -1424,6 +1442,27 @@
     canvas.setAttribute("aria-label", city.name + " haritası");
   }
 
+  function switchTaifRegion(id) {
+    storePosition();
+    shared.switching = true;
+    try {
+      shared.move(world, id, kinds, thrownSpears);
+      floors.delete("rural");
+      for (const list of [woodPulls, treeParticles, miningRewards, nearbyFindRewards]) list.length = 0;
+      enemyDeath = null;
+      harvest.bindTrees();
+      for (const node of world.nodes) bowTrajectory.setResourceHeight(node, harvest.treeTiers.get(node));
+      if (id !== "taif") {
+        createLocalActors();
+        enemies.splice(0, enemies.length, enemy, bandit);
+        combatTargets.splice(0, combatTargets.length, ...enemies, deer, ...wildlife);
+        positionLocalActors();
+      }
+    } finally {
+      shared.switching = false;
+    }
+  }
+
   function changeMap(exit) {
     if (exit.to === "taif") requestTownFloor();
     changing = true;
@@ -1464,6 +1503,7 @@
     notice.hidden = true;
     fade.classList.add("dark");
     setTimeout(() => {
+      if (shared && world.region !== (exit.region || exit.to)) switchTaifRegion(exit.region || exit.to);
       if (exit.map || (session?.expedition && exit.to !== "rural")) switchZone(exit);
       world.map = exit.to;
       city = maps[world.map];
@@ -1491,7 +1531,7 @@
     const r = player.radius;
     if (x < r || y < r || x > city.width - r || y > city.height - r) return true;
     // Holding a movement key at a city gate must leave E in reach, inside the walls.
-    if (session?.expedition && !mapTest && (x < city.exit.x ||
+    if ((session?.expedition || shared && world.map === "taif") && !mapTest && ((world.map === "homes" ? x > city.exit.x : x < city.exit.x) ||
         (city.eastExit && x > city.eastExit.x) || (city.gate && y > city.gate.y - r))) return true;
     if (mapTest && window.KervanciTerrain.obstacleAt(mapTest.map, x, y, r)) return true;
     if (resourceBlocks(x, y, r)) return true;
@@ -2028,7 +2068,7 @@
     return followers;
   }
 
-  const caravanMap = () => session?.journey?.here ?? world.map;
+  const caravanMap = () => session?.journey?.here ?? world.region ?? world.map;
 
   function toggleCaravanSeparation(rejoin) {
     if (special.active || changing || drinkStartedAt !== null) return;
@@ -5016,6 +5056,7 @@
     ["/taif", "taif"], ["/taif_sehri", "taif"]
   ]);
   function formatMapCommands(includeAlias) {
+    if (shared) return ["/taif  —  Taif Şehri", "/kirsal2  —  Taif Kırsalı", "/kirsal3  —  Taif Çayırları"];
     const ruralCodes = Object.entries(window.KervanciKirsal.routes).map(([key, route]) =>
       "/" + key + "  —  " + route.name + " · ayrı deneme kaydı");
     if (terrainPlan) return [...ruralCodes, "/taif  —  Taif Çarşısı", "/geri  —  Asıl kayda dön"];
@@ -5036,6 +5077,16 @@
     const command = rawCommand.toLocaleLowerCase("tr-TR").normalize("NFC");
     const routeKey = command.replace(/^\//, "").replace("ı", "i");
     const ruralCommand = Object.hasOwn(window.KervanciKirsal.routes, routeKey);
+    if (shared && (ruralCommand || ["/taif", "/taif_sehri", "/geri"].includes(command))) {
+      if (amount) {
+        commandResult.textContent = "Harita komutuna ek değer yazma.";
+        return;
+      }
+      commandDialog.close();
+      changeMap(ruralCommand ? shared.regions[routeKey].gate :
+        { to: "taif", spawn: maps.taif.spawn, facing: 2 });
+      return;
+    }
     const back = terrainPlan && command === "/geri";
     const town = terrainPlan && ["/taif", "/taif_sehri"].includes(command);
     if (ruralCommand || back || town) {
@@ -5046,7 +5097,7 @@
       storePosition();
       if (town || (ruralCommand && window.KervanciKirsal.id === routeKey)) {
         commandDialog.close();
-        changeMap(town ? maps.rural.exit : maps.taif.exit);
+        changeMap(town ? maps.rural.exit : maps.taif.eastExit);
       } else {
         try {
           if (back) window.KervanciKirsal.leave();
@@ -5269,9 +5320,9 @@
     return true;
   }
 
-  if (session?.expedition) {
+  if (session?.expedition || shared) {
     document.body.classList.add("expedition");
-    document.title = "Kervancı · Taif’ten Hicaz’a";
+    document.title = shared ? "Kervancı · Hicaz Bölgesi" : "Kervancı · Taif’ten Hicaz’a";
   }
   document.getElementById("open-command").addEventListener("click", () => {
     if (playerBusy()) return;
@@ -5472,7 +5523,7 @@
       sittingAt = standingAt = null;
       waterOrder = null;
       mustafaWalkDistance = 0;
-      try { if (!session) localStorage.setItem("kervanci-character", selectedCharacter); } catch {}
+      try { if (shared) save(); else if (!session) localStorage.setItem("kervanci-character", selectedCharacter); } catch {}
       renderCharacterSelection();
     });
   }

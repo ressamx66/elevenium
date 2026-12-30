@@ -4,7 +4,7 @@
 // map, expedition generator and their saves remain independently usable.
 window.KervanciKirsal = (() => {
   const entry = { x: 3490, y: 1400, facing: 4 };
-  const routes = { kirsal2: { name: "Taif Kırsalı II", entry } };
+  const routes = { kirsal2: { name: "Taif Kırsalı II", entry, plan: ruralPlan } };
   if (window.KervanciMeadow) routes.kirsal3 = window.KervanciMeadow;
   const params = new URLSearchParams(location.search);
   const id = Object.keys(routes).find(key => params.get(key) === "1");
@@ -41,17 +41,15 @@ window.KervanciKirsal = (() => {
   if (!id) return profile;
 
   const map = window.KervanciMaps.rural;
-  if (routes[id].plan) {
-    const config = routes[id].plan(map);
-    install(config);
-    return profile;
-  }
+  install(routes[id].plan(map));
+  return profile;
   function install(config) {
     const { width, height, seed, exit, paths, population, enemySpawn } = config;
     Object.assign(map, { name: routes[id].name, width, height, seed, exit, paths, population, enemySpawn });
-    window.KervanciMaps.taif.exit.spawn = { ...config.entry };
+    Object.assign(window.KervanciMaps.taif.eastExit, { name: routes[id].name, spawn: { ...config.entry } });
     map.landscape = window.KervanciLandscape.create(map, config);
   }
+  function ruralPlan(map) {
   const paths = [
     { width: 99, points: [[3910,1400],[3530,1400],[3310,1430],[3040,1530],[2820,1540],
       [2430,1390],[2160,1410],[1880,1540],[1670,1540],[1340,1410],[1040,1440],
@@ -113,6 +111,6 @@ window.KervanciKirsal = (() => {
   })));
   const config = { width: 3840, height: 2880, seed: 631, paths, ridges, channel, saplings, habitat, resources,
     population, entry, exit: { ...map.exit, x: 3740, y: 1400 }, enemySpawn: { x: 1910, y: 1630 } };
-  install(config);
-  return profile;
+  return config;
+  }
 })();
