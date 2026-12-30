@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Game Animation Studio</title>
+  <style>
+    :root { color-scheme: dark; font: 16px system-ui; background: #191713; color: #f6e9d5 }
+    body { max-width: 1000px; margin: 32px auto; padding: 0 18px }
+    h1 { font: bold 36px Georgia, serif; margin-bottom: 6px }
+    p { color: #c9baa5 }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 18px 0 }
+    label { display: grid; gap: 5px; font-size: 14px }
+    button, select { font: inherit; padding: 9px 12px; border: 1px solid #68533a; border-radius: 7px; background: #30291f; color: inherit; cursor: pointer }
+    canvas { width: 100%; height: 380px; display: block; background: #c49b64; border-radius: 12px }
+    input[type=range] { width: 100% }
+    #status { min-height: 1.5em }
+  </style>
+  <script defer src="library.js"></script>
+  <script defer src="studio.js"></script>
+</head>
+<body>
+  <h1>Game Animation Studio</h1>
+  <p>Animasyon referans kütüphanesi</p>
+  <div class="controls">
+    <label>Şablon <select id="template"></select></label>
+    <label>Yön <select id="direction"></select></label>
+    <label>Hız <select id="fps"><option>6</option><option selected>12</option><option>18</option><option>24</option></select></label>
+    <button id="play">Duraklat</button>
+  </div>
+  <canvas id="preview" width="900" height="380"></canvas>
+  <input id="frame" aria-label="Kare" type="range" min="0" max="7" value="0">
+  <p id="status" role="status"></p>
+  <div class="controls">
+    <button id="export">Şablonu dışa aktar</button>
+    <label>Şablon içe aktar <input id="import" type="file" accept=".json,application/json"></label>
+  </div>
+</body>
+</html>

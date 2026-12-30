@@ -1,0 +1,15 @@
+SİDRE — SAĞA DEVRİLME
+48 kare, 24 FPS, 2 saniye. Tüm oyun görselleri şeffaf WebP.
+
+Ayakta: sidre.webp, 130 × 153 px, kök (56, 143).
+Devrilme: kareler/sidre-00.webp … sidre-47.webp, 256 × 192 px.
+Kök (78, 160). Bütün kareler aynı kök koordinatını kullanır.
+Kütük: kutuk.webp, 92 × 40 px, kök (47, 30). Kökler ve küçük bitkiler ayaktaki ağaçtan türetilmiştir.
+
+atlas.webp: 2048 × 1152 px, 8 sütun × 6 satır. Satır sırasıyla oku.
+sidre-48.json dosyasında kare dikdörtgenleri, süre, kök noktası ve sabit görsel bilgileri bulunur.
+23–26. karelerde yere temas ve sekme, 34–46. karelerde yapraklar dağılır. 47. karede yalnız kütük ve kök çevresindeki küçük bitkiler kalır.
+Bir kez oynat, sonra kütük görseline geç. Görselleri aynı türdeki ağaçlar arasında ortak kullan.
+Kök koordinatlarını sol üst köşeye göre uygula, çizim ölçeği ile birlikte ölçekle.
+Yaprak, toz ve kıymık efektleri animasyona dahil. Oyundaki parçacık miktarını buna göre ayarla ve odun toplama mantığını koru.
+MP4/GIF önizlemesindeki zemin ve gölge oyun görsellerine eklenmemiştir.

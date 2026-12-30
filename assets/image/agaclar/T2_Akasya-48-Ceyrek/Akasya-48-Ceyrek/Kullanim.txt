@@ -1,0 +1,15 @@
+AKASYA — SAĞA DEVRİLME
+48 kare, 24 FPS, 2 saniye. Tüm oyun görselleri şeffaf WebP.
+
+Ayakta: akasya.webp, 130 × 136 px, kök (63, 128).
+Devrilme: kareler/akasya-00.webp … akasya-47.webp, 224 × 176 px.
+Kök (68, 146). Bütün kareler aynı kök koordinatını kullanır.
+Kütük: kutuk.webp, 54 × 34 px, kök (27, 26). Gövde ve kökler ayaktaki ağaçtan türetilmiştir.
+
+atlas.webp: 1792 × 1056 px, 8 sütun × 6 satır. Satır sırasıyla oku.
+akasya-48.json dosyasında kare dikdörtgenleri, süre, kök noktası ve sabit görsel bilgileri bulunur.
+23–26. karelerde yere temas ve sekme, 34–46. karelerde yapraklar dağılır. 47. karede yalnız kütük kalır.
+Bir kez oynat, sonra kütük görseline geç. Görselleri aynı türdeki ağaçlar arasında ortak kullan.
+Kök koordinatlarını sol üst köşeye göre uygula, çizim ölçeği ile birlikte ölçekle.
+Yaprak, toz ve kıymık efektleri animasyona dahil. Oyundaki parçacık miktarını buna göre ayarla ve odun toplama mantığını koru.
+MP4/GIF önizlemesindeki zemin ve gölge oyun görsellerine eklenmemiştir.

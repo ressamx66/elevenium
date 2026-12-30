@@ -7,6 +7,19 @@ window.KervanciWildlifeArt = (() => {
     return image;
   });
   const storkCycle = [0, 1, 2, 3, 4, 5, 6, 7, 9, 8, 5, 4, 3, 2, 1];
+  const crowSheets = Object.fromEntries(["kuzey", "guney", "kuzeydogu", "guneydogu", "dogu"].map(dir => {
+    const image = new Image();
+    image.src = "../../../assets/image/hayvan/karga/karga-" + dir + ".png";
+    return [dir, image];
+  }));
+  // The four-row source was checked in order. Its rows face north, south,
+  // northeast, and southeast. The separate ten-frame strip faces east.
+  const crowDirections = [
+    { sheet: "kuzey", frames: 8 }, { sheet: "kuzeydogu", frames: 8 },
+    { sheet: "dogu", frames: 10 }, { sheet: "guneydogu", frames: 8 },
+    { sheet: "guney", frames: 8 }, { sheet: "guneydogu", frames: 8, mirror: true },
+    { sheet: "dogu", frames: 10, mirror: true }, { sheet: "kuzeydogu", frames: 8, mirror: true }
+  ];
   const colors = {
     rabbit: ["#93613d", "#e7c9a1"], gazelle: ["#aa622d", "#f4dcac"], ibex: ["#77503b", "#c5a079"],
     wolf: ["#49413b", "#b2a795"], hyena: ["#784c31", "#c79962"], vulture: ["#332b28", "#857362"]
@@ -14,6 +27,14 @@ window.KervanciWildlifeArt = (() => {
   const fall = (a, now) => a.hp ? 0 : Math.max(0, Math.min(1, (now - a.deadAt) / 500));
   function body(a, now) {
     const lift = a.bodyHeight * (1 - fall(a, now) * .76);
+    if (a.type === "stork") {
+      const center = a.y - a.bodyHeight * (1 - fall(a, now));
+      return { x: a.x, y: center, top: center - 45.5, size: 91, grounded: fall(a, now) >= 1 };
+    }
+    if (a.type === "crow") {
+      const center = a.y - a.bodyHeight * (1 - fall(a, now));
+      return { x: a.x, y: center, top: center - 40, size: 80, grounded: fall(a, now) >= 1 };
+    }
     return { x: a.x, y: a.y - lift, top: a.y - lift * 2 - 14, size: a.radius * 4, grounded: fall(a, now) >= 1 };
   }
 
@@ -40,6 +61,7 @@ window.KervanciWildlifeArt = (() => {
         a.frame = now => body(a, now);
         a.draw = (ctx, now) => {
           if (a.type === "stork") drawStork(ctx, a, now);
+          else if (a.type === "crow") drawCrow(ctx, a, now);
           else if (a.type === "deer") drawDeer(ctx, a, now, sprites.deer);
           else sketch(ctx, a, now);
           return body(a, now);
@@ -59,9 +81,28 @@ window.KervanciWildlifeArt = (() => {
     ctx.beginPath();
     ctx.ellipse(a.x, a.y + 2, 19, 5, 0, 0, Math.PI * 2);
     ctx.fill();
-    const height = size * (1 - .55 * down);
+    const center = a.y - a.bodyHeight * (1 - down);
     ctx.drawImage(image, (down ? 0 : frame) * 256, 0, 256, 256,
-      a.x - size / 2, a.y - height - 4 * (1 - down), size, height);
+      a.x - size / 2, center - size / 2, size, size);
+    ctx.restore();
+  }
+  function drawCrow(ctx, a, now) {
+    const direction = crowDirections[a.row & 7];
+    const image = crowSheets[direction.sheet];
+    if (!image?.naturalWidth) return;
+    const down = fall(a, now);
+    const frame = a.hp ? Math.floor(a.phase * 2) % direction.frames : 0;
+    const center = a.y - a.bodyHeight * (1 - down);
+    ctx.save();
+    ctx.fillStyle = "#45311f40";
+    ctx.beginPath();
+    ctx.ellipse(a.x, a.y + 2, 14, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (direction.mirror) {
+      ctx.translate(a.x * 2, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(image, frame * 128, 0, 128, 128, a.x - 64, center - 64, 128, 128);
     ctx.restore();
   }
   function drawDeer(ctx, a, now, sprites) {

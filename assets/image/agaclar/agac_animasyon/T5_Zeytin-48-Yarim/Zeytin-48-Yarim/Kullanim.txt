@@ -1,0 +1,16 @@
+ZEYTİN — SAĞA DEVRİLME / YARIM ÇÖZÜNÜRLÜK
+48 kare, 24 FPS, 2 saniye. Tüm oyun görselleri şeffaf, kayıpsız WebP.
+
+Ayakta: zeytin.webp, 344 × 412 px, kök (159, 395).
+Devrilme: kareler/zeytin-00.webp … zeytin-47.webp, 640 × 512 px.
+Kök (196, 436). Bütün kareler aynı kök koordinatını kullanır.
+Kütük: kutuk.webp, 278 × 110 px, kök (141, 92).
+Kökler, taşlar ve küçük bitkiler ayaktaki ağaçtan türetilmiştir.
+
+atlas.webp: 3840 × 4096 px, 6 sütun × 8 satır. Satır sırasıyla oku.
+zeytin-48.json dosyası kare dikdörtgenleri, süre, kök noktası ve sabit görsel bilgilerini içerir.
+23–26. karelerde yere temas ve sekme, 34–46. karelerde yapraklar dağılır. 47. karede yalnız kütük ve kök çevresindeki küçük bitkiler kalır.
+Bir kez oynat, sonra kütük görseline geç. Görselleri aynı türdeki ağaçlar arasında ortak kullan.
+Ekranda daha önceki çeyrek çözünürlükteki ağaçlarla uyum için 0,5 ölçek kullanılabilir. Kök koordinatlarını çizim ölçeği ile birlikte ölçekle.
+Yaprak, zeytin, toz ve kıymık efektleri animasyona dahil. Meyve ve odun toplama mantığı mevcut oyun koduna bağlıdır.
+MP4/GIF önizlemesindeki zemin ve gölge oyun görsellerine eklenmemiştir.

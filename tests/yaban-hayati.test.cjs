@@ -46,13 +46,26 @@ test("Popülasyon planı bireyleri yaşam alanına, Tier tavanına ve sürü kap
   }
   assert.ok(plan.population.filter(a => a.type === "wolf").length >= 2);
   assert.ok(plan.population.filter(a => a.type === "ibex").length >= 2);
-  assert.equal(Object.keys(fauna.species).length, 13);
+  assert.equal(Object.keys(fauna.species).length, 14);
   assert.equal(fauna.species.stork.name, "Leylek");
+  assert.equal(fauna.species.crow.name, "Karga");
+  assert.ok(fauna.profiles.farms[0].includes("crow"));
   assert.ok(config.profileDensity("sidr", 8).predators > config.profileDensity("sidr", 1).predators);
   assert.equal(config.settings({ tier: 8, density: { predators: 0 } }).density.predators, 0);
   assert.throws(() => config.settings({ tier: 1, predatorsType: "lion" }));
   const { animals: [low, high] } = simulate([spawn("wolf", 200, 200, "a", 2), spawn("wolf", 900, 500, "b", 8)]);
   assert.ok(high.maxHp > low.maxHp && high.damage > low.damage && high.sight > low.sight);
+});
+
+test("Kargalar leyleklerle aynı yükseklikte uçar ve kendi küçük sürülerinde gezinir", () => {
+  const { animals: [crow], step } = simulate([spawn("crow", 600, 500)]);
+  assert.equal(crow.bodyHeight, 224);
+  assert.equal(crow.def.loot.plume, 1);
+  step(.15);
+  assert.equal(crow.state, "roam");
+  const start = { x: crow.x, y: crow.y };
+  step(.35);
+  assert.ok(Math.hypot(crow.x - start.x, crow.y - start.y) > 0);
 });
 
 test("Sürü tehlikeyi paylaşır, uzaklaşınca geri toplanır ve gece dinlenir", () => {

@@ -146,7 +146,7 @@ Düz zeminde 100 dünya birimi ilerlemek 1 enerji harcar. Zemin katsayıları ka
 | [arazi.js](../../src/games/kervanci/arazi.js) | Yükseklik, eğim, arazi tipi, hareket, enerji ve engeller |
 | [arazi-cizimi.js](../../src/games/kervanci/arazi-cizimi.js) | Önbelleğe alınan arazi çizimi ve inceleme katmanları |
 | [yol-uretimi.js](../../src/games/kervanci/yol-uretimi.js) | A* rotaları, yol türleri, erişim noktaları ve kıvrımlar |
-| [yaban-hayati.js](../../src/games/kervanci/yaban-hayati.js) | 12 türün özellikleri, biyom tercihleri, yaşam alanları ve sürü yerleşimi |
+| [yaban-hayati.js](../../src/games/kervanci/yaban-hayati.js) | 14 türün özellikleri, biyom tercihleri, yaşam alanları ve sürü yerleşimi |
 | [suruler.js](../../src/games/kervanci/suruler.js) | Davranış kararları, avlanma, kaçma, sürüye dönme, ganimet ve yeniden doğuş |
 | [yaban-cizimi.js](../../src/games/kervanci/yaban-cizimi.js) | Mevcut animasyonlarla bağlantı ve geçici hayvan çizimleri |
 | [yaban-hayati.test.cjs](../yaban-hayati.test.cjs) | Sürü, av, aktivite, çarpışma, toplama, yeniden doğma ve animasyon testleri |

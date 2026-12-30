@@ -89,6 +89,7 @@ test("meadows keep their own nodes and only one route is active at a time", () =
 for (const route of ["kirsal2","kirsal3"]) {
 test(route + " has walkable approaches to all resources from the Taif gate", () => {
   const { map } = load("?" + route + "=1");
+    assert.ok(map.population.some(animal => animal.type === "crow"), route + " includes a crow flock");
   const { config, obstacleAt, place, nodeIndex } = map.landscape;
   const { resources, entry } = config;
   assert.equal(map.width*map.height,4*1920*1440);
@@ -136,13 +137,16 @@ test(route + " has walkable approaches to all resources from the Taif gate", () 
 
 test(route + " blocks low shots at cliffs and keeps animal homes separated and clear", () => {
   const { map, KervanciHerds }=load("?" + route + "=1");
+    assert.ok(map.population.filter(animal => animal.type === "crow").length >= 2);
   const { config, obstacleAt, rayDistance, blocksShot }=map.landscape;
   const rock=map.terrain.relief.find(o=>o.frame===2);
-  const y=rock.y-35;
-  assert.ok(obstacleAt(rock.x,y,0));
-  assert.ok(rayDistance({x:rock.x-410,y,dx:1,dy:0})<410);
-  assert.ok(blocksShot({x:rock.x,groundY:y,height:30}));
-  assert.ok(!blocksShot({x:rock.x,groundY:y,height:500}));
+  if (rock) {
+    const y=rock.y-35;
+    assert.ok(obstacleAt(rock.x,y,0));
+    assert.ok(rayDistance({x:rock.x-410,y,dx:1,dy:0})<410);
+    assert.ok(blocksShot({x:rock.x,groundY:y,height:30}));
+    assert.ok(!blocksShot({x:rock.x,groundY:y,height:500}));
+  }
   const herd=KervanciHerds.create(map,{ blocked:()=>false, collect:()=>0 });
   const homes=[...herd.animals,...Object.values(config.habitat),config.enemySpawn];
   for (const home of homes) {

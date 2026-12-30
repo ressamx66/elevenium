@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eşkıya 02 · Güneydoğu yürüyüş testi</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #201b15; color: #f6ead3; font: 16px system-ui,sans-serif }
+  main { width: min(840px,calc(100% - 32px)); margin: 32px auto }
+  h1 { font: 700 clamp(25px,5vw,40px) Georgia,serif; margin: 0 0 8px }
+  p { color: #d9c7a9 }
+  canvas { display: block; width: 100%; height: auto; border: 1px solid #91744d; border-radius: 10px; background-color: #a9865a;
+    background-image: linear-gradient(45deg,#ffffff08 25%,transparent 25%,transparent 75%,#ffffff08 75%),
+      linear-gradient(45deg,#ffffff08 25%,transparent 25%,transparent 75%,#ffffff08 75%);
+    background-position: 0 0,12px 12px; background-size: 24px 24px }
+  .controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px }
+  button,select { border: 1px solid #91744d; border-radius: 7px; padding: 8px 12px; background: #382d20; color: inherit; font: inherit }
+  button { cursor: pointer }
+</style>
+<main>
+  <h1>Eşkıya 02 · Güneydoğu yürüyüş</h1>
+  <p>İki güneydoğu sayfasından seçilen 10 karelik döngüyü izle, durdur veya kare kare incele.</p>
+  <canvas id="view" width="720" height="500" aria-label="Eşkıya 02 güneydoğu yürüyüş animasyonu"></canvas>
+  <div class="controls">
+    <button id="toggle">Duraklat</button>
+    <button id="previous">Önceki kare</button>
+    <button id="next">Sonraki kare</button>
+    <label>Hız <select id="rate"><option>6</option><option selected>8</option><option>10</option><option>12</option></select> FPS</label>
+    <span id="status"></span>
+  </div>
+</main>
+<script>
+  "use strict";
+  const sprite = new Image();
+  sprite.src = "../assets/image/npc/eskiya02/eskiya02_walk_guneydogu.png";
+  const canvas = document.querySelector("#view");
+  const context = canvas.getContext("2d");
+  const status = document.querySelector("#status");
+  const rate = document.querySelector("#rate");
+  const toggle = document.querySelector("#toggle");
+  const frames = 10;
+  let frame = 0, elapsed = 0, lastTime, playing = true;
+  toggle.addEventListener("click", () => {
+    playing = !playing;
+    toggle.textContent = playing ? "Duraklat" : "Oynat";
+  });
+  document.querySelector("#previous").addEventListener("click", () => {
+    playing = false;
+    toggle.textContent = "Oynat";
+    frame = (frame + frames - 1) % frames;
+    draw(performance.now(), true);
+  });
+  document.querySelector("#next").addEventListener("click", () => {
+    playing = false;
+    toggle.textContent = "Oynat";
+    frame = (frame + 1) % frames;
+    draw(performance.now(), true);
+  });
+  function draw(time, single = false) {
+    const dt = lastTime === undefined ? 0 : Math.min(time - lastTime, 100);
+    lastTime = time;
+    const columns = 5, frameWidth = sprite.naturalWidth / columns, frameHeight = sprite.naturalHeight / 2;
+    if (playing && !single && sprite.complete && sprite.naturalWidth) {
+      elapsed += dt;
+      const duration = 1000 / Number(rate.value);
+      const advance = Math.floor(elapsed / duration);
+      frame = (frame + advance) % frames;
+      elapsed -= advance * duration;
+    }
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    if (sprite.complete && sprite.naturalWidth) {
+      const scale = Math.min(1, 420 / Math.max(frameWidth, frameHeight));
+      const width = frameWidth * scale, height = frameHeight * scale;
+      context.drawImage(sprite, (frame % columns) * frameWidth, Math.floor(frame / columns) * frameHeight,
+        frameWidth, frameHeight, (canvas.width - width) / 2, canvas.height - height - 32, width, height);
+      status.textContent = "Kare " + (frame + 1) + " / " + frames + " · " + frameWidth + " × " + frameHeight + " px";
+    } else status.textContent = sprite.complete ? "Sprite yüklenemedi." : "Yükleniyor…";
+    if (!single) requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+</script>
+</html>

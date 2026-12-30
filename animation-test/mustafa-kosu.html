@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mustafa · Koşu testi</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #191711; color: #f6ebd7; font: 16px system-ui, sans-serif; }
+  main { width: min(960px, 100% - 32px); margin: 32px auto; }
+  h1 { margin: 0 0 8px; font: 700 clamp(26px, 5vw, 42px) Georgia, serif; }
+  p { margin: 8px 0 16px; color: #deceb0; }
+  canvas { display: block; width: 100%; height: auto; background: #594633; border: 1px solid #99774e; border-radius: 12px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+  button, select { padding: 8px 12px; border-radius: 7px; background: #362c22; color: inherit; border: 1px solid #937453; font: inherit; }
+  button { cursor: pointer; }
+  button[aria-pressed="true"] { background: #efca88; color: #261b12; border-color: #efca88; }
+  #status { font-variant-numeric: tabular-nums; }
+</style>
+<main>
+  <h1>Mustafa koşu testi</h1>
+  <p>Bir yön seçip döngüyü izle veya Shift ile birlikte WASD ya da ok tuşlarını basılı tutup sahnede koş.</p>
+  <canvas id="scene" width="900" height="450" aria-label="Mustafa koşu animasyonu"></canvas>
+  <div id="directions" class="controls" role="group" aria-label="Koşu yönü"></div>
+  <div class="controls">
+    <button type="button" id="play">Duraklat</button>
+    <button type="button" id="step">Sonraki kare</button>
+    <label for="fps">Hız</label>
+    <select id="fps"><option value="6">6 FPS</option><option value="12">12 FPS</option><option value="18" selected>18 FPS</option><option value="24">24 FPS</option></select>
+    <label><input type="checkbox" id="original-east"> Doğu ve batıda orijinal döngüyü göster</label>
+  </div>
+  <p id="status"></p>
+</main>
+<script>
+  "use strict";
+  const folder = "../assets/image/kahraman/kah-x2/mustafa_kosu/";
+  const files = {
+    east: "Mustafa’nın 12 karelik doğu koşusu-2.png",
+    southeast: "Mustafa’nın 12 Karelik Güneydoğu Koşusu-1.png",
+    south: "Mustafa’nın 12 Karelik Güney Yönlü Koşu Döngüsü-3.png",
+    north: "Mustafa'nın 12 karelik kuzey koşu sprite'ı-5.png",
+    northeast: "Mustafa’nın Kuzeydoğu Koşu Sprite Sayfası-4.png"
+  };
+  const directions = [
+    ["Doğu", "east"], ["Güneydoğu", "southeast"], ["Güney", "south"],
+    ["Güneybatı", "southeast", true], ["Batı", "east", true],
+    ["Kuzeybatı", "northeast", true], ["Kuzey", "north"], ["Kuzeydoğu", "northeast"]
+  ];
+  const columns = 6, rows = 2, cell = 362, frameCount = columns * rows;
+  // Frame 11 joins frame 3 with a smaller silhouette change than the original 12 → 1 cut.
+  const eastSequence = [2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const eastFootRows = [346, 346, 345, 340, 291, 309, 333, 341, 343, 343, 343, 341];
+  const originalEast = document.querySelector("#original-east");
+  const useEastSequence = key => key === "east" && !originalEast.checked;
+  const loopLength = key => useEastSequence(key) ? eastSequence.length : frameCount;
+  const scene = document.querySelector("#scene");
+  const ctx = scene.getContext("2d");
+  const status = document.querySelector("#status");
+  const play = document.querySelector("#play");
+  const fps = document.querySelector("#fps");
+  const sheets = Object.fromEntries(Object.entries(files).map(([direction, file]) => {
+    const sprite = new Image();
+    sprite.src = folder + encodeURIComponent(file);
+    return [direction, sprite];
+  }));
+  let direction = 0, frame = 0, elapsed = 0, playing = true, keyboardMode = false;
+  originalEast.addEventListener("change", () => {
+    frame = 0;
+    elapsed = 0;
+  });
+  const startX = scene.width / 2, startY = scene.height * .67;
+  let x = startX, y = startY, lastTime;
+  const held = new Set();
+  let shiftHeld = false;
+  const motionKeys = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"];
+  const buttons = directions.map(([name], index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = name;
+    button.addEventListener("click", () => {
+      keyboardMode = false;
+      direction = index;
+      x = startX;
+      y = startY;
+      frame = 0;
+      elapsed = 0;
+    });
+    document.querySelector("#directions").append(button);
+    return button;
+  });
+  play.addEventListener("click", () => {
+    playing = !playing;
+    keyboardMode = false;
+    play.textContent = playing ? "Duraklat" : "Oynat";
+  });
+  document.querySelector("#step").addEventListener("click", () => {
+    playing = false;
+    keyboardMode = false;
+    play.textContent = "Oynat";
+    frame = (frame + 1) % loopLength(directions[direction][1]);
+    elapsed = 0;
+  });
+  window.addEventListener("keydown", event => {
+    shiftHeld = event.shiftKey;
+    if (!motionKeys.includes(event.code) || event.target?.closest?.("select")) return;
+    if (shiftHeld) event.preventDefault();
+    held.add(event.code);
+  });
+  window.addEventListener("keyup", event => {
+    held.delete(event.code);
+    shiftHeld = event.shiftKey;
+  });
+  window.addEventListener("blur", () => {
+    held.clear();
+    shiftHeld = false;
+  });
+
+  function draw(time) {
+    const dt = lastTime === undefined ? 0 : Math.min(time - lastTime, 50);
+    lastTime = time;
+    const dx = Number(held.has("KeyD") || held.has("ArrowRight")) - Number(held.has("KeyA") || held.has("ArrowLeft"));
+    const dy = Number(held.has("KeyS") || held.has("ArrowDown")) - Number(held.has("KeyW") || held.has("ArrowUp"));
+    const moving = shiftHeld && (dx !== 0 || dy !== 0);
+    if (moving) {
+      keyboardMode = true;
+      direction = (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8;
+      const distance = dt * .24 / Math.hypot(dx, dy);
+      x = Math.max(90, Math.min(scene.width - 90, x + dx * distance));
+      y = Math.max(188, Math.min(scene.height - 24, y + dy * distance));
+    }
+    const [name, sheetKey, flip] = directions[direction];
+    const length = loopLength(sheetKey);
+    frame %= length;
+    if (moving || (playing && !keyboardMode)) {
+      elapsed += dt;
+      const period = 1000 / Number(fps.value);
+      const advance = Math.floor(elapsed / period);
+      frame = (frame + advance) % length;
+      elapsed -= advance * period;
+    }
+    const sprite = sheets[sheetKey];
+    ctx.clearRect(0, 0, scene.width, scene.height);
+    ctx.fillStyle = "#80634a";
+    ctx.fillRect(0, 0, scene.width, scene.height);
+    ctx.fillStyle = "#392d2270";
+    ctx.beginPath();
+    ctx.ellipse(x, y, 33, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const ready = sprite.naturalWidth === columns * cell && sprite.naturalHeight === rows * cell;
+    if (ready) {
+      const size = 180;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(flip ? -1 : 1, 1);
+      const corrected = useEastSequence(sheetKey);
+      const sourceFrame = corrected ? eastSequence[frame] : frame;
+      // Stabilize ground contact while leaving a smaller lift in the airborne poses.
+      const footRow = eastFootRows[sourceFrame];
+      const top = corrected
+        ? -(footRow + Math.min(18, (346 - footRow) * .35)) * size / cell
+        : -size + 4;
+      ctx.drawImage(sprite, (sourceFrame % columns) * cell, Math.floor(sourceFrame / columns) * cell, cell, cell,
+        -size / 2, top, size, size);
+      ctx.restore();
+    }
+    buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(index === direction)));
+    const label = ready ? name + (flip ? " · Aynalı" : "") + " · Kare " + (frame + 1) + " / " + length
+      : sprite.complete ? name + " · Sprite açılamadı veya ölçüleri farklı." : name + " · Yükleniyor…";
+    if (status.textContent !== label) status.textContent = label;
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+</script>
+</html>

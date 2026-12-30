@@ -1,0 +1,30 @@
+ÇAM AĞACI  /  SAĞA DEVRİLME
+
+Sekans bir kez oynar. Son karede kütük kalır. Tüm oyun görsellerinin arka planı şeffaftır. Önizlemedeki zemin ve yere düşen gölge yalnızca gösterim içindir.
+
+01-uyumlu-9
+
+Mevcut dokuz dosyanın adları ve ölçüleri korunmuştur. İlk kare agac-cam0.webp, yerdeki ağaç agac-cam7.webp, kütük agac-cam8.webp dosyasıdır. İlk kareyi kesim başlayana kadar, son kareyi ise oyundaki yeniden büyüme anına kadar gösterebilirsin.
+
+Karelerin boyutları değişir. cam-9.json her karede kökün yerini (pivot) ve önerilen gösterim süresini (durationMs) verir. Son karede süre belirtilmemiştir. O kareyi sabit tut. Projen zaten kökü hizalıyorsa ofseti ikinci kez uygulama.
+
+02-akici-48
+
+48 kayıpsız WebP, 24 kare/sn, 2 saniye, tek oynatım. Boyut 704 × 576 piksel. Kök noktası soldan 176, yukarıdan 496 piksel uzaklıkta. Oyunda eski ağaca yakın bir boyut için tüm kareleri yarı ölçekte çiz. Bu durumda görüntü 352 × 288 piksel ve kök noktası (88, 248) olur.
+
+Kareler 00'dan başlar.
+00       Ayakta
+01–16    İlk darbe, gövdenin esnemesi ve eğilme
+17–22    Gövdenin yarılması ve hızlanan düşüş
+23–26    Dalların yere değmesi ve çarpma
+27–33    Sekme ve durulma
+34–46    İğneler dağılırken ağacın kaybolması
+47       Kütük
+
+Devrilmiş ağacı yerde tutmak istersen 33. indekste beklet. Oyunda odunların ortaya çıkması için 38–42 arası uygun olur. Çam iğneleri ve toz karelerin içindedir. Oyunda aynı anda çalışan bir parçacık efekti varsa yoğunluğunu buna göre ayarlayabilirsin.
+
+atlas
+
+cam-48.png akıcı sürümün tek dokuda toplanmış hâlidir. Boyutu 2816 × 1728 pikseldir. 8 sütun, 6 satır, her hücre 352 × 288 piksel. Sol üstten başlayarak satır satır sağa doğru oku. Kök her hücrede (88, 248) noktasındadır. Hücre dikdörtgenleri cam-48.json dosyasında [x, y, genişlik, yükseklik] sırasındadır.
+
+Tüm koordinatlar görselin sol üst köşesine göredir. Y ekseni aşağı doğru artar. Çizim konumu için ağacın haritadaki kök koordinatından ilgili karenin kök koordinatını çıkar. Ölçek değişirse kök koordinatını da aynı oranda ölçekle. JSON dosyaları zamanlama ve yerleşim verilerini içerir. Oyunun kendi animasyon tanımına göre uyarlanabilir.

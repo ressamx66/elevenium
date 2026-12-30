@@ -1550,7 +1550,9 @@
     if (!terrainChecked && city.landscape?.obstacleAt(x, y, r)) return true;
     const index = mapTest?.index ?? city.landscape?.nodeIndex;
     const nearbyNodes = index ? index.query(x - reach, y - reach, x + reach, y + reach) : resources();
-    return nearbyNodes.some(node => active(node) && Math.hypot(x - node.x, y - node.y) < r + radius(node));
+    return nearbyNodes.some(node => active(node) && node.kind !== "food" &&
+      !["wildPalm", "oasisFlax", "desertHemp", "wildHemp"].includes(node.kind) &&
+      Math.hypot(x - node.x, y - node.y) < r + radius(node));
   }
 
   const caravanWaterStatus = document.getElementById("caravan-water-status");
@@ -2763,6 +2765,7 @@
   }
 
   function strikeTarget(enemy, now) {
+    if (enemy.type === "stork" || enemy.type === "crow") return;
     const dx = enemy.x - player.x;
     const dy = enemy.y - player.y;
     const distance = Math.hypot(dx, dy);
@@ -3200,7 +3203,8 @@
       // Sprite bodies extend above the ground anchor used for movement collisions.
       const hit = candidate === deer ? deerRayContact(ray) : wildlife.includes(candidate) ?
         window.KervanciArrowDrops.contact(ray, candidate.x, candidate.y - (candidate.bodyHeight ?? 12),
-          candidate.radius, candidate.bodyHeight ? Math.max(8, candidate.bodyHeight * .83) : 14) :
+          candidate.radius, candidate.type === "stork" ? 38 : candidate.type === "crow" ? 30 :
+            candidate.bodyHeight ? Math.max(8, candidate.bodyHeight * .83) : 14) :
         window.KervanciArrowDrops.contact(ray, candidate.x, candidate.y - (candidate.isBandit ? 30 : 8),
           candidate.isBandit ? 13 : 17, candidate.isBandit ? 33 : 15);
       if (hit < distance) { target = candidate; distance = hit; }

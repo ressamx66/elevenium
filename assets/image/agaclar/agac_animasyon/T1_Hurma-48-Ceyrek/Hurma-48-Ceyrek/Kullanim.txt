@@ -1,0 +1,14 @@
+HURMA / SAĞA DEVRİLME / 48 KARE
+
+24 FPS, 2 saniye, şeffaf WebP. Tek oynatım.
+Kare ölçüsü 256 × 224 px. Kök koordinatı (78, 190).
+Atlas.webp (dosya adı atlas.webp), 2048 × 1344 px, 8 sütun ve 6 satır. Soldan sağa, sonra aşağıya doğru oku. hurma-48.json kare sıralamasını, konumlarını ve kök koordinatlarını içerir.
+
+Hareketsiz ağaçlar için hurma.webp (140 × 176; kök 70, 170).
+Kütük için kutuk.webp (48 × 36; kök 24, 28).
+Her ağaç türü için görselleri bir kez yükleyip paylaş.
+Kamera dışındaki ağaçları çizme. Animasyon sadece düşen ağaçta çalışsın.
+23–26. karelerde yere temas, 34–46. karelerde ağaç dağılır, 47. karede yalnız kütük kalır. Odun/ürün toplama sistemini mevcut oyun mantığıyla eşleştir. Meyve saçılması görseldir. Karelerin içine çarpma tozu ve yaprak efektleri eklendiği için ilave parçacık efektlerini buna göre ayarla.
+
+Kök koordinatları her görselin sol üst köşesine göredir. Çizim ölçeği değiştiğinde kök koordinatını da aynı oranda ölçekle.
+Önizleme videosundaki arka plan ve gölge oyun karelerine dahil değildir.

@@ -28,7 +28,7 @@ window.KervanciHerds = (() => {
         radius: def.radius, sight: def.sight + (def.aggression ? levels * 11 : 0),
         speed: def.speed * (.97 + .06 * random()), damage: def.damage ? Math.max(1, Math.round((def.damage + Math.floor(levels * .65)) * power)) : 0,
         row: Math.floor(random() * 8), phase: random() * 8, side: random() < .5 ? -1 : 1,
-        bodyHeight: ({ stork: 26, scorpion: 4, snake: 5, rabbit: 9, deer: 22, gazelle: 24, ibex: 19, lion: 23,
+        bodyHeight: ({ stork: 224, crow: 224, scorpion: 4, snake: 5, rabbit: 9, deer: 22, gazelle: 24, ibex: 19, lion: 23,
           leopard: 18, wolf: 16, hyena: 16, fox: 13, vulture: 13 })[spawn.type] };
       let herd = herds.get(a.herd);
       if (!herd) {
@@ -252,6 +252,13 @@ window.KervanciHerds = (() => {
         return transition(a, "return", 1, leader);
       }
       if (!following && distance(a, a.home) > 260) return transition(a, "return", 1, a.home);
+      // Storks are airborne while resting too. Keep them circling between
+      // nearby waypoints instead of visually hovering until the player nears.
+      if (a.type === "stork" || a.type === "crow") {
+        if (a.state === "roam" && a.goal && distance(a, a.goal) > 7 && time < a.until) return;
+        roam(a);
+        return;
+      }
       if (!active && a.state !== "return") return transition(a, "rest", 1);
       if (following && leader.moving && distance(a, leader) > 72) {
         const offset = angle(leader.home, a.home);

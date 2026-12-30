@@ -1,0 +1,99 @@
+{
+  "loop": false,
+  "frameCount": 9,
+  "direction": "right",
+  "pivotOrigin": "top-left",
+  "unit": "px",
+  "frames": [
+    {
+      "file": "agac-cam0.webp",
+      "width": 131,
+      "height": 241,
+      "pivot": [
+        64,
+        232
+      ],
+      "durationMs": 110
+    },
+    {
+      "file": "agac-cam1.webp",
+      "width": 125,
+      "height": 236,
+      "pivot": [
+        56,
+        227
+      ],
+      "durationMs": 125
+    },
+    {
+      "file": "agac-cam2.webp",
+      "width": 125,
+      "height": 227,
+      "pivot": [
+        48,
+        218
+      ],
+      "durationMs": 115
+    },
+    {
+      "file": "agac-cam3.webp",
+      "width": 131,
+      "height": 210,
+      "pivot": [
+        33,
+        201
+      ],
+      "durationMs": 100
+    },
+    {
+      "file": "agac-cam4.webp",
+      "width": 143,
+      "height": 198,
+      "pivot": [
+        27,
+        189
+      ],
+      "durationMs": 90
+    },
+    {
+      "file": "agac-cam5.webp",
+      "width": 168,
+      "height": 178,
+      "pivot": [
+        31,
+        169
+      ],
+      "durationMs": 80
+    },
+    {
+      "file": "agac-cam6.webp",
+      "width": 178,
+      "height": 153,
+      "pivot": [
+        27,
+        142
+      ],
+      "durationMs": 70
+    },
+    {
+      "file": "agac-cam7.webp",
+      "width": 223,
+      "height": 107,
+      "pivot": [
+        27,
+        87
+      ],
+      "durationMs": 385
+    },
+    {
+      "file": "agac-cam8.webp",
+      "width": 76,
+      "height": 55,
+      "pivot": [
+        40,
+        43
+      ],
+      "durationMs": null
+    }
+  ]
+}
