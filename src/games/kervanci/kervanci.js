@@ -2338,6 +2338,42 @@
   }
 
   const playerFootOffset = 15;
+  // Original GIF timing repeats every four frames (60, 70, 60, 60 ms).
+  let chiliSheet;
+  function drawChiliAura(wallNow) {
+    if (!(world.chiliUntil > wallNow)) return;
+    if (!chiliSheet) {
+      const source = new Image();
+      chiliSheet = source;
+      source.onload = () => {
+        const atlas = document.createElement("canvas");
+        atlas.width = source.naturalWidth;
+        atlas.height = source.naturalHeight;
+        const paint = atlas.getContext("2d");
+        paint.drawImage(source, 0, 0);
+        // Remove the black matte once and retain the soft flame edges.
+        const pixels = paint.getImageData(0, 0, atlas.width, atlas.height);
+        const data = pixels.data;
+        for (let i = 0; i < data.length; i += 4) {
+          const peak = Math.max(data[i], data[i + 1], data[i + 2]);
+          data[i + 3] = peak < 10 ? 0 : peak;
+          if (peak < 10) continue;
+          for (let channel = i; channel < i + 3; channel++) data[channel] *= 255 / peak;
+        }
+        paint.putImageData(pixels, 0, 0);
+        chiliSheet = atlas;
+      };
+      source.src = "../../../assets/efekt/chili-64.webp";
+      return;
+    }
+    if (chiliSheet.tagName !== "CANVAS") return;
+    const elapsed = Math.max(0, harvest.chiliDurationMs - (world.chiliUntil - wallNow));
+    const t = elapsed % 250;
+    const frame = Math.floor(elapsed / 250) % 16 * 4 + (t < 60 ? 0 : t < 130 ? 1 : t < 190 ? 2 : 3);
+    ctx.drawImage(chiliSheet, frame % 8 * 240, Math.floor(frame / 8) * 135, 240, 135,
+      player.x - 144, player.y + playerFootOffset - 46, 288, 92);
+  }
+
   function drawPlayer(now, leader) {
     if (leader) {
       drawTurningMount(leader, index => drawMountedPlayer(now, leader, index));
@@ -4812,6 +4848,7 @@
     const drawActor = actor => actor.node ? drawResource(actor.node, now, wallNow) : actor.draw(now);
     let actorIndex = 0;
     for (; actorIndex < actors.length && actors[actorIndex].y <= player.y; actorIndex++) drawActor(actors[actorIndex]);
+    drawChiliAura(wallNow);
     drawPlayer(now, leader);
     for (; actorIndex < actors.length; actorIndex++) drawActor(actors[actorIndex]);
     if (hoverTarget && targetVisible(hoverTarget) && hoverTarget !== lock?.enemy)
