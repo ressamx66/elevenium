@@ -52,6 +52,26 @@ test("Oyun çizimi doğru atlas karesini, gölgeyi ve doğu-batı aynasını kul
   assert.deepEqual(transforms, [["translate", 400, 0], ["scale", -1, 1]]);
 });
 
+test("Şahin görünürken de 64. kareyi bırakıp kanat döngüsüne devam eder", () => {
+  const source = readFileSync(join(__dirname, "../src/games/kervanci/suruler.js"), "utf8");
+  const start = source.indexOf("    function advanceHawkFlight(a, dt) {");
+  const end = source.indexOf("\n    function findShore", start);
+  const context = { time: .79, inView: () => true };
+  runInNewContext(source.slice(start, end) + "\nthis.advanceHawkFlight = advanceHawkFlight;", context);
+  const hawk = { type: "hawk", hp: 2, flightFrame: 63, flightElapsed: 0, flightEndAt: 0 };
+  context.advanceHawkFlight(hawk, .01);
+  assert.equal(hawk.flightFrame, 63);
+  context.time = .8;
+  context.advanceHawkFlight(hawk, .01);
+  assert.equal(hawk.flightFrame, 0);
+  assert.equal(hawk.flightElapsed, 0);
+  assert.equal(hawk.flightEndAt, null);
+
+  const patrol = source.slice(source.indexOf("      // Hawks stay in the air"), source.indexOf("      // Storks are airborne"));
+  assert.match(patrol, /if \(a\.type === "hawk"\)/);
+  assert.match(patrol, /roam\(a\)/);
+});
+
 test("Hedef seçimi ve ok çarpışması şahin sprite'ının uçan gövdesini kapsar", () => {
   const source = readFileSync(join(__dirname, "../src/games/kervanci/kervanci.js"), "utf8");
   const hawk = { type: "hawk", x: 100, y: 300, bodyHeight: 224, radius: 16, hp: 2 };

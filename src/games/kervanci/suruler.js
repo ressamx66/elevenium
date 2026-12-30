@@ -146,7 +146,10 @@ window.KervanciHerds = (() => {
       if (a.type !== "hawk" || !a.hp) return;
       if (a.flightFrame >= 63) {
         const offscreen = inView ? !inView(a) : false;
-        if (time - (a.flightEndAt ?? time) >= 1.2 && offscreen) {
+        // Let the final glide pose linger, then loop even when the hawk stays
+        // in view. Otherwise a bird that never leaves the camera freezes here.
+        const heldFor = time - (a.flightEndAt ?? time);
+        if ((offscreen && heldFor >= 1.2) || (!offscreen && heldFor >= .8)) {
           a.flightFrame = 0;
           a.flightElapsed = 0;
           a.flightEndAt = null;
@@ -279,6 +282,13 @@ window.KervanciHerds = (() => {
         return transition(a, "return", 1, leader);
       }
       if (!following && distance(a, a.home) > 260) return transition(a, "return", 1, a.home);
+      // Hawks stay in the air and patrol between nearby waypoints, including
+      // during their rest/activity windows, instead of hovering in place.
+      if (a.type === "hawk") {
+        if (a.state === "roam" && a.goal && distance(a, a.goal) > 7 && time < a.until) return;
+        roam(a);
+        return;
+      }
       // Storks are airborne while resting too. Keep them circling between
       // nearby waypoints instead of visually hovering until the player nears.
       if (a.type === "stork" || a.type === "crow") {

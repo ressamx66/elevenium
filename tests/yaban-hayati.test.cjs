@@ -75,6 +75,11 @@ test("Kızıl şahinin süzülme kareleri uzar, diğer kareler normal hızda ile
   const { animals: [hawk], step } = simulate([spawn("hawk", 600, 500)]);
   assert.equal(hawk.bodyHeight, 224);
   assert.equal(hawk.def.loot.plume, 2);
+  step(.15);
+  assert.equal(hawk.state, "roam");
+  const start = { x: hawk.x, y: hawk.y };
+  step(.35);
+  assert.ok(Math.hypot(hawk.x - start.x, hawk.y - start.y) > 0);
   hawk.flightFrame = 30; // Frame 31 in the source, one of the two glide poses.
   hawk.flightElapsed = 0;
   step(.25);
@@ -91,7 +96,7 @@ test("Kızıl şahinin süzülme kareleri uzar, diğer kareler normal hızda ile
   assert.ok(hawk.flightFrame > 32 && hawk.flightFrame < 36);
 });
 
-test("Kızıl şahin son kareyi görünürken tutar ve ekran dışına çıkınca döngüyü yeniler", () => {
+test("Kızıl şahin son kareyi süzülürken tutar ve ekran dışındayken döngüyü yeniler", () => {
   const { animals: [hawk], herds, step } = simulate([spawn("hawk", 600, 500)], { inView: () => false });
   hawk.flightFrame = 63;
   hawk.flightEndAt = herds.time;
