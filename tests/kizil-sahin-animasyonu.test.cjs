@@ -78,6 +78,8 @@ test("Hedef seçimi ve ok çarpışması şahin sprite'ının uçan gövdesini k
   const targetStart = source.indexOf("  function targetAt(point) {");
   const targetEnd = source.indexOf("\n  function updateArrows", targetStart);
   const targetContext = { combatTargets: [hawk], targetVisible: () => true,
+    wildlifeAirborne: a => ["stork", "crow", "hawk", "lark"].includes(a.type) || (a.type === "partridge" && a.state === "flight"),
+    wildlifeBodyOffset: a => a.bodyHeight ?? 12,
     deer: {}, deerBody: { height: 22, radiusX: 14, radiusY: 20 } };
   runInNewContext(source.slice(targetStart, targetEnd) + "\nthis.targetAt = targetAt;", targetContext);
   assert.equal(targetContext.targetAt({ x: 150, y: 76 }).enemy, hawk);
@@ -86,6 +88,9 @@ test("Hedef seçimi ve ok çarpışması şahin sprite'ının uçan gövdesini k
   const arrowEnd = source.indexOf("\n  function spearAimPoint", arrowStart);
   let radii;
   const arrowContext = { combatTargets: [hawk], wildlife: [hawk], targetVisible: () => true,
+    wildlifeBodyOffset: a => a.bodyHeight ?? 12,
+    wildlifeHitRadiusX: a => a.type === "hawk" ? 46 : a.radius,
+    wildlifeHitRadiusY: a => a.type === "hawk" ? 46 : 20,
     deer: {}, deerRayContact: () => 1,
     window: { KervanciArrowDrops: { contact(_ray, _x, _y, radiusX, radiusY) {
       radii = [radiusX, radiusY]; return 1;

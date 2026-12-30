@@ -9,6 +9,20 @@ window.KervanciWildlifeArt = (() => {
   const storkCycle = [0, 1, 2, 3, 4, 5, 6, 7, 9, 8, 5, 4, 3, 2, 1];
   const hawkAtlas = new Image();
   let hawkAtlasRequested = false;
+  const larkAtlas = new Image();
+  let larkAtlasRequested = false;
+  const quailAtlas = new Image();
+  let quailAtlasRequested = false;
+  const partridgeWalkAtlas = new Image();
+  let partridgeWalkAtlasRequested = false;
+  const partridgeFlightAtlas = new Image();
+  let partridgeFlightAtlasRequested = false;
+  const smallFlightBirdAtlases = {
+    oriole: { image: new Image(), requested: false,
+      src: "../../../assets/image/hayvan/sari_asma/sari-asma-flight-8yon-16k.webp" },
+    kingfisher: { image: new Image(), requested: false,
+      src: "../../../assets/image/hayvan/yali_capkini/yalicapkini-t8-flight-8yon-16k.webp" }
+  };
   const crowSheets = Object.fromEntries(["kuzey", "guney", "kuzeydogu", "guneydogu", "dogu"].map(dir => {
     const image = new Image();
     image.src = "../../../assets/image/hayvan/karga/karga-" + dir + ".png";
@@ -41,6 +55,21 @@ window.KervanciWildlifeArt = (() => {
       const center = a.y - a.bodyHeight * (1 - fall(a, now));
       return { x: a.x, y: center, top: center - 54, size: 108, grounded: fall(a, now) >= 1 };
     }
+    if (a.type === "lark") {
+      const down = fall(a, now);
+      const center = a.y - a.bodyHeight * (1 - down);
+      return { x: a.x, y: center, top: center - 42, size: 84, grounded: down >= 1 };
+    }
+    if (a.type === "oriole" || a.type === "kingfisher") {
+      const center = a.y - a.bodyHeight * (1 - fall(a, now));
+      return { x: a.x, y: center, top: center - 34, size: 68, grounded: fall(a, now) >= 1 };
+    }
+    if (a.type === "quail") return { x: a.x, y: a.y - 25, top: a.y - 45, size: 40, grounded: true };
+    if (a.type === "partridge") {
+      const airborne = !!a.hp && a.state === "flight";
+      const center = a.y - (airborne ? a.bodyHeight : 23);
+      return { x: a.x, y: center, top: center - (airborne ? 22 : 30), size: airborne ? 44 : 42, grounded: !airborne };
+    }
     return { x: a.x, y: a.y - lift, top: a.y - lift * 2 - 14, size: a.radius * 4, grounded: fall(a, now) >= 1 };
   }
 
@@ -69,6 +98,10 @@ window.KervanciWildlifeArt = (() => {
           if (a.type === "stork") drawStork(ctx, a, now);
           else if (a.type === "crow") drawCrow(ctx, a, now);
           else if (a.type === "hawk") drawHawk(ctx, a, now);
+          else if (a.type === "lark") drawLark(ctx, a, now);
+          else if (a.type === "oriole" || a.type === "kingfisher") drawSmallFlyingBird(ctx, a, now);
+          else if (a.type === "quail") drawQuail(ctx, a);
+          else if (a.type === "partridge") drawPartridge(ctx, a);
           else if (a.type === "deer") drawDeer(ctx, a, now, sprites.deer);
           else sketch(ctx, a, now);
           return body(a, now);
@@ -132,6 +165,91 @@ window.KervanciWildlifeArt = (() => {
       ctx.scale(-1, 1);
     }
     ctx.drawImage(hawkAtlas, sx, sy, 320, 270, a.x - 64, center - 54, 128, 108);
+    ctx.restore();
+  }
+  function drawLark(ctx, a, now) {
+    if (!larkAtlasRequested) {
+      larkAtlas.src = "../../../assets/image/hayvan/col_toygari/col-toygari-8y-10k-atlas.webp";
+      larkAtlasRequested = true;
+    }
+    if (!larkAtlas.naturalWidth) return;
+    const down = fall(a, now);
+    const center = a.y - a.bodyHeight * (1 - down);
+    const frame = Math.max(0, Math.min(9, a.hp ? (a.flightFrame ?? 0) : 0));
+    const sx = frame * 200, sy = (a.row & 7) * 200, size = 84;
+    ctx.save();
+    ctx.fillStyle = "#45311f40";
+    ctx.beginPath();
+    ctx.ellipse(a.x, a.y + 2, 12, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.drawImage(larkAtlas, sx, sy, 200, 200, a.x - size / 2, center - size / 2, size, size);
+    ctx.restore();
+  }
+
+  function drawSmallFlyingBird(ctx, a, now) {
+    const atlas = smallFlightBirdAtlases[a.type];
+    if (!atlas.requested) {
+      atlas.image.src = atlas.src;
+      atlas.requested = true;
+    }
+    if (!atlas.image.naturalWidth) return;
+    const down = fall(a, now);
+    const center = a.y - a.bodyHeight * (1 - down);
+    const frame = Math.max(0, Math.min(15, a.hp ? (a.flightFrame ?? 0) : 0));
+    const size = 68;
+    ctx.save();
+    ctx.fillStyle = "#45311f40";
+    ctx.beginPath();
+    ctx.ellipse(a.x, a.y + 2, 11, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.drawImage(atlas.image, frame * 128, (a.row & 7) * 128, 128, 128,
+      a.x - size / 2, center - size / 2, size, size);
+    ctx.restore();
+  }
+
+  function drawQuail(ctx, a) {
+    if (!quailAtlasRequested) {
+      quailAtlas.src = "../../../assets/image/hayvan/bildircin/bildircin-yuruyus-8yon-16k.webp";
+      quailAtlasRequested = true;
+    }
+    if (!quailAtlas.naturalWidth) return;
+    const frame = a.moving && a.hp ? Math.floor(a.phase * 2) % 16 : 0;
+    const sx = frame * 128, sy = (a.row & 7) * 180;
+    ctx.save();
+    ctx.fillStyle = "#45311f40";
+    ctx.beginPath();
+    ctx.ellipse(a.x, a.y + 1, 7, 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.drawImage(quailAtlas, sx, sy, 128, 180, a.x - 18, a.y - 46, 36, 50);
+    ctx.restore();
+  }
+
+  function drawPartridge(ctx, a) {
+    const flying = !!a.hp && a.state === "flight";
+    if (!partridgeWalkAtlasRequested) {
+      partridgeWalkAtlas.src = "../../../assets/image/hayvan/keklik/keklik-yuruyus-8yon-16k.webp";
+      partridgeWalkAtlasRequested = true;
+    }
+    if (!partridgeFlightAtlasRequested) {
+      partridgeFlightAtlas.src = "../../../assets/image/hayvan/keklik/keklik-ucus-8yon-16k.webp";
+      partridgeFlightAtlasRequested = true;
+    }
+    const atlas = flying && partridgeFlightAtlas.naturalWidth ? partridgeFlightAtlas : partridgeWalkAtlas;
+    if (!atlas.naturalWidth) return;
+    const row = a.row & 7;
+    ctx.save();
+    ctx.fillStyle = "#45311f40";
+    ctx.beginPath();
+    ctx.ellipse(a.x, a.y + 1, 6, 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (flying && atlas === partridgeFlightAtlas) {
+      const frame = Math.max(0, Math.min(15, a.flightFrame ?? 0));
+      const center = a.y - a.bodyHeight;
+      ctx.drawImage(atlas, frame * 128, row * 128, 128, 128, a.x - 22, center - 22, 44, 44);
+    } else {
+      const frame = a.moving && a.hp ? Math.floor(a.phase * 2) % 16 : 0;
+      ctx.drawImage(atlas, frame * 128, row * 180, 128, 180, a.x - 21, a.y - 52, 42, 59);
+    }
     ctx.restore();
   }
 

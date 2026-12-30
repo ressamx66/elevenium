@@ -9,6 +9,16 @@ window.KervanciFauna = (() => {
       radius: 10, hp: 1, activity: "day", respawn: 55, loot: { plume: 1 } },
     hawk: { name: "Kızıl şahin", tier: 2, habitat: "rock", max: 8, herd: 1, speed: 138, sight: 220,
       radius: 16, hp: 2, activity: "day", respawn: 72, aggression: 0, damage: 0, prey: [], loot: { plume: 2 } },
+    oriole: { name: "Sarıasma", tier: 1, habitat: "grass", max: 18, herd: 2, speed: 124, sight: 128,
+      radius: 9, hp: 1, activity: "day", respawn: 52, loot: { plume: 1 } },
+    kingfisher: { name: "Yalıçapkını", tier: 1, habitat: "water", max: 10, herd: 1, speed: 132, sight: 145,
+      radius: 9, hp: 1, activity: "day", respawn: 58, loot: { plume: 1 } },
+    lark: { name: "Çöl toygarı", tier: 1, habitat: "dry", max: 24, herd: 3, speed: 132, sight: 120,
+      radius: 8, hp: 1, activity: "day", respawn: 48, loot: { plume: 1 } },
+    quail: { name: "Bıldırcın", tier: 1, habitat: "dry", max: 28, herd: 4, speed: 106, sight: 105,
+      radius: 8, hp: 1, activity: "day", respawn: 45, loot: { gameMeat: 1, plume: 1 } },
+    partridge: { name: "Keklik", tier: 2, habitat: "dry", max: 20, herd: 3, speed: 128, sight: 125,
+      radius: 10, hp: 2, activity: "day", respawn: 52, loot: { gameMeat: 2, plume: 1 } },
     rabbit: { name: "Tavşan", tier: 1, habitat: "grass", max: 40, herd: 3, speed: 163, sight: 135,
       radius: 9, hp: 1, activity: "both", respawn: 32, loot: { gameMeat: 1 } },
     gazelle: { name: "Ceylan", tier: 1, habitat: "plain", max: 48, herd: 6, speed: 184, sight: 160,
@@ -40,17 +50,17 @@ window.KervanciFauna = (() => {
     def.flees = !def.aggression;
   }
   const profiles = {
-    desert: [["rabbit", "gazelle", "crow"], ["scorpion", "snake", "vulture", "fox", "hawk"]],
-    dunes: [["rabbit", "gazelle", "crow"], ["snake", "scorpion", "vulture"]],
+    desert: [["rabbit", "gazelle", "crow", "lark", "quail", "partridge"], ["scorpion", "snake", "vulture", "fox", "hawk"]],
+    dunes: [["rabbit", "gazelle", "crow", "lark", "quail", "partridge"], ["snake", "scorpion", "vulture"]],
     rock: [["ibex", "rabbit"], ["leopard", "snake", "scorpion", "vulture"]],
     mountain: [["ibex", "deer"], ["wolf", "leopard", "vulture", "fox", "hawk"]],
     valley: [["gazelle", "deer", "rabbit", "crow"], ["fox", "wolf", "hyena", "hawk"]],
-    oasis: [["gazelle", "rabbit", "deer", "crow"], ["snake", "fox", "hyena"]],
-    acacia: [["gazelle", "rabbit", "deer", "crow"], ["hyena", "lion", "wolf", "fox"]],
+    oasis: [["gazelle", "rabbit", "deer", "crow", "kingfisher"], ["snake", "fox", "hyena"]],
+    acacia: [["gazelle", "rabbit", "deer", "crow", "oriole"], ["hyena", "lion", "wolf", "fox"]],
     sidr: [["gazelle", "deer", "rabbit", "crow"], ["leopard", "fox", "wolf", "lion"]],
-    palms: [["stork", "rabbit", "gazelle", "crow"], ["fox", "snake", "scorpion"]],
-    wadi: [["ibex", "rabbit", "crow"], ["snake", "vulture", "scorpion", "hyena", "hawk"]],
-    farms: [["stork", "rabbit", "deer", "gazelle", "crow"], ["fox", "wolf"]],
+    palms: [["stork", "rabbit", "gazelle", "crow", "oriole"], ["fox", "snake", "scorpion"]],
+    wadi: [["ibex", "rabbit", "crow", "kingfisher"], ["snake", "vulture", "scorpion", "hyena", "hawk"]],
+    farms: [["stork", "rabbit", "deer", "gazelle", "crow", "oriole"], ["fox", "wolf"]],
     basalt: [["ibex", "rabbit"], ["scorpion", "snake", "wolf", "vulture"]]
   };
 
@@ -58,6 +68,7 @@ window.KervanciFauna = (() => {
     if (habitat === "rock") return .75 * p.rockiness + .25 * p.slope;
     if (habitat === "plain") return 1 - .5 * p.rockiness - .3 * p.vegetation - .35 * p.slope;
     if (habitat === "dry") return .8 * (1 - p.moisture) + .2 * p.rockiness;
+    if (habitat === "water") return .65 * p.moisture + .35 * Math.max(0, 1 - (p.waterDistance ?? 800) / 800);
     return p.vegetation;
   }
 

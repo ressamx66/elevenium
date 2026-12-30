@@ -1,0 +1,58 @@
+{
+  "atlas": "yalicapkini-t8-flight-8yon-16k.webp",
+  "dimensions": [
+    2048,
+    1024
+  ],
+  "frameSize": [
+    128,
+    128
+  ],
+  "frameCount": 16,
+  "frameDurationMs": 40,
+  "loop": true,
+  "rowOrder": [
+    "kuzey",
+    "kuzeydogu",
+    "dogu",
+    "guneydogu",
+    "guney",
+    "guneybati",
+    "bati",
+    "kuzeybati"
+  ],
+  "sourceRows": {
+    "kuzey": {
+      "file": "yalicapkini-t8-kuzey.gif",
+      "mirrored": false
+    },
+    "kuzeydogu": {
+      "file": "yalicapkini-t8-kuzeydogu.gif",
+      "mirrored": false
+    },
+    "dogu": {
+      "file": "yalicapkini-t8-dogu.gif",
+      "mirrored": false
+    },
+    "guneydogu": {
+      "file": "yalicapkini-t8-guneydogu.gif",
+      "mirrored": false
+    },
+    "guney": {
+      "file": "yalicapkini-t8-guney.gif",
+      "mirrored": false
+    },
+    "guneybati": {
+      "file": "yalicapkini-t8-guneydogu.gif",
+      "mirrored": true
+    },
+    "bati": {
+      "file": "yalicapkini-t8-dogu.gif",
+      "mirrored": true
+    },
+    "kuzeybati": {
+      "file": "yalicapkini-t8-kuzeydogu.gif",
+      "mirrored": true
+    }
+  }
+}

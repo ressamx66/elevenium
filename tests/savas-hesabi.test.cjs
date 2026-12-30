@@ -129,7 +129,7 @@ test("Yakın vuruş, mızrak saplama, ok, fırlatma ve özel vuruş aynı hesab�
   harvest.wearEquipment = () => {};
   harvest.spendWear = () => {};
   const flow = bind(context, ["strikeTarget", "thrustEnemy", "hitWithWeapon", "hitCombatTarget",
-    "applyCombatDamage", "specialDamage", "looseArrow", "updateArrows", "hitRainArea"]);
+    "applyCombatDamage", "specialDamage", "looseArrow", "updateArrows", "hitRainArea", "wildlifeAirborne"]);
   context.rain.release = (now, _, damage) => flow.hitRainArea(target, 20, damage, now);
   for (const strength of [50,200,500,1000]) {
     state.stats.strength.current = strength;

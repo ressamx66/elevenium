@@ -6,12 +6,12 @@ window.KervanciHerds = (() => {
   const labels = {
     idle: "Bekliyor", roam: "Dolaşıyor", graze: "Otlanıyor", drink: "Su arıyor",
     rest: "Dinleniyor", flee: "Kaçıyor", chase: "Takipte", attack: "Saldırıyor",
-    return: "Sürüye dönüyor", migrate: "Göç ediyor", down: "Yerde"
+    return: "Sürüye dönüyor", migrate: "Göç ediyor", flight: "Uçuyor", down: "Yerde"
   };
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const angle = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
   const point = (p, heading, d) => ({ x: p.x + Math.cos(heading) * d, y: p.y + Math.sin(heading) * d });
-  const running = new Set(["flee", "chase", "return"]);
+  const running = new Set(["flee", "chase", "return", "flight"]);
 
   // The immutable spawn plan is separate from health, AI timers and inventory.
   function create(map, { blocked, damagePlayer, collect, environment, inView, attackDamage = amount => amount }) {
@@ -28,9 +28,12 @@ window.KervanciHerds = (() => {
         radius: def.radius, sight: def.sight + (def.aggression ? levels * 11 : 0),
         speed: def.speed * (.97 + .06 * random()), damage: def.damage ? Math.max(1, Math.round((def.damage + Math.floor(levels * .65)) * power)) : 0,
         row: Math.floor(random() * 8), phase: random() * 8, side: random() < .5 ? -1 : 1,
-        bodyHeight: ({ stork: 224, crow: 224, hawk: 224, scorpion: 4, snake: 5, rabbit: 9, deer: 22, gazelle: 24, ibex: 19, lion: 23,
+        bodyHeight: ({ stork: 224, crow: 224, hawk: 224, lark: 176, oriole: 150, kingfisher: 150, partridge: 84, quail: 0, scorpion: 4, snake: 5, rabbit: 9, deer: 22, gazelle: 24, ibex: 19, lion: 23,
           leopard: 18, wolf: 16, hyena: 16, fox: 13, vulture: 13 })[spawn.type] };
       if (a.type === "hawk") Object.assign(a, { flightFrame: 0, flightElapsed: 0, flightEndAt: null, flightFlip: false });
+      if (a.type === "partridge") Object.assign(a, { flightFrame: 0, flightElapsed: 0, nextFlightAt: 2 + a.random() * 2 });
+      if (a.type === "lark") Object.assign(a, { flightFrame: 0, flightElapsed: 0 });
+      if (a.type === "oriole" || a.type === "kingfisher") Object.assign(a, { flightFrame: 0, flightElapsed: 0 });
       let herd = herds.get(a.herd);
       if (!herd) {
         herd = { members: [], alarmUntil: 0, huntUntil: 0, satiatedUntil: 0 };
@@ -47,6 +50,9 @@ window.KervanciHerds = (() => {
         nextDecision: time + a.random() * .18, until: time + .4 + 1.8 * a.random(),
         thirstyAt: time + 12 + a.random() * 34, stuck: 0, moving: false, accumulated: 0 });
       if (a.type === "hawk") Object.assign(a, { flightFrame: 0, flightElapsed: 0, flightEndAt: null });
+      if (a.type === "partridge") Object.assign(a, { flightFrame: 0, flightElapsed: 0, nextFlightAt: time + 2 + a.random() * 2 });
+      if (a.type === "lark") Object.assign(a, { flightFrame: 0, flightElapsed: 0 });
+      if (a.type === "oriole" || a.type === "kingfisher") Object.assign(a, { flightFrame: 0, flightElapsed: 0 });
     }
     function transition(a, state, duration = 0, goal = null) {
       a.state = state;
@@ -166,6 +172,31 @@ window.KervanciHerds = (() => {
         a.flightElapsed -= frameDuration;
         a.flightFrame++;
         if (a.flightFrame === 63) a.flightEndAt = time;
+      }
+    }
+    function advanceLarkFlight(a, dt) {
+      if (a.type !== "lark" || !a.hp) return;
+      a.flightElapsed += dt * 1000;
+      const frameDuration = 60;
+      while (a.flightElapsed >= frameDuration) {
+        a.flightElapsed -= frameDuration;
+        a.flightFrame = (a.flightFrame + 1) % 10;
+      }
+    }
+    function advanceSmallBirdFlight(a, dt) {
+      if ((a.type !== "oriole" && a.type !== "kingfisher") || !a.hp) return;
+      a.flightElapsed += dt * 1000;
+      while (a.flightElapsed >= 40) {
+        a.flightElapsed -= 40;
+        a.flightFrame = (a.flightFrame + 1) % 16;
+      }
+    }
+    function advancePartridgeFlight(a, dt) {
+      if (a.type !== "partridge" || !a.hp || a.state !== "flight") return;
+      a.flightElapsed += dt * 1000;
+      while (a.flightElapsed >= 40) {
+        a.flightElapsed -= 40;
+        a.flightFrame = (a.flightFrame + 1) % 16;
       }
     }
 
@@ -291,12 +322,32 @@ window.KervanciHerds = (() => {
       }
       // Storks are airborne while resting too. Keep them circling between
       // nearby waypoints instead of visually hovering until the player nears.
-      if (a.type === "stork" || a.type === "crow") {
+      if (a.type === "stork" || a.type === "crow" || a.type === "lark" ||
+          a.type === "oriole" || a.type === "kingfisher") {
         if (a.state === "roam" && a.goal && distance(a, a.goal) > 7 && time < a.until) return;
         roam(a);
         return;
       }
       if (!active && a.state !== "return") return transition(a, "rest", 1);
+      if (a.type === "partridge") {
+        if (a.state === "flight") {
+          if (a.goal && distance(a, a.goal) > 8 && time < a.until) return;
+          a.nextFlightAt = time + 3 + a.random() * 3;
+          return transition(a, "idle", .55);
+        }
+        if (a.state === "roam" && a.goal && distance(a, a.goal) > 7 && time < a.until) return;
+        if (a.state === "idle" && time < a.until) return;
+        if (time >= a.nextFlightAt && a.random() < .45) {
+          for (let attempt = 0; attempt < 8; attempt++) {
+            const goal = point(a, a.random() * Math.PI * 2, 82 + a.random() * 62);
+            if (!free(a, goal, false)) continue;
+            a.flightFrame = 0;
+            a.flightElapsed = 0;
+            return transition(a, "flight", Math.max(.9, distance(a, goal) / a.speed * 1.4), goal);
+          }
+        }
+        return roam(a);
+      }
       if (following && leader.moving && distance(a, leader) > 72) {
         const offset = angle(leader.home, a.home);
         return transition(a, "roam", .65, point(leader, offset, 53));
@@ -316,6 +367,9 @@ window.KervanciHerds = (() => {
       const night = minute < 360 || minute >= 1080;
       for (const a of animals) {
         advanceHawkFlight(a, dt);
+        advanceLarkFlight(a, dt);
+        advanceSmallBirdFlight(a, dt);
+        advancePartridgeFlight(a, dt);
         const d = distance(a, player);
         if (!a.hp) {
           const age = time - a.deadTime;
@@ -359,7 +413,7 @@ window.KervanciHerds = (() => {
           a.stuck = 0;
           a.until = 0;
         }
-        a.pose = a.state === "attack" ? "attack" : !a.moving ? "idle" : running.has(a.state) ? "run" : "walk";
+        a.pose = a.state === "flight" ? "fly" : a.state === "attack" ? "attack" : !a.moving ? "idle" : running.has(a.state) ? "run" : "walk";
       }
     }
     function resetAggro() {

@@ -1,0 +1,58 @@
+{
+  "atlas": "sari-asma-flight-8yon-16k.webp",
+  "dimensions": [
+    2048,
+    1024
+  ],
+  "frameSize": [
+    128,
+    128
+  ],
+  "frameCount": 16,
+  "frameDurationMs": 40,
+  "loop": true,
+  "rowOrder": [
+    "kuzey",
+    "kuzeydogu",
+    "dogu",
+    "guneydogu",
+    "guney",
+    "guneybati",
+    "bati",
+    "kuzeybati"
+  ],
+  "sourceRows": {
+    "kuzey": {
+      "file": "sari-asma-kuzey.gif",
+      "mirrored": false
+    },
+    "kuzeydogu": {
+      "file": "sari-asma-kuzeydogu.gif",
+      "mirrored": false
+    },
+    "dogu": {
+      "file": "sari-asma-dogu.gif",
+      "mirrored": false
+    },
+    "guneydogu": {
+      "file": "sari-asma-guneydogu.gif",
+      "mirrored": false
+    },
+    "guney": {
+      "file": "sari-asma-guney.gif",
+      "mirrored": false
+    },
+    "guneybati": {
+      "file": "sari-asma-guneydogu.gif",
+      "mirrored": true
+    },
+    "bati": {
+      "file": "sari-asma-dogu.gif",
+      "mirrored": true
+    },
+    "kuzeybati": {
+      "file": "sari-asma-kuzeydogu.gif",
+      "mirrored": true
+    }
+  }
+}

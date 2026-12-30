@@ -1,0 +1,66 @@
+{
+  "atlas": "keklik-ucus-8yon-16k.webp",
+  "dimensions": [
+    2048,
+    1024
+  ],
+  "frameSize": [
+    128,
+    128
+  ],
+  "frameCount": 16,
+  "frameDurationMs": 40,
+  "loop": true,
+  "rowOrder": [
+    "kuzey",
+    "kuzeydogu",
+    "dogu",
+    "guneydogu",
+    "guney",
+    "guneybati",
+    "bati",
+    "kuzeybati"
+  ],
+  "sourceRows": {
+    "kuzey": {
+      "file": "keklik-kuzey-ucus.gif",
+      "mirrored": false,
+      "sourceDirection": "north"
+    },
+    "kuzeydogu": {
+      "file": "keklik-kuzeydogu-ucus.gif",
+      "mirrored": false,
+      "sourceDirection": "northeast"
+    },
+    "dogu": {
+      "file": "keklik-dogu-ucus.gif",
+      "mirrored": false,
+      "sourceDirection": "east"
+    },
+    "guneydogu": {
+      "file": "keklik-guneydogu-ucus.gif",
+      "mirrored": false,
+      "sourceDirection": "southeast"
+    },
+    "guney": {
+      "file": "keklik-guney-ucus.gif",
+      "mirrored": false,
+      "sourceDirection": "south"
+    },
+    "guneybati": {
+      "file": "keklik-guneydogu-ucus.gif",
+      "mirrored": true,
+      "sourceDirection": "southeast"
+    },
+    "bati": {
+      "file": "keklik-dogu-ucus.gif",
+      "mirrored": true,
+      "sourceDirection": "east"
+    },
+    "kuzeybati": {
+      "file": "keklik-kuzeydogu-ucus.gif",
+      "mirrored": true,
+      "sourceDirection": "northeast"
+    }
+  }
+}

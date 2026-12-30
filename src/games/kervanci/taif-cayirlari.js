@@ -99,7 +99,9 @@ window.KervanciMeadow = (() => {
       ["gazelle",[[390,1750],[465,1810],[520,1710]]],["gazelle",[[1250,615],[1280,535],[1110,610]]],
       ["stork",[[2845,1360],[2755,1395]]],["stork",[[955,1300],[1060,1330]]],
       ["stork",[[2090,2420],[2160,2420]]],
-      ["crow",[[3300,1400],[3370,1440]]], ["hawk",[[3560,1550]]]
+      ["crow",[[3300,1400],[3370,1440]]], ["oriole",[[1050,920]]], ["kingfisher",[[3060,1430]]],
+      ["quail",[[3010,1480],[3070,1525]]], ["partridge",[[2920,1680]]],
+      ["lark",[[3160,1480],[3230,1520]]], ["hawk",[[3560,1550]]]
     ];
     const population = packs.flatMap(([type, positions], herd) => positions.map(([x,y], i) => ({
       type, x, y, id: "k3-" + herd + "-" + i, herd, group: window.KervanciFauna.species[type].group,

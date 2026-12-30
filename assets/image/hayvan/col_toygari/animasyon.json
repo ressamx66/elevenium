@@ -1,0 +1,60 @@
+{
+  "name": "Çöl toygarı",
+  "atlas": "col-toygari-8y-10k-atlas.webp",
+  "dimensions": [
+    2000,
+    1600
+  ],
+  "frameSize": [
+    200,
+    200
+  ],
+  "frameCount": 10,
+  "frameDurationMs": 60,
+  "loop": true,
+  "rowOrder": [
+    "kuzey",
+    "kuzeydogu",
+    "dogu",
+    "guneydogu",
+    "guney",
+    "guneybati",
+    "bati",
+    "kuzeybati"
+  ],
+  "sourceRows": {
+    "kuzey": {
+      "file": "col-toygari-kuzey.gif",
+      "mirrored": false
+    },
+    "kuzeydogu": {
+      "file": "col-toygari-kuzeydogu.gif",
+      "mirrored": false
+    },
+    "dogu": {
+      "file": "col-toygari-dogu.gif",
+      "mirrored": false
+    },
+    "guneydogu": {
+      "file": "col-toygari-guneybati.gif",
+      "mirrored": true
+    },
+    "guney": {
+      "file": "col-toygari-guney.gif",
+      "mirrored": false
+    },
+    "guneybati": {
+      "file": "col-toygari-guneybati.gif",
+      "mirrored": false
+    },
+    "bati": {
+      "file": "col-toygari-dogu.gif",
+      "mirrored": true
+    },
+    "kuzeybati": {
+      "file": "col-toygari-kuzeydogu.gif",
+      "mirrored": true
+    }
+  },
+  "backgroundCleanup": "Pale-blue background removed from edge-connected pixels with antialiased alpha"
+}

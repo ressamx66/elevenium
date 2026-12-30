@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Kervancı — Taif</title>
-  <link rel="stylesheet" href="kervanci.css?v=mount-market-2">
+  <link rel="stylesheet" href="kervanci.css?v=mosque-panel-1">
   <link rel="stylesheet" href="ticaret.css?v=caravan-slots">
   <link rel="stylesheet" href="skills-ui.css?v=combat-rows">
   <link rel="stylesheet" href="demirci.css?v=craft-glow">
@@ -15,22 +15,22 @@
   <script defer src="taif-cizimi.js?v=shared"></script>
   <script defer src="ibadet.js?v=shared"></script>
   <script defer src="savas-hesabi.js?v=strength-1000"></script>
-  <script defer src="yaban-hayati.js?v=hawk-flight-6"></script>
+  <script defer src="yaban-hayati.js?v=small-birds-1"></script>
   <script defer src="bolge-ayarlari.js?v=tree-cap"></script>
   <script defer src="arazi.js"></script>
   <script defer src="yol-uretimi.js"></script>
   <script defer src="bolge-uretimi.js?v=tree-cap"></script>
   <script defer src="arazi-cizimi.js"></script>
-  <script defer src="suruler.js?v=hawk-flight-6"></script>
-  <script defer src="yaban-cizimi.js?v=hawk-flight-6"></script>
+  <script defer src="suruler.js?v=small-birds-1"></script>
+  <script defer src="yaban-cizimi.js?v=lark-healthbar-1"></script>
   <script defer src="hicaz.js?v=durability"></script>
   <script defer src="patikalar.js"></script>
   <script defer src="cevre.js?v=mount-market-2"></script>
   <script defer src="grafik.js?v=perf1"></script>
   <script defer src="cevre-cizimi.js?v=perf1"></script>
   <script defer src="kirsal-cevre.js?v=meadow"></script>
-  <script defer src="taif-cayirlari.js?v=hawk-flight-6"></script>
-  <script defer src="taif-kirsali.js?v=hawk-flight-6"></script>
+  <script defer src="taif-cayirlari.js?v=small-birds-1"></script>
+  <script defer src="taif-kirsali.js?v=small-birds-1"></script>
   <script defer src="taif-dunyasi.js?v=1"></script>
   <script defer src="harita-testi.js?v=shared"></script>
   <script defer src="cami.js?v=shared"></script>
@@ -66,7 +66,7 @@
   <script defer src="oturma.js?v=move1"></script>
   <script defer src="eskiya-2-kareler.js"></script>
   <script defer src="eskiya-2.js"></script>
-  <script defer src="kervanci.js?v=hawk-4"></script>
+  <script defer src="kervanci.js?v=wildlife-small-birds-1"></script>
   <script defer src="harita-paneli.js?v=tree-cap"></script>
   <script defer src="dunya-haritasi.js?v=shared"></script>
   <script defer src="cevre-paneli.js?v=mount-market-2"></script>
@@ -375,9 +375,20 @@
     <div id="stable-content" class="stable-scroll"></div>
   </dialog>
   <dialog id="mosque-dialog" aria-labelledby="mosque-title">
-    <h2 id="mosque-title">Cami</h2>
+    <header class="mosque-heading">
+      <span class="mosque-emblem" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none">
+          <path d="M8 39h32M11 36V22h26v14M15 22c0-7 4-12 9-12s9 5 9 12M24 10V6m-3 30v-9h6v9M8 22h32M7 18h34M12 18V9h3v9m18 0V9h3v9" />
+          <path d="M24 14v4m-2-2h4" />
+        </svg>
+      </span>
+      <div class="mosque-heading-copy">
+        <span>TAİF · İBADET</span>
+        <h2 id="mosque-title">Cami</h2>
+      </div>
+      <form method="dialog"><button class="mosque-close" aria-label="Camiyi kapat">×</button></form>
+    </header>
     <div id="mosque-content"></div>
-    <form method="dialog"><button>Kapat <kbd>Esc</kbd></button></form>
   </dialog>
   <dialog id="improvements-dialog" aria-labelledby="improvements-title">
     <h2 id="improvements-title">Geliştirmeler</h2>
