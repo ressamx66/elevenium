@@ -408,14 +408,14 @@
     return durability(stack) > 0 ? items[stack.kind].shieldTier : 0;
   }
 
-  function damageAfterArmor(amount, weapon, shieldTier, remaining = Infinity, strength) {
-    return window.KervanciSavasHesabi.afterArmor(amount, weapon, items["shield" + shieldTier], strength, remaining);
+  function damageAfterArmor(amount, weapon, shieldTier, remaining = Infinity, strength, owner) {
+    return window.KervanciSavasHesabi.afterArmor(amount, weapon, items["shield" + shieldTier], strength, remaining, owner);
   }
 
   function blockWithShield(amount, weapon) {
     const stack = equippedShield();
     const tier = items[stack?.kind]?.shieldTier;
-    const damage = damageAfterArmor(amount, weapon, tier, durability(stack), state.stats.strength?.current);
+    const damage = damageAfterArmor(amount, weapon, tier, durability(stack), state.stats.strength?.current, state);
     if (tier && damage < amount) wearEquipment(wearRecord(stack), amount - damage);
     return damage;
   }

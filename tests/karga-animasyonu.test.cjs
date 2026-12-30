@@ -58,8 +58,12 @@ test("Sekiz yön doğrulanmış kaynak satırlarını seçer ve eksik yönleri y
   }
 });
 
-test("Ölen karga aynı uçuş yüksekliğinden yere iner ve son çizimde yere sabitlenir", () => {
-  class Image { constructor() { this.naturalWidth = 1280; this.naturalHeight = 128; } }
+test("Ölen karga inişten sonra türüne ait yerde yatma görseline geçer", () => {
+  class Image {
+    constructor() { this.naturalWidth = 1280; this.naturalHeight = 128; }
+    set src(value) { this._src = value; if (value.endsWith("dead-1.png") || value.endsWith("dead-2.png")) { this.naturalWidth = 1536; this.naturalHeight = 1024; } }
+    get src() { return this._src; }
+  }
   const window = {};
   runInNewContext(readFileSync(join(__dirname, "../src/games/kervanci/yaban-cizimi.js"), "utf8"),
     { window, Image, Math }, { filename: "yaban-cizimi.js" });
@@ -72,5 +76,6 @@ test("Ölen karga aynı uçuş yüksekliğinden yere iner ve son çizimde yere s
   const landing = animal.draw(ctx, 600);
   assert.equal(landing.y, 260);
   assert.equal(landing.grounded, true);
-  assert.equal(calls[0][1], 0);
+  assert.ok(calls[0][0].src.endsWith("/karga/dead-1.png"));
+  assert.equal(calls[0].length, 5);
 });

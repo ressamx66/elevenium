@@ -2910,7 +2910,7 @@
     const hpBefore = target.hp;
     const shield = harvest.items["shield" + target.shieldTier];
     const remaining = target.shieldDurability ?? shield?.maxDurability ?? 0;
-    const attackDamage = combat.attackDamage(amount, state.stats.strength.current, world.maxDamageBonuses);
+    const attackDamage = combat.attackDamage(amount, state.stats.strength.current, world.maxDamageBonuses, state);
     const damage = harvest.damageAfterArmor(attackDamage, weapon, target.shieldTier, remaining, target.strength);
     if (shield && attackDamage > damage) target.shieldDurability = Math.max(0, remaining - (attackDamage - damage));
     applyCombatDamage(target, weapon, now, sound, damage);
@@ -5319,8 +5319,7 @@
         return;
       }
       const stat = state.stats[statKey];
-      const limit = statKey === "strength" ? window.KervanciIbadet.settings.strengthLimit
-        : window.KervanciIbadet.settings.capacityLimit;
+      const limit = window.KervanciIbadet.statLimit(state, statKey);
       const maximum = Math.min(limit, Math.max(0, stat.max + change));
       const current = Math.max(0, Math.min(maximum, stat.current + change));
       const capacityChange = maximum - stat.max;

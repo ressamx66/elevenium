@@ -2,7 +2,10 @@
 
 window.KervanciSavasHesabi = (() => {
   const settings = { baseMaxDamage: 100 };
-  const strengthMultiplier = strength => 1 + window.KervanciIbadet.clampStrength(strength) / 600;
+  const strengthMultiplier = (strength, owner) => {
+    const { clampStrength, statLimit } = window.KervanciIbadet;
+    return 1 + clampStrength(strength, owner ? statLimit(owner, "strength") : undefined) / 600;
+  };
   const piercing = new Set(["arrow", "bow", "spear", "pickaxe"]);
   // Each bonus occupies one stable source key, so a reward can be replaced
   // or removed without adding it again. Values are flat damage points.
@@ -15,9 +18,9 @@ window.KervanciSavasHesabi = (() => {
     return limit;
   }
 
-  function attackDamage(base, strength, bonuses) {
+  function attackDamage(base, strength, bonuses, owner) {
     if (!Number.isFinite(base) || base <= 0) return 0;
-    return Math.min(base * strengthMultiplier(strength), currentMaxDamage(bonuses));
+    return Math.min(base * strengthMultiplier(strength, owner), currentMaxDamage(bonuses));
   }
 
   function subtractArmor(amount, armor, remaining) {
@@ -28,8 +31,8 @@ window.KervanciSavasHesabi = (() => {
     return (piercing.has(weapon) ? shield?.pierceArmor : shield?.slashArmor) ?? 0;
   }
 
-  function afterArmor(amount, weapon, shield, strength, remaining = Infinity) {
-    const armor = baseArmor(weapon, shield) * strengthMultiplier(strength);
+  function afterArmor(amount, weapon, shield, strength, remaining = Infinity, owner) {
+    const armor = baseArmor(weapon, shield) * strengthMultiplier(strength, owner);
     return subtractArmor(amount, armor, remaining);
   }
 

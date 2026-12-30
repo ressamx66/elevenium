@@ -22,6 +22,28 @@ function fixture() {
   return { ...context, book, storage, state: book.state, harvest: window.KervanciKaynak, combat: window.KervanciSavasHesabi };
 }
 
+test("Beş barın sınırı 1000, özel yetenekler ilgili sınırı yükseltir", () => {
+  const { window, state, book, storage, combat } = fixture();
+  const { statLimit, create } = window.KervanciIbadet;
+  state.statLimitBonuses = {};
+  for (const key of Object.keys(state.stats)) {
+    state.stats[key] = { current: 1000, max: 1000 };
+    assert.equal(statLimit(state, key), 1000);
+    assert.equal(book.preview(key).max, 1000);
+    state.statLimitBonuses[key] = { first: 20, second: 30, invalid: -5 };
+    assert.equal(statLimit(state, key), 1050);
+    Object.assign(state.stats[key], book.preview(key));
+  }
+  book.save();
+  const loaded = create(storage).state;
+  for (const stat of Object.values(loaded.stats)) {
+    assert.equal(stat.max, 1001);
+    assert.equal(stat.current, 1001);
+  }
+  close(combat.attackDamage(12, 1001, null, loaded), 12 * (1 + 1001 / 600));
+  close(combat.afterArmor(60, "sword", { slashArmor: 8 }, 1001, 100, loaded), 60 - 8 * (1 + 1001 / 600));
+});
+
 // Execute the actual game functions with rendering, audio and input replaced
 // by fixtures. This catches regressions at the point attacks converge.
 function bind(context, names) {

@@ -1,8 +1,8 @@
 "use strict";
 
 (() => {
-  const settings = { secondsPerHour: 300, capacityLimit: 200, startingStrength: 50,
-    strengthLimit: 1000, strengthDailyGain: 1, startingMinute: 360, sectionMs: 2000 };
+  const settings = { secondsPerHour: 300, capacityLimit: 1000, startingStrength: 50,
+    strengthDailyGain: 1, startingMinute: 360, sectionMs: 2000 };
   const attributes = {
     hunger: ["Açlık", "◈", "#ae784b", "Açlığa dayanma kapasitemi artır."],
     thirst: ["Susuzluk", "◆", "#67b5eb", "Susuzluğa dayanma kapasitemi artır."],
@@ -21,8 +21,19 @@
   const statNumber = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2, useGrouping: false });
   const formatStat = value => statNumber.format(value);
   const roundStat = value => Math.round(value * 100) / 100;
-  const clampStrength = value => Number.isFinite(value)
-    ? Math.max(settings.startingStrength, Math.min(settings.strengthLimit, value))
+  // One entry per permanent ability, e.g. statLimitBonuses.health.endurance = 50.
+  function statLimit(state, key) {
+    let limit = settings.capacityLimit;
+    const bonuses = state.statLimitBonuses?.[key];
+    if (bonuses && typeof bonuses === "object" && !Array.isArray(bonuses)) {
+      for (const bonus of Object.values(bonuses)) {
+        if (Number.isSafeInteger(bonus) && bonus > 0) limit += Math.min(bonus, Number.MAX_SAFE_INTEGER - limit);
+      }
+    }
+    return limit;
+  }
+  const clampStrength = (value, limit = settings.capacityLimit) => Number.isFinite(value)
+    ? Math.max(settings.startingStrength, Math.min(limit, value))
     : settings.startingStrength;
   const initial = () => ({
     day: 1, minute: settings.startingMinute, dirhem: 25, daily: daily(),
@@ -40,12 +51,33 @@
       if (saved && saved.stats && saved.daily && Number.isFinite(saved.minute)) state = saved;
     } catch {}
     const strength = state.stats.strength ||= {};
-    strength.current = clampStrength(strength.current);
-    strength.max = Math.max(strength.current, clampStrength(strength.max));
+    const limit = statLimit(state, "strength");
+    strength.current = clampStrength(strength.current, limit);
+    strength.max = Math.max(strength.current, clampStrength(strength.max, limit));
+    for (const key of Object.keys(attributes)) {
+      if (key === "strength") continue;
+      const stat = state.stats[key] ||= { current: 50, max: 50 };
+      stat.max = Math.min(statLimit(state, key), Math.max(0, stat.max));
+      stat.current = Math.min(stat.max, Math.max(0, stat.current));
+    }
     const prayerDay = () => state.day - (state.minute < 300 ? 1 : 0);
     state.daily.day ??= prayerDay();
+    const history = state.prayerHistory ||= { first: state.daily.day, days: {} };
+    function historyRows(day) {
+      if (day < history.first || day > state.daily.day) return [];
+      const minute = state.minute < 300 ? state.minute + 1440 : state.minute;
+      return prayers.map(({ name }, i) => {
+        if (day !== state.daily.day) return history.days[day]?.[i] || { name, kind: "missed" };
+        if (!complete(i)) return minute >= [675,900,1080,1200,1740][i] ? { name, kind: "missed" } : null;
+        const kind = i === 2 && state.daily.afternoonFarzOnly ? "late" :
+          i === 0 && state.daily.morningMakeup ? (state.daily.rewards[0] ? "makeup" : "pending") : "done";
+        return { name, kind, time: state.daily.finishedAt?.[i] };
+      });
+    }
     function syncPrayerDay() {
       if (state.daily.day === prayerDay()) return;
+      const rows = historyRows(state.daily.day);
+      if (rows.some(r => r && r.kind !== "missed")) history.days[state.daily.day] = rows;
       state.daily = { ...daily(), day: prayerDay() };
     }
     function save() {
@@ -91,11 +123,23 @@
       if (prayerMode() === "makeup" && index === 0 || prayerMode() === "afternoon" && index === 2) {
         state.daily.progress[index] = prayers[index].parts.length;
         if (index === 0) state.daily.morningMakeup = true;
-        else state.daily.rewards[index] = true;
+        else {
+          state.daily.afternoonFarzOnly = true;
+          state.daily.rewards[index] = true;
+        }
       }
-      if (complete(index) && !(index === 0 && state.daily.morningMakeup)) recordPrayer(index);
+      if (complete(index)) {
+        (state.daily.finishedAt ||= {})[index] = Math.floor(state.minute);
+        if (!(index === 0 && state.daily.morningMakeup)) recordPrayer(index);
+      }
       save();
       return true;
+    }
+    // The mosque previews exactly the same capped values as the saved reward.
+    function preview(stat) {
+      const gain = stat === "strength" ? settings.strengthDailyGain : 1;
+      const max = Math.min(statLimit(state, stat), state.stats[stat].max + gain);
+      return { max, current: Math.min(max, state.stats[stat].current + gain) };
     }
     function claim(index, stat) {
       if (!Object.hasOwn(attributes, stat)) return false;
@@ -111,10 +155,7 @@
           return true;
         }
       }
-      const gain = stat === "strength" ? settings.strengthDailyGain : 1;
-      state.stats[stat].max = Math.min(stat === "strength" ? settings.strengthLimit : settings.capacityLimit,
-        state.stats[stat].max + gain);
-      state.stats[stat].current = Math.min(state.stats[stat].max, state.stats[stat].current + gain);
+      Object.assign(state.stats[stat], preview(stat));
       save();
       return true;
     }
@@ -126,8 +167,8 @@
       save();
       return Math.round((health.current - before) * 100) / 100;
     }
-    return { state, save, advance, current, prayerMode, complete, pending, bonusReady, finishPart, claim, heal };
+    return { state, save, advance, current, prayerMode, complete, pending, bonusReady, finishPart, preview, claim, heal, historyRows };
   }
 
-  window.KervanciIbadet = { settings, attributes, prayers, create, formatStat, roundStat, clampStrength };
+  window.KervanciIbadet = { settings, attributes, prayers, create, formatStat, roundStat, clampStrength, statLimit };
 })();

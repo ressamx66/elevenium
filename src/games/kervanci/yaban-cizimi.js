@@ -36,11 +36,44 @@ window.KervanciWildlifeArt = (() => {
     { sheet: "guney", frames: 8 }, { sheet: "guneydogu", frames: 8, mirror: true },
     { sheet: "dogu", frames: 10, mirror: true }, { sheet: "kuzeydogu", frames: 8, mirror: true }
   ];
+  const deadBirdAssets = {
+    quail: "bildircin", lark: "col_toygari", hawk: "kizil_sahin", partridge: "keklik",
+    stork: "leylek", oriole: "sari_asma", crow: "karga", kingfisher: "yali_capkini"
+  };
+  const deadBirdImages = Object.fromEntries(Object.keys(deadBirdAssets).map(type => [type,
+    [new Image(), new Image()].map((image, variant) => ({ image, variant, requested: false }))]));
+  const deadBirdLongSide = { quail: 54, lark: 92, hawk: 118, partridge: 66,
+    stork: 102, oriole: 76, crow: 94, kingfisher: 76 };
   const colors = {
     rabbit: ["#93613d", "#e7c9a1"], gazelle: ["#aa622d", "#f4dcac"], ibex: ["#77503b", "#c5a079"],
     wolf: ["#49413b", "#b2a795"], hyena: ["#784c31", "#c79962"], vulture: ["#332b28", "#857362"]
   };
   const fall = (a, now) => a.hp ? 0 : Math.max(0, Math.min(1, (now - a.deadAt) / 500));
+  function drawDeadBird(ctx, a, now, delay = 500) {
+    if (a.hp || now - a.deadAt < delay) return false;
+    const folder = deadBirdAssets[a.type];
+    if (!folder) return false;
+    if (!Number.isInteger(a.deadImageIndex)) {
+      a.deadImageIndex = ((a.row | 0) + Math.floor(Math.abs(a.x) * .13 + Math.abs(a.y) * .17)) & 1;
+    }
+    const entry = deadBirdImages[a.type][a.deadImageIndex];
+    if (!entry.requested) {
+      entry.image.src = "../../../assets/image/hayvan/" + folder + "/dead-" + (entry.variant + 1) + ".png";
+      entry.requested = true;
+    }
+    if (!entry.image.naturalWidth || !entry.image.naturalHeight) return false;
+    const scale = deadBirdLongSide[a.type] / Math.max(entry.image.naturalWidth, entry.image.naturalHeight);
+    const width = entry.image.naturalWidth * scale;
+    const height = entry.image.naturalHeight * scale;
+    ctx.save();
+    ctx.fillStyle = "#45311f40";
+    ctx.beginPath();
+    ctx.ellipse(a.x, a.y + 2, Math.max(9, width * .26), Math.max(3, width * .075), 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.drawImage(entry.image, a.x - width / 2, a.y + 2 - height, width, height);
+    ctx.restore();
+    return true;
+  }
   function body(a, now) {
     const lift = a.bodyHeight * (1 - fall(a, now) * .76);
     if (a.type === "stork") {
@@ -100,8 +133,8 @@ window.KervanciWildlifeArt = (() => {
           else if (a.type === "hawk") drawHawk(ctx, a, now);
           else if (a.type === "lark") drawLark(ctx, a, now);
           else if (a.type === "oriole" || a.type === "kingfisher") drawSmallFlyingBird(ctx, a, now);
-          else if (a.type === "quail") drawQuail(ctx, a);
-          else if (a.type === "partridge") drawPartridge(ctx, a);
+          else if (a.type === "quail") drawQuail(ctx, a, now);
+          else if (a.type === "partridge") drawPartridge(ctx, a, now);
           else if (a.type === "deer") drawDeer(ctx, a, now, sprites.deer);
           else sketch(ctx, a, now);
           return body(a, now);
@@ -111,6 +144,7 @@ window.KervanciWildlifeArt = (() => {
   }
 
   function drawStork(ctx, a, now) {
+    if (drawDeadBird(ctx, a, now)) return;
     const image = storkSheets[a.row];
     if (!image?.naturalWidth) return;
     const down = fall(a, now);
@@ -127,6 +161,7 @@ window.KervanciWildlifeArt = (() => {
     ctx.restore();
   }
   function drawCrow(ctx, a, now) {
+    if (drawDeadBird(ctx, a, now)) return;
     const direction = crowDirections[a.row & 7];
     const image = crowSheets[direction.sheet];
     if (!image?.naturalWidth) return;
@@ -146,6 +181,7 @@ window.KervanciWildlifeArt = (() => {
     ctx.restore();
   }
   function drawHawk(ctx, a, now) {
+    if (drawDeadBird(ctx, a, now)) return;
     if (!hawkAtlasRequested) {
       hawkAtlas.src = "../../../assets/image/hayvan/kizil_sahin/kizil-sahin-64-atlas.webp";
       hawkAtlasRequested = true;
@@ -168,6 +204,7 @@ window.KervanciWildlifeArt = (() => {
     ctx.restore();
   }
   function drawLark(ctx, a, now) {
+    if (drawDeadBird(ctx, a, now)) return;
     if (!larkAtlasRequested) {
       larkAtlas.src = "../../../assets/image/hayvan/col_toygari/col-toygari-8y-10k-atlas.webp";
       larkAtlasRequested = true;
@@ -187,6 +224,7 @@ window.KervanciWildlifeArt = (() => {
   }
 
   function drawSmallFlyingBird(ctx, a, now) {
+    if (drawDeadBird(ctx, a, now)) return;
     const atlas = smallFlightBirdAtlases[a.type];
     if (!atlas.requested) {
       atlas.image.src = atlas.src;
@@ -207,7 +245,8 @@ window.KervanciWildlifeArt = (() => {
     ctx.restore();
   }
 
-  function drawQuail(ctx, a) {
+  function drawQuail(ctx, a, now) {
+    if (drawDeadBird(ctx, a, now, 180)) return;
     if (!quailAtlasRequested) {
       quailAtlas.src = "../../../assets/image/hayvan/bildircin/bildircin-yuruyus-8yon-16k.webp";
       quailAtlasRequested = true;
@@ -224,7 +263,8 @@ window.KervanciWildlifeArt = (() => {
     ctx.restore();
   }
 
-  function drawPartridge(ctx, a) {
+  function drawPartridge(ctx, a, now) {
+    if (drawDeadBird(ctx, a, now, a.state === "flight" ? 500 : 180)) return;
     const flying = !!a.hp && a.state === "flight";
     if (!partridgeWalkAtlasRequested) {
       partridgeWalkAtlas.src = "../../../assets/image/hayvan/keklik/keklik-yuruyus-8yon-16k.webp";
