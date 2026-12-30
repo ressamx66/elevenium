@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 110">
+<defs>
+  <linearGradient id="wood"><stop stop-color="#442112"/><stop offset=".28" stop-color="#c77b39"/><stop offset=".5" stop-color="#965026"/><stop offset="1" stop-color="#38190d"/></linearGradient>
+  <linearGradient id="iron" x2="0" y2="1"><stop stop-color="#fff3cc"/><stop offset=".08" stop-color="#bcaa8a"/><stop offset=".22" stop-color="#6e6356"/><stop offset=".6" stop-color="#373430"/><stop offset=".92" stop-color="#231a17"/><stop offset="1" stop-color="#9d8869"/></linearGradient>
+</defs>
+<g transform="translate(27 27) rotate(-44)" stroke="#1c110c" stroke-width="1.6" stroke-linejoin="round">
+  <path fill="url(#wood)" d="M-6-15H6L5 44Q5 64 8 96L6 107H-6L-8 96Q-4 44-6-15Z"/>
+  <path fill="#412016" d="M-6 60H6L8 99H-8Z"/>
+  <path stroke="#b77a42" fill="none" d="M-6 61l12 5-12 1 12 5-12 1 13 5-13 1 13 5-14 1 14 5-14 2 14 4"/>
+  <path fill="url(#iron)" d="M-26-10H-18L-10-8-7-12H7L11-9 25-6V6L11 9 7 12H-7L-10 8-18 10H-26Z"/>
+  <path fill="url(#iron)" d="M-29-10-26-12H-21V12H-26L-29 10ZM-8-12H8V12H-8Z"/>
+  <path fill="#b67c35" d="M0-7 5 0 0 7-5 0Z"/><path stroke="#f0be73" d="M-6 14H6M-6 17H6M-7 99H7"/>
+</g></svg>

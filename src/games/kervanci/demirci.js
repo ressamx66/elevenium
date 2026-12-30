@@ -20,6 +20,7 @@ window.KervanciWorkshop = {
     const format = new Intl.NumberFormat("tr-TR");
     let station = stations[0];
     let shop = "blacksmith";
+    let shields;
     let selectedCategory = categories[0];
     let selectedTool = "pickaxe";
     const normalize = value => value.toLocaleLowerCase("tr-TR").normalize("NFD")
@@ -192,12 +193,12 @@ window.KervanciWorkshop = {
     }
 
     function render() {
+      if (shop === "shieldmaster") return shields.render();
       const isSmith = shop === "blacksmith";
       const isCarpenter = shop === "carpenter";
       const isJeweler = shop === "jeweler";
       const specialistTitle = {
         miner: "Kazma montajı",
-        shieldmaster: "Kalkan üretimi",
         swordmaster: "Kılıç üretimi",
         spearmaster: "Mızrak üretimi",
         knifemaster: "Bıçak üretimi",
@@ -292,6 +293,7 @@ window.KervanciWorkshop = {
     });
 
     function focus(kind) {
+      if (shop === "shieldmaster") return shields.focus(kind);
       const recipe = harvest.toolRecipes[kind] || harvest.processing[kind];
       if (shop === "blacksmith") {
         if (harvest.toolRecipes[kind]) {
@@ -313,6 +315,10 @@ window.KervanciWorkshop = {
     return { render, focus, open(shopId) {
       shop = shopId;
       panel.dataset.shop = shop;
+      if (shop === "shieldmaster") {
+        shields ??= window.KervanciShieldWorkshop.mount({ panel, harvest, state, getCargo, onChange, tracker, normalize });
+        return shields.open();
+      }
       station = stations[0];
       search.value = "";
       feedback.textContent = "";

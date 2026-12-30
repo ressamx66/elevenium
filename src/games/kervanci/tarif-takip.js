@@ -54,13 +54,7 @@ window.KervanciRecipeTracker = {
       remove.className = "recipe-tracker-remove";
       remove.textContent = "×";
       remove.setAttribute("aria-label", item.name + " takibini kaldır");
-      remove.addEventListener("click", () => {
-        state.trackedRecipeIds = state.trackedRecipeIds.filter(id => id !== recipe.id);
-        save();
-        notice.textContent = "";
-        render();
-        window.dispatchEvent(new Event("kervanci-recipe-tracking"));
-      });
+      remove.addEventListener("click", () => untrack(recipe.id));
       heading.append(image, name, remove);
       const materials = document.createElement("ul");
       const delivered = harvest.toolOrders[recipe.id] || {};
@@ -145,7 +139,14 @@ window.KervanciRecipeTracker = {
       const cargo = getCargo();
       content.replaceChildren(...ids.map(id => recipeCard(entry(id), cargo)));
     }
-    function track(id) {
+    function untrack(id) {
+      state.trackedRecipeIds = state.trackedRecipeIds.filter(kind => kind !== id);
+      save();
+      notice.textContent = "";
+      render();
+      window.dispatchEvent(new Event("kervanci-recipe-tracking"));
+    }
+    function track(id, focus = true) {
       if (!entry(id)) return;
       minimized = false;
       const ids = trackedIds();
@@ -161,6 +162,7 @@ window.KervanciRecipeTracker = {
       }
       notice.textContent = "";
       render();
+      if (!focus) return;
       const card = [...content.querySelectorAll("[data-recipe-id]")].find(node => node.dataset.recipeId === id);
       card?.scrollIntoView({ block: "nearest" });
       card?.focus({ preventScroll: true });
@@ -182,6 +184,6 @@ window.KervanciRecipeTracker = {
     window.addEventListener("kervanci-inventory", render);
     window.addEventListener("kervanci-state-saved", render);
     render();
-    return { render, track, moveTo, isTracked: id => state.trackedRecipeIds.includes(id) };
+    return { render, track, untrack, moveTo, isTracked: id => state.trackedRecipeIds.includes(id) };
   }
 };

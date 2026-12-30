@@ -1002,6 +1002,12 @@
   }
 
   function craftTool(kind, cargo = []) {
+    return toolTransaction(kind, cargo, "auto");
+  }
+
+  // Preview, deposit and craft share the same inventory and capacity checks.
+  // Only auto (legacy workshops) may turn a failed craft into a partial deposit.
+  function toolTransaction(kind, cargo, mode, material) {
     const recipe = toolRecipes[kind];
     if (!recipe) return "invalid";
     if (!canUsePickaxe(kind)) return "locked";
@@ -1011,6 +1017,7 @@
     const contributed = { ...stored };
     let changed = false;
     for (const [input, required] of Object.entries(recipe.needs)) {
+      if (material && input !== material) continue;
       const amount = Math.min(required - (contributed[input] || 0), count(input, cargo));
       if (amount <= 0) continue;
       removeItems(groups, { [input]: amount });
@@ -1018,9 +1025,10 @@
       changed = true;
     }
     const complete = Object.entries(recipe.needs).every(([input, required]) => contributed[input] >= required);
-    const crafted = complete && state.dirhem >= recipe.price;
+    const crafted = mode !== "deliver" && complete && state.dirhem >= recipe.price;
     if (crafted) {
       if (!placeCraftOutput(groups, kind, 1, cargo)) return "full";
+      if (mode === "preview") return "ok";
       state.dirhem -= recipe.price;
       // Materials already delivered under an older recipe remain available for refund.
       const surplus = {};
@@ -1031,7 +1039,8 @@
       if (Object.keys(surplus).length) toolOrders[kind] = surplus;
       else delete toolOrders[kind];
     } else {
-      if (!changed) return complete ? "money" : "missing";
+      if (mode === "preview" || mode === "craft") return complete ? "money" : "missing";
+      if (!changed) return complete && mode === "auto" ? "money" : "missing";
       toolOrders[kind] = contributed;
     }
     inventories.forEach((group, index) => group.splice(0, group.length, ...groups[index]));
@@ -1665,7 +1674,10 @@
     itemRoom, storeItem, formatWeight, stackTooltip,
     transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
     recipes, craftAtCarpenter, processing, processAtStation, fitQuantity,
-    toolRecipes, toolOrders, craftTool, refundTool, animalIntestines,
+    toolRecipes, toolOrders, craftTool, refundTool, animalIntestines, equippedShield,
+    previewTool: (kind, cargo = []) => toolTransaction(kind, cargo, "preview"),
+    deliverTool: (kind, cargo = [], material) => toolTransaction(kind, cargo, "deliver", material),
+    completeTool: (kind, cargo = []) => toolTransaction(kind, cargo, "craft"),
     setMountCapacityResolver(resolver) { mountCapacity = resolver; },
     miningProgress, miningXp, lastMiningXp, changeMiningXp, miningMultiplier, miningKinds, effectiveMiningDuration, requiredPickaxe,
     nearbyFindChance, nearbyFindRadius, tryNearbyFind,

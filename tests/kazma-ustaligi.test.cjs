@@ -23,6 +23,58 @@ function createGame() {
   return { game: window.KervanciKaynak, state, events };
 }
 
+test("Kalkan Ustası yalnız istenen malzemeyi, ihtiyaç kadar teslim alır", () => {
+  const { game, state } = createGame();
+  game.world.quick.fill(null);
+  game.world.bag.fill(null);
+  game.toolOrders.shield6 = { wood6: 250, goldBar: 39 };
+  game.toolOrders.sword6 = { wood6: 4 };
+  game.world.bag[0] = { kind: "wood6", count: 3 };
+  const cargo = [[{ kind: "wood6", count: 7 }, { kind: "goldBar", count: 2 }]];
+  assert.equal(game.deliverTool("shield6", cargo, "wood6"), "partial");
+  assert.deepEqual({ ...game.toolOrders.shield6 }, { wood6: 256, goldBar: 39 });
+  assert.equal(game.count("wood6", cargo), 4);
+  assert.equal(game.count("goldBar", cargo), 2);
+  assert.equal(game.deliverTool("shield6", cargo), "partial");
+  assert.equal(game.count("goldBar", cargo), 1);
+  assert.equal(game.count("shield6"), 0);
+  assert.equal(state.dirhem, 1000);
+  assert.equal(game.previewTool("shield6", cargo), "ok");
+  assert.equal(game.completeTool("shield6", cargo), "ok");
+  assert.equal(game.completeTool("shield6", cargo), "missing");
+  assert.equal(state.dirhem, 1000 - game.toolRecipes.shield6.price);
+  assert.equal(game.count("shield6"), 1);
+  assert.equal(game.toolOrders.shield6, undefined);
+  assert.equal(game.toolOrders.sword6.wood6, 4);
+});
+
+test("Başarısız kalkan üretimi ve önizleme kayıtlı teslimatları ve envanteri değiştirmez", () => {
+  const { game, state } = createGame();
+  const { quick, bag } = game.world;
+  quick.fill(null);
+  bag.fill(null);
+  game.toolOrders.shield1 = { wood1: 18 };
+  const unchanged = reason => {
+    const before = JSON.stringify(state);
+    assert.equal(game.previewTool("shield1"), reason);
+    assert.equal(game.completeTool("shield1"), reason);
+    assert.equal(JSON.stringify(state), before);
+  };
+  bag[0] = { kind: "wood1", count: 1 };
+  unchanged("missing");
+  bag[0].count = 3;
+  state.dirhem = 4;
+  unchanged("money");
+  state.dirhem = 5;
+  quick.fill({ kind: "food", count: 1 });
+  bag.fill({ kind: "food", count: 1 }, 1);
+  unchanged("full");
+  bag[0].count = 2; // Delivery itself frees the last inventory slot.
+  assert.equal(game.previewTool("shield1"), "ok");
+  assert.equal(game.completeTool("shield1"), "ok");
+  assert.equal(game.count("shield1"), 1);
+});
+
 test("Sekiz yay aynı tier parçalarla hazırlanır ve Genel Pazar fiyatı vardır", () => {
   const { game, state } = createGame();
   state.dirhem = 10000;

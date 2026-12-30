@@ -1,0 +1,387 @@
+/* Only the shield maker takes over the shared place dialog. */
+#place-dialog:has(#workshop-panel[data-shop="shieldmaster"]:not([hidden])) {
+  width: min(1180px, calc(100vw - 24px));
+  max-width: 100vw;
+  max-height: calc(100dvh - 18px);
+  padding: 6px;
+  border: 1px solid #301b0c;
+  border-radius: 10px;
+  color: #f3e4c9;
+  background: linear-gradient(130deg,#82512a,#f4d38a 17%,#8b542e 42%,#53301a 60%,#ddab62 88%,#68421f);
+  box-shadow: 0 22px 75px #100802e6,inset 0 0 0 1px #f4d38a,inset 0 0 0 5px #2a170e;
+  scrollbar-color: #9a6e42 #24170f;
+}
+#place-dialog:has(#workshop-panel[data-shop="shieldmaster"]:not([hidden]))::backdrop {
+  background: #120c09ad; backdrop-filter: blur(4px);
+}
+#place-dialog:has(#workshop-panel[data-shop="shieldmaster"]:not([hidden])) > :is(h2,p,form),
+#place-dialog:has(#workshop-panel[data-shop="shieldmaster"]:not([hidden])):not(:has(.ks-tracking)) #recipe-tracker,
+#workshop-panel[data-shop="shieldmaster"] > :not(#shield-shop),
+#workshop-panel:not([data-shop="shieldmaster"]) #shield-shop { display: none; }
+#shield-shop [hidden] { display: none !important; }
+#place-dialog:has(#shield-shop.ks-tracking) #recipe-tracker {
+  position: absolute; top: 64px; bottom: auto; right: 18px; background: #281b13;
+}
+#shield-shop {
+  --grain: url("../../../assets/image/kalkan-ustasi/yuzey.svg");
+  --leather: url("../../../assets/image/kalkan-ustasi/deri.svg");
+  --scene: url("../../../assets/image/kalkan-ustasi/atolye-arkaplan.webp");
+  --corner: url("../../../assets/image/kalkan-ustasi/kose.svg");
+  --serif: Georgia,"Times New Roman",serif;
+  --gold: #f4d38a;
+  --metal: #c6a064;
+  --copper: #b87343;
+  --green: #72b883;
+  --red: #e18a68;
+  --edge: #865932;
+  --dark: #24170f;
+  font: 14px/1.3 system-ui,sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  background: var(--grain),linear-gradient(100deg,#24170f,#453022 45%,#29190e);
+  background-blend-mode: soft-light,normal;
+  border: 1px solid #593215;
+  border-radius: 5px;
+}
+#shield-shop :is(p,h2,h3,h4,dl,dd) {margin:0;line-height:1.2}
+#shield-shop button {
+  padding: 0 10px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  font: 650 13px/1.18 system-ui,sans-serif;
+  color: #ffe4af;
+  text-shadow: 0 1px 2px #110904;
+  background: var(--grain),linear-gradient(#614027,#392114);
+  background-blend-mode: soft-light,normal;
+  border: 1px solid #ad7c48; border-radius: 5px;
+  box-shadow: inset 0 1px #f8cd862b, inset 0 -2px #12080475,0 2px 4px #0c040952;
+  transition: transform .18s, border-color .18s;
+}
+#shield-shop button:not(:disabled):hover { border-color: #ffe59e; color: #fff3cd; }
+#shield-shop button:not(:disabled):active { transform: translateY(1px); }
+#shield-shop button:focus-visible, #shield-shop label:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+#shield-shop button:disabled {cursor: not-allowed; color: #b59d82; background: #302119; border-color: #63452d; box-shadow: inset 0 1px 4px #150d08;}
+#shield-shop svg {width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;}
+#shield-shop .ks-banner {
+  height: clamp(135px,18.4vh,160px);
+  position: relative; isolation: isolate;
+  display: flex; align-items: center;
+  border-bottom: 2px solid #b48146;
+  background: linear-gradient(90deg,#201009 35%,transparent 53%,transparent 78%,#190b0645),
+    var(--scene) right 37% / 96% auto no-repeat;
+  box-shadow: inset 0 -10px 20px #1509048a,0 3px 6px #0a0504;
+}
+#shield-shop .ks-banner::before {
+  content:""; position: absolute; inset: 0; z-index:-1;
+  background: var(--scene) left 14% / auto 193% no-repeat;
+  mask-image:linear-gradient(90deg,#000 0 21%,transparent 44%);
+}
+#shield-shop .ks-titles {padding-left: 19%; color: #ffe7b8; text-shadow: 0 2px 5px #100704;}
+#shield-shop .ks-titles > span { color: #e3b66f; font: bold 12px/1 var(--serif); letter-spacing: .2em; }
+#shield-shop .ks-titles > span::before, #shield-shop .ks-titles > span::after {
+  content:""; display:inline-block; vertical-align:2px; width:6px; height:6px; margin:0 10px 0 2px;
+  border:1px solid #c08d46; transform:rotate(45deg); background:#d99848; box-shadow:inset 0 0 0 1px #432311;
+}
+#shield-shop .ks-titles > span::after {margin:0 0 0 10px}
+#shield-shop h2 {font: bold clamp(34px,3.2vw,46px)/1.15 var(--serif); letter-spacing:-.025em; margin: 4px 0 8px; }
+#shield-shop .ks-quote { color:#f5d9ae; font:italic 17px/1.2 var(--serif); }
+#shield-shop .ks-wallet { position: absolute; top: 14px; right: 14px; display:flex; align-items: center; gap:10px; }
+#shield-shop .ks-wallet strong, #shield-shop .ks-wallet button {
+  display:flex; align-items:center; gap:9px;
+  color:var(--gold); height:38px; padding:0 15px; font-size:15px;
+  background:linear-gradient(#301e14f5,#190e08f5); border:1px solid #c59a5b; border-radius:5px;
+  box-shadow:inset 0 0 0 2px #26130b,inset 0 0 0 3px #7b4d2b,0 2px 7px #100705ba;
+}
+#shield-shop .ks-wallet .ks-exit {width:38px; padding:0; background: linear-gradient(#784329,#421f13); }
+#shield-shop .ks-exit svg {width:20px; height:20px; stroke-width:2.6}
+#shield-shop .ks-body {
+  display:grid; grid-template-columns: minmax(0, 1.58fr) minmax(415px,1fr);
+  padding: clamp(12px,1.7vh,18px); gap: 16px; min-height: clamp(560px,71vh,635px);
+  box-shadow:inset 0 0 26px #110702ae;
+}
+#shield-shop .ks-gallery { position:relative; min-width:0; display:grid; grid-template-rows:auto 1fr; gap:14px; }
+#shield-shop .ks-tools { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+#shield-shop label {
+  display:flex; align-items:center; gap:9px; flex:1; min-width:0; height:39px; padding:0 12px;
+  border:1px solid #896039; border-radius:5px; background:#1c110cde;
+  box-shadow:inset 0 2px 6px #0c0604,0 1px #f2bb6628; color:var(--metal);
+}
+#shield-shop input {width:100%;min-width:0; font: 14px system-ui; outline:none; border:0; color:#fff0cf; background:transparent; padding:0;}
+#shield-shop input::placeholder {color:#cfb599}
+#shield-shop .ks-filters {display:flex}
+#shield-shop .ks-filters button { height:39px; border-radius:0; padding:0 15px; margin-left:-1px; }
+#shield-shop .ks-filters button:first-child {border-radius:5px 0 0 5px}
+#shield-shop .ks-filters button:last-child {border-radius:0 5px 5px 0}
+#shield-shop .ks-filters button[aria-pressed="true"],#shield-shop [data-do="craft"]:enabled {
+  color:#321b0d; text-shadow:0 1px #ffe095; background:linear-gradient(#fbe09b,#d29a48 68%,#bd8334);
+  border-color:#f5d287; box-shadow: inset 0 0 0 2px #98642b,inset 0 0 0 3px #ffdf93,0 3px 6px #170a06;
+}
+#shield-shop .ks-cards {
+  min-height:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr));
+  column-gap:12px; row-gap:18px; position:relative; padding-bottom:6px;
+}
+#shield-shop .ks-cards::before, #shield-shop .ks-cards::after {
+  content:""; position:absolute; bottom:calc(50% + 2px); left:-5px; right:-5px; height:10px;
+  background:var(--grain),linear-gradient(#c08a52,#704024 30%,#372014 45%,#603619 80%,#301706);
+  background-blend-mode:soft-light,normal; border-radius:2px; box-shadow:0 5px 6px #130804d9;
+}
+#shield-shop .ks-cards::after { bottom:-3px; }
+#shield-shop .ks-empty {position:absolute; inset:70px 0 auto; text-align:center; color:#edc68a; font:19px var(--serif);}
+#shield-shop [data-tier="1"] {--rim:#b77c46;--tint:#754324;--shine:#e5b16e;--particle:#d49755}
+#shield-shop [data-tier="2"] {--rim:#a29582;--tint:#5b544b;--shine:#d7d2be;--particle:#c9baa6}
+#shield-shop [data-tier="3"] {--rim:#cd7840;--tint:#8c4622;--shine:#ffbb74}
+#shield-shop [data-tier="4"] {--rim:#8495a2;--tint:#394753;--shine:#d3e4ec}
+#shield-shop [data-tier="5"] {--rim:#c9cdd4;--tint:#5a6166;--shine:#f9ffff}
+#shield-shop [data-tier="6"] {--rim:#edb339;--tint:#965512;--shine:#ffe389}
+#shield-shop [data-tier="7"] {--rim:#e86930;--tint:#9b2512;--shine:#ffab53;--particle:#ff571c}
+#shield-shop [data-tier="8"] {--rim:#80d5ee;--tint:#16597c;--shine:#cef8ff;--particle:#86ecff}
+#shield-shop .ks-card {
+  display:grid; min-width:0; min-height:0; grid-template-rows:1fr auto auto auto; grid-template-columns:100%;
+  place-items:center; position:relative; isolation:isolate; overflow:hidden;
+  padding: 9px 8px 11px; gap:6px; border:2px solid var(--rim); border-radius:7px;
+  background:radial-gradient(ellipse at 50% 37%,var(--tint),transparent 61%),var(--grain),linear-gradient(#40291a,#21120b 74%,#321e11);
+  background-blend-mode:normal,overlay,normal;
+  box-shadow:0 3px 5px #0c0503,inset 0 0 0 2px #251309,inset 0 0 0 3px color-mix(in srgb,var(--rim) 70%,#231606),inset 0 0 19px #0c0503;
+}
+#shield-shop .ks-card::before,#shield-shop .ks-card::after {
+  content:"";position:absolute;inset:4px;z-index:-1;pointer-events:none;
+  background:radial-gradient(circle at 5px 5px,var(--shine) .6px,var(--rim) 2px,#170b05 3px,transparent 3.5px) left top/13px 13px no-repeat,
+    radial-gradient(circle at 8px 5px,var(--shine) .6px,var(--rim) 2px,#170b05 3px,transparent 3.5px) right top/13px 13px no-repeat;
+}
+#shield-shop .ks-card::after {transform:rotate(180deg)}
+#shield-shop .ks-card[data-tier="2"] {background-image:linear-gradient(124deg,transparent 14%,#1e1610 14.3%,transparent 15%),var(--leather),linear-gradient(#5e574c,#2a1a11 72%);background-blend-mode:normal,hard-light,normal}
+#shield-shop .ks-card:is([data-tier="3"],[data-tier="4"])::before {
+  background:radial-gradient(circle at 8px 5px,var(--shine) .6px,var(--rim) 2px,#170b05 3px,transparent 3.5px) right top/13px 13px no-repeat,
+    linear-gradient(145deg,transparent 5%,color-mix(in srgb,var(--shine) 19%,transparent) 20%,transparent 35%);
+}
+#shield-shop .ks-card:is([data-tier="5"],[data-tier="6"],[data-tier="7"],[data-tier="8"])::before,
+#shield-shop .ks-card:is([data-tier="5"],[data-tier="6"],[data-tier="7"],[data-tier="8"])::after {
+  background:linear-gradient(110deg,var(--shine),var(--rim));
+  mask:var(--corner) top left/39px 39px no-repeat;
+}
+#shield-shop .ks-card:is([data-tier="5"],[data-tier="6"],[data-tier="7"],[data-tier="8"]) {
+  box-shadow:inset 0 0 0 2px #190c06,inset 0 0 0 3px var(--rim),inset 0 0 20px var(--tint),0 3px 5px #0c0503;
+}
+#shield-shop .ks-card:not(:disabled):hover { transform:translateY(-3px); }
+#shield-shop .ks-card[aria-pressed="true"] {
+  outline:2px solid #ffde86; outline-offset:2px; border-color:#ffdf87;
+  box-shadow:0 0 15px #ffa32775,inset 0 0 0 2px #45230b,inset 0 0 0 3px #cc8f3c,inset 0 0 24px #c27726a8;
+}
+#shield-shop .ks-tier,#shield-shop .ks-info h3 span {
+  color:var(--shine);font:bold 14px/1 var(--serif);background:linear-gradient(#38271b,#170e08);
+  border:1px solid var(--rim);box-shadow:0 2px 4px #100804; padding:5px 7px; border-radius:3px;
+}
+#shield-shop .ks-tier {position:absolute;top:10px;left:10px;z-index:2}
+#shield-shop .ks-pin {position:absolute;top:9px;right:10px;color:#ffdd84;z-index:2;filter:drop-shadow(0 2px 1px #160a04)}
+#shield-shop .ks-pin svg,#shield-shop [data-do="track"][aria-pressed="true"] svg {fill:#b6761a}
+#shield-shop .ks-jewel {
+  position:absolute;right:7px;bottom:7px;width:12px;height:12px;transform:rotate(45deg);
+  background:conic-gradient(from 45deg,var(--tint),var(--shine),var(--rim),var(--tint),#fff,var(--tint));
+  border:1px solid var(--shine);box-shadow:0 0 7px var(--rim);
+}
+#shield-shop [data-tier="8"] .ks-jewel::before {
+  content:"";position:absolute;inset:-9px;background:white;clip-path:polygon(50% 0,54% 45%,100% 50%,55% 54%,50% 100%,45% 55%,0 50%,45% 45%);
+  animation:ks-sparkle 5s ease-in-out infinite;
+}
+@keyframes ks-sparkle {0%,70%,100%{opacity:0;transform:scale(.35)}84%{opacity:.95;transform:scale(1)}}
+#shield-shop .ks-art {width:100%;height:100%;position:relative;min-height:0}
+#shield-shop .ks-art::before {
+  content:""; position:absolute;bottom:0;left:7%;right:7%;height:11%;
+  background:radial-gradient(ellipse,#0a0402 6%,transparent 69%);
+}
+#shield-shop .ks-art img {
+  position:absolute;inset:8% 2% 0;width:96%;height:92%;object-fit:contain;
+  filter:drop-shadow(0 5px 4px #0b0403c2);
+}
+#shield-shop .ks-card strong {font:bold clamp(15px,1.32vw,18px)/1.1 var(--serif);color:#f8e6c6;white-space:nowrap;}
+#shield-shop .ks-price, #shield-shop .ks-cost strong {display:flex;align-items:center;gap:6px;color:var(--gold);font-size:15px;}
+#shield-shop .ks-price .stable-coin {width:14px;height:14px}
+#shield-shop .ks-progress {
+  height:5px; width:100%; display:block; overflow:hidden; border-radius:4px;
+  background:#160d08; box-shadow:inset 0 1px 2px #090503,0 1px #e7ba7533;
+}
+#shield-shop .ks-card .ks-progress {width:83%;margin:2px 0 1px;}
+#shield-shop .ks-progress i {display:block; height:100%;background:var(--progress,#e9b356);transform-origin:left;transition:transform 300ms ease-out}
+#shield-shop .ks-done {--progress:var(--green)}
+#shield-shop .ks-card:is([data-tier="5"],[data-tier="6"],[data-tier="8"]) .ks-art::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 35%,var(--shine),transparent 64%);
+  animation:ks-glint 8s ease-in-out infinite;
+}
+#shield-shop .ks-card[data-tier="5"] .ks-art::after {animation-delay:-4s}
+#shield-shop .ks-card[data-tier="8"] .ks-art::after {animation-delay:-2s}
+#shield-shop .ks-card[data-tier="7"] .ks-art::after {
+  content:"";position:absolute;left:12%;bottom:12%;width:2px;height:3px;
+  box-shadow:3px 1px 2px #ffe378,88px -33px 1px #ffa74b,103px -7px 4px #ffc343; background:#ff7625;
+  animation:ks-ember 3.8s ease-out infinite;
+}
+@keyframes ks-glint {0%,65%{transform:translateX(-98%);opacity:0}80%{opacity:.17}95%,100%{transform:translateX(98%);opacity:0}}
+@keyframes ks-ember {0%,100%{opacity:0}40%{opacity:.9}100%{transform:translate(9px,-54px)}}
+#shield-shop .ks-detail {
+  padding: 10px 16px 8px;
+  display:flex; flex-direction:column; justify-content:space-between;
+  position:relative; min-width:0; background:var(--leather),linear-gradient(110deg,#3a251a,#21140d 60%,#321f14);
+  background-blend-mode:overlay,normal;
+  border-radius:7px; border:1px solid #b08251; box-shadow:0 3px 8px #120805,inset 0 0 0 3px #201109,inset 0 0 0 4px #744b2c,inset 0 0 23px #150905bf;
+}
+#shield-shop .ks-hero {display:grid;grid-template-columns:43% 1fr;align-items:center; gap:12px; position:relative}
+#shield-shop .ks-stage {
+  height:clamp(178px,22vh,208px); position:relative; isolation:isolate;
+  display:grid; place-items:center;
+}
+#shield-shop .ks-stage::before {
+  content:"";position:absolute;inset:0 -6% 2%;z-index:-1;
+  background:radial-gradient(ellipse,var(--tint) 0%,transparent 70%);
+}
+#shield-shop .ks-stage::after {
+  content:"";position:absolute;z-index:-1;bottom:4%;height:10%;left:1%;right:1%;
+  background:var(--grain),linear-gradient(#815430,#ad7541 41%,#2d1508 45%,#684020 54%,#361d0e);
+  background-blend-mode:overlay,normal;
+  clip-path:polygon(10% 0,90% 0,100% 42%,100% 88%,94% 88%,94% 100%,6% 100%,6% 88%,0 88%,0 42%);
+}
+#shield-shop .ks-large {
+  width:100%;height:90%;position:absolute;top:0;object-fit:contain;
+  filter:drop-shadow(2px 6px 5px #070402b0);
+}
+#shield-shop .ks-info h3 {
+  display:flex;align-items:center;gap:7px;color:var(--gold);font:bold clamp(19px,1.6vw,23px)/1.1 var(--serif);
+  padding-bottom:9px;border-bottom:1px solid #a4763e99;margin-bottom:6px;
+}
+#shield-shop dl > div, #shield-shop .ks-subhead, #shield-shop .ks-cost, #shield-shop .ks-material > div {
+  display:flex;justify-content:space-between;align-items:center;gap:5px;
+}
+#shield-shop dl > div {min-height:25px}
+#shield-shop dt, #shield-shop dd { display:flex;align-items:center;gap:6px; font-size:13px; }
+#shield-shop dt svg {color:var(--metal);width:16px}
+#shield-shop dd {font-weight:bold;color:#ffedcb;white-space:nowrap}
+#shield-shop .ks-info small {color:#d5b691;font-size:11px}
+#shield-shop .ks-info > small:not(:empty) {display:block;margin-top:4px;text-align:right}
+#shield-shop .ks-info .ks-good, #shield-shop .ks-message.ks-good {color:#9bda9c}
+#shield-shop .ks-info .ks-bad {color:var(--red)}
+#shield-shop .ks-subhead {min-height:33px;border-top:1px solid var(--edge);padding-top:5px;}
+#shield-shop .ks-subhead::after {content:"";height:1px;background:linear-gradient(90deg,#ad7942,transparent);flex:1;margin-left:5px;}
+#shield-shop h4 {font:bold 18px var(--serif);color:#f2cc8d}
+#shield-shop [data-do="refund"] {order:1; font-size:12px; min-height:25px;padding:0 7px}
+#shield-shop [data-do="refund"] svg {width:13px;height:13px}
+#shield-shop .ks-delivery {min-height:135px}
+#shield-shop .ks-lines {display:grid; gap:7px;align-content:start}
+#shield-shop .ks-tip {font:italic 15px/1.35 var(--serif);color:#ddbf97;padding:13px 8px 0;}
+#shield-shop .ks-line {
+  --progress:var(--red);
+  display:grid;grid-template-columns:42px 1fr 76px;gap:8px;align-items:center;
+  min-height:64px;padding:6px 8px;background:#180e09a6;box-shadow:inset 0 1px 5px #09050370;
+  border:1px solid #64402a;border-radius:5px;
+}
+#shield-shop .ks-line img {width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 3px 3px #0e0804)}
+#shield-shop .ks-line b {color:var(--progress);white-space:nowrap}
+#shield-shop .ks-line[data-status="available"] {--progress:var(--gold)}
+#shield-shop .ks-line[data-status="done"] {--progress:var(--green)}
+#shield-shop .ks-line .ks-progress {background:color-mix(in srgb,var(--progress) 24%,#130806);margin:5px 0 3px}
+#shield-shop .ks-material {font-size:13px}
+#shield-shop .ks-material small {display:block;color:#d7bda0;font-size:12px}
+#shield-shop .ks-line button {padding:0 4px; height:30px; font-size:12px;}
+#shield-shop .ks-line:not([data-status="done"]) .ks-seal,#shield-shop .ks-line[data-status="done"] button {display:none}
+#shield-shop .ks-seal {
+  place-self:center;display:grid;place-items:center;background:#26442d;
+  color:#acf0a3;border:3px double var(--green);border-radius:50%;width:31px;height:31px;
+}
+#shield-shop [data-do="all"] {min-height:37px;width:100%;margin:5px 0}
+#shield-shop .ks-cost {border-top:1px solid #855d38;padding:8px 1px;font: bold 16px var(--serif);color:#ebd2ac}
+#shield-shop .ks-cost strong {font:700 16px system-ui,sans-serif}
+#shield-shop .ks-actions {display:grid;grid-template-columns: 2fr 3fr;gap:9px;}
+#shield-shop .ks-actions button {min-height:44px;font-size:14px;position:relative;overflow:hidden}
+#shield-shop [data-do="craft"] {font:bold 18px var(--serif)}
+#shield-shop [data-do="craft"]:enabled::after {
+  content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 32%,white,transparent 68%);
+  animation:ks-glint 3.4s infinite;pointer-events:none;
+}
+#shield-shop .ks-message {min-height:21px;text-align:center;color:var(--red);font:600 13px/21px system-ui,sans-serif;}
+#shield-shop .ks-mallet {width:110px;height:110px;position:absolute;top:calc(50% - 56px);left:calc(50% - 27px);transform-origin:84% 84%;opacity:0;pointer-events:none;}
+#shield-shop .ks-sparks {position:absolute; left:50%;top:40%;pointer-events:none;}
+#shield-shop .ks-sparks i {
+  position:absolute;opacity:0; width:8px; height:2px; background:var(--particle,#ffde80);
+  box-shadow:0 0 5px 1px var(--particle,#ff740f);
+}
+#shield-shop .ks-detail:is([data-tier="1"],[data-tier="2"]) .ks-sparks i {box-shadow:0 0 4px #ba9e7377;height:4px}
+#shield-shop .ks-detail:is([data-tier="2"],[data-tier="8"]) .ks-sparks i {width:5px;height:5px}
+#shield-shop .ks-forging .ks-large {animation:ks-strike 2.3s both}
+#shield-shop .ks-forging .ks-stage::before {animation:ks-halo 2.3s both}
+#shield-shop .ks-forging .ks-mallet {animation:ks-hammer 2.3s both}
+#shield-shop .ks-forging .ks-sparks i {animation:ks-scatter .46s .46s ease-out 3}
+@keyframes ks-strike {
+  0% {transform:translateY(-9px)}
+  18%,38%,58%,28%,48%,68%,100% {transform:none}
+  21%,41%,61% {transform:translate(2px,4px) rotate(2deg) scale(.97)}
+  24%,44%,64% {transform:translate(-1px,-1px) rotate(-1deg)}
+  84% {transform:scale(1.09)}
+}
+@keyframes ks-hammer {
+  0%,81%,100% {opacity:0;transform:translateY(-23px) rotate(40deg)}
+  12%,32%,52%,72% {opacity:1;transform:rotate(40deg);animation-timing-function:ease-in}
+  20%,40%,60% {opacity:1;transform:rotate(0);animation-timing-function:ease-out}
+}
+@keyframes ks-halo {0%,65%,100% {opacity:.55}84% {opacity:1;transform:scale(1.23)}}
+@keyframes ks-scatter {
+  0% {opacity:0;transform:rotate(var(--angle)) scale(.45)}
+  8% {opacity:1}
+  65% {opacity:.88;transform:translate(var(--dx),var(--dy)) rotate(var(--angle))}
+  100% {opacity:0;transform:translate(calc(var(--dx) * 1.1),calc(var(--dy) + 18px)) rotate(var(--angle)) scale(.3)}
+}
+@media(max-width:1100px) {
+  #shield-shop .ks-filters button {padding:0 8px;font-size:12px}
+  #shield-shop .ks-cards {column-gap:8px}
+  #shield-shop .ks-card {padding-inline:4px}
+  #shield-shop .ks-card strong {font-size:14px}
+  #shield-shop .ks-titles {padding-left:21%}
+  #shield-shop .ks-banner {background-size:auto,auto 190%}
+  #shield-shop .ks-quote {font-size:15px}
+}
+@media(max-width:980px) {
+  #shield-shop .ks-tools {flex-direction:column;align-items:stretch;gap:6px}
+  #shield-shop label {flex:auto}
+  #shield-shop .ks-filters button {flex:1;white-space:nowrap;height:32px}
+  #shield-shop .ks-card strong {white-space:normal}
+  #shield-shop .ks-body {padding:10px;gap:12px;grid-template-columns:minmax(0,1fr) 397px}
+  #shield-shop .ks-titles {padding-left:22%}
+  #shield-shop .ks-banner::before {background-size:auto 163%}
+}
+@media(max-width:850px) {
+  #place-dialog:has(#workshop-panel[data-shop="shieldmaster"]:not([hidden])) {width:min(630px,98vw)}
+  #shield-shop .ks-body {grid-template-columns:1fr}
+  #shield-shop .ks-titles {padding:38px 8px 0 27%}
+  #shield-shop .ks-banner::before {background-size:auto 148%; mask-image:linear-gradient(90deg,#000 0 20%,transparent 46%)}
+  #shield-shop .ks-banner {background-image:linear-gradient(90deg,#201009 20%,#23130cb8),var(--scene); height:144px;}
+  #shield-shop .ks-wallet {top:6px;right:7px;gap:5px}
+  #shield-shop .ks-wallet strong,#shield-shop .ks-wallet button {height:31px; font-size:12px; padding:0 9px}
+  #shield-shop .ks-cards {height:360px}
+  #shield-shop .ks-card {gap:3px}
+  #shield-shop .ks-gallery {gap:10px}
+  #shield-shop .ks-detail {gap:5px}
+  #shield-shop .ks-tier {top:6px;left:6px;font-size:12px;padding:2px 4px}
+  #shield-shop .ks-pin {top:6px;right:5px}
+  #shield-shop .ks-art img {top:16%;height:84%}
+  #shield-shop .ks-empty {top:100px}
+}
+@media(max-width:510px) {
+  #shield-shop .ks-banner::before {background-size:auto 115%;background-position:left 20%}
+  #shield-shop .ks-titles {padding-left:32%}
+  #shield-shop .ks-titles > span {font-size:9px;letter-spacing:.1em}
+  #shield-shop h2 {font-size:26px}
+  #shield-shop .ks-quote {font-size:13px}
+  #shield-shop .ks-cards {height:302px}
+  #shield-shop .ks-card strong {font-size:12px;white-space:normal;max-width:60px}
+  #shield-shop .ks-price {font-size:12px; gap:3px}
+  #shield-shop .ks-card {padding:9px 3px 8px}
+  #shield-shop .ks-filters button {font-size:11px;padding:0 5px;gap:3px}
+  #shield-shop .ks-detail {padding:9px}
+  #shield-shop .ks-hero {grid-template-columns:35% 1fr;gap:6px}
+  #shield-shop .ks-stage {height:135px}
+  #shield-shop .ks-info h3 {font-size:17px}
+  #shield-shop dt,#shield-shop dd,#shield-shop .ks-material,#shield-shop .ks-material small {font-size:11px;gap:3px}
+  #shield-shop .ks-line {grid-template-columns:30px 1fr 60px;gap:4px;padding:5px;}
+  #shield-shop .ks-line img {width:30px;height:30px}
+  #shield-shop .ks-line button {font-size:10px}
+  #shield-shop .ks-actions button {font-size:13px;padding:0 5px}
+}
+@media(prefers-reduced-motion:reduce) {
+  #shield-shop *,#shield-shop *::after,#shield-shop *::before { animation:none!important; transition:none!important }
+}
