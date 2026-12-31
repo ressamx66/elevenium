@@ -121,6 +121,61 @@ body:has(#game-menu[open]) > :is(#recipe-tracker, #world-open, #climate-open, #r
   border: 1px solid #4f321c;
   box-shadow: 0 0 0 1px #d19952;
 }
+#lasso-panel {
+  --signal: #f9cf88;
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  top: calc(var(--top) + 66px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(286px, 88vw);
+  box-sizing: border-box;
+  border: 1px solid #d69e58;
+  border-radius: 14px 14px 22px 22px;
+  background: radial-gradient(ellipse at top, #61422b, #2c1b13 86%);
+  box-shadow: var(--rim), 0 5px 14px #25130847;
+  color: #ffe3b8;
+  font: 600 12px/1.35 system-ui;
+  font-variant-numeric: tabular-nums;
+  padding: 9px 15px 10px;
+}
+#lasso-panel img {
+  position: absolute;
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  border-radius: 50%;
+  border: 1px solid #deae6b;
+  background: radial-gradient(#f8da98, #ab6935);
+  box-shadow: 0 0 0 2px #291708;
+}
+.lasso-line { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.lasso-line:nth-of-type(-n+2) { margin-left: 54px; min-height: 22px; }
+.lasso-line strong { color: #ffe2a1; font: bold 18px Georgia, serif; }
+.lasso-line strong::after { content: "  ✦"; font-size: 11px; color: #d39651; }
+.lasso-line:nth-of-type(2) { color: var(--signal); font-size: 14px; }
+.lasso-line:nth-of-type(3) { margin: 6px 0 3px; }
+.lasso-line:last-child { color: #dbbd92; font-size: 11px; }
+.lasso-line [data-warning] { color: var(--signal); }
+#lasso-panel[data-danger] { border-color: var(--signal); }
+#lasso-panel progress {
+  flex: 1;
+  min-width: 0;
+  height: 9px;
+  accent-color: #e8bb6c;
+  appearance: none;
+  background: #20130d;
+  border: 1px solid #966933;
+  border-radius: 6px;
+  overflow: hidden;
+}
+#lasso-panel progress::-webkit-progress-bar { background: #20130d; }
+#lasso-panel progress::-webkit-progress-value { background: linear-gradient(#ffe29a,#c58b3b); }
+#lasso-panel progress::-moz-progress-bar { background: #edbc66; }
+@media (max-height: 540px), (max-width: 680px) {
+  #lasso-panel { top: auto; bottom: calc(var(--bottom) + 96px); transform: translateX(-50%) scale(.86); transform-origin: bottom; }
+}
 #region { margin: 0; font: 700 20px/1.2 Georgia, serif; text-shadow: 0 2px 2px #170f0c; }
 #game-clock { font: 600 13px system-ui; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #game-clock::before { content: "✦"; margin-right: 10px; color: var(--gold); }
@@ -290,6 +345,12 @@ body:not(.expedition) :is(.expedition-control, .expedition-control + dd) { displ
   transform: rotate(39deg);
 }
 .equipment-slot[data-weapon="sword"] img { transform: rotate(43deg) scaleY(-1); }
+.equipment-slot[data-weapon="lasso"] img {
+  width: 100%;
+  height: 100%;
+  transform: none;
+  clip-path: circle(49%);
+}
 .equipment-slot :is(strong, span) {
   position: absolute;
   left: 50%;

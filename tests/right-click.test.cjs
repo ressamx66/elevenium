@@ -9,7 +9,7 @@ for (const mounted of [false,true]) test("Right click detour and keyboard overri
     window:{addEventListener:(_,fn)=>ctx.click=fn}, Image:class {}, document:{hidden:false},
     canvas:{getBoundingClientRect:noop}, screen:{pointerPosition:(_,__,e)=>e}, camera:{x:50,y:50},
     performance:{now:()=>0}, suppressAimMenu:false,bowCharge:null,spearCharge:null,special:{}, playerBusy:()=>false,
-    player:{x:50,y:50,speed:100}, keys:new Set(), mapTest:null, selectedCharacter:"test",
+    player:{x:50,y:50,speed:100}, keys:new Set(), mapTest:null, selectedCharacter:"test",lasso:{locked:false},
     blocked:(x,y)=>x>=90 && x<=110 && Math.abs(y-50)<25,
     riding:()=>mounted, mounts:{list:[{}],riding:0}, mountedTerrain:noop,mountSpecies:noop,ridingSpeed:()=>2,
     caravanTrail:[1],session:null,travelWithCaravan:noop,advanceRide:noop,recordCaravanStep:noop,harvest:{movementSupplyMultiplier:()=>1},

@@ -141,16 +141,37 @@ window.KervanciMounts = (() => {
     return index;
   }
 
-  function buy(state, type) {
-    const animal = catalog[type], mounts = state.mounts;
-    if (!animal || mounts.parked || state.dirhem < animal.price || mounts.list.filter(Boolean).length >= limit) return null;
+  function addMount(mounts, type) {
+    if (mounts.parked || mounts.list.filter(Boolean).length >= limit) return null;
     const slot = mounts.list.findIndex((mount, index) => !mount && index < limit);
     if (slot < 0) return null;
     mounts.list[slot] = { id: nextId(mounts), type, inventory: Array(8).fill(null), travelSinceWater: 0 };
-    state.dirhem -= animal.price;
+    return slot;
+  }
+
+  function buy(state, type) {
+    const animal = catalog[type];
+    if (!animal || state.dirhem < animal.price) return null;
+    const slot = addMount(state.mounts,type);
+    if (slot !== null) state.dirhem -= animal.price;
+    return slot;
+  }
+
+  function tameBlock(mounts) {
+    if (mounts.meadowTamed) return "Bu Mustang zaten ehlileştirildi.";
+    if (mounts.parked) return "Önce kervanı birleştir.";
+    if (mounts.list.filter(Boolean).length >= limit) return "Mustang için bir binek yuvası boşalt.";
+    return "";
+  }
+
+  function tameMustang(mounts) {
+    if (tameBlock(mounts)) return null;
+    const slot = addMount(mounts,"mustang");
+    // The meadow has one wild horse. Buying or selling other Mustangs is independent.
+    if (slot !== null) mounts.meadowTamed = true;
     return slot;
   }
 
   return { catalog, limit, terrains, periods, forMount, resale, periodAt, terrainAt, speed,
-    waterPercent, waterSpeedFactor, travel, prepare, saleBlock, sell, buy };
+    waterPercent, waterSpeedFactor, travel, prepare, saleBlock, sell, buy, tameBlock, tameMustang };
 })();

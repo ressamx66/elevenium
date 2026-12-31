@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Kement yakalama atlası</title>
+<style>body{background:#32271f;color:white}a{color:gold}canvas{display:block}</style>
+<a download="kement-yakala.png">Atlası indir</a>
+<canvas width="576" height="80"></canvas>
+<script>
+// One-time import. Orient the loop horizontally with its knot on the near half.
+async function build() {
+  const src = "../assets/image/davranis/kement/kement_yakala.gif";
+  const decoder = new ImageDecoder({type:"image/gif",data:await (await fetch(src)).arrayBuffer()});
+  await decoder.tracks.ready;
+  const canvas = document.querySelector("canvas"), out = canvas.getContext("2d");
+  const tmp = new OffscreenCanvas(240,135), ctx = tmp.getContext("2d",{willReadFrequently:true});
+  // Loop centre, angle, strand cut and knot from B 19–24.
+  const frames = [[197,42,.39,148,156,59],[195,43,.50,154,162,59],[194,46,1.03,164,171,59],
+    [193,49,1.38,168,175,59],[192,49,1.52,171,178,59],[192,49,1.52,171,178,59]];
+  for (const [i,[cx,cy,a,left,kx,ky]] of frames.entries()) {
+    const {image} = await decoder.decode({frameIndex:i+19});
+    ctx.drawImage(image,0,0);
+    image.close();
+    const pixels=ctx.getImageData(0,0,240,135), p=pixels.data;
+    for (let k=0;k<p.length;k+=4) {
+      const x=k/4%240, r=p[k],g=p[k+1],b=p[k+2];
+      const alpha=Math.min(1,1-(g-(r+b)/2)/178);
+      const trail=g>205 && Math.min(r,b)>72 && Math.abs(r-b)<32;
+      if (alpha<.09 || x<left && !trail) {p.fill(0,k,k+4);continue;}
+      p[k+3]=255*alpha;
+      if (trail) {
+        p[k]=255;p[k+1]=249;p[k+2]=225;
+      } else {
+        p[k]=(r-13*(1-alpha))/alpha;
+        p[k+2]=(b-41*(1-alpha))/alpha;
+        p[k+1]=Math.min((g-211*(1-alpha))/alpha,(p[k]+p[k+2])/2+3);
+      }
+    }
+    ctx.putImageData(pixels,0,0);
+    out.save();
+    out.beginPath();
+    out.rect(i*96,0,96,80);
+    out.clip();
+    out.translate(i*96+48,40);
+    out.scale(1,-1);
+    out.rotate(a);
+    const knot = out.getTransform().transformPoint({x:kx-cx,y:ky-cy});
+    console.log(i,Math.round(knot.x-i*96-48),Math.round(knot.y-40));
+    out.drawImage(tmp,-cx,-cy);
+    out.restore();
+  }
+  decoder.close();
+  document.querySelector("a").href=canvas.toDataURL();
+}
+build();
+</script>

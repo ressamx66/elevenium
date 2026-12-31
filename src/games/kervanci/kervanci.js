@@ -18,6 +18,7 @@
   const workshopPanel = document.getElementById("workshop-panel");
   const skillsDialog = document.createElement("dialog");
   const commandDialog = document.getElementById("command-dialog");
+  const gameMenu = document.getElementById("game-menu");
   const recipesDialog = document.getElementById("recipes-dialog");
   const improvementsDialog = document.getElementById("improvements-dialog");
   skillsDialog.id = "skills-dialog";
@@ -165,6 +166,7 @@
     return animalCount > 3 ? baseSpacing / 2 : baseSpacing;
   }
   const caravanTrail = [];
+  let joiningMustang = null;
   const mountRideButton = document.getElementById("mount-ride");
   function updateRideButton() {
     mountRideButton.textContent = riding() && mounts.riding === selectedMount ? "Binekten in" : "Bineğe bin";
@@ -172,6 +174,8 @@
   function toggleRide(index) {
     if (special.active) return;
     if (!mounts.list[index] || changing || drinkStartedAt !== null) return;
+    lasso.cancel();
+    joiningMustang = null;
     moveOrder = null;
     sittingAt = standingAt = null;
     if (mounts.riding === index) {
@@ -993,6 +997,86 @@
     target === deer ? world.map === "rural" && !deer.fall : enemyVisible(target);
   let enemyDeath = null;
   const selectedItem = () => harvest.equippedWeapon()?.kind;
+  const lasso = window.KervanciLasso.create(assetRoot, {
+    targets: () => city.landscape?.mustang ? [city.landscape.mustang] : [],
+    onEscape: () => combatNotice(performance.now(),"Mustang kurtuldu. Yeniden deneyebilirsin."),
+    onTame: joinMustang,
+    clear: (from,to) => {
+      if (city.landscape?.crosses(from,to)) return false;
+      const dx=to.x-from.x, dy=to.y-from.y;
+      const steps=Math.ceil(Math.hypot(dx,dy)/6);
+      for (let i=1;i<=steps;i++) {
+        if (blocked(from.x+dx*i/steps,from.y+dy*i/steps,true)) return false;
+      }
+      return true;
+    }
+  });
+  const lassoPanel = window.KervanciLasso.panel(document.getElementById("lasso-panel"));
+  function joinMustang(horse) {
+    if (city.landscape?.mustang !== horse) return;
+    const slot = binekler.tameMustang(mounts);
+    if (slot === null) return combatNotice(performance.now(),binekler.tameBlock(mounts));
+    const mount = mounts.list[slot];
+    horse.wild = horse.catchable = false;
+    horse.state = "calm";
+    horse.owner = mount.id;
+    delete city.landscape.mustang;
+    // Walk the last clear rope segment, then merge into this slot on the existing trail.
+    const rank = mounts.list.slice(0,slot+1).filter((m,i)=>m && i!==mounts.riding).length;
+    joiningMustang = {mount,x:horse.x,y:horse.y,stride:0,index:horse.facing,
+      goalX:player.x,goalY:player.y,trail:caravanTrail.at(-1).distance,spacing:rank*caravanSpacing()};
+    mountView(mount,horse.facing);
+    renderMount();
+    storePosition();
+    combatNotice(performance.now(),"Mustang ehlileşti ve kervanına katıldı.");
+  }
+  function approachCaravan(dt) {
+    const animal = joiningMustang;
+    if (!animal) return;
+    if (!riding() || !caravanTrail.length || !mounts.list.includes(animal.mount)) {
+      joiningMustang=null;
+      return;
+    }
+    const rules = window.KervanciLasso.settings;
+    const head=caravanTrail.at(-1);
+    const target=head.distance-animal.spacing;
+    if (animal.onTrail) {
+      // If the rider sprinted during the approach, catch up along the bends too.
+      const stride=head.distance-caravanTrail.at(-2).distance;
+      animal.trail+=Math.max(rules.joinSpeed*rules.unitsPerMetre*dt,stride*1.15);
+      if (animal.trail>=target) joiningMustang=null;
+      return;
+    }
+    const dx=animal.goalX-animal.x, dy=animal.goalY-animal.y, distance=Math.hypot(dx,dy);
+    const gap=Math.max(0,Math.min(rules.joinMetres*rules.unitsPerMetre,animal.trail-target));
+    const step=Math.min(rules.joinSpeed*rules.unitsPerMetre*dt,Math.max(0,distance-gap));
+    animal.moving=step>0;
+    if (step>0) {
+      animal.index=banditFacing(Math.atan2(dy,dx));
+      animal.x+=dx*step/distance;
+      animal.y+=dy*step/distance;
+      animal.stride=trailStride(animal.mount,-distance+step,1);
+    }
+    if (!gap && distance-step<.01) animal.onTrail=true;
+  }
+  function lassoHorse() {
+    const mount = riding() && mounts.list[mounts.riding];
+    return mount && mountSpecies(mount).group === "horses" ? mount : null;
+  }
+  function validLasso() {
+    if (changing || drinkStartedAt !== null || document.hidden || state.stats.health.current<=0 ||
+        (modalOpen() && !lasso.chase)) lasso.cancel();
+    return lasso.validate(lassoHorse(), harvest.equippedWeapon());
+  }
+  function dashHazard(x,y) {
+    return enemies.some(enemy=>enemyVisible(enemy) && Math.hypot(x-enemy.x,y-enemy.y)<125);
+  }
+  function aimLasso() {
+    const target = { x: pointer.x + camera.x, y: pointer.y + camera.y };
+    if (target.x !== player.x || target.y !== player.y)
+      player.facing = aimFacing(Math.atan2(target.y-player.y,target.x-player.x), player.facing);
+    return target;
+  }
   function heldEquipment(kind) {
     if (kind === "knife" || kind === "sword") {
       const item = selectedItem();
@@ -1466,6 +1550,8 @@
   }
 
   function changeMap(exit) {
+    lasso.cancel();
+    joiningMustang = null;
     unlock();
     if (exit.to === "taif") requestTownFloor();
     changing = true;
@@ -1767,7 +1853,7 @@
     if (riding() && !caravanTrail.length) seedCaravanTrail();
     walking = false;
     running = false;
-    if (playerBusy()) return;
+    if (playerBusy() || (lasso.chase && gameMenu.open)) return;
     const axis = (a, b) => Number(keys.has(a) || keys.has(b));
     let x = axis("KeyD", "ArrowRight") - axis("KeyA", "ArrowLeft");
     let y = axis("KeyS", "ArrowDown") - axis("KeyW", "ArrowUp");
@@ -1794,7 +1880,7 @@
         player.facing = spearCharge.facing;
       }
     }
-    if (!special.active && !spearCharge && (x || y)) {
+    if (!special.active && !spearCharge && !lasso.locked && (x || y)) {
       const beforeX = player.x;
       const beforeY = player.y;
       player.facing = (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
@@ -1845,6 +1931,7 @@
     }
     if (mapTest) mapTest.measure(player, mount?.type, surface, distance);
     screen.follow(camera, city, player, 1 - Math.exp(-8 * dt));
+    if (lasso.phase === "aim" && pointer) aimLasso();
     const exit = (session ? session.gates : [city.exit, city.eastExit]).find(entry =>
       entry && Math.hypot(player.x - entry.x, player.y - entry.y) <= 66);
     const place = exit || mapTest?.environment.nearWater(player.x, player.y) || city.places.find(placeIsNear);
@@ -2058,8 +2145,10 @@
     const followers = [];
     const spacing = caravanSpacing();
     for (let rank = 1; rank <= animals.length; rank++) {
-      const distance = head.distance - rank * spacing;
+      const joining = joiningMustang?.onTrail && animals[rank-1]===joiningMustang.mount;
+      const distance = joining ? joiningMustang.trail : head.distance - rank * spacing;
       if (distance < caravanTrail[0].distance) break;
+      if (rank>1 && animals[rank-2]===joiningMustang?.mount) segment=caravanTrail.length-1;
       while (segment > 1 && caravanTrail[segment - 1].distance > distance) segment--;
       const from = caravanTrail[segment - 1];
       const to = caravanTrail[segment];
@@ -2226,7 +2315,8 @@
     ctx.drawImage(body, left, top + bob, view.width, view.height);
   }
 
-  function drawMountedPlayer(now, { mount, stride }, index) {
+  function drawMountedPlayer(now, leader, index) {
+    const { mount, stride } = leader;
     const painted = selectedCharacter === "mustafa" ? mustafaMountView(mount, index) : null;
     const frame = painted ?? mountView(mount, index);
     if (!frame) return;
@@ -2237,6 +2327,18 @@
     const left = -view.width / 2;
     const top = 14 - view.height;
     const bob = bodyBob(stride, walking);
+    const seat = riderSeat(view, left, top, stride, walking);
+    const tug = lasso.tug;
+    const angle = (index-2)*Math.PI/4;
+    const recoil = tug ? {pivot:painted ? top+43+seat.bob : seat.y,
+      shear:.18*tug*Math.cos(angle), stretch:.10*tug*Math.sin(angle)} : null;
+    if (selectedItem() === "lasso" && mountSpecies(mount).group === "horses")
+      leader.hand = window.KervanciLasso.grip(player,index,leader.turn.tilt,seat,top,painted,recoil,mount.type);
+    function leanBack() {
+      ctx.translate(0,recoil.pivot);
+      ctx.transform(1,0,recoil.shear,1+recoil.stretch,0,0);
+      ctx.translate(0,-recoil.pivot);
+    }
     ctx.save();
     ctx.translate(player.x, player.y);
     ctx.beginPath();
@@ -2250,11 +2352,23 @@
       else ctx.drawImage(animal, left, top, view.width, view.height);
     };
     if (painted) {
-      drawMount();
+      if (!recoil) drawMount();
+      else {
+        // Mustafa and his horse share a sprite. Only the upper body leans back.
+        for (const upper of [false,true]) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(left-16,recoil.pivot,view.width+32,upper ? -view.height : view.height);
+          ctx.clip();
+          if (upper) leanBack();
+          drawMount();
+          ctx.restore();
+        }
+      }
       ctx.restore();
       return;
     }
-    const { x: seatX, y: seatY, tilt } = riderSeat(view, left, top, stride, walking);
+    const { x: seatX, y: seatY, tilt } = seat;
     const width = 42 * rider.naturalWidth / rider.naturalHeight;
     // Feet are cropped into two seated legs, with the torso anchored to the saddle.
     const drawLegs = (profile = false) => {
@@ -2278,6 +2392,7 @@
     drawMount();
     if (!view.front) drawLegs(index !== 4);
     ctx.save();
+    if (recoil) leanBack();
     ctx.translate(seatX, seatY);
     ctx.rotate(tilt);
     ctx.scale(flip ? -1 : 1, 1);
@@ -4785,9 +4900,21 @@
     city.landscape?.actors(actors, ctx, camera, player, now, drawTree, wallNow);
     const mustang = city.landscape?.mustang;
     if (mustang && inView(mustang.x, mustang.y, 115)) {
-      actors.push({ y: mustang.y, draw: () => mustang.draw(ctx) });
+      actors.push({ y: mustang.y, draw: () => {
+        lasso.drawCollar(ctx,mustang,false);
+        mustang.draw(ctx);
+        lasso.drawCollar(ctx,mustang,true);
+      } });
     }
     const followers = caravanFollowers();
+    if (joiningMustang && !joiningMustang.onTrail) {
+      const slot=followers.findIndex(f=>f.mount===joiningMustang.mount);
+      if (slot>=0) followers.splice(slot,1);
+      const animal=joiningMustang;
+      animal.turn=mountTurnPose(animal.mount,animal.index,now);
+      actors.push({y:animal.y,draw:()=>drawTurningMount(animal,
+        index=>drawCaravanMount(animal,index,animal.moving))});
+    }
     const leader = riding() && drinkStartedAt === null ? {
       x: player.x, y: player.y, mount: mounts.list[mounts.riding], stride: riddenStride(mounts.list[mounts.riding]), rider: true
     } : null;
@@ -4796,7 +4923,8 @@
     // Mount sprites cover the rope wherever their silhouettes overlap it.
     drawCaravanRopes(leader, followers);
     for (const follower of followers) {
-      actors.push({ y: follower.y, draw: () => drawTurningMount(follower, index => drawCaravanMount(follower, index)) });
+      actors.push({ y: follower.y, draw: () => drawTurningMount(follower,
+        index => drawCaravanMount(follower,index,walking || follower.mount===joiningMustang?.mount)) });
     }
     if (mounts.parked?.map === caravanMap()) {
       for (const animal of mounts.parked.animals) {
@@ -4880,6 +5008,7 @@
       drawTargetRing(hoverTarget, now, true, 0, Math.PI);
     if (lock && targetVisible(lock.enemy)) drawTargetRing(lock.enemy, now, false, 0, Math.PI);
     drawSpearPickup(now);
+    if (leader?.hand) lasso.draw(ctx, leader.hand, player, pointer && { x:pointer.x+camera.x, y:pointer.y+camera.y });
     for (const arrow of arrows) if (!(arrow.delay > 0)) drawFlyingArrow(arrow);
     const charge = pickCharge || spearCharge;
     if (charge) {
@@ -4996,7 +5125,7 @@
     if (mining && mining.node !== aimedResource()) mining = null;
   });
   canvas.addEventListener("pointerleave", () => {
-    if (bowCharge || spearCharge || pickCharge) return;
+    if (bowCharge || spearCharge || pickCharge || lasso.phase === "aim") return;
     pointer = null;
     if (!actionClips[queuedKind]?.mining) return;
     held = false;
@@ -5008,6 +5137,22 @@
     const kind = selectedKind();
     const clip = actionClips[kind];
     if (event.button !== 0 || playerBusy()) return;
+    if (kind === "lasso") {
+      if (lasso.phase || special.active) return;
+      const horse = lassoHorse();
+      if (!horse) return combatNotice(performance.now(), "Kement için ata bin");
+      const block = city.landscape?.mustang && binekler.tameBlock(mounts);
+      if (block) return combatNotice(performance.now(),block);
+      unlock();
+      moveOrder = null;
+      held = false;
+      nextSwing = mining = null;
+      aim(event);
+      lasso.begin(event.pointerId,horse,harvest.equippedWeapon(),performance.now());
+      canvas.setPointerCapture(event.pointerId);
+      aimLasso();
+      return;
+    }
     unlock();
     moveOrder = null;
     const now = performance.now();
@@ -5071,6 +5216,11 @@
     nextSwing = Math.max(now + delay, readyAt);
   });
   window.addEventListener("pointermove", event => {
+    // Chorded mouse buttons can arrive as pointermove instead of pointerdown/up.
+    if (lasso.pointerId === event.pointerId && (!(event.buttons & 1) || event.buttons & 2)) {
+      if (event.buttons & 2) suppressAimMenu = true;
+      lasso.cancel();
+    }
     if ((bowCharge?.pointerId === event.pointerId || spearCharge?.pointerId === event.pointerId) &&
         event.target !== canvas) aim(event);
   });
@@ -5083,6 +5233,12 @@
   }, { passive: false, capture: true });
   let suppressAimMenu = false;
   window.addEventListener("pointerdown", event => {
+    if (event.button === 2 && (lasso.locked || lasso.phase === "bound")) {
+      if (lasso.phase !== "flight") lasso.cancel();
+      suppressAimMenu = true;
+      event.preventDefault();
+      return;
+    }
     if (event.button === 2) unlock();
     if (event.button === 2 && (bowCharge || spearCharge || pickCharge)) {
       pickCharge = bowCharge = spearCharge = null;
@@ -5093,6 +5249,12 @@
     }
   }, true);
   window.addEventListener("contextmenu", event => {
+    if (lasso.locked || lasso.phase === "bound") {
+      if (lasso.phase !== "flight") lasso.cancel();
+      suppressAimMenu = false;
+      event.preventDefault();
+      return;
+    }
     if (suppressAimMenu || bowCharge) {
       bowCharge = null;
       suppressAimMenu = false;
@@ -5128,6 +5290,12 @@
   });
   window.addEventListener("pointerup", event => {
     if (event.button !== 0) return;
+    if (lasso.pointerId === event.pointerId) {
+      if (!validLasso() || document.elementFromPoint(event.clientX,event.clientY) !== canvas) return lasso.cancel();
+      aim(event);
+      lasso.release(event.pointerId,player,aimLasso(),performance.now());
+      return;
+    }
     if (pickCharge?.pointerId === event.pointerId) {
       const { started, kind } = pickCharge;
       pickCharge = null;
@@ -5197,7 +5365,11 @@
       swingEffectPending = false;
     }
   });
-  window.addEventListener("pointercancel", () => {
+  canvas.addEventListener("lostpointercapture", event => {
+    if (lasso.pointerId === event.pointerId) lasso.cancel();
+  });
+  window.addEventListener("pointercancel", event => {
+    if (lasso.pointerId === event.pointerId) lasso.cancel();
     pickCharge = spearCharge = null;
     bowCharge = null;
     held = false;
@@ -5348,6 +5520,8 @@
       commandResult.textContent = [
         "Komutlar",
         "/help  —  Bu komut listesini göster.",
+        "/kement  —  At üstünde sol tuşla boyna nişan alıp bırak. İdeal mesafede takip et. Sağ tıkla vazgeç.",
+        "/kementtest  —  Boyun, halka merkezi ve sağ el işaretlerini aç/kapat.",
         "/harita  —  Harita ışınlanma kodlarını göster.",
         "/sa <miktar>  —  Sağlık değerini ve kapasitesini değiştir.",
         "/en <miktar>  —  Enerji değerini ve kapasitesini değiştir.",
@@ -5486,6 +5660,26 @@
       dirhemLabel.textContent = balance + " dirhem";
       commandResult.textContent = xpNumber.format(quantity) + " dirhem eklendi. Yeni bakiye " +
         xpNumber.format(balance) + " dirhem.";
+      commandInput.select();
+      return;
+    }
+    if (command === "/kementtest") {
+      commandResult.textContent = lasso.toggleDebug() ?
+        "Kement testi açık. Yeşil boyun, sarı halka merkezi, mavi sağ el." : "Kement testi kapalı.";
+      commandInput.select();
+      return;
+    }
+    if (command === "/kement") {
+      if (amount) {
+        commandResult.textContent = "Kullanım /kement";
+        return;
+      }
+      if (!harvest.count("lasso") && !harvest.storeItem("lasso",1)) {
+        commandResult.textContent = "Kement için envanterde yer aç.";
+        return;
+      }
+      harvest.select([...world.quick,...world.bag].findIndex(slot => slot?.kind === "lasso"));
+      commandResult.textContent = "Kement sağ elinde. At üstünde sol tuşla boyna nişan alıp bırak. İdeal mesafede takip et. Sağ tıkla vazgeç.";
       commandInput.select();
       return;
     }
@@ -5696,6 +5890,7 @@
     }
   });
   window.addEventListener("kervanci-inventory", () => {
+    if (lasso.phase) validLasso();
     renderCaravanLoad();
     if (dialog.open && !workshopPanel.hidden) workshopUi.render();
   });
@@ -5777,6 +5972,12 @@
   });
 
   window.addEventListener("keydown", event => {
+    if (event.key === "Escape" && lasso.phase === "aim") {
+      lasso.cancel();
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     if (event.key === "Escape" && (spearCharge || pickCharge)) {
       pickCharge = spearCharge = null;
       event.preventDefault();
@@ -6008,6 +6209,7 @@
   });
   window.addEventListener("blur", () => { unlock(); spearPickup = null; });
   window.addEventListener("blur", () => {
+    lasso.cancel();
     pickCharge = spearCharge = null;
     bowCharge = null;
     keys.clear();
@@ -6017,6 +6219,7 @@
     stopFootsteps();
   });
   window.addEventListener("pagehide", () => {
+    lasso.cancel();
     stopFootsteps();
     storePosition();
   });
@@ -6030,6 +6233,7 @@
     defense.update(performance.now(), true);
     rain.update(performance.now(), true);
     if (document.hidden) {
+      lasso.cancel();
       bowCharge = null;
       if (rain.pending) rain.clear();
       if (swingKind === "bow") swingEffectPending = false;
@@ -6129,12 +6333,24 @@
       mapTest.environment.advance(dt, player, world.nodes, message => combatNotice(now, message));
     }
     pursue(now);
+    if (!modalOpen() && !changing && !document.hidden) approachCaravan(dt);
     update(dt, now);
     if (!walking || running || !mustafaWalks[player.facing]) mustafaWalkDistance = 0;
-    if (city.landscape?.config?.wildMustang && !modalOpen() && !changing && !document.hidden) {
-      const horse = city.landscape.mustang ??= city.landscape.config.wildMustang(city, resourceBlocks);
-      horse.update(dt, player);
+    const casting = lasso.phase && validLasso();
+    let horse, afterContact = 0;
+    const chasePaused = lasso.chase && (gameMenu.open || modalOpen());
+    if (city.landscape?.config?.wildMustang && !mounts.meadowTamed && !chasePaused && !modalOpen() && !changing && !document.hidden) {
+      horse = city.landscape.mustang ??= city.landscape.config.wildMustang(city,resourceBlocks,Math.random,dashHazard);
+      // A fleeing Mustang can cross the whole neck radius during one frame.
+      // Split that frame at impact so the hit test sees the same pose at 30 and 60 FPS.
+      afterContact = Math.min(dt,Math.max(0,(now-lasso.arrival)/1000));
+      horse.update(dt-afterContact, player);
     }
+    if (casting) {
+      if (chasePaused) lasso.pause(now);
+      else lasso.update(now,dt);
+    }
+    if (afterContact > 0) horse.update(afterContact, player);
     if (herds) {
       if (!modalOpen() && !changing && !document.hidden) herds.update(dt, now, player, state.minute);
     } else {
@@ -6227,6 +6443,7 @@
     if (rangeHud.hidden === rangeVisible) rangeHud.hidden = !rangeVisible;
     special.updateHud(kind, !riding() && (kind !== "bow" || hasArrows), rain.pending && kind === "bow");
     if (!notice.hidden && now >= noticeUntil) notice.hidden = true;
+    lassoPanel(lasso.chase);
     updateHudVisibility(camera, player);
     if (!changing && now - previousMapSave >= 1000) {
       previousMapSave = now;

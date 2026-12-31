@@ -19,19 +19,93 @@ window.KervanciMeadow = (() => {
     return { type: "water", id, x, y, points, radius };
   }
 
+  // Source x, y and collar angle in degrees per frame, before scaling and mirroring.
+  const neckFrames = {
+    k: [
+      120,37,0, 120,39,0, 120,41,0, 120,42,0, 120,43,0, 120,44,0, 120,44,0, 120,43,0,
+      120,41,0, 120,39,0, 120,37,0, 120,36,0, 120,35,0, 120,36,0, 120,37,0, 120,39,0,
+      120,40,0, 120,42,0, 120,43,0, 120,44,0, 120,44,0, 120,42,0, 120,41,0, 120,38,0,
+      120,37,0, 120,35,0, 120,35,0, 120,36,0, 120,37,0, 120,39,0, 120,40,0, 120,42,0,
+      120,43,0, 120,44,0, 120,44,0, 120,42,0, 120,41,0, 120,38,0, 120,37,0, 120,35,0,
+      120,35,0, 120,37,0, 120,38,0, 120,40,0, 120,41,0, 120,43,0, 120,44,0, 120,44,0,
+    ],
+    kd: [
+      138,36,33, 140,39,33, 140,40,33, 142,41,33, 142,41,33, 142,39,33, 140,37,33, 140,35,33,
+      140,34,33, 140,34,33, 140,34,33, 140,36,33, 141,38,33, 142,40,33, 144,42,33, 144,43,33,
+      144,42,33, 144,40,33, 143,39,33, 141,36,33, 140,36,33, 140,35,33, 140,34,33, 140,36,33,
+      142,37,33, 142,40,33, 143,41,33, 144,43,33, 144,42,33, 144,40,33, 143,39,33, 142,36,33,
+      140,36,33, 140,34,33, 140,34,33, 140,36,33, 142,38,33, 142,40,33, 144,41,33, 144,43,33,
+      144,43,33, 144,41,33, 144,39,33, 142,37,33, 141,36,33, 140,35,33, 140,35,33, 140,36,33,
+    ],
+    d: [
+      135,49,42, 135,51,42, 137,52,42, 137,54,42, 139,55,42, 139,57,42, 139,57,42, 141,56,42,
+      139,55,42, 139,53,42, 138,52,42, 137,49,42, 135,48,42, 135,48,42, 135,47,42, 135,49,42,
+      137,50,42, 137,52,42, 137,53,42, 139,56,42, 139,57,42, 141,56,42, 141,55,42, 139,53,42,
+      139,53,42, 137,49,42, 137,49,42, 135,48,42, 135,48,42, 135,49,42, 135,50,42, 137,52,42,
+      137,53,42, 139,56,42, 139,57,42, 139,56,42, 139,55,42, 139,53,42, 139,52,42, 137,49,42,
+      137,49,42, 135,48,42, 135,48,42, 135,49,42, 135,50,42, 137,52,42, 137,53,42, 139,56,42,
+      139,57,42, 141,56,42, 139,55,42, 139,53,42, 139,53,42, 137,49,42, 137,49,42, 135,48,42,
+      135,48,42, 135,49,42, 135,49,42, 137,52,42, 137,53,42, 139,55,42, 139,56,42, 139,57,42,
+    ],
+    gd: [
+      132,46,34, 132,49,34, 132,50,34, 134,49,34, 134,48,34, 132,45,34, 132,43,34, 130,41,34,
+      128,40,34, 128,39,34, 128,40,34, 130,42,34, 130,44,34, 132,46,34, 132,47,34, 133,50,34,
+      134,50,34, 134,48,34, 132,47,34, 131,44,34, 130,42,34, 130,40,34, 128,39,34, 128,41,34,
+      130,41,34, 130,45,34, 130,45,34, 132,48,34, 132,50,34, 134,49,34, 134,48,34, 132,45,34,
+      132,44,34, 130,40,34, 130,40,34, 128,39,34, 128,41,34, 130,43,34, 130,44,34, 132,47,34,
+      132,49,34, 134,50,34, 134,50,34, 133,48,34, 132,45,34, 130,42,34, 130,41,34, 128,40,34,
+    ],
+    g: [
+      119,54,0, 119,56,0, 119,57,0, 119,60,0, 119,62,0, 119,64,0, 119,64,0, 119,62,0,
+      119,61,0, 119,58,0, 119,58,0, 119,54,0, 119,53,0, 119,52,0, 119,53,0, 119,55,0,
+      119,57,0, 119,59,0, 119,61,0, 119,63,0, 119,63,0, 119,61,0, 119,60,0, 119,58,0,
+      119,57,0, 119,54,0, 119,53,0, 119,52,0, 119,52,0, 119,55,0, 119,56,0, 119,59,0,
+      119,60,0, 119,63,0, 119,63,0, 119,62,0, 119,61,0, 119,59,0, 119,58,0, 119,56,0,
+      119,54,0, 119,52,0, 119,52,0, 119,54,0, 119,55,0, 119,58,0, 119,59,0, 119,62,0,
+    ],
+    sahlan: [
+      138,53,40, 138,53,40, 138,53,40, 138,54,43, 138,54,43, 138,54,43, 139,53,42, 138,48,36,
+      133,46,34, 129,42,31, 126,41,28, 122,37,23, 121,36,17, 119,33,12, 118,31,8, 118,30,4,
+      117,36,4, 117,36,3, 117,35,3, 117,33,3, 117,33,3, 117,33,3, 117,33,3, 117,33,3,
+      116,34,3, 117,34,3, 117,34,5, 119,35,9, 119,36,12, 120,37,14, 121,37,18, 122,39,20,
+      123,40,24, 125,43,26, 126,44,27, 131,49,38, 136,52,48, 141,57,61, 147,61,75, 151,70,97,
+      150,70,102, 151,72,108, 151,72,107, 151,72,106, 150,73,109, 150,73,108, 149,73,106, 148,73,105,
+      146,69,100, 146,67,97, 146,66,95, 145,61,79, 142,58,65, 133,50,46, 129,47,30, 126,44,20,
+      125,43,20, 124,41,19, 123,41,18, 123,40,15, 123,40,15, 123,40,15, 124,41,15, 124,41,15,
+      123,43,18, 125,44,21, 126,46,23, 128,47,26, 128,47,25, 128,47,25, 128,47,25, 128,47,25,
+      130,47,32, 131,46,32, 131,46,32, 133,47,32, 134,49,35, 136,51,36, 138,53,39, 139,54,40,
+    ],
+    donus: [
+      74,39,5, 75,40,14, 76,40,18, 77,40,24, 79,41,28, 82,41,37, 87,42,43, 92,42,44,
+      95,41,43, 93,41,38, 90,41,30, 88,40,33, 90,42,17, 84,42,13, 80,44,7, 74,46,0,
+      71,47,0, 72,47,0, 74,45,6, 75,44,10, 74,45,14, 73,45,17, 75,44,18, 78,43,27,
+      94,42,43, 93,42,40, 92,42,30, 90,41,26, 89,40,23, 86,40,18, 84,40,12, 74,40,4,
+    ],
+  };
+
   // One non-combat animal per meadow. The route supplies its own entrance.
-  function wildMustang(map, blocked, random = Math.random) {
+  function wildMustang(map, blocked, random = Math.random, hazard = ()=>false) {
     const { entry } = map.landscape.config;
     const side = entry.x < map.width / 2 ? 1 : -1;
     const home = { x: entry.x + side * 255, y: entry.y - 85 };
-    const horse = { ...home, state: "roam", facing: side > 0 ? 2 : 6, update, draw };
+    const horse = { ...home, type:"mustang", wild:true, catchable:true, owner:null,
+      state: "roam", facing: side > 0 ? 2 : 6, update, draw, neck, attach, pull, release, evade };
     const sheets = {};
+    let held = false, dash = null;
+    function sheet(key) {
+      if (!sheets[key]) {
+        const image = sheets[key] = new Image();
+        image.src = "../../../assets/image/hayvan/horse_mustang_ozel/"+key+".webp";
+      }
+      return sheets[key];
+    }
+    sheet("sahlan");
     const turns = new Image();
     turns.src = "../../../assets/image/hayvan/horse_mustang_ozel/donus.webp";
     let bearing = horse.facing, turnFrame = -1, turnMirror = false;
-    function rotate(dt, target) {
+    function rotate(dt, target, rate=5) {
       const delta = (target-bearing+12)%8-4;
-      const step = Math.sign(delta)*Math.min(Math.abs(delta),dt*5);
+      const step = Math.sign(delta)*Math.min(Math.abs(delta),dt*rate);
       const before = bearing;
       bearing = (bearing+step+8)%8;
       horse.facing = Math.round(bearing)%8;
@@ -78,16 +152,130 @@ window.KervanciMeadow = (() => {
       if (Math.abs(Math.sin(best-preferred)) > .1) detour = Math.sign(Math.sin(best-preferred));
       return best;
     }
+    function attach() {
+      if (held) return false;
+      held = true;
+      for (const key of new Set(dirs)) sheet(key);
+      return true;
+    }
+    function rear(player) {
+      if (horse.state === "rear") return;
+      horse.state = "rear";
+      turnFrame = -1;
+      phase = 0;
+      // Avoid flipping an east/west-facing animal across the knot on contact.
+      flip = held && horse.facing%4 !== 0 ? horse.facing>4 : horse.x > player.x;
+    }
+    function pull(player,dx,dy) {
+      if (!held) return;
+      rear(player);
+      const steps = Math.ceil(Math.hypot(dx,dy)/2);
+      for (let i=0;i<steps;i++) {
+        const x = horse.x+dx/steps, y = horse.y+dy/steps;
+        if (!clear(x,y)) return false;
+        horse.x = x;
+        horse.y = y;
+      }
+      return true;
+    }
+    function release(escaped) {
+      held = false;
+      probe = turn = 0;
+      if (dash || escaped) {
+        horse.state = "flee";
+        remaining = 2;
+        turnFrame = -1;
+      }
+      dash = null;
+    }
+    // Choose a clear corridor before committing to a burst. Prefer a bend away
+    // from the rider, but take a shorter path if the meadow closes in.
+    function planDash(player,rules) {
+      const previous = dash?.index;
+      const away = Math.atan2(horse.y-player.y,horse.x-player.x);
+      const duration = Math.max(rules.minRunSeconds,rules.runSeconds);
+      const number = (dash?.number ?? 0)+1;
+      const speed = rules.runSpeed*rules.unitsPerMetre*(1+rules.speedVariation*Math.sin(number*2.4));
+      const reach = speed*duration + rules.turnSpeed*rules.unitsPerMetre*rules.turnSeconds;
+      let best = -Infinity, index = horse.facing, seconds=duration;
+      for (let i=0;i<8;i++) {
+        const angle = (i-2)*Math.PI/4;
+        const ux=Math.cos(angle), uy=Math.sin(angle);
+        let free=0, danger=false;
+        for (let d=12;d<reach+24;d+=24) {
+          const x=horse.x+ux*d, y=horse.y+uy*d;
+          if (!clear(x,y) || Math.hypot(x-player.x,y-player.y)<55) break;
+          if (hazard(x,y)) danger=true;
+          free=d;
+        }
+        const alignment=Math.cos(angle-away);
+        const bend = previous==null ? 0 : Math.abs((i-previous+12)%8-4);
+        const available=(free-rules.turnSpeed*rules.unitsPerMetre*rules.turnSeconds)/speed;
+        const score = Math.min(1,available/rules.minRunSeconds)*5 + alignment*1.6 +
+          (bend===1 ? 1.1 : bend===2 ? .35 : 0) + .08*Math.sin(number*3+i) - (danger ? 2 : 0);
+        if (free>0 && score>best) {
+          best=score;
+          index=i;
+          seconds=Math.max(rules.minRunSeconds,Math.min(available,duration));
+        }
+      }
+      dash = {index,number,speed,duration:seconds,started:dash?.started ?? false,
+        preview:rules.turnSeconds,elapsed:0,turnRate:Math.abs((index-bearing+12)%8-4)/rules.turnSeconds};
+    }
+    function evade(dt,player,rules,elapsed) {
+      if (!held) return;
+      if (horse.state==="rear") {
+        if (phase < 5-rules.turnSeconds || elapsed < rules.recoverySeconds) return;
+        horse.state="bolting";
+        bearing=horse.facing=flip ? 6 : 2;
+        phase=0;
+      }
+      if (!dash || dash.done) planDash(player,rules);
+      const turning=dash.preview>1e-9;
+      const seconds=Math.min(dt,turning ? dash.preview : dash.duration-dash.elapsed);
+      if (turning) {
+        dash.preview-=seconds;
+        rotate(seconds,dash.index,dash.turnRate);
+      } else {
+        dash.started=true;
+        turnFrame=-1;
+        bearing=horse.facing=dash.index;
+      }
+      const slow=rules.turnSpeed*rules.unitsPerMetre;
+      const ramp=Math.min(1,(dash.elapsed+seconds/2)/rules.accelerationSeconds);
+      const speed=turning ? slow : slow+(dash.speed-slow)*ramp;
+      heading=(bearing-2)*Math.PI/4;
+      const length=seconds*speed, steps=Math.ceil(length/5);
+      const dx=Math.cos(heading)*length/steps, dy=Math.sin(heading)*length/steps;
+      let moved=0;
+      for (let i=0;i<steps;i++) {
+        if (!clear(horse.x+dx,horse.y+dy)) break;
+        horse.x+=dx;
+        horse.y+=dy;
+        moved+=length/steps;
+      }
+      phase+=moved/185;
+      const result={mode:turning ? "turn" : "run", started:dash.started, seconds, moved};
+      if (!turning) {
+        if (moved+1e-6<length) {
+          dash.done=result.interrupted=true;
+        } else {
+          dash.elapsed+=seconds;
+          if (dash.elapsed+1e-9>=dash.duration) dash.done=result.finished=true;
+        }
+      }
+      return result;
+    }
     function update(dt,player) {
       if (dt <= 0) return;
+      if (held) {
+        // Hold the contact pose during tightening, then play one rear to its last frame.
+        if (horse.state === "rear") phase = Math.min(4.999,phase+dt);
+        return;
+      }
       const dx = horse.x-player.x, dy = horse.y-player.y;
       const distance = Math.hypot(dx,dy);
-      if (horse.state === "roam" && distance < 155) {
-        horse.state = "rear";
-        turnFrame = -1;
-        phase = 0;
-        flip = dx > 0;
-      }
+      if (horse.state === "roam" && distance < 155) rear(player);
       if (horse.state === "rear") {
         phase += dt;
         if (phase < 5) return;
@@ -137,43 +325,41 @@ window.KervanciMeadow = (() => {
       horse.y = y;
       phase += dt*(escape ? 1.2 : .55);
     }
-    function draw(ctx) {
+    // Hit testing and rendering must sample exactly the same animation pose.
+    function visual() {
       if (turnFrame >= 0 && turns.naturalWidth) {
-        ctx.save();
-        ctx.translate(horse.x,horse.y);
-        ctx.scale(turnMirror ? -1 : 1,1);
-        ctx.fillStyle = "#27150852";
-        ctx.beginPath();
-        ctx.ellipse(0,0,16+21*Math.abs(Math.sin(bearing*Math.PI/4)),7,0,0,Math.PI*2);
-        ctx.fill();
-        ctx.drawImage(turns,turnFrame%8*144,Math.floor(turnFrame/8)*112,144,112,-72,-96,144,112);
-        ctx.restore();
-        return;
+        return {key:"donus", image:turns, frame:turnFrame, mirror:turnMirror,
+          cx:72,foot:96,scale:1,w:144,h:112,shadow:16+21*Math.abs(Math.sin(bearing*Math.PI/4))};
       }
       const rear = horse.state === "rear";
       const key = rear ? "sahlan" : dirs[horse.facing];
-      if (!sheets[key]) {
-        const image = sheets[key] = new Image();
-        image.src = "../../../assets/image/hayvan/horse_mustang_ozel/"+key+".webp";
-      }
-      const image = sheets[key];
-      if (!image.naturalWidth) return;
       const ms = phase*1000, t = ms%250;
       const frame = (Math.floor(ms/250)*4 + (t<60 ? 0 : t<130 ? 1 : t<190 ? 2 : 3)) %
         (rear ? 80 : key==="d" ? 64 : 48);
       const mirror = rear ? flip : horse.facing>4;
+      const [cx,foot,height] = poses[key];
+      return {key,image:sheet(key),frame,mirror,cx,foot,scale:(rear ? 82 : 73)/height,
+        w:240,h:135,shadow:key==="g" || key==="k" ? 16 : 37};
+    }
+    function neck() {
+      const {key,image,frame,mirror,cx,foot,scale} = visual();
+      if (!image.naturalWidth) return null;
+      const data = neckFrames[key], i = frame*3, sign = mirror ? -1 : 1;
+      return {x:horse.x+(data[i]-cx)*scale*sign, y:horse.y+(data[i+1]-foot)*scale,
+        angle:data[i+2]*sign*Math.PI/180, radius:key==="donus" ? 7 : 10*scale};
+    }
+    function draw(ctx) {
+      const {image,frame,mirror,cx,foot,scale,w,h,shadow} = visual();
+      if (!image.naturalWidth) return;
       ctx.save();
       ctx.translate(horse.x, horse.y);
-      const [cx,foot,height] = poses[key];
-      const scale = (rear ? 82 : 73)/height;
       ctx.scale(mirror ? -1 : 1,1);
       ctx.fillStyle = "#27150852";
       ctx.beginPath();
-      ctx.ellipse(0,0,key==="g" || key==="k" ? 16 : 37,7,0,0,Math.PI*2);
+      ctx.ellipse(0,0,shadow,7,0,0,Math.PI*2);
       ctx.fill();
       ctx.scale(scale,scale);
-      ctx.drawImage(image, frame%8*240, Math.floor(frame/8)*135,240,135,
-        -cx,-foot,240,135);
+      ctx.drawImage(image, frame%8*w, Math.floor(frame/8)*h,w,h,-cx,-foot,w,h);
       ctx.restore();
     }
     return horse;

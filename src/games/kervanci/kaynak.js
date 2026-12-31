@@ -20,6 +20,7 @@
     bow: { name: "Ahşap yay", grams: 800, icon: "silah/yays/T1-yay-ahsap.png", tool: "bow", bowTier: 1 },
     arrow: { name: "Ahşap ok", grams: 30, icon: "silah/ok-ahsap.png" },
     spear: { name: "Ahşap mızrak", grams: 1100, icon: "silah/mizrak-ahsap.png" },
+    lasso: { name: "Kement", weapon: "lasso", grams: 500, icon: "davranis/kement/kement.jpg" },
     wood: { name: "Odun", grams: 1000, icon: "kaynak/odun.png" },
     food: { name: "Berry", grams: 100, icon: "kaynak/berry.png" }
   };
@@ -1513,12 +1514,13 @@
         const stack = shield ? equippedShield() : equippedWeapon();
         const item = items[stack?.kind];
         slot.dataset.weapon = item?.weapon || "";
-        slot.dataset.broken = String(Boolean(item && !durability(stack)));
+        slot.dataset.broken = String(Boolean(item?.maxDurability && !durability(stack)));
         icon.hidden = !item;
         if (item) icon.src = assetRoot + item.icon;
         value.textContent = item ? (shield ? item.slashArmor + "/" + item.pierceArmor :
-          item.damage.toLocaleString("tr-TR", { maximumFractionDigits: 2 })) : "";
-        tier.textContent = item ? "T" + (item.shieldTier ?? item.weaponTier) : "";
+          item.damage?.toLocaleString("tr-TR", { maximumFractionDigits: 2 }) ?? "") : "";
+        const level = item?.shieldTier ?? item?.weaponTier;
+        tier.textContent = level ? "T" + level : "";
         const tooltip = item ? stackTooltip(stack) + "\nSağ tıkla çıkar" : label + " yuvası boş · " + label + " sürükle";
         if (parent.id === "equipment-hud") slot.dataset.tooltip = tooltip;
         else slot.title = tooltip;

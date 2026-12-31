@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="skills-ui.css?v=combat-rows">
   <link rel="stylesheet" href="demirci.css?v=craft-glow">
   <link rel="stylesheet" href="tarif-takip.css?v=compact-fee">
-  <link rel="stylesheet" href="ekran.css?v=durability">
+  <link rel="stylesheet" href="ekran.css?v=lasso-4">
   <link rel="stylesheet" href="hayvan-pazari.css?v=2">
   <link rel="stylesheet" href="cami.css?v=gecmis-1">
   <link rel="stylesheet" href="kalkan-ustasi.css?v=1">
@@ -31,14 +31,14 @@
   <script defer src="grafik.js?v=perf1"></script>
   <script defer src="cevre-cizimi.js?v=perf1"></script>
   <script defer src="kirsal-cevre.js?v=meadow"></script>
-  <script defer src="taif-cayirlari.js?v=wild-mustang-3"></script>
+  <script defer src="taif-cayirlari.js?v=wild-mustang-5"></script>
   <script defer src="taif-kirsali.js?v=small-birds-1"></script>
   <script defer src="taif-dunyasi.js?v=bird-feathers-1"></script>
   <script defer src="harita-testi.js?v=shared"></script>
   <script defer src="cami.js?v=stat-limit-1"></script>
   <script defer src="cam-devrilme.js?v=quarter-atlas"></script>
   <script defer src="agac-devrilme.js?v=tree-falls-t1-t5"></script>
-  <script defer src="kaynak.js?v=bird-feathers-1"></script>
+  <script defer src="kaynak.js?v=lasso-1"></script>
   <script defer src="kalkan-ustasi.js?v=1"></script>
   <script defer src="demirci.js?v=shield-workshop-1"></script>
   <script defer src="tarif-takip.js?v=shield-tracking-1"></script>
@@ -64,12 +64,13 @@
   <script defer src="pars-animasyonu.js"></script>
   <script defer src="aslan-govde.js"></script>
   <script defer src="ekran.js?v=stable-follow"></script>
-  <script defer src="binekler.js?v=2"></script>
+  <script defer src="binekler.js?v=3"></script>
   <script defer src="hayvan-pazari.js?v=2"></script>
   <script defer src="oturma.js?v=move1"></script>
   <script defer src="eskiya-2-kareler.js"></script>
   <script defer src="eskiya-2.js"></script>
-  <script defer src="kervanci.js?v=extra-vfx-1"></script>
+  <script defer src="kement.js?v=4"></script>
+  <script defer src="kervanci.js?v=lasso-3"></script>
   <script defer src="harita-paneli.js?v=tree-cap"></script>
   <script defer src="dunya-haritasi.js?v=shared"></script>
   <script defer src="cevre-paneli.js?v=mount-market-2"></script>
@@ -156,6 +157,13 @@
     </div>
     <div class="map">
       <canvas aria-label="Taif haritası"></canvas>
+      <aside id="lasso-panel" aria-label="Mustang ehlileştirme" hidden>
+        <img src="../../../assets/image/hayvan/yeni_hayvan/pazar/mustang.png" alt="">
+        <div class="lasso-line"><strong>Mustang</strong><span data-runs></span></div>
+        <div class="lasso-line"><b data-cue></b><span data-gap></span></div>
+        <div class="lasso-line"><span>Sakinlik</span><progress aria-label="Sakinlik"></progress><span data-calm></span></div>
+        <div class="lasso-line"><span data-stage></span><span data-warning></span></div>
+      </aside>
       <div id="skill-ready-notice" role="status" hidden></div>
       <div class="caravan-hud">
         <p id="caravan-water-status" role="status" hidden></p>
