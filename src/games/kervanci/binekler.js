@@ -44,7 +44,7 @@ window.KervanciMounts = (() => {
       "devekusu", 650, 2.30, 90, 15, 8, 5, -15, 20, 10, -25, -20, 5),
     elephant: species("other", "Fil", "Yürüyen Kale",
       "En yüksek yük kapasitesine sahiptir. Yavaş ilerler ve çok su tüketir.",
-      "fil", 1500, .90, 500, 50, 6, 0, -10, 0, -20, -15, 15, 0)
+      "fil", 1500, .90, 1000, 50, 6, 0, -10, 0, -20, -15, 15, 0)
   };
   const forMount = mount => catalog[mount?.type] ?? catalog.donkey;
   const resale = animal => Math.floor(animal.price * .75);

@@ -19,9 +19,9 @@ window.KervanciArrowDrops = {
   create() {
     const drops = [];
     const lifetime = 30000;
-    function drop(x, y, angle, now, drawY = y, groundAngle = angle) {
+    function drop(x, y, angle, now, drawY = y, groundAngle = angle, kind = "arrow") {
       if (![x, y, angle, now, drawY, groundAngle].every(Number.isFinite)) return;
-      drops.push({ x, y, angle, groundAngle, drawY, expires: now + lifetime });
+      drops.push({ x, y, angle, groundAngle, drawY, kind, expires: now + lifetime });
     }
     function update(now, player, addArrow) {
       for (let i = drops.length - 1; i >= 0; i--) {
@@ -29,7 +29,7 @@ window.KervanciArrowDrops = {
         if (now >= entry.expires) {
           drops.splice(i, 1);
         } else if (player && touches(entry, player)) {
-          if (addArrow() > 0) drops.splice(i, 1);
+          if (addArrow(entry.kind || "arrow") > 0) drops.splice(i, 1);
         }
       }
     }

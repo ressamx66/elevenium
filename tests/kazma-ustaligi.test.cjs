@@ -166,7 +166,7 @@ test("Kazma kullanımı önceki ustalıkla açılır, XP ilgili kazmaya yazılı
   const rock = { kind: "stone", hp: 3 };
   assert.equal(game.skillLevel("pickaxe"), 0);
   assert.equal(game.canUsePickaxe("pickaxe"), true);
-  assert.equal(game.craftTool("pickaxe2"), "invalid");
+  assert.equal(game.craftTool("pickaxe2"), "locked");
   assert.equal(game.collect(rock, 1000, "pickaxe2"), false);
   assert.equal(rock.hp, 3);
   assert.equal(game.upgradeMiningSkill("pickaxe"), "xp");
@@ -185,16 +185,21 @@ test("Kazma kullanımı önceki ustalıkla açılır, XP ilgili kazmaya yazılı
   assert.equal(game.upgradeMiningSkill("pickaxe2"), "xp");
 });
 
-test("T1–T2 atölye tarifleri kaldırılır, pazar fiyatı ve eski siparişlerin iadesi korunur", () => {
+test("T1 kişisel, T2 çadır üretimi ve eski siparişlerin iadesi korunur", () => {
   const { game, state } = createGame();
   game.toolOrders.axe2 = { wood: 20, stone: 20, axe: 1 };
   for (const family of ["axe", "pickaxe"]) {
     for (const tier of [1, 2]) {
       const tool = family + (tier === 1 ? "" : tier);
       assert.ok(game.items[tool].marketPrice > 0);
-      for (const kind of [tool, family + "Head" + tier, family + "Handle" + tier]) {
-        assert.equal(game.craftTool(kind), "invalid");
+      if (tier === 1) {
+        assert.ok(game.selfToolRecipes[tool]);
+        assert.equal(game.craftTool(tool), "invalid");
+      } else {
+        assert.equal(game.toolRecipes[tool].shop, "fieldworkshop");
       }
+      for (const kind of [family + "Head" + tier, family + "Handle" + tier])
+        assert.equal(game.craftTool(kind), "invalid");
     }
   }
   assert.equal(game.refundTool("axe2"), "ok");

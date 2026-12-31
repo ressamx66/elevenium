@@ -20,7 +20,7 @@
     bow: { name: "Ahşap yay", grams: 800, icon: "silah/yays/T1-yay-ahsap.png", tool: "bow", bowTier: 1 },
     arrow: { name: "Ahşap ok", grams: 30, icon: "silah/ok-ahsap.png" },
     spear: { name: "Ahşap mızrak", grams: 1100, icon: "silah/mizrak-ahsap.png" },
-    lasso: { name: "Kement", weapon: "lasso", grams: 500, icon: "davranis/kement/kement.jpg" },
+    lasso: { name: "Kement", weapon: "lasso", grams: 500, icon: "davranis/kement/kement.png" },
     wood: { name: "Odun", grams: 1000, icon: "kaynak/odun.png" },
     food: { name: "Berry", grams: 100, icon: "kaynak/berry.png" }
   };
@@ -36,7 +36,7 @@
   ];
   birdFeathers.forEach(([id, name, file], index) => {
     const tier = index + 1;
-    items[id] = { name: name + " tüyü", tier, grams: 15,
+    items[id] = { name: name + " teleği", tier, grams: 15,
       icon: "kaynak/kus_tuyler/T" + tier + "-" + file + ".png" };
   });
   const bowMaterials = [
@@ -126,7 +126,7 @@
     const id = "intestine" + tier;
     animalIntestines[type] = id;
     items[id] = { name: name + " bağırsağı", tier, grams: 150, knifeLoot: true,
-      icon: "kaynak/bagirsak/t" + tier + "-bgs_" + file + ".jpg" };
+      icon: "kaynak/bagirsak/t" + tier + "-bgs_" + file + ".png" };
   }
   // Stable resource IDs keep existing map nodes and inventory stacks compatible.
   // Each row pairs the inventory icon with the map sprite and its world dimensions.
@@ -181,6 +181,8 @@
   const lastMiningXp = {};
   const toolOrders = world.toolOrders ||= {};
   const toolRecipes = {};
+  const selfToolRecipes = {};
+  const fieldToolRecipes = {};
   const toolPrices = [10, 25, 60, 120, 250, 500, 900, 1800];
   const axeMaterials = [
     { wood1: 10 },
@@ -208,6 +210,10 @@
       tool.marketPrice = price * 4;
       items[head] = { name: tool.name + " başı", grams: 650, icon: "alet/parcalar/" + head + ".png" };
       items[handle] = { name: "T" + tier + " " + label + " sapı", grams: 350, icon: "alet/parcalar/handle" + tier + ".png" };
+      if (tier === 1) selfToolRecipes[kind] = { needs: { wood1: 15 }, price: 3 };
+      if (tier === 2) toolRecipes[kind] = {
+        category: "Aletler", family, shop: "fieldworkshop", needs: { wood2: 30, stone: 75 }, price: 7
+      };
       if (tier <= 2) continue;
       toolRecipes[head] = {
         category: "Aletler", family, shop: tier >= 7 ? "jeweler" : "blacksmith",
@@ -246,16 +252,45 @@
     const category = "Yay ve Oklar";
     items[bow].marketPrice = price * 4;
     const partArt = "silah/yays/govde/ty" + tier;
-    items[limbs] = { name: "T" + tier + " Yay kolu çifti", grams: 500, icon: partArt + "-kol.jpg" };
-    items[grip] = { name: "T" + tier + " Yay kabzası", grams: 250, icon: partArt + "-kabza.jpg" };
-    items[string] = { name: "T" + tier + " Yay kirişi", grams: 50, icon: partArt + "-kırıs.jpg" };
+    items[limbs] = { name: "T" + tier + " Yay kolu çifti", grams: 500, icon: partArt + "-kol.png" };
+    items[grip] = { name: "T" + tier + " Yay kabzası", grams: 250, icon: partArt + "-kabza.png" };
+    items[string] = { name: "T" + tier + " Yay kirişi", grams: 50, icon: partArt + "-kiris.png" };
     toolRecipes[limbs] = { category, shop: "carpenter", needs: { [wood]: tier * 2 }, price: Math.ceil(price / 4) };
     toolRecipes[grip] = { category, shop: "fletcher",
       needs: { [gripMaterial]: tier }, price: Math.ceil(price / 4) };
     toolRecipes[string] = { category, shop: "fletcher", needs: { [stringMaterial]: 1 }, price: Math.ceil(price / 4) };
     toolRecipes[bow] = { category, shop: "fletcher", needs: { [limbs]: 1, [grip]: 1, [string]: 1 }, price: Math.ceil(price / 4) };
   }
+  // Arrow parts are game inventory items. Each matching set produces a stack
+  // of five arrows, consistent with the legacy wooden-arrow recipe.
+  const arrowPartMaterials = ["wood1", "stone", "bronzeBar", "ironBar",
+    "silverBar", "goldBar", "cutAgate", "cutDiamond"];
+  const arrowMaterials = ["Ahşap", "Taş", "Tunç", "Demir", "Gümüş", "Altın", "Akik", "Elmas"];
+  const arrowRecipes = [];
+  for (let tier = 1; tier <= 8; tier++) {
+    const tip = "arrowTip" + tier, shaft = "arrowShaft" + tier;
+    const feather = "arrowFletching" + tier, endam = "endam" + tier;
+    const art = "silah/oks/parcalar/t" + tier + "-";
+    const telek = birdFeathers[tier - 1][0];
+    const selfCraft = tier <= 2;
+    const fee = selfCraft ? 0 : Math.ceil(toolPrices[tier - 1] / 20);
+    items[tip] = { name: "T" + tier + " " + arrowMaterials[tier - 1] + " temren", tier, grams: 8, icon: art + "temren.png" };
+    items[shaft] = { name: "T" + tier + " şaft", tier, grams: 12, icon: art + "saft.png" };
+    items[feather] = { name: "T" + tier + " tüy", tier, grams: 3, icon: art + "tuy.png" };
+    items[endam] = { name: "T" + tier + " " + arrowMaterials[tier - 1] + " endam", tier,
+      grams: 30, icon: art + "endam.png", material: "arrow", arrowMarket: true,
+      marketPrice: Math.max(1, Math.ceil((tier * tier) / 2)) };
+    const common = { category: "Yay ve Oklar", price: fee };
+    toolRecipes[tip] = { ...common, shop: selfCraft ? "inventory" : tier >= 7 ? "jeweler" : "blacksmith",
+      needs: { [arrowPartMaterials[tier - 1]]: 1 } };
+    toolRecipes[shaft] = { ...common, shop: selfCraft ? "inventory" : "carpenter", needs: { ["wood" + tier]: 1 } };
+    toolRecipes[feather] = { ...common, shop: selfCraft ? "inventory" : "fletcher", needs: { [telek]: 1 } };
+    toolRecipes[endam] = { ...common, shop: selfCraft ? "inventory" : "fletcher",
+      needs: { [tip]: 1, [shaft]: 1, [feather]: 1 }, amount: 5 };
+    arrowRecipes.push({ tier, tip, shaft, feather, endam, selfCraft });
+  }
   const knifeIconMaterials = ["ahsap", "stone", "tunc", "demir", "gumus", "altin", "akik", "dia"];
+  const selfShieldRecipes = {};
   const spearWeights = [800, 1100, 1300, 1450, 1550, 1650, 1750, 1850];
   const swordWeights = [650, 900, 1100, 1200, 1300, 1400, 1500, 1600];
   for (const [index, [material, shieldWeight, price, fee, needs]] of equipmentTiers.entries()) {
@@ -275,10 +310,33 @@
     const knifeNeeds = Object.fromEntries(Object.entries(needs).map(([resource, amount]) =>
       [resource, Math.round(amount / 2)]));
     toolRecipes[shield] = { category: "Kalkanlar", shop: "shieldmaster", needs, price: fee };
+    // Hand crafting uses extra supplies and a small consumables cost.
+    selfShieldRecipes[shield] = {
+      needs: Object.fromEntries(Object.entries(needs).map(([id, amount]) => [id, Math.ceil(amount * 1.5)])),
+      price: Math.ceil(fee / 4)
+    };
     toolRecipes[sword] = { category: "Yakın Dövüş Silahları", shop: "swordmaster", needs, price: fee };
     toolRecipes[spear] = { category: "Yakın Dövüş Silahları", shop: "spearmaster", needs, price: fee };
     toolRecipes[knife] = { category: "Yakın Dövüş Silahları", shop: "knifemaster", needs: knifeNeeds, price: fee };
   }
+  // Alternative game recipes keep the city workshops available.
+  // Personal and field recipes spend extra resources compared with the city.
+  const extraCost = needs => Object.fromEntries(Object.entries(needs).map(([id, n]) => [id, Math.ceil(n * 1.5)]));
+  for (const family of ["sword", "spear", "knife", "bow", "shield"]) {
+    const first = family === "bow" ? "bow" : family === "shield" ? "shield1" : family + "1";
+    const second = family + "2";
+    const cityFirst = toolRecipes[first], citySecond = toolRecipes[second];
+    const baseFirst = family === "bow" ? { wood1: 12, wildPalmFiber: 2 } : cityFirst.needs;
+    const baseSecond = family === "bow" ? { wood2: 20, stone: 12, oasisFlaxFiber: 2 } : citySecond.needs;
+    if (family !== "shield") selfToolRecipes[first] = {
+      needs: extraCost(baseFirst), price: Math.max(1, Math.ceil((cityFirst.price || 0) / 2))
+    };
+    fieldToolRecipes[second] = {
+      category: citySecond.category, shop: "fieldworkshop",
+      needs: extraCost(baseSecond), price: Math.max(1, (citySecond.price || 0) * 2)
+    };
+  }
+  toolRecipes.lasso = { category: "Av Malzemeleri", shop: "hunter", needs: { wildPalmFiber: 20 }, price: 0 };
   const weaponUses = { sword: 240, knife: 360, spear: 200, bow: 200 };
   // Keep full precision through tier scaling, distance and armor.
   for (const [kind, item] of Object.entries(items)) {
@@ -630,7 +688,7 @@
     Object.assign(items, {
       gameMeat: { name: "Av eti", grams: 500, icon: "kaynak/av-eti.svg" },
       hide: { name: "Ham deri", grams: 450, icon: "kaynak/av-deri.svg" },
-      plume: { name: "Akbaba tüyü", grams: 15, icon: "kaynak/av-tuy.svg" },
+      plume: { name: "Akbaba teleği", grams: 15, icon: "kaynak/av-tuy.svg" },
       venom: { name: "Zehir kesesi", grams: 50, icon: "kaynak/av-zehir.svg" }
     });
   }
@@ -967,7 +1025,6 @@
   }
 
   const recipes = {
-    arrow: { wood: 1, amount: 5 },
     spear: { wood: 3, amount: 1 }
   };
 
@@ -988,6 +1045,18 @@
     if (Object.entries(needs).some(([kind, amount]) => count(kind, cargo) < amount)) return false;
     removeItems([world.quick, world.bag, ...cargo], needs);
     return true;
+  }
+
+  // Keep the ammunition identity when a fired arrow is recovered.
+  function takeArrow() {
+    for (const group of [world.quick, world.bag]) {
+      const index = group.findIndex(stack => matchesMaterial(stack, "arrow"));
+      if (index < 0) continue;
+      const kind = group[index].kind;
+      removeFromStack(group, index, 1);
+      return kind;
+    }
+    return null;
   }
 
   function removeFromStack(slots, index, amount) {
@@ -1023,11 +1092,12 @@
 
   // Preview, deposit and craft share the same inventory and capacity checks.
   // Only auto (legacy workshops) may turn a failed craft into a partial deposit.
-  function toolTransaction(kind, cargo, mode, material) {
-    const recipe = toolRecipes[kind];
+  function toolTransaction(kind, cargo, mode, material, personal = false, field = false) {
+    const recipe = personal ? selfShieldRecipes[kind] || selfToolRecipes[kind] : field && fieldToolRecipes[kind] || toolRecipes[kind];
     if (!recipe) return "invalid";
     if (!canUsePickaxe(kind)) return "locked";
-    const stored = toolOrders[kind] || {};
+    const orderKey = personal ? "self:" + kind : field && fieldToolRecipes[kind] ? "field:" + kind : kind;
+    const stored = toolOrders[orderKey] || {};
     const inventories = [world.quick, world.bag, ...cargo];
     const groups = inventories.map(group => group.map(stack => stack && { ...stack }));
     const contributed = { ...stored };
@@ -1043,7 +1113,7 @@
     const complete = Object.entries(recipe.needs).every(([input, required]) => contributed[input] >= required);
     const crafted = mode !== "deliver" && complete && state.dirhem >= recipe.price;
     if (crafted) {
-      if (!placeCraftOutput(groups, kind, 1, cargo)) return "full";
+      if (!placeCraftOutput(groups, kind, recipe.amount || 1, cargo)) return "full";
       if (mode === "preview") return "ok";
       state.dirhem -= recipe.price;
       // Materials already delivered under an older recipe remain available for refund.
@@ -1052,12 +1122,12 @@
         const remaining = amount - (recipe.needs[input] || 0);
         if (remaining > 0) surplus[input] = remaining;
       }
-      if (Object.keys(surplus).length) toolOrders[kind] = surplus;
-      else delete toolOrders[kind];
+      if (Object.keys(surplus).length) toolOrders[orderKey] = surplus;
+      else delete toolOrders[orderKey];
     } else {
       if (mode === "preview" || mode === "craft") return complete ? "money" : "missing";
       if (!changed) return complete && mode === "auto" ? "money" : "missing";
-      toolOrders[kind] = contributed;
+      toolOrders[orderKey] = contributed;
     }
     inventories.forEach((group, index) => group.splice(0, group.length, ...groups[index]));
     save();
@@ -1689,9 +1759,19 @@
   window.KervanciKaynak = { durability, wearRecord, spendWear, wearEquipment, blockWithShield, takeEquippedWeapon, recoverEquipment, equippedWeapon, activeShieldTier, damageAfterArmor, settings, treeSettings, treeDrops, treeCutProfile, updateTrees, items, kinds, world, assetRoot, collect, miningDuration, refill, weight, addItem,
     treeTiers, bindTrees, treeWoodKinds, treeXp, resourceRadius, resourceHitRadius,
     itemRoom, storeItem, formatWeight, stackTooltip,
-    transfer, transferDepot, bag, select, stackWeight, count, consume, render, getStack, connectDepot, moveBagView,
+    transfer, transferDepot, bag, select, stackWeight, count, consume, takeArrow, render, getStack, connectDepot, moveBagView,
     recipes, craftAtCarpenter, processing, processAtStation, fitQuantity,
-    toolRecipes, toolOrders, craftTool, refundTool, animalIntestines, equippedShield,
+    toolRecipes, toolOrders, craftTool, refundTool, animalIntestines, equippedShield, arrowRecipes, selfShieldRecipes, selfToolRecipes, fieldToolRecipes,
+    fieldOrderKey: kind => fieldToolRecipes[kind] ? "field:" + kind : kind,
+    fieldTransaction: (kind, cargo = [], mode = "craft", material) => toolTransaction(kind, cargo, mode, material, false, true),
+    previewSelfTool: kind => toolTransaction(kind, [], "preview", undefined, true),
+    craftSelfTool: kind => toolTransaction(kind, [], "craft", undefined, true),
+    saveSelfToolMaterials: kind => toolTransaction(kind, [], "deliver", undefined, true),
+    refundSelfTool: kind => refundTool("self:" + kind),
+    previewSelfShield: kind => toolTransaction(kind, [], "preview", undefined, true),
+    craftSelfShield: kind => toolTransaction(kind, [], "craft", undefined, true),
+    saveSelfShieldMaterials: kind => toolTransaction(kind, [], "deliver", undefined, true),
+    refundSelfShield: kind => refundTool("self:" + kind),
     previewTool: (kind, cargo = []) => toolTransaction(kind, cargo, "preview"),
     deliverTool: (kind, cargo = [], material) => toolTransaction(kind, cargo, "deliver", material),
     completeTool: (kind, cargo = []) => toolTransaction(kind, cargo, "craft"),

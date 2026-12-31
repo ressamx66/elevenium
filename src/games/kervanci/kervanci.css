@@ -379,6 +379,32 @@ kbd { margin-inline-start: .35rem; color: #f1bd79; }
 #bag-dialog[open]:has(#mount-picker[hidden]) { grid-template-rows: auto minmax(0, 1fr) auto; }
 #bag-dialog::backdrop { background: #160e08a3; }
 #bag-dialog [hidden] { display: none; }
+#endam-crafting, #shield-self-crafting, #tool-self-crafting {
+  margin: 8px 0;
+  padding: 9px;
+  border: 1px solid #8b6340;
+  border-radius: 8px;
+  color: #f4d096;
+  background: #24180f80;
+}
+#endam-crafting summary, #shield-self-crafting summary, #tool-self-crafting summary { cursor: pointer; font-weight: 700; }
+#endam-crafting p, #shield-self-crafting p, #tool-self-crafting p { margin: 6px 0; font-size: .85rem; }
+#shield-self-crafting label { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.shield-self-recipe { display: grid; gap: 4px; font-size: .85rem; }
+.shield-self-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.shield-self-actions button { padding: 4px 8px; }
+.endam-recipes h4 { margin: 9px 0 3px; }
+.endam-row {
+  display: grid;
+  grid-template-columns: 42px 1fr auto;
+  align-items: center;
+  gap: 3px 7px;
+  padding: 5px 0;
+  border-top: 1px solid #8b634066;
+}
+.endam-row img { width: 42px; height: 28px; object-fit: contain; }
+.endam-row small { grid-column: 2 / -1; color: #d3b892; }
+.endam-row button { padding: 4px 9px; }
 .cargo-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; }
 #bag-title { color: #ffe0a5; font-size: clamp(21px, 3vw, 30px); }
 #bag-dialog button { color: inherit; }

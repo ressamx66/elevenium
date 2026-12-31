@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Kervancı — Taif</title>
-  <link rel="stylesheet" href="kervanci.css?v=mosque-2">
+  <link rel="stylesheet" href="kervanci.css?v=uretim-cadiri-1">
   <link rel="stylesheet" href="ticaret.css?v=caravan-slots">
   <link rel="stylesheet" href="skills-ui.css?v=combat-rows">
   <link rel="stylesheet" href="demirci.css?v=craft-glow">
@@ -38,9 +38,13 @@
   <script defer src="cami.js?v=stat-limit-1"></script>
   <script defer src="cam-devrilme.js?v=quarter-atlas"></script>
   <script defer src="agac-devrilme.js?v=tree-falls-t1-t5"></script>
-  <script defer src="kaynak.js?v=lasso-1"></script>
+  <script defer src="kaynak.js?v=ekipman-uretimi-2"></script>
+  <script defer src="uretim-cadiri.js?v=2"></script>
+  <script defer src="alet-canta.js?v=2"></script>
+  <script defer src="endam-canta.js?v=1"></script>
+  <script defer src="kalkan-canta.js?v=1"></script>
   <script defer src="kalkan-ustasi.js?v=1"></script>
-  <script defer src="demirci.js?v=shield-workshop-1"></script>
+  <script defer src="demirci.js?v=ekipman-uretimi-2"></script>
   <script defer src="tarif-takip.js?v=shield-tracking-1"></script>
   <script defer src="han.js?v=mount-water-status"></script>
   <script defer src="hanci.js?v=taif-inn"></script>
@@ -50,7 +54,7 @@
   <script defer src="ozel-saldiri.js?v=weapon-vfx-1"></script>
   <script defer src="sifa.js?v=healing-2"></script>
   <script defer src="defans.js?v=armor-islami-1"></script>
-  <script defer src="ok-toplama.js?v=pickup"></script>
+  <script defer src="ok-toplama.js?v=endam-1"></script>
   <script defer src="ok-yorungesi.js?v=range-damage"></script>
   <script defer src="ganimet.js?v=1"></script>
   <script defer src="gezgin-kervan.js?v=stock-refresh"></script>
@@ -70,7 +74,7 @@
   <script defer src="eskiya-2-kareler.js"></script>
   <script defer src="eskiya-2.js"></script>
   <script defer src="kement.js?v=4"></script>
-  <script defer src="kervanci.js?v=lasso-5"></script>
+  <script defer src="kervanci.js?v=ekipman-uretimi-2"></script>
   <script defer src="harita-paneli.js?v=tree-cap"></script>
   <script defer src="dunya-haritasi.js?v=shared"></script>
   <script defer src="cevre-paneli.js?v=mount-market-2"></script>
@@ -307,6 +311,9 @@
       <header class="waterskin-market-heading"><h3>Yaylar</h3></header>
       <p id="bow-market-feedback" class="waterskin-market-hint" role="status" hidden></p>
       <div id="bow-market-grid" class="waterskin-market-grid"></div>
+      <header class="waterskin-market-heading"><h3>Endamlar</h3></header>
+      <p id="arrow-market-feedback" class="waterskin-market-hint" role="status" hidden></p>
+      <div id="arrow-market-grid" class="waterskin-market-grid"></div>
     </section>
     <section id="workshop-panel" aria-label="Atölye tarifleri" hidden>
       <div class="smith-toolbar">
@@ -491,6 +498,28 @@
         <h3 id="cargo-bag-title">Çantan <span id="caravan-load-total" class="caravan-load-total"></span></h3>
         <div class="cargo-scroll" id="bag-home">
           <div id="equipment-bag" class="equipment-pair" role="group" aria-label="Kuşanılan ekipman"></div>
+          <details id="tool-self-crafting">
+            <summary>Kendi ekipmanını üret · T1</summary>
+            <div class="tool-self-recipes"></div>
+            <p class="tool-self-feedback" role="status"></p>
+          </details>
+          <details id="endam-crafting">
+            <summary>Endam üretimi · T1–T2</summary>
+            <p>Temren, şaft ve tüyü üretip aynı seviyedeki parçaları endam hâline getir.</p>
+            <div class="endam-recipes"></div>
+            <p class="endam-feedback" role="status"></p>
+          </details>
+          <details id="shield-self-crafting">
+            <summary>Kendi kalkanını üret</summary>
+            <label>Kalkan seviyesi <select aria-label="Kalkan seviyesi"></select></label>
+            <div class="shield-self-recipe"></div>
+            <div class="shield-self-actions">
+              <button type="button" data-action="craft">Üret</button>
+              <button type="button" data-action="save">Malzeme ayır</button>
+              <button type="button" data-action="refund">Geri al</button>
+            </div>
+            <p class="shield-self-feedback" role="status"></p>
+          </details>
           <div class="bag-weight-row">
             <p id="bag-weight"></p>
             <button id="honey-slot" type="button" title="Buraya bal veya acı biberden en fazla 5 adet bırak.">

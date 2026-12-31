@@ -70,7 +70,8 @@ window.KervanciWorkshop = {
 
     function recipeCard(kind, recipe, cargo, crafting) {
       const item = harvest.items[kind];
-      const stored = crafting ? harvest.toolOrders[kind] || {} : {};
+      const field = shop === "fieldworkshop" && Boolean(harvest.fieldToolRecipes[kind]);
+      const stored = crafting ? harvest.toolOrders[field ? harvest.fieldOrderKey(kind) : kind] || {} : {};
       const card = create("article", "smith-card");
       card.dataset.recipeId = kind;
       card.tabIndex = -1;
@@ -78,7 +79,8 @@ window.KervanciWorkshop = {
       const tier = item.tool === "pickaxe" || item.tool === "axe" ? Number(kind.match(/\d+$/)?.[0] || 1) : null;
       const owned = tier !== null && harvest.count(kind, cargo) > 0;
       title.append(icon(item.icon), create("span", owned ? "smith-owned" : "",
-        tier !== null ? tier + "-" + item.name : (crafting ? "" : "1 × ") + item.name));
+        tier !== null ? tier + "-" + item.name :
+          (!crafting || recipe.amount > 1 ? (recipe.amount || 1) + " × " : "") + item.name));
       const materials = create("ul", "smith-materials");
       let hasMaterials = true;
       let canDeliver = false;
@@ -121,7 +123,9 @@ window.KervanciWorkshop = {
         if (parent) card.append(create("p", unlocked ? "smith-enough" : "smith-warning",
           harvest.items[parent].name + " ustalığı 6/6 (" + harvest.skillLevel(parent) + "/6)"));
         card.append(create("p", "smith-fee", "Üretim bedeli · " + format.format(recipe.price) + " dirhem"));
-        const craft = text => () => finish(harvest.craftTool(kind, getCargo()), {
+        const craft = text => () => finish(field
+          ? harvest.fieldTransaction(kind, getCargo(), text === "Malzeme teslim et" ? "deliver" : "craft")
+          : harvest.craftTool(kind, getCargo()), {
           ok: item.name + " üretildi.",
           partial: canPay ? "Malzemeler teslim edildi." : "Malzemeler teslim edildi. Üretim için dirhem yetersiz.",
           money: "Üretim ücreti için yeterli dirhemin yok.",
@@ -134,7 +138,7 @@ window.KervanciWorkshop = {
         if (!canPay) card.append(create("p", "smith-warning", "Dirhem yetersiz."));
         if (unlocked && !canCraft && canDeliver) run("Malzeme teslim et", craft("Malzeme teslim et"), false);
         if (Object.values(stored).some(Boolean)) {
-          run("Malzemeyi geri al", () => finish(harvest.refundTool(kind), {
+          run("Malzemeyi geri al", () => finish(harvest.refundTool(field ? harvest.fieldOrderKey(kind) : kind), {
             ok: "Teslim edilen malzemeler geri alındı.",
             partial: "Çantaya sığan malzemeler geri alındı.",
             full: "Malzemeleri geri almak için çantanda yeterli yer yok."
@@ -147,9 +151,11 @@ window.KervanciWorkshop = {
           full: "Envanterde yeterli yer yok."
         }, kind + " İşle"), !hasMaterials, "Malzeme yetersiz.");
       }
-      const track = button(tracker.isTracked(kind) ? "Eksikleri Göster" : "Takip Et", () => tracker.track(kind));
-      track.className = "smith-track";
-      actions.append(track);
+      if (!field) {
+        const track = button(tracker.isTracked(kind) ? "Eksikleri Göster" : "Takip Et", () => tracker.track(kind));
+        track.className = "smith-track";
+        actions.append(track);
+      }
       card.append(actions);
       return card;
     }
@@ -202,17 +208,22 @@ window.KervanciWorkshop = {
         swordmaster: "Kılıç üretimi",
         spearmaster: "Mızrak üretimi",
         knifemaster: "Bıçak üretimi",
-        fletcher: "Yay kabzası, kirişi ve montajı"
+        fletcher: "Yay ve endam üretimi",
+        hunter: "Avcı üretimi",
+        fieldworkshop: "T1 Üretim Çadırı · T2"
       }[shop];
       const workshopGuides = {
         blacksmith: "T3–T6 alet başları ve külçeler burada üretilir. Yay kabzası için gereken külçeyi Okçuya götür.",
         jeweler: "T7–T8 alet başları burada üretilir. Yay kabzası için akiki veya elması burada işlettirip Okçuya götür.",
         carpenter: "Balta ve kazma sapları ile T1–T8 yay kolu çiftleri burada üretilir. Yay kollarını Okçuya, kazma parçalarını Madenciye götür. Balta montajı burada yapılır.",
         miner: "T3–T8 kazma montajı için aynı tier kazma başı ve sapı getir.",
-        fletcher: "Kabza için tarifteki malzemeyi getir. Külçeleri Demircide, akik ve elması Kuyumcuda işlettir. T1–T4 kiriş için bitki lifi, T5–T8 için hayvan bağırsağı getir. Bağırsak için ilgili hayvanı mızrakla avla, ardından bıçakla topla. Yay montajı için aynı tier kol çifti, kabza ve kiriş gerekir."
+        fletcher: "Kabza için tarifteki malzemeyi getir. Külçeleri Demircide, akik ve elması Kuyumcuda işlettir. T1–T4 kiriş için bitki lifi, T5–T8 için hayvan bağırsağı getir. Bağırsak için ilgili hayvanı mızrakla avla, ardından bıçakla topla. Yay montajı için aynı tier kol çifti, kabza ve kiriş gerekir.",
+        hunter: "Kement için 20 yabani hurma lifi getir.",
+        fieldworkshop: "T2 alet ve silah tarifleri burada ek malzeme ve sarf gideriyle üretilir. Malzemeleri parça parça teslim edebilirsin."
       };
-      const shopRecipes = Object.entries(harvest.toolRecipes).filter(([, recipe]) =>
-        (recipe.shop ?? "blacksmith") === shop);
+      const shopRecipes = shop === "fieldworkshop"
+        ? [...Object.entries(harvest.toolRecipes).filter(([, recipe]) => recipe.shop === shop), ...Object.entries(harvest.fieldToolRecipes)]
+        : Object.entries(harvest.toolRecipes).filter(([, recipe]) => (recipe.shop ?? "blacksmith") === shop);
       const query = normalize(search.value.trim());
       balance.textContent = "🪙 " + format.format(state.dirhem) + " dirhem";
       balance.hidden = false;
@@ -223,6 +234,13 @@ window.KervanciWorkshop = {
       const crafting = isSmith && station.id === "forge" && !query;
       hint.hidden = !crafting && !specialistTitle && !isCarpenter && !isJeweler;
       hint.textContent = workshopGuides[shop] || "Malzemeleri parça parça teslim edebilirsin. Ücret, üretim tamamlandığında alınır.";
+      const endamGuide = {
+        blacksmith: " T3–T6 temrenleri burada üretip Okçuya götür.",
+        jeweler: " T7–T8 temrenleri burada üretip Okçuya götür.",
+        carpenter: " T3–T8 şaftları burada üretip Okçuya götür.",
+        fletcher: " Telekten tüy üret. Aynı tier temren, şaft ve tüy ile 5 endam üret. T1–T2 üretimi çantadan yapılır."
+      }[shop];
+      if (endamGuide) hint.textContent += endamGuide;
       categoryNav.hidden = !crafting;
       categoryNav.replaceChildren();
       toolNav.hidden = !crafting || selectedCategory !== "Aletler";

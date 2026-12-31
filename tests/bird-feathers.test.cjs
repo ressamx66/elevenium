@@ -31,7 +31,7 @@ test("Sekiz kuş kendi tüyünü verir ve tüyler envanterde ayrı PNG kullanır
     assert.equal(fauna.species[type].tier, tier);
     assert.ok(fauna.species[type].loot[id] >= 1);
     const item = inventory.items[id];
-    assert.equal(item.name, name + " tüyü");
+    assert.equal(item.name, name + " teleği");
     assert.equal(item.tier, tier);
     const file = join(__dirname, "../assets/image", item.icon);
     assert.ok(existsSync(file));

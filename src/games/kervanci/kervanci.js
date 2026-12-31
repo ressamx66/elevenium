@@ -793,6 +793,11 @@
     floors.set("taif", townFloor);
   }
   const buildingImages = new Map();
+  const fieldTentImage = new Image();
+  fieldTentImage.src = assetRoot + "MAP/t1-uretim_cadiri_sprite.png";
+  function currentFieldTent() {
+    return window.KervanciUretimCadiri?.placeFor(world, shared ? null : window.KervanciKirsal?.id) || null;
+  }
   function loadBuildings(mapId, map) {
     for (const place of map.places) {
       if (!place.image) continue;
@@ -1633,7 +1638,8 @@
     if (!piercing && enemies.some(target => enemyVisible(target) &&
         Math.hypot(x - target.x, y - target.y) < r + target.radius)) return true;
     const solids = world.map === "taif" ? citySolids : city.places;
-    return solids.some(box => {
+    const tent = currentFieldTent();
+    return (tent ? [...solids, tent] : solids).some(box => {
       const dx = x - box.x - clamp(x - box.x, box.w);
       const dy = y - box.y - clamp(y - box.y, box.h);
       return dx * dx + dy * dy < r * r;
@@ -1748,7 +1754,7 @@
   const waterskinGrid = waterskinMarket.querySelector(".waterskin-market-grid");
   const waterskinFeedback = document.getElementById("waterskin-market-feedback");
   const waterskinBalance = document.getElementById("waterskin-market-balance");
-  const equipmentMarket = new Map(["shield", "sword", "spear", "knife", "axe", "pickaxe", "bow"].map(group => [group, {
+  const equipmentMarket = new Map(["shield", "sword", "spear", "knife", "axe", "pickaxe", "bow", "arrow"].map(group => [group, {
     grid: document.getElementById(group + "-market-grid"),
     feedback: document.getElementById(group + "-market-feedback")
   }]));
@@ -1817,7 +1823,7 @@
     waterskinGrid.append(card);
   }
   for (const [kind, item] of Object.entries(harvest.items)) {
-    const section = equipmentMarket.get(item.marketGroup ?? item.tool);
+    const section = equipmentMarket.get(item.arrowMarket ? "arrow" : item.marketGroup ?? item.tool);
     if (!section) continue;
     const cost = item.marketPrice ?? item.price;
     const { grid, feedback } = section;
@@ -1940,7 +1946,9 @@
     if (lasso.phase === "aim" && pointer) aimLasso();
     const exit = (session ? session.gates : [city.exit, city.eastExit]).find(entry =>
       entry && Math.hypot(player.x - entry.x, player.y - entry.y) <= 66);
-    const place = exit || mapTest?.environment.nearWater(player.x, player.y) || city.places.find(placeIsNear);
+    const tent = currentFieldTent();
+    const place = exit || (tent && placeIsNear(tent) ? tent : null) ||
+      mapTest?.environment.nearWater(player.x, player.y) || city.places.find(placeIsNear);
     if (place !== nearby) {
       nearby = place;
       prompt.hidden = !place;
@@ -1951,6 +1959,7 @@
   }
 
   function placeIsNear(place) {
+    if (place.id === "fieldworkshop") return window.KervanciUretimCadiri.entranceContains(place, player.x, player.y, player.radius);
     if (place.id === "well") {
       const x = player.x - clamp(player.x - place.x, place.w) - place.x;
       const y = player.y - clamp(player.y - place.y, place.h) - place.y;
@@ -2064,6 +2073,23 @@
     }
   }
 
+  function drawFieldTent(tent) {
+    const { x, y, w, h } = tent;
+    ctx.save();
+    ctx.fillStyle = "#38271845";
+    ctx.beginPath();
+    ctx.ellipse(x + w / 2, y + h - 9, w * .46, h * .12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (fieldTentImage.complete && fieldTentImage.naturalWidth) {
+      if (player.x > x && player.x < x + w && player.y > y - 35 && player.y < y + h - 12)
+        ctx.globalAlpha = .48;
+      ctx.drawImage(fieldTentImage, x, y, w, h);
+    } else {
+      drawPlace(ctx, tent);
+    }
+    ctx.restore();
+  }
+
   function drawEntrance(place) {
     const { x, y, w, h } = place;
     const center = x + w / 2;
@@ -2074,7 +2100,12 @@
     if (!session?.expedition) ctx.fillText(placeName(place), center, y - 10);
     ctx.strokeStyle = nearby === place ? "#fff2a9" : "#7d563bb0";
     ctx.lineWidth = 2;
-    ctx.strokeRect(center - 46, y + h + 4, 92, 68);
+    if (place.id === "fieldworkshop") {
+      const e = window.KervanciUretimCadiri.entrance(place);
+      ctx.beginPath();
+      ctx.ellipse(e.x, e.y, e.rx, e.ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else ctx.strokeRect(center - 46, y + h + 4, 92, 68);
   }
 
   function splitMountLegs(image, rig) {
@@ -3356,14 +3387,15 @@
 
   function looseArrow(now, path = null) {
     if (!path && !rain.pending) return;
-    if (!harvest.consume({ arrow: 1 })) {
+    const ammo = harvest.takeArrow();
+    if (!ammo) {
       if (rain.pending) rain.clear();
       showNoArrows(now);
       return;
     }
     const wear = harvest.wearRecord(harvest.equippedWeapon());
     if (path) {
-      arrows.push({ path, progress: 0, damage: harvest.items[selectedItem()].damage, wear });
+      arrows.push({ path, progress: 0, damage: harvest.items[selectedItem()].damage, wear, ammo });
     } else {
       const origin = bowAim(1);
       const tip = arrowLength - bowStringX(1);
@@ -3545,7 +3577,7 @@
       const end = bowTrajectory.point(path, t);
       if (!arrow.spear) {
         if (hitEnemy && wildlife.includes(target)) attachWildlifeArrow(target, end, now);
-        else arrowDrops.drop(end.x, end.groundY, end.angle, now, end.y, Math.atan2(path.dy, path.dx));
+        else arrowDrops.drop(end.x, end.groundY, end.angle, now, end.y, Math.atan2(path.dy, path.dx), arrow.ammo);
       }
       arrows.splice(i, 1);
       if (hitEnemy) {
@@ -4903,6 +4935,9 @@
     const showEnemy = (enemyVisible() || (world.map === "rural" && enemyDeath)) &&
       (!city.landscape || inView(enemy.x, enemy.y, 150));
     const actors = nodes.map(node => ({ y: node.y, node }));
+    const fieldTent = currentFieldTent();
+    if (fieldTent && inView(fieldTent.x + fieldTent.w / 2, fieldTent.y + fieldTent.h / 2, 200))
+      actors.push({ y: fieldTent.y + fieldTent.h, draw: () => drawFieldTent(fieldTent) });
     city.landscape?.actors(actors, ctx, camera, player, now, drawTree, wallNow);
     for (const horse of debugMustangs.get(city) || []) {
       if (inView(horse.x,horse.y,115)) actors.push({y:horse.y,draw:()=>{
@@ -5086,6 +5121,7 @@
       }
       ctx.restore();
     }
+    if (fieldTent && inView(fieldTent.x + fieldTent.w / 2, fieldTent.y, 200)) drawEntrance(fieldTent);
     session?.drawSigns?.(ctx, camera, player);
     ctx.restore();
   }
@@ -5843,7 +5879,9 @@
       location.className = "recipe-location";
       const head = Object.keys(recipe.needs).find(id => harvest.toolRecipes[id]?.family === family);
       const headShop = harvest.toolRecipes[head]?.shop === "jeweler" ? "Kuyumcuda" : "Demircide";
-      location.textContent = family === "bow"
+      location.textContent = recipe.shop === "fieldworkshop"
+        ? "T2 · Taif Kırsalı veya Taif Çayırları’ndaki T1 Üretim Çadırı."
+        : family === "bow"
         ? "Kol çiftini Marangozda, kabza ve kirişi Okçuda yaptır. Üç parçayı Okçuda birleştir."
         : (recipe.shop === "miner" ? "Madenci" : "Marangoz") +
         " · Baş " + headShop + ", sap Marangozda üretilir.";
@@ -5929,6 +5967,7 @@
     }
   });
   window.addEventListener("kervanci-inventory", () => {
+    dirhemLabel.textContent = state.dirhem + " dirhem";
     if (lasso.phase) validLasso();
     renderCaravanLoad();
     if (dialog.open && !workshopPanel.hidden) workshopUi.render();
@@ -6204,7 +6243,7 @@
         startDrinking(performance.now());
         return;
       }
-      if (["blacksmith", "jeweler", "carpenter", "miner", "shieldmaster", "swordmaster", "spearmaster", "knifemaster", "fletcher"].includes(nearby.id)) {
+      if (["blacksmith", "jeweler", "carpenter", "miner", "shieldmaster", "swordmaster", "spearmaster", "knifemaster", "fletcher", "fieldworkshop", "hunter"].includes(nearby.id)) {
         openWorkshop(nearby);
         return;
       }
@@ -6458,8 +6497,8 @@
         }
       }
     }
-    arrowDrops.update(now, !playerBusy() && !document.hidden ? player : null, () => {
-      const added = harvest.addItem("arrow");
+    arrowDrops.update(now, !playerBusy() && !document.hidden ? player : null, kind => {
+      const added = harvest.addItem(kind);
       if (added) combatNotice(now, "+1 ok");
       return added;
     });
