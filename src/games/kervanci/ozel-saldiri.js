@@ -158,7 +158,28 @@ window.KervanciSpecial = (() => {
     return { start, update, updateHud, remaining, clear() { active = null; }, get active() { return active; } };
   }
 
+  const trailSheets = {};
+  function drawAnimatedTrail(ctx, a) {
+    if (!window.Image) return false;
+    let sheet = trailSheets[a.kind];
+    if (!sheet) {
+      sheet = trailSheets[a.kind] = new window.Image();
+      sheet.src = "../../../assets/efekt/" + a.kind + "-special-48.webp";
+    }
+    if (!sheet.naturalWidth) return false;
+    const frame = Math.min(47, Math.floor(a.phase * 48));
+    ctx.save();
+    ctx.rotate(a.direction + Math.PI / 4);
+    ctx.globalCompositeOperation = "screen";
+    ctx.globalAlpha = 1 - a.recovery;
+    ctx.drawImage(sheet, frame % 8 * 240, Math.floor(frame / 8) * 135, 240, 135,
+      -85, -48, 170, 96);
+    ctx.restore();
+    return true;
+  }
+
   function drawTrail(ctx, a) {
+    if (drawAnimatedTrail(ctx, a)) return;
     ctx.save();
     ctx.globalAlpha = 1 - a.recovery;
     ctx.rotate(a.direction);

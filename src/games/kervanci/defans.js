@@ -3,6 +3,8 @@
 window.KervanciDefense = {
   create({ world, save }) {
     const cooldown = 30000, duration = 3000, dispersal = 450;
+    const sheet = typeof window.Image === "function" ? new window.Image() : null;
+    if (sheet) sheet.src = "../../../assets/efekt/armor-islami-48.webp";
     world.defenseMs = Math.max(0, Math.min(cooldown, Number(world.defenseMs) || 0));
     let previous = null, remaining = 0, fade = 0, elapsed = 0;
     function update(now, paused) {
@@ -43,6 +45,17 @@ window.KervanciDefense = {
       ctx.save();
       ctx.translate(player.x, player.y + centerY);
       ctx.globalAlpha = opacity;
+      if (sheet?.naturalWidth) {
+        const ms = Math.min(2999, elapsed);
+        const t = ms % 250;
+        const frame = Math.min(47, Math.floor(ms / 250) * 4 + (t < 60 ? 0 : t < 130 ? 1 : t < 190 ? 2 : 3));
+        const scale = mounted ? 1.45 : 1;
+        ctx.globalCompositeOperation = "screen";
+        ctx.drawImage(sheet, frame % 8 * 240, Math.floor(frame / 8) * 135, 240, 135,
+          -85 * scale, -48 * scale, 170 * scale, 96 * scale);
+        ctx.restore();
+        return;
+      }
       const glow = ctx.createRadialGradient(-w * .3, -h * .4, 1, 0, 0, h * 1.15);
       glow.addColorStop(0, "#e5fbff66");
       glow.addColorStop(.6, "#58b9f333");

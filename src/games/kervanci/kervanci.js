@@ -2339,6 +2339,27 @@
 
   const playerFootOffset = 15;
   // Original GIF timing repeats every four frames (60, 70, 60, 60 ms).
+  const extraEffects = {};
+  let honeyVisualAt = -Infinity;
+  function drawExtraEffect(key, elapsed, duration, x, y, angle = 0) {
+    if (elapsed < 0 || elapsed >= duration) return;
+    let sheet = extraEffects[key];
+    if (!sheet) {
+      sheet = extraEffects[key] = new Image();
+      sheet.src = "../../../assets/efekt/" + key + ".webp";
+    }
+    if (!sheet.naturalWidth) return;
+    const ms = elapsed / duration * 3000, t = ms % 250;
+    const frame = Math.min(47, Math.floor(ms / 250) * 4 + (t < 60 ? 0 : t < 130 ? 1 : t < 190 ? 2 : 3));
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.globalCompositeOperation = "screen";
+    ctx.globalAlpha = Math.min(1, (duration - elapsed) / (duration * .15));
+    ctx.drawImage(sheet, frame % 8 * 240, Math.floor(frame / 8) * 135, 240, 135, -85, -48, 170, 96);
+    ctx.restore();
+  }
+
   let chiliSheet;
   function drawChiliAura(wallNow) {
     if (!(world.chiliUntil > wallNow)) return;
@@ -2419,6 +2440,9 @@
       }
     }
     const height = 48;
+    if (kind === "knife" && !action && isSwinging(kind, now)) {
+      drawExtraEffect("knife-special-48", now - swungAt, clip.duration, 0, -5, swingFacing * Math.PI / 4 + Math.PI / 4);
+    }
     if (action) {
       ctx.save();
       if (isMustafa && (kind === "sword" || kind === "knife")) ctx.translate(0, -28);
@@ -4849,6 +4873,7 @@
     let actorIndex = 0;
     for (; actorIndex < actors.length && actors[actorIndex].y <= player.y; actorIndex++) drawActor(actors[actorIndex]);
     drawChiliAura(wallNow);
+    drawExtraEffect("honey-48", now - honeyVisualAt, 3000, player.x, player.y - 5);
     drawPlayer(now, leader);
     for (; actorIndex < actors.length; actorIndex++) drawActor(actors[actorIndex]);
     if (hoverTarget && targetVisible(hoverTarget) && hoverTarget !== lock?.enemy)
@@ -5844,7 +5869,10 @@
       event.preventDefault();
       const isChili = world.zSlotKind === "chili";
       const result = harvest.useZItem();
-      if (result === "ok") window.KervanciSpecialAudio.play("bite");
+      if (result === "ok") {
+        if (!isChili) honeyVisualAt = performance.now();
+        window.KervanciSpecialAudio.play("bite");
+      }
       combatNotice(performance.now(), isChili ? {
         ok: "Acı biber yedin · 20 saniye boyunca hareket hızı %25 artar.",
         active: "Acı biberin etkisi devam ediyor.", empty: "Z yuvasında acı biber yok."
