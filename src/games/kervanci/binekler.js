@@ -46,6 +46,24 @@ window.KervanciMounts = (() => {
       "En yüksek yük kapasitesine sahiptir. Yavaş ilerler ve çok su tüketir.",
       "fil", 1500, .90, 1000, 50, 6, 0, -10, 0, -20, -15, 15, 0)
   };
+  // Higher agility increases turning rate and reduces speed loss in bends.
+  const agility = { ostrich: 150, mustang: 95, chestnut: 85, blackHorse: 85, horse: 80,
+    bayHorse: 80, donkey: 55, camel: 45, bactrian: 35, elephant: 20 };
+  for (const [type, value] of Object.entries(agility)) catalog[type].agility = value;
+
+  function steer(animal, heading, desired, dt, sprinting = false) {
+    const difference = Math.atan2(Math.sin(desired - heading), Math.cos(desired - heading));
+    const rate = (.8 + animal.agility * .032) * (sprinting ? .82 : 1);
+    const turn = Math.min(Math.abs(difference), rate * Math.max(0, dt));
+    const next = heading + Math.sign(difference) * turn;
+    const remaining = Math.abs(difference) - turn;
+    // Pivot before moving when the requested direction is behind the mount.
+    const alignment = remaining >= Math.PI / 2 ? 0 : Math.cos(remaining) ** 2;
+    const loss = Math.max(.05, Math.min(.55, .12 + (110 - animal.agility) * .0035));
+    const bend = Math.min(1, Math.abs(difference) / (Math.PI / 2));
+    return { heading: next, remaining, speedFactor: alignment * (1 - loss * bend) };
+  }
+
   const forMount = mount => catalog[mount?.type] ?? catalog.donkey;
   const resale = animal => Math.floor(animal.price * .75);
   const periodAt = minute => minute < 360 || minute >= 1080 ? "night" : "day";
@@ -181,6 +199,6 @@ window.KervanciMounts = (() => {
     return true;
   }
 
-  return { catalog, limit, terrains, periods, forMount, resale, periodAt, terrainAt, speed,
+  return { catalog, limit, terrains, periods, steer, forMount, resale, periodAt, terrainAt, speed,
     waterPercent, waterSpeedFactor, travel, prepare, saleBlock, sell, buy, tameBlock, tameMustang, refreshMustang };
 })();

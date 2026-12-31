@@ -10,6 +10,7 @@ window.KervanciAnimalMarket = (() => {
     close: '<path d="m6 6 12 12M6 18 18 6"/>',
     sort: '<path d="M5 4v16l-3-3m3 3 3-3M10 5h12M10 11h9m-9 6h6"/>',
     compare: '<path d="M12 3v17m-5 1h10M3 7l9-2 9 2M5 7l-4 8a5 5 0 0 0 8 0L5 7Zm14 0-4 8a5 5 0 0 0 8 0l-4-8Z"/>',
+    agility: '<path d="M3 17c7 0 8-11 16-11m-5-3 5 3-3 5M3 21c9 0 10-5 17-6"/>',
     speed: '<path d="m9 3 11 9-11 9 4-9-4-9ZM3 6l5 6-5 6"/>',
     cargo: '<path d="M3 8h18l1 12H2zM8 8V6a4 4 0 0 1 8 0v2M7 12v4m10-4v4"/>',
     water: '<path d="M12 2c-2 4-7 9-7 13a7 7 0 1 0 14 0c0-4-5-9-7-13Zm-4 13a4 4 0 0 0 3 3"/>',
@@ -51,12 +52,13 @@ window.KervanciAnimalMarket = (() => {
 
   const animals = Object.values(catalog);
   const max = key => Math.max(...animals.map(a => a[key]));
-  const top = { speed: max("speed"), kg: max("capacityGrams") / 1000, water: max("waterLiters"), hours: max("waterHours") };
+  const top = { agility: max("agility"), speed: max("speed"), kg: max("capacityGrams") / 1000, water: max("waterLiters"), hours: max("waterHours") };
 
   function stats(animal) {
     const kg = animal.capacityGrams / 1000;
     return '<div class="stable-stats">' +
       stat("speed", "Hız", speed(animal.speed), animal.speed / top.speed) +
+      stat("agility", "Çeviklik", animal.agility, animal.agility / top.agility) +
       stat("cargo", "Yük", kg + " kg", kg / top.kg) +
       stat("water", "Su", animal.waterLiters + " L", animal.waterLiters / top.water) +
       stat("hours", "Dayanım", animal.waterHours + " sa", animal.waterHours / top.hours) + '</div>';
@@ -285,6 +287,7 @@ window.KervanciAnimalMarket = (() => {
       const rows = [
         row("Alış fiyatı", a => a.price, n => number.format(n) + " dirhem", true),
         row("Temel hız", a => a.speed, speed),
+        row("Çeviklik", a => a.agility, n => String(n)),
         row("Yük", a => a.capacityGrams, n => n / 1000 + " kg"),
         row("Su tüketimi", a => a.waterLiters, n => n + " L", true),
         row("Dayanıklılık", a => a.waterHours, n => n + " saat"),

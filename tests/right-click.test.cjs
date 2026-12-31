@@ -8,13 +8,16 @@ for (const mounted of [false,true]) test("Right click detour and keyboard overri
   const ctx = vm.createContext({
     window:{addEventListener:(_,fn)=>ctx.click=fn}, Image:class {}, document:{hidden:false},
     canvas:{getBoundingClientRect:noop}, screen:{pointerPosition:(_,__,e)=>e}, camera:{x:50,y:50},
-    performance:{now:()=>0}, suppressAimMenu:false,bowCharge:null,spearCharge:null,special:{}, playerBusy:()=>false,
-    player:{x:50,y:50,speed:100}, keys:new Set(), mapTest:null, selectedCharacter:"test",lasso:{locked:false},
+    combatNotice:noop, performance:{now:()=>0}, suppressAimMenu:false,bowCharge:null,spearCharge:null,special:{}, playerBusy:()=>false,
+    player:{x:50,y:50,speed:100,facing:0}, keys:new Set(), mapTest:null, selectedCharacter:"test",lasso:{locked:false},
     blocked:(x,y)=>x>=90 && x<=110 && Math.abs(y-50)<25,
-    riding:()=>mounted, mounts:{list:[{}],riding:0}, mountedTerrain:noop,mountSpecies:noop,ridingSpeed:()=>2,
+    riding:()=>mounted, mounts:{list:[{}],riding:0}, mountedTerrain:noop,mountSpecies:()=>ctx.window.KervanciMounts.catalog.horse,ridingSpeed:()=>2,
+    riddenSteering:null,
     caravanTrail:[1],session:null,travelWithCaravan:noop,advanceRide:noop,recordCaravanStep:noop,harvest:{movementSupplyMultiplier:()=>1},
     sprintKeys:[],moveOrder:null,standingAt:null
   });
+  vm.runInContext(read("binekler"),ctx);
+  ctx.binekler=ctx.window.KervanciMounts;
   vm.runInContext(read("oturma")+"; const sittingAnimation=window.KervanciOturma;",ctx);
   vm.runInContext(game.slice(game.indexOf('window.addEventListener("contextmenu"'),game.indexOf('window.addEventListener("pointerup"',game.indexOf('window.addEventListener("contextmenu"'))),ctx);
   vm.runInContext(game.slice(game.indexOf("function update(dt, now)"),game.indexOf("if (now >= nextRideDisplay"))+"}",ctx);
@@ -33,5 +36,10 @@ for (const mounted of [false,true]) test("Right click detour and keyboard overri
   ctx.keys.add("KeyA");
   ctx.update(.02,5000);
   assert.equal(ctx.moveOrder,null);
-  assert.equal(ctx.player.x,mounted?46:48);
+  if (mounted) {
+    const start = ctx.player.x;
+    for (let i=0;i<100;i++) ctx.update(.02,5020+i*20);
+    assert.ok(ctx.player.x < start);
+    assert.equal(ctx.player.facing,4);
+  } else assert.equal(ctx.player.x,48);
 });

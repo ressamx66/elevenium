@@ -315,6 +315,8 @@
     mountCaravanSpeed.textContent = "Kervan suyu " + format(water.current) + " / " + format(water.capacity) +
       " L · Ortalama hız " + format(average) + "×";
     heading.append(waterLabel, speedLabel);
+    const agilityLabel = document.createElement("small");
+    agilityLabel.textContent = "Çeviklik · " + species.agility;
     const bar = document.createElement("progress");
     bar.max = 100;
     bar.value = percentage;
@@ -337,7 +339,7 @@
     giveFull.disabled = caravanWaterLiters() <= 0 || travelledHours <= 0;
     giveFull.addEventListener("click", () => giveMountWater(species.waterLiters));
     waterActions.append(giveOne, giveFull);
-    mountWaterStatus.replaceChildren(heading, bar, details, waterActions);
+    mountWaterStatus.replaceChildren(heading, agilityLabel, bar, details, waterActions);
     mountSlots.replaceChildren();
     mounts.inventory.forEach((stack, index) => {
       const slot = document.createElement("button");
@@ -1861,11 +1863,12 @@
     grid.append(card);
   }
 
+  let riddenSteering = null;
   function update(dt, now) {
     if (riding() && !caravanTrail.length) seedCaravanTrail();
     walking = false;
     running = false;
-    if (playerBusy() || (lasso.chase && gameMenu.open)) return;
+    if (playerBusy() || (lasso.chase && gameMenu.open)) { riddenSteering = null; return; }
     const axis = (a, b) => Number(keys.has(a) || keys.has(b));
     let x = axis("KeyD", "ArrowRight") - axis("KeyA", "ArrowLeft");
     let y = axis("KeyS", "ArrowDown") - axis("KeyW", "ArrowUp");
@@ -1884,6 +1887,7 @@
     const terrain = mount && mountedTerrain(surface);
     const multiplier = mount ? ridingSpeed(mountSpecies(mount), surface, terrain) : (surface?.speed ?? 1);
     let distance = 0;
+    if (!mount || !(x || y) || special.active || spearCharge || lasso.locked) riddenSteering = null;
     if (spearCharge && pointer) {
       const dx = pointer.x + camera.x - player.x;
       const dy = pointer.y + camera.y - player.y;
@@ -1895,9 +1899,28 @@
     if (!special.active && !spearCharge && !lasso.locked && (x || y)) {
       const beforeX = player.x;
       const beforeY = player.y;
-      player.facing = (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
       const sprinting = !waypoint && sprintKeys.some(key => keys.has(key));
-      const speed = player.speed * multiplier * (sprinting ? sprintMultiplier : 1) * harvest.movementSupplyMultiplier();
+      let speed = player.speed * multiplier * (sprinting ? sprintMultiplier : 1) * harvest.movementSupplyMultiplier();
+      let steeringError = 0;
+      if (mount) {
+        if (riddenSteering?.mount !== mount) riddenSteering = { mount, heading: player.facing * Math.PI / 4 };
+        const desired = Math.atan2(y, x);
+        const turn = binekler.steer(mountSpecies(mount), riddenSteering.heading, desired, dt, sprinting);
+        riddenSteering.heading = turn.heading;
+        steeringError = turn.remaining;
+        player.facing = (Math.round(turn.heading / (Math.PI / 4)) % 8 + 8) % 8;
+        speed *= turn.speedFactor;
+        const length = Math.hypot(x, y);
+        if (waypoint) {
+          // Follow the collision-checked route exactly. Turn at corners before advancing.
+          if (steeringError > .12) speed = 0;
+        } else {
+          x = Math.cos(turn.heading) * length;
+          y = Math.sin(turn.heading) * length;
+        }
+      } else {
+        player.facing = (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
+      }
       const step = Math.min(waypoint ? 1 : Infinity, speed * dt / Math.hypot(x, y));
       // Fast mounts also test intermediate positions at low frame rates.
       const steps = mapTest ? Math.max(1, Math.ceil(speed * dt / 6)) : 1;
