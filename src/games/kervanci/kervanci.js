@@ -997,8 +997,9 @@
     target === deer ? world.map === "rural" && !deer.fall : enemyVisible(target);
   let enemyDeath = null;
   const selectedItem = () => harvest.equippedWeapon()?.kind;
+  const debugMustangs = new WeakMap();
   const lasso = window.KervanciLasso.create(assetRoot, {
-    targets: () => city.landscape?.mustang ? [city.landscape.mustang] : [],
+    targets: () => [city.landscape?.mustang,...(debugMustangs.get(city) || [])].filter(Boolean),
     onEscape: () => combatNotice(performance.now(),"Mustang kurtuldu. Yeniden deneyebilirsin."),
     onTame: joinMustang,
     clear: (from,to) => {
@@ -1013,14 +1014,19 @@
   });
   const lassoPanel = window.KervanciLasso.panel(document.getElementById("lasso-panel"));
   function joinMustang(horse) {
-    if (city.landscape?.mustang !== horse) return;
-    const slot = binekler.tameMustang(mounts);
+    const extras=debugMustangs.get(city);
+    if (city.landscape?.mustang !== horse && !extras?.includes(horse)) return;
+    const slot = binekler.tameMustang(mounts,city.landscape?.mustang !== horse);
     if (slot === null) return combatNotice(performance.now(),binekler.tameBlock(mounts));
     const mount = mounts.list[slot];
+    if (city.landscape?.mustang === horse) {
+      mounts.mustangReturnsAt = gameTime() + 1440;
+      mounts.mustangGeneration = (mounts.mustangGeneration || 0)+1;
+      delete city.landscape.mustang;
+    } else extras.splice(extras.indexOf(horse),1);
     horse.wild = horse.catchable = false;
     horse.state = "calm";
     horse.owner = mount.id;
-    delete city.landscape.mustang;
     // Walk the last clear rope segment, then merge into this slot on the existing trail.
     const rank = mounts.list.slice(0,slot+1).filter((m,i)=>m && i!==mounts.riding).length;
     joiningMustang = {mount,x:horse.x,y:horse.y,stride:0,index:horse.facing,
@@ -4898,6 +4904,13 @@
       (!city.landscape || inView(enemy.x, enemy.y, 150));
     const actors = nodes.map(node => ({ y: node.y, node }));
     city.landscape?.actors(actors, ctx, camera, player, now, drawTree, wallNow);
+    for (const horse of debugMustangs.get(city) || []) {
+      if (inView(horse.x,horse.y,115)) actors.push({y:horse.y,draw:()=>{
+        lasso.drawCollar(ctx,horse,false);
+        horse.draw(ctx);
+        lasso.drawCollar(ctx,horse,true);
+      }});
+    }
     const mustang = city.landscape?.mustang;
     if (mustang && inView(mustang.x, mustang.y, 115)) {
       actors.push({ y: mustang.y, draw: () => {
@@ -5141,7 +5154,7 @@
       if (lasso.phase || special.active) return;
       const horse = lassoHorse();
       if (!horse) return combatNotice(performance.now(), "Kement için ata bin");
-      const block = city.landscape?.mustang && binekler.tameBlock(mounts);
+      const block = binekler.tameBlock(mounts,true);
       if (block) return combatNotice(performance.now(),block);
       unlock();
       moveOrder = null;
@@ -5667,6 +5680,32 @@
       commandResult.textContent = lasso.toggleDebug() ?
         "Kement testi açık. Yeşil boyun, sarı halka merkezi, mavi sağ el." : "Kement testi kapalı.";
       commandInput.select();
+      return;
+    }
+    if (command === "/mustang") {
+      const count=Number(amount);
+      if (!/^\d+$/.test(amount || "") || extra.length || count<1 || count>20) {
+        commandResult.textContent="Kullanım /mustang 3 (1–20)";
+        return;
+      }
+      const list=debugMustangs.get(city) || [];
+      if (list.length+count>20) {
+        commandResult.textContent="Bu haritada en fazla 20 komut Mustang’i bulunabilir.";
+        return;
+      }
+      debugMustangs.set(city,list);
+      let added=0;
+      for (let i=0;i<160 && added<count;i++) {
+        const angle=i*2.39996, distance=100+18*Math.sqrt(i);
+        const x=player.x+Math.cos(angle)*distance, y=player.y+Math.sin(angle)*distance;
+        if (blocked(x,y) || resourceBlocks(x,y,42) || list.some(h=>Math.hypot(h.x-x,h.y-y)<90)) continue;
+        const map={width:city.width,height:city.height,landscape:{config:{entry:{x,y}}}};
+        const horse=window.KervanciMeadow.wildMustang(map,resourceBlocks,Math.random,dashHazard);
+        horse.x=x; horse.y=y;
+        list.push(horse);
+        added++;
+      }
+      commandResult.textContent=added+" vahşi Mustang oluşturuldu.";
       return;
     }
     if (command === "/kement") {
@@ -6339,8 +6378,11 @@
     const casting = lasso.phase && validLasso();
     let horse, afterContact = 0;
     const chasePaused = lasso.chase && (gameMenu.open || modalOpen());
+    binekler.refreshMustang(mounts,gameTime());
+    if (!chasePaused && !modalOpen() && !changing && !document.hidden)
+      for (const extra of debugMustangs.get(city) || []) extra.update(dt,player);
     if (city.landscape?.config?.wildMustang && !mounts.meadowTamed && !chasePaused && !modalOpen() && !changing && !document.hidden) {
-      horse = city.landscape.mustang ??= city.landscape.config.wildMustang(city,resourceBlocks,Math.random,dashHazard);
+      horse = city.landscape.mustang ??= city.landscape.config.wildMustang(city,resourceBlocks,Math.random,dashHazard,mounts.mustangGeneration || 0);
       // A fleeing Mustang can cross the whole neck radius during one frame.
       // Split that frame at impact so the hit test sees the same pose at 30 and 60 FPS.
       afterContact = Math.min(dt,Math.max(0,(now-lasso.arrival)/1000));

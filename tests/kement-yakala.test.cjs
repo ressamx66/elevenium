@@ -85,6 +85,7 @@ test("Hızlı hedefin konumu ekran karesinin sonunda değil, temas anında örne
     horse.x+=horse.neck().radius-.5-235*dt*.25;
     horse.update=elapsed=>{if(l.phase!=="bound") horse.x+=235*elapsed;};
     runInNewContext(tick,{lasso:l,dt,now:contact+dt*750,player,mounts:{},
+      binekler:{refreshMustang(){}},gameTime:()=>0,debugMustangs:new WeakMap(),
       validLasso:()=>true,modalOpen:()=>false,changing:false,document:{hidden:false},
       city:{landscape:{config,mustang:horse}}});
     assert.equal(l.phase,"bound");

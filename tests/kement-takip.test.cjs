@@ -12,6 +12,22 @@ const {KervanciLasso:api,KervanciMounts:stable}=window;
 const config=window.KervanciMeadow.plan({exit:{}});
 config.entry={x:3000,y:3500};
 const map={width:10000,height:10000,landscape:{config}};
+test("Mustang bir oyun günü sonra geri gelir, kayıt ve mevcut binek korunur",()=>{
+  const mounts={list:[{type:"horse",inventory:[{kind:"wood",count:2}]},null],riding:0};
+  stable.prepare(mounts);
+  assert.equal(stable.tameMustang(mounts),1);
+  mounts.mustangReturnsAt=3000;
+  const saved=JSON.parse(JSON.stringify(mounts));
+  assert.equal(stable.refreshMustang(saved,2999),false);
+  assert.equal(stable.refreshMustang(saved,3000),true);
+  assert.equal(stable.refreshMustang(saved,3001),false);
+  assert.equal(saved.list[0].inventory[0].count,2);
+  assert.equal(saved.list[1].type,"mustang");
+  assert.equal(saved.riding,0);
+  const legacy={meadowTamed:true};
+  stable.refreshMustang(legacy,100);
+  assert.equal(legacy.mustangReturnsAt,1540);
+});
 function caught(fps=60,blocked=()=>false) {
   const horse=config.wildMustang(map,blocked,()=>0);
   const rider={x:horse.x-220,y:horse.y}, mount={type:"horse"}, stack={kind:"lasso"};

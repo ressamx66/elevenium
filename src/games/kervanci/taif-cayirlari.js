@@ -84,10 +84,11 @@ window.KervanciMeadow = (() => {
   };
 
   // One non-combat animal per meadow. The route supplies its own entrance.
-  function wildMustang(map, blocked, random = Math.random, hazard = ()=>false) {
+  function wildMustang(map, blocked, random = Math.random, hazard = ()=>false, generation=0) {
     const { entry } = map.landscape.config;
     const side = entry.x < map.width / 2 ? 1 : -1;
-    const home = { x: entry.x + side * 255, y: entry.y - 85 };
+    const home = { x: entry.x + side * (255+(generation%3)*145),
+      y: entry.y - 85 + (generation%2)*240 };
     const horse = { ...home, type:"mustang", wild:true, catchable:true, owner:null,
       state: "roam", facing: side > 0 ? 2 : 6, update, draw, neck, attach, pull, release, evade };
     const sheets = {};
@@ -457,5 +458,5 @@ window.KervanciMeadow = (() => {
       resources, population, entry, exit: { ...map.exit, x: 3740, y: 1480 }, enemySpawn: {x:1920,y:1580},
       groundFile: "taif-cayirlari.webp", channel: water.flatMap(pool => pool.points.filter((_,i) => i%12===0)) };
   }
-  return { name: "Taif Çayırları", entry, plan };
+  return { name: "Taif Çayırları", entry, plan, wildMustang };
 })();

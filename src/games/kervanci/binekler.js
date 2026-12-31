@@ -157,21 +157,30 @@ window.KervanciMounts = (() => {
     return slot;
   }
 
-  function tameBlock(mounts) {
-    if (mounts.meadowTamed) return "Bu Mustang zaten ehlileştirildi.";
+  function tameBlock(mounts, debug=false) {
+    if (mounts.meadowTamed && !debug) return "Yeni vahşi Mustang henüz gelmedi.";
     if (mounts.parked) return "Önce kervanı birleştir.";
     if (mounts.list.filter(Boolean).length >= limit) return "Mustang için bir binek yuvası boşalt.";
     return "";
   }
 
-  function tameMustang(mounts) {
-    if (tameBlock(mounts)) return null;
+  function tameMustang(mounts, debug=false) {
+    if (tameBlock(mounts,debug)) return null;
     const slot = addMount(mounts,"mustang");
     // The meadow has one wild horse. Buying or selling other Mustangs is independent.
-    if (slot !== null) mounts.meadowTamed = true;
+    if (slot !== null && !debug) mounts.meadowTamed = true;
     return slot;
   }
 
+  function refreshMustang(mounts,minutes) {
+    if (!mounts.meadowTamed) return false;
+    mounts.mustangReturnsAt ??= minutes+1440;
+    if (minutes<mounts.mustangReturnsAt) return false;
+    mounts.meadowTamed=false;
+    delete mounts.mustangReturnsAt;
+    return true;
+  }
+
   return { catalog, limit, terrains, periods, forMount, resale, periodAt, terrainAt, speed,
-    waterPercent, waterSpeedFactor, travel, prepare, saleBlock, sell, buy, tameBlock, tameMustang };
+    waterPercent, waterSpeedFactor, travel, prepare, saleBlock, sell, buy, tameBlock, tameMustang, refreshMustang };
 })();
