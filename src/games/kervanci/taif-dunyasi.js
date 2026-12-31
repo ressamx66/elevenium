@@ -149,6 +149,7 @@
       if (!old || a.id !== old.id) return;
       Object.assign(a, old);
       if (a.hp) return;
+      a.drops = window.KervanciFauna.restoreDrops(a.type, old.drops);
       const age = Math.max(0, now - old.died);
       a.deadAt = tick - age;
       if (a.def) Object.assign(a, { state: "down", pose: "fall", deadTime: herd.time - age / 1000,

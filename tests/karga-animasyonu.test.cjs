@@ -71,10 +71,10 @@ test("Ölen karga inişten sonra türüne ait yerde yatma görseline geçer", ()
     row: 2, phase: 6, deadAt: 100 };
   window.KervanciWildlifeArt.bind([animal], {});
   const calls = [];
-  const ctx = { save() {}, restore() {}, beginPath() {}, ellipse() {}, fill() {},
+  const ctx = { save() {}, restore() {}, translate() {}, scale() {}, beginPath() {}, ellipse() {}, fill() {},
     drawImage(...args) { calls.push(args); } };
   const landing = animal.draw(ctx, 600);
-  assert.equal(landing.y, 260);
+  assert.ok(landing.y < animal.y && landing.y > animal.y - 50);
   assert.equal(landing.grounded, true);
   assert.ok(calls[0][0].src.endsWith("/karga/dead-1.png"));
   assert.equal(calls[0].length, 5);

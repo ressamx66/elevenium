@@ -26,6 +26,23 @@ window.KervanciMeadow = (() => {
     const home = { x: entry.x + side * 255, y: entry.y - 85 };
     const horse = { ...home, state: "roam", facing: side > 0 ? 2 : 6, update, draw };
     const sheets = {};
+    const turns = new Image();
+    turns.src = "../../../assets/image/hayvan/horse_mustang_ozel/donus.webp";
+    let bearing = horse.facing, turnFrame = -1, turnMirror = false;
+    function rotate(dt, target) {
+      const delta = (target-bearing+12)%8-4;
+      const step = Math.sign(delta)*Math.min(Math.abs(delta),dt*5);
+      const before = bearing;
+      bearing = (bearing+step+8)%8;
+      horse.facing = Math.round(bearing)%8;
+      turnFrame = -1;
+      if (Math.abs(delta) <= Math.abs(step)) return;
+      const mid = (before+step/2+8)%8;
+      turnMirror = mid > 4;
+      const forward = (step > 0) !== turnMirror;
+      const index = Math.min(15,Math.floor((turnMirror ? 8-mid : mid)*4));
+      turnFrame = forward ? index : 31-index;
+    }
     const dirs = ["k","kd","d","gd","g","gd","d","kd"];
     // Mean silhouette height and hoof baseline, measured across each run.
     const poses = {
@@ -67,6 +84,7 @@ window.KervanciMeadow = (() => {
       const distance = Math.hypot(dx,dy);
       if (horse.state === "roam" && distance < 155) {
         horse.state = "rear";
+        turnFrame = -1;
         phase = 0;
         flip = dx > 0;
       }
@@ -103,18 +121,35 @@ window.KervanciMeadow = (() => {
         if (escape && Math.cos(heading-preferred) < .8) turn = 1.5;
         probe = .16;
       }
+      const target = (Math.round(heading*4/Math.PI)%8+10)%8;
+      if (escape) {
+        horse.facing = bearing = target;
+        turnFrame = -1;
+      } else rotate(dt,target);
       const step = (escape ? 235 : 52)*dt;
-      const x = horse.x + Math.cos(heading)*step, y = horse.y + Math.sin(heading)*step;
+      const angle = turnFrame < 0 ? heading : (bearing-2)*Math.PI/4;
+      const x = horse.x + Math.cos(angle)*step, y = horse.y + Math.sin(angle)*step;
       if (!clear(x,y)) {
         probe = 0;
         return;
       }
       horse.x = x;
       horse.y = y;
-      horse.facing = (Math.round(heading*4/Math.PI)%8+10)%8;
       phase += dt*(escape ? 1.2 : .55);
     }
     function draw(ctx) {
+      if (turnFrame >= 0 && turns.naturalWidth) {
+        ctx.save();
+        ctx.translate(horse.x,horse.y);
+        ctx.scale(turnMirror ? -1 : 1,1);
+        ctx.fillStyle = "#27150852";
+        ctx.beginPath();
+        ctx.ellipse(0,0,16+21*Math.abs(Math.sin(bearing*Math.PI/4)),7,0,0,Math.PI*2);
+        ctx.fill();
+        ctx.drawImage(turns,turnFrame%8*144,Math.floor(turnFrame/8)*112,144,112,-72,-96,144,112);
+        ctx.restore();
+        return;
+      }
       const rear = horse.state === "rear";
       const key = rear ? "sahlan" : dirs[horse.facing];
       if (!sheets[key]) {

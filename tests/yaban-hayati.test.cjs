@@ -71,7 +71,7 @@ test("Popülasyon planı bireyleri yaşam alanına, Tier tavanına ve sürü kap
 test("Kargalar leyleklerle aynı yükseklikte uçar ve kendi küçük sürülerinde gezinir", () => {
   const { animals: [crow], step } = simulate([spawn("crow", 600, 500)]);
   assert.equal(crow.bodyHeight, 224);
-  assert.equal(crow.def.loot.plume, 1);
+  assert.equal(crow.def.loot.featherCrow, 1);
   step(.15);
   assert.equal(crow.state, "roam");
   const start = { x: crow.x, y: crow.y };
@@ -82,7 +82,7 @@ test("Kargalar leyleklerle aynı yükseklikte uçar ve kendi küçük sürüleri
 test("Kızıl şahinin süzülme kareleri uzar, diğer kareler normal hızda ilerler", () => {
   const { animals: [hawk], step } = simulate([spawn("hawk", 600, 500)]);
   assert.equal(hawk.bodyHeight, 224);
-  assert.equal(hawk.def.loot.plume, 2);
+  assert.equal(hawk.def.loot.featherHawk, 2);
   step(.15);
   assert.equal(hawk.state, "roam");
   const start = { x: hawk.x, y: hawk.y };
@@ -122,7 +122,7 @@ test("Sarıasma ve yalıçapkını 16 karelik döngüyle havada devriye gezer", 
   const sim = simulate([spawn("oriole", 600, 500), spawn("kingfisher", 900, 500)]);
   for (const bird of sim.animals) {
     assert.equal(bird.bodyHeight, 150);
-    assert.equal(bird.def.loot.plume, 1);
+    assert.equal(bird.def.loot[bird.type === "oriole" ? "featherOriole" : "featherKingfisher"], 1);
     sim.step(.15);
     assert.equal(bird.state, "roam");
     const start = { x: bird.x, y: bird.y };

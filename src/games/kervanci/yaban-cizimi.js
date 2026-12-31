@@ -44,6 +44,28 @@ window.KervanciWildlifeArt = (() => {
     [new Image(), new Image()].map((image, variant) => ({ image, variant, requested: false }))]));
   const deadBirdLongSide = { quail: 54, lark: 92, hawk: 118, partridge: 66,
     stork: 102, oriole: 76, crow: 94, kingfisher: 76 };
+  const deadBounds = {"quail":[[0.03907,0.16427,0.95933,0.85486],[0.10447,0.24561,0.9051,0.77113]],"lark":[[0.13955,0.38357,0.9362,0.67305],[0.0622,0.30064,0.93541,0.78868]],"hawk":[[0.02632,0.19936,0.98006,0.88995],[0.06539,0.33333,0.94418,0.70813]],"partridge":[[0.06778,0.21691,0.94577,0.82616],[0.1556,0.25781,0.85286,0.72363]],"stork":[[0.05423,0.29665,0.95215,0.83812],[0.10048,0.35965,0.92743,0.70175]],"oriole":[[0.05981,0.3756,0.95375,0.66348],[0.02313,0.28788,0.98724,0.7799]],"crow":[[0.07227,0.06055,0.92643,0.96582],[0.09115,0.21875,0.9401,0.84766]],"kingfisher":[[0.11589,0.21777,0.89193,0.86621],[0.10945,0.25399,0.86902,0.78959]]};
+  const deadBirdRatios = { quail: [1,1], lark: [1,1], hawk: [1,1], partridge: [1,2/3],
+    stork: [1,1], oriole: [1,1], crow: [2/3,2/3], kingfisher: [2/3,941/1672] };
+  // Load the resting sprites before the first bird lands.
+  for (const [type, folder] of Object.entries(deadBirdAssets)) {
+    for (const entry of deadBirdImages[type]) {
+      entry.image.src = "../../../assets/image/hayvan/" + folder + "/dead-" + (entry.variant + 1) + ".png";
+      entry.requested = true;
+    }
+  }
+  function deadVariant(a) {
+    if (!Number.isInteger(a.deadImageIndex))
+      a.deadImageIndex = ((a.row | 0) + Math.floor(Math.abs(a.x) * .13 + Math.abs(a.y) * .17)) & 1;
+    return a.deadImageIndex;
+  }
+  function landingCenter(a, down) {
+    if (!down) return a.y - a.bodyHeight;
+    const ratio = deadBirdRatios[a.type]?.[deadVariant(a)] ?? 1;
+    const height = (deadBirdLongSide[a.type] ?? 0) * ratio;
+    const bottom = deadBounds[a.type]?.[a.deadImageIndex]?.[3] ?? 1;
+    return a.y - a.bodyHeight * (1 - down) + (2 + height * (.5 - bottom)) * down;
+  }
   const colors = {
     rabbit: ["#93613d", "#e7c9a1"], gazelle: ["#aa622d", "#f4dcac"], ibex: ["#77503b", "#c5a079"],
     wolf: ["#49413b", "#b2a795"], hyena: ["#784c31", "#c79962"], vulture: ["#332b28", "#857362"]
@@ -53,9 +75,7 @@ window.KervanciWildlifeArt = (() => {
     if (a.hp || now - a.deadAt < delay) return false;
     const folder = deadBirdAssets[a.type];
     if (!folder) return false;
-    if (!Number.isInteger(a.deadImageIndex)) {
-      a.deadImageIndex = ((a.row | 0) + Math.floor(Math.abs(a.x) * .13 + Math.abs(a.y) * .17)) & 1;
-    }
+    deadVariant(a);
     const entry = deadBirdImages[a.type][a.deadImageIndex];
     if (!entry.requested) {
       entry.image.src = "../../../assets/image/hayvan/" + folder + "/dead-" + (entry.variant + 1) + ".png";
@@ -66,35 +86,51 @@ window.KervanciWildlifeArt = (() => {
     const width = entry.image.naturalWidth * scale;
     const height = entry.image.naturalHeight * scale;
     ctx.save();
-    ctx.fillStyle = "#45311f40";
+    const [left, top, right, bottom] = deadBounds[a.type][a.deadImageIndex];
+    const visibleWidth = width * (right - left);
+    const visibleHeight = height * (bottom - top);
+    const imageX = a.x - width * (left + right) / 2;
+    const imageY = a.y + 2 - height * bottom;
+    // Place the shadow under the visible silhouette, ignoring transparent margins.
+    ctx.save();
+    ctx.translate(a.x, a.y - Math.min(3, visibleHeight * .06));
+    ctx.scale(Math.max(5, visibleWidth * .46), Math.max(2, visibleHeight * .13));
+    if (ctx.createRadialGradient) {
+      const shadow = ctx.createRadialGradient(0, 0, .08, 0, 0, 1);
+      shadow.addColorStop(0, "rgba(35,23,14,.48)");
+      shadow.addColorStop(.55, "rgba(35,23,14,.27)");
+      shadow.addColorStop(1, "rgba(35,23,14,0)");
+      ctx.fillStyle = shadow;
+    } else ctx.fillStyle = "rgba(35,23,14,.25)";
     ctx.beginPath();
-    ctx.ellipse(a.x, a.y + 2, Math.max(9, width * .26), Math.max(3, width * .075), 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 1, 1, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.drawImage(entry.image, a.x - width / 2, a.y + 2 - height, width, height);
+    ctx.restore();
+    ctx.drawImage(entry.image, imageX, imageY, width, height);
     ctx.restore();
     return true;
   }
   function body(a, now) {
     const lift = a.bodyHeight * (1 - fall(a, now) * .76);
     if (a.type === "stork") {
-      const center = a.y - a.bodyHeight * (1 - fall(a, now));
+      const center = landingCenter(a, fall(a, now));
       return { x: a.x, y: center, top: center - 45.5, size: 91, grounded: fall(a, now) >= 1 };
     }
     if (a.type === "crow") {
-      const center = a.y - a.bodyHeight * (1 - fall(a, now));
+      const center = landingCenter(a, fall(a, now));
       return { x: a.x, y: center, top: center - 40, size: 80, grounded: fall(a, now) >= 1 };
     }
     if (a.type === "hawk") {
-      const center = a.y - a.bodyHeight * (1 - fall(a, now));
+      const center = landingCenter(a, fall(a, now));
       return { x: a.x, y: center, top: center - 54, size: 108, grounded: fall(a, now) >= 1 };
     }
     if (a.type === "lark") {
       const down = fall(a, now);
-      const center = a.y - a.bodyHeight * (1 - down);
+      const center = landingCenter(a, down);
       return { x: a.x, y: center, top: center - 42, size: 84, grounded: down >= 1 };
     }
     if (a.type === "oriole" || a.type === "kingfisher") {
-      const center = a.y - a.bodyHeight * (1 - fall(a, now));
+      const center = landingCenter(a, fall(a, now));
       return { x: a.x, y: center, top: center - 34, size: 68, grounded: fall(a, now) >= 1 };
     }
     if (a.type === "quail") return { x: a.x, y: a.y - 25, top: a.y - 45, size: 40, grounded: true };
@@ -155,7 +191,7 @@ window.KervanciWildlifeArt = (() => {
     ctx.beginPath();
     ctx.ellipse(a.x, a.y + 2, 19, 5, 0, 0, Math.PI * 2);
     ctx.fill();
-    const center = a.y - a.bodyHeight * (1 - down);
+    const center = landingCenter(a, down);
     ctx.drawImage(image, (down ? 0 : frame) * 256, 0, 256, 256,
       a.x - size / 2, center - size / 2, size, size);
     ctx.restore();
@@ -167,7 +203,7 @@ window.KervanciWildlifeArt = (() => {
     if (!image?.naturalWidth) return;
     const down = fall(a, now);
     const frame = a.hp ? Math.floor(a.phase * 2) % direction.frames : 0;
-    const center = a.y - a.bodyHeight * (1 - down);
+    const center = landingCenter(a, down);
     ctx.save();
     ctx.fillStyle = "#45311f40";
     ctx.beginPath();
@@ -188,7 +224,7 @@ window.KervanciWildlifeArt = (() => {
     }
     if (!hawkAtlas.naturalWidth) return;
     const down = fall(a, now);
-    const center = a.y - a.bodyHeight * (1 - down);
+    const center = landingCenter(a, down);
     const frame = Math.max(0, Math.min(63, a.flightFrame ?? 0));
     const sx = (frame % 8) * 320, sy = Math.floor(frame / 8) * 270;
     ctx.save();
@@ -211,7 +247,7 @@ window.KervanciWildlifeArt = (() => {
     }
     if (!larkAtlas.naturalWidth) return;
     const down = fall(a, now);
-    const center = a.y - a.bodyHeight * (1 - down);
+    const center = landingCenter(a, down);
     const frame = Math.max(0, Math.min(9, a.hp ? (a.flightFrame ?? 0) : 0));
     const sx = frame * 200, sy = (a.row & 7) * 200, size = 84;
     ctx.save();
@@ -232,7 +268,7 @@ window.KervanciWildlifeArt = (() => {
     }
     if (!atlas.image.naturalWidth) return;
     const down = fall(a, now);
-    const center = a.y - a.bodyHeight * (1 - down);
+    const center = landingCenter(a, down);
     const frame = Math.max(0, Math.min(15, a.hp ? (a.flightFrame ?? 0) : 0));
     const size = 68;
     ctx.save();
@@ -246,7 +282,7 @@ window.KervanciWildlifeArt = (() => {
   }
 
   function drawQuail(ctx, a, now) {
-    if (drawDeadBird(ctx, a, now, 180)) return;
+    if (drawDeadBird(ctx, a, now, 0)) return;
     if (!quailAtlasRequested) {
       quailAtlas.src = "../../../assets/image/hayvan/bildircin/bildircin-yuruyus-8yon-16k.webp";
       quailAtlasRequested = true;
@@ -264,7 +300,7 @@ window.KervanciWildlifeArt = (() => {
   }
 
   function drawPartridge(ctx, a, now) {
-    if (drawDeadBird(ctx, a, now, a.state === "flight" ? 500 : 180)) return;
+    if (drawDeadBird(ctx, a, now, a.deadAirborne ? 500 : 0)) return;
     const flying = !!a.hp && a.state === "flight";
     if (!partridgeWalkAtlasRequested) {
       partridgeWalkAtlas.src = "../../../assets/image/hayvan/keklik/keklik-yuruyus-8yon-16k.webp";

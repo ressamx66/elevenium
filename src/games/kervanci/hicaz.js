@@ -171,7 +171,8 @@ window.KervanciHicaz = (() => {
           a.recoverySeconds = old.recovery || a.def.respawn;
           const left = (old.respawn - now) / 1000, age = Math.max(0, a.recoverySeconds - left);
           Object.assign(a, { state: "down", pose: "fall", deadTime: -age, deadAt: tick - age * 1000,
-            drops: old.drops, weapon: old.weapon, respawnAt: left, hidden: !old.drops && age > 12 });
+            drops: window.KervanciFauna.restoreDrops(a.type, old.drops), weapon: old.weapon,
+            respawnAt: left, hidden: !old.drops && age > 12 });
         }
       }
       for (const b of test.bandits) {

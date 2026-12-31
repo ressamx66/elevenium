@@ -36,6 +36,7 @@ test("Kuşlar iniş/ölüm geçişi sonrası yere yatma görselini seçip sabit 
     window.KervanciWildlifeArt.bind([bird], {});
     const calls = [];
     const ctx = { save() {}, restore() {}, beginPath() {}, ellipse() {}, fill() {}, translate() {}, scale() {}, drawImage(...args) { calls.push(args); } };
+    assert.equal(!!calls.length, false);
     bird.draw(ctx, 50);
     assert.ok(!calls.some(call => call[0].src?.includes("dead-")), `${type} keeps its fall transition`);
     calls.length = 0;
@@ -48,4 +49,21 @@ test("Kuşlar iniş/ölüm geçişi sonrası yere yatma görselini seçip sabit 
     bird.draw(ctx, 1500);
     assert.equal(bird.deadImageIndex, selected, `${type} keeps selected variant stable`);
   }
+});
+
+test("Uçan kuşun son düşüş merkezi ölü görselin yer tabanıyla hizalanır", () => {
+  class Image {
+    set src(value) { this._src = value; this.naturalWidth = 1254; this.naturalHeight = 1254; }
+    get src() { return this._src; }
+  }
+  const window = {};
+  runInNewContext(readFileSync(join(__dirname, "../src/games/kervanci/yaban-cizimi.js"), "utf8"), { window, Image, Math });
+  const bird = { type: "stork", x: 100, y: 400, row: 0, phase: 1, hp: 0, deadAt: 100, bodyHeight: 224 };
+  window.KervanciWildlifeArt.bind([bird], {});
+  const ctx = { save() {}, restore() {}, beginPath() {}, ellipse() {}, fill() {}, translate() {}, scale() {}, drawImage() {} };
+  const almost = bird.draw(ctx, 599);
+  const contact = bird.draw(ctx, 600);
+  assert.equal(contact.grounded, true);
+  assert.ok(contact.y < 400 && contact.y > 350);
+  assert.ok(Math.abs(almost.y - contact.y) < 1);
 });

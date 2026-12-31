@@ -75,6 +75,7 @@ window.KervanciHerds = (() => {
       }
       a.nextDecision = time;
       if (!a.hp) {
+        a.deadAirborne = a.state === "flight";
         transition(a, "down");
         a.deadAt = now;
         a.deadTime = time;

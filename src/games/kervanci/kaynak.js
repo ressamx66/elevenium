@@ -23,6 +23,21 @@
     wood: { name: "Odun", grams: 1000, icon: "kaynak/odun.png" },
     food: { name: "Berry", grams: 100, icon: "kaynak/berry.png" }
   };
+  const birdFeathers = [
+    ["featherQuail", "Bıldırcın", "bildircin"],
+    ["featherLark", "Çöl toygarı", "col-toygari"],
+    ["featherPartridge", "Keklik", "keklik"],
+    ["featherCrow", "Karga", "karga"],
+    ["featherStork", "Leylek", "leylek"],
+    ["featherOriole", "Sarıasma", "sariasma"],
+    ["featherHawk", "Kızıl şahin", "kizil-sahin"],
+    ["featherKingfisher", "Yalıçapkını", "yalicapkini"]
+  ];
+  birdFeathers.forEach(([id, name, file], index) => {
+    const tier = index + 1;
+    items[id] = { name: name + " tüyü", tier, grams: 15,
+      icon: "kaynak/kus_tuyler/T" + tier + "-" + file + ".png" };
+  });
   const bowMaterials = [
     ["Taş", "stone"], ["Tunç", "tunc"], ["Demir", "demir"], ["Gümüş", "gumus"],
     ["Altın", "gold"], ["Akik", "akik"], ["Elmas", "dia"]

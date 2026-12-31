@@ -3,22 +3,22 @@
 window.KervanciFauna = (() => {
   // Baseline stats at the species' first eligible tier. Times are in seconds.
   const species = {
-    stork: { name: "Leylek", tier: 1, habitat: "grass", max: 8, herd: 2, speed: 112, sight: 155,
-      radius: 13, hp: 2, activity: "day", respawn: 65, loot: { gameMeat: 2, plume: 1 } },
-    crow: { name: "Karga", tier: 1, habitat: "grass", max: 14, herd: 2, speed: 118, sight: 145,
-      radius: 10, hp: 1, activity: "day", respawn: 55, loot: { plume: 1 } },
-    hawk: { name: "Kızıl şahin", tier: 2, habitat: "rock", max: 8, herd: 1, speed: 138, sight: 220,
-      radius: 16, hp: 2, activity: "day", respawn: 72, aggression: 0, damage: 0, prey: [], loot: { plume: 2 } },
-    oriole: { name: "Sarıasma", tier: 1, habitat: "grass", max: 18, herd: 2, speed: 124, sight: 128,
-      radius: 9, hp: 1, activity: "day", respawn: 52, loot: { plume: 1 } },
-    kingfisher: { name: "Yalıçapkını", tier: 1, habitat: "water", max: 10, herd: 1, speed: 132, sight: 145,
-      radius: 9, hp: 1, activity: "day", respawn: 58, loot: { plume: 1 } },
-    lark: { name: "Çöl toygarı", tier: 1, habitat: "dry", max: 24, herd: 3, speed: 132, sight: 120,
-      radius: 8, hp: 1, activity: "day", respawn: 48, loot: { plume: 1 } },
+    stork: { name: "Leylek", tier: 5, habitat: "grass", max: 8, herd: 2, speed: 112, sight: 155,
+      radius: 13, hp: 2, activity: "day", respawn: 65, loot: { gameMeat: 2, featherStork: 1 } },
+    crow: { name: "Karga", tier: 4, habitat: "grass", max: 14, herd: 2, speed: 118, sight: 145,
+      radius: 10, hp: 1, activity: "day", respawn: 55, loot: { featherCrow: 1 } },
+    hawk: { name: "Kızıl şahin", tier: 7, habitat: "rock", max: 8, herd: 1, speed: 138, sight: 220,
+      radius: 16, hp: 2, activity: "day", respawn: 72, aggression: 0, damage: 0, prey: [], loot: { featherHawk: 2 } },
+    oriole: { name: "Sarıasma", tier: 6, habitat: "grass", max: 18, herd: 2, speed: 124, sight: 128,
+      radius: 9, hp: 1, activity: "day", respawn: 52, loot: { featherOriole: 1 } },
+    kingfisher: { name: "Yalıçapkını", tier: 8, habitat: "water", max: 10, herd: 1, speed: 132, sight: 145,
+      radius: 9, hp: 1, activity: "day", respawn: 58, loot: { featherKingfisher: 1 } },
+    lark: { name: "Çöl toygarı", tier: 2, habitat: "dry", max: 24, herd: 3, speed: 132, sight: 120,
+      radius: 8, hp: 1, activity: "day", respawn: 48, loot: { featherLark: 1 } },
     quail: { name: "Bıldırcın", tier: 1, habitat: "dry", max: 28, herd: 4, speed: 106, sight: 105,
-      radius: 8, hp: 1, activity: "day", respawn: 45, loot: { gameMeat: 1, plume: 1 } },
-    partridge: { name: "Keklik", tier: 2, habitat: "dry", max: 20, herd: 3, speed: 128, sight: 125,
-      radius: 10, hp: 2, activity: "day", respawn: 52, loot: { gameMeat: 2, plume: 1 } },
+      radius: 8, hp: 1, activity: "day", respawn: 45, loot: { gameMeat: 1, featherQuail: 1 } },
+    partridge: { name: "Keklik", tier: 3, habitat: "dry", max: 20, herd: 3, speed: 128, sight: 125,
+      radius: 10, hp: 2, activity: "day", respawn: 52, loot: { gameMeat: 2, featherPartridge: 1 } },
     rabbit: { name: "Tavşan", tier: 1, habitat: "grass", max: 40, herd: 3, speed: 163, sight: 135,
       radius: 9, hp: 1, activity: "both", respawn: 32, loot: { gameMeat: 1 } },
     gazelle: { name: "Ceylan", tier: 1, habitat: "plain", max: 48, herd: 6, speed: 184, sight: 160,
@@ -115,7 +115,9 @@ window.KervanciFauna = (() => {
           }
         }
         for (const site of members) {
-          const tier = Math.max(def.tier, map.tier - Math.floor(random() * 2));
+          // Feather-bearing birds have a fixed species tier matching their feather.
+          const rolledTier = Math.max(def.tier, map.tier - Math.floor(random() * 2));
+          const tier = Object.keys(def.loot).some(key => key.startsWith("feather")) ? def.tier : rolledTier;
           population.push({ id: map.id + "-animal-" + population.length, type, species: def.name, tier, group,
             herd: group + "-" + herd, x: site.x, y: site.y });
         }
@@ -126,5 +128,14 @@ window.KervanciFauna = (() => {
     }
     return population;
   }
-  return { species, profiles, populate };
+  // Older corpses used a generic plume. Its species is still known on the map.
+  function restoreDrops(type, drops) {
+    if (!drops || !drops.plume) return drops;
+    const feather = Object.keys(species[type]?.loot || {}).find(key => key.startsWith("feather"));
+    if (!feather) return drops;
+    const result = { ...drops, [feather]: (drops[feather] || 0) + drops.plume };
+    delete result.plume;
+    return result;
+  }
+  return { species, profiles, populate, restoreDrops };
 })();
