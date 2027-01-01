@@ -10,13 +10,41 @@ window.KervanciWildlifeArt = (() => {
   const hawkAtlas = new Image();
   let hawkAtlasRequested = false;
   const larkAtlas = new Image();
-  let larkAtlasRequested = false;
   const quailAtlas = new Image();
-  let quailAtlasRequested = false;
   const partridgeWalkAtlas = new Image();
-  let partridgeWalkAtlasRequested = false;
   const partridgeFlightAtlas = new Image();
-  let partridgeFlightAtlasRequested = false;
+  const birdSources = new Map([
+    [larkAtlas, "col_toygari/col-toygari-8y-10k-atlas.webp"],
+    [quailAtlas, "bildircin/bildircin-yuruyus-8yon-16k.webp"],
+    [partridgeWalkAtlas, "keklik/keklik-yuruyus-8yon-16k.webp"],
+    [partridgeFlightAtlas, "keklik/keklik-ucus-8yon-16k.webp"]
+  ]);
+  const smallSheets = new Map();
+  function requestSheet(image) {
+    if (!image.src) image.src = "../../../assets/image/hayvan/" + birdSources.get(image);
+  }
+  // D1 revisits these large sheets after long gaps. Keep one decoded half-size
+  // copy per atlas so the first visible frame need not decode it again.
+  async function prepareBirds(animals) {
+    const types = new Set(animals.map(a => a.type));
+    for (const image of birdSources.keys()) {
+      const type = image === larkAtlas ? "lark" : image === quailAtlas ? "quail" : "partridge";
+      if (!types.has(type) || smallSheets.has(image)) continue;
+      requestSheet(image);
+      if (!window.createImageBitmap) continue;
+      try {
+        await image.decode();
+        smallSheets.set(image, await window.createImageBitmap(image, {
+          resizeWidth: image.naturalWidth / 2, resizeHeight: image.naturalHeight / 2, resizeQuality: "high"
+        }));
+      } catch { /* Keep drawing from the original sheet when resizing is unavailable. */ }
+    }
+  }
+  function birdFrame(ctx, image, sx, sy, sw, sh, x, y, w, h) {
+    const small = smallSheets.get(image);
+    if (small) ctx.drawImage(small, sx / 2, sy / 2, sw / 2, sh / 2, x, y, w, h);
+    else ctx.drawImage(image, sx, sy, sw, sh, x, y, w, h);
+  }
   const smallFlightBirdAtlases = {
     oriole: { image: new Image(), requested: false,
       src: "../../../assets/image/hayvan/sari_asma/sari-asma-flight-8yon-16k.webp" },
@@ -143,7 +171,7 @@ window.KervanciWildlifeArt = (() => {
   }
 
   // Use the existing directional artwork without running its original Taif patrol.
-  function bind(animals, sprites) {
+  function bind(animals, sprites, { cacheFalls = false } = {}) {
     for (const a of animals) {
       let skin;
       if (a.type === "fox") skin = window.KervanciFoxAnimation.createFox(a.home, () => false);
@@ -172,6 +200,7 @@ window.KervanciWildlifeArt = (() => {
           else if (a.type === "quail") drawQuail(ctx, a, now);
           else if (a.type === "partridge") drawPartridge(ctx, a, now);
           else if (a.type === "deer") drawDeer(ctx, a, now, sprites.deer);
+          else if (cacheFalls && !a.hp) drawFallenSketch(ctx, a, now);
           else sketch(ctx, a, now);
           return body(a, now);
         };
@@ -241,10 +270,7 @@ window.KervanciWildlifeArt = (() => {
   }
   function drawLark(ctx, a, now) {
     if (drawDeadBird(ctx, a, now)) return;
-    if (!larkAtlasRequested) {
-      larkAtlas.src = "../../../assets/image/hayvan/col_toygari/col-toygari-8y-10k-atlas.webp";
-      larkAtlasRequested = true;
-    }
+    requestSheet(larkAtlas);
     if (!larkAtlas.naturalWidth) return;
     const down = fall(a, now);
     const center = landingCenter(a, down);
@@ -255,7 +281,7 @@ window.KervanciWildlifeArt = (() => {
     ctx.beginPath();
     ctx.ellipse(a.x, a.y + 2, 12, 3.5, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.drawImage(larkAtlas, sx, sy, 200, 200, a.x - size / 2, center - size / 2, size, size);
+    birdFrame(ctx, larkAtlas, sx, sy, 200, 200, a.x - size / 2, center - size / 2, size, size);
     ctx.restore();
   }
 
@@ -283,10 +309,7 @@ window.KervanciWildlifeArt = (() => {
 
   function drawQuail(ctx, a, now) {
     if (drawDeadBird(ctx, a, now, 0)) return;
-    if (!quailAtlasRequested) {
-      quailAtlas.src = "../../../assets/image/hayvan/bildircin/bildircin-yuruyus-8yon-16k.webp";
-      quailAtlasRequested = true;
-    }
+    requestSheet(quailAtlas);
     if (!quailAtlas.naturalWidth) return;
     const frame = a.moving && a.hp ? Math.floor(a.phase * 2) % 16 : 0;
     const sx = frame * 128, sy = (a.row & 7) * 180;
@@ -295,21 +318,15 @@ window.KervanciWildlifeArt = (() => {
     ctx.beginPath();
     ctx.ellipse(a.x, a.y + 1, 7, 2.5, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.drawImage(quailAtlas, sx, sy, 128, 180, a.x - 18, a.y - 46, 36, 50);
+    birdFrame(ctx, quailAtlas, sx, sy, 128, 180, a.x - 18, a.y - 46, 36, 50);
     ctx.restore();
   }
 
   function drawPartridge(ctx, a, now) {
     if (drawDeadBird(ctx, a, now, a.deadAirborne ? 500 : 0)) return;
     const flying = !!a.hp && a.state === "flight";
-    if (!partridgeWalkAtlasRequested) {
-      partridgeWalkAtlas.src = "../../../assets/image/hayvan/keklik/keklik-yuruyus-8yon-16k.webp";
-      partridgeWalkAtlasRequested = true;
-    }
-    if (!partridgeFlightAtlasRequested) {
-      partridgeFlightAtlas.src = "../../../assets/image/hayvan/keklik/keklik-ucus-8yon-16k.webp";
-      partridgeFlightAtlasRequested = true;
-    }
+    requestSheet(partridgeWalkAtlas);
+    requestSheet(partridgeFlightAtlas);
     const atlas = flying && partridgeFlightAtlas.naturalWidth ? partridgeFlightAtlas : partridgeWalkAtlas;
     if (!atlas.naturalWidth) return;
     const row = a.row & 7;
@@ -321,10 +338,10 @@ window.KervanciWildlifeArt = (() => {
     if (flying && atlas === partridgeFlightAtlas) {
       const frame = Math.max(0, Math.min(15, a.flightFrame ?? 0));
       const center = a.y - a.bodyHeight;
-      ctx.drawImage(atlas, frame * 128, row * 128, 128, 128, a.x - 22, center - 22, 44, 44);
+      birdFrame(ctx, atlas, frame * 128, row * 128, 128, 128, a.x - 22, center - 22, 44, 44);
     } else {
       const frame = a.moving && a.hp ? Math.floor(a.phase * 2) % 16 : 0;
-      ctx.drawImage(atlas, frame * 128, row * 180, 128, 180, a.x - 21, a.y - 52, 42, 59);
+      birdFrame(ctx, atlas, frame * 128, row * 180, 128, 180, a.x - 21, a.y - 52, 42, 59);
     }
     ctx.restore();
   }
@@ -343,6 +360,28 @@ window.KervanciWildlifeArt = (() => {
 
   // Local map previews for species without sprite sheets. Project head, body,
   // legs and tail separately onto the same ground plane as the existing animals.
+  // Compositing the translucent gradient and strokes directly on the world
+  // canvas can stall the GPU on the first kill. Rasterize just the small body.
+  const fallenSketches = new WeakMap();
+  function drawFallenSketch(ctx, a, now) {
+    let layer = fallenSketches.get(a);
+    if (!layer) {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 192;
+      layer = { canvas, paint: canvas.getContext("2d", { willReadFrequently: true }) };
+      fallenSketches.set(a, layer);
+    }
+    if (layer.settledAt !== a.deadAt) {
+      const c = layer.paint;
+      c.resetTransform();
+      c.clearRect(0, 0, 192, 192);
+      c.setTransform(2, 0, 0, 2, 96 - a.x * 2, 120 - a.y * 2);
+      sketch(c, a, now);
+      if (fall(a, now) === 1) layer.settledAt = a.deadAt;
+    }
+    ctx.drawImage(layer.canvas, a.x - 48, a.y - 60, 96, 96);
+  }
+
   function sketch(ctx, a, now) {
     const { type, row, phase, pose } = a;
     const angle = (row - 2) * Math.PI / 4;
@@ -456,5 +495,5 @@ window.KervanciWildlifeArt = (() => {
     }
     ctx.restore();
   }
-  return { bind };
+  return { bind, prepareBirds };
 })();

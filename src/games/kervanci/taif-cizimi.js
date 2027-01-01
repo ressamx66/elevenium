@@ -124,5 +124,5 @@ window.KervanciTaifArt = (() => {
     sign(ctx, name, center, y - 13, id);
     ctx.restore();
   }
-  return { prepare, wayfinding, threshold, label };
+  return { prepare, wayfinding, threshold, label, sign };
 })();

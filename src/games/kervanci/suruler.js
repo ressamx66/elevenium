@@ -14,9 +14,11 @@ window.KervanciHerds = (() => {
   const running = new Set(["flee", "chase", "return", "flight"]);
 
   // The immutable spawn plan is separate from health, AI timers and inventory.
-  function create(map, { blocked, damagePlayer, collect, environment, inView, attackDamage = amount => amount }) {
+  function create(map, { blocked, damagePlayer, collect, environment, inView, awake, attackDamage = amount => amount }) {
     let time = 0, safeUntil = 3;
     const herds = new Map(), animals = [];
+    // Long routes share this stable list with targeting and rendering.
+    const nearby = awake ? [] : animals;
     for (const spawn of map.population) {
       if (spawn.group === "bandits") continue;
       const def = species[spawn.type], levels = spawn.tier - def.tier;
@@ -97,7 +99,8 @@ window.KervanciHerds = (() => {
       if (p.x < r || p.y < r || p.x > map.width - r || p.y > map.height - r ||
           terrain.obstacleAt(map, p.x, p.y, r) || blocked(p.x, p.y, r)) return false;
       if (!checkAnimals) return true;
-      for (const b of animals) {
+      // A respawn site can be outside the simulation window.
+      for (const b of a.hp ? nearby : animals) {
         if (a === b || !b.hp || Math.abs(b.x - p.x) > r + b.radius) continue;
         if (distance(b, p) < r + b.radius && distance(b, p) <= distance(b, a)) return false;
       }
@@ -222,7 +225,7 @@ window.KervanciHerds = (() => {
     }
     function nearest(a, radius, accept) {
       let best = null;
-      for (const b of animals) {
+      for (const b of nearby) {
         if (!b.hp || b === a || Math.abs(a.x - b.x) > radius || !accept(b)) continue;
         const d = distance(a, b);
         if (d < radius) { radius = d; best = b; }
@@ -362,11 +365,21 @@ window.KervanciHerds = (() => {
       else roam(a);
     }
 
+    function tryRevive(a, player) {
+      if (time >= a.respawnAt && distance(a.home, player) > 210 && free(a, a.home)) revive(a);
+    }
     function update(dt, now, player, minute) {
       if (!(dt > 0)) return;
       time += dt;
       const night = minute < 360 || minute >= 1080;
-      for (const a of animals) {
+      if (awake) {
+        nearby.length = 0;
+        for (const a of animals) {
+          if (awake(a)) nearby.push(a);
+          else if (!a.hp) tryRevive(a, player);
+        }
+      }
+      for (const a of nearby) {
         advanceHawkFlight(a, dt);
         advanceLarkFlight(a, dt);
         advanceSmallBirdFlight(a, dt);
@@ -384,7 +397,7 @@ window.KervanciHerds = (() => {
             if (!Object.keys(a.drops).length) a.drops = null;
           }
           a.hidden = !a.drops && age > 12;
-          if (time >= a.respawnAt && distance(a.home, player) > 210 && free(a, a.home)) revive(a);
+          tryRevive(a, player);
           continue;
         }
         a.accumulated += dt;
@@ -425,7 +438,7 @@ window.KervanciHerds = (() => {
         transition(a, "return", 2, a.home);
       }
     }
-    return { animals, update, hit, resetAggro, get time() { return time; } };
+    return { animals, nearby, update, hit, resetAggro, get time() { return time; } };
   }
   return { create, labels };
 })();

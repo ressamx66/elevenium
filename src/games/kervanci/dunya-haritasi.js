@@ -82,6 +82,7 @@
   }
 
   if (window.KervanciTaifWorld) {
+    if (window.KervanciTaifWorld.desert) return;
     openTaifAtlas(window.KervanciTaifWorld);
     return;
   }
